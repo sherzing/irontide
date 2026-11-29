@@ -203,6 +203,7 @@ export default {
     { from: [44, 11, -40], to: [38, 9.5, -32], look: [4, 4, 6], lookTo: [0, 4, 16], fov: 52, dur: 17 },
     { from: [1.5, 1.6, -15], to: [1.8, 1.7, -4], look: [2.6, 3.2, 14], fov: 62, dur: 15 },
   ],
+  flags: { 1: [-47, -7.5], 2: [47, -8.5] },      // capture the flag: where BLUE's and RED's flag stand, [x, z], on open floor in front of their spawn points
   spawns: {
     dm: [
       spawn(-56, -50, 120), spawn(-56, -28, 90), spawn(-50, -3, 90), spawn(-56, 14, 90), spawn(-54, 33, 60), spawn(-38, -48, 150),

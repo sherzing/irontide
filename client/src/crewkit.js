@@ -34,9 +34,9 @@ export function repaint(image, crew) {
 }
 
 // ---- kit: plain shapes in the bone's own frame, in metres: y along the bone (up), z to the soldier's front, x to his left.
-const KIT_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.08 });
+export const KIT_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.08 });      // also what the flags are made of (flags.js): one shader program for all of it
 /** A shape placed at (x, y, z), turned by (rx, ry, rz) and given one colour. */
-function part(geo, color, x, y, z, rx = 0, ry = 0, rz = 0) {
+export function part(geo, color, x, y, z, rx = 0, ry = 0, rz = 0) {
   const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1));
   const out = geo.index ? geo.toNonIndexed() : geo; out.applyMatrix4(m); out.deleteAttribute('uv');
   const col = new THREE.Color(color), n = out.attributes.position.count, a = new Float32Array(n * 3);

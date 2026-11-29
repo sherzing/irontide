@@ -43,6 +43,7 @@ export function makeAI(skill, mode = 'roam', post = null) {
     // on a route (GAIT): where this stretch of it began, the way and the speed it is going, its pace for this route and whether it sprints this stretch, when it last steered
     sx: 0, sz: 0, head: 0, v: 0, pace: GAIT.jog, dash: false, steered: -9, own: rnd(0.93, 1.07),
     yawV: 0, glance: 0, glanceAt: rnd(1, 4), glanceUntil: 0, restUntil: 0, lookYaw: 0, lookAt: 0,
+    order: null, orderAt: 0, gx: 0, gz: 0,      // capture the flag: where it is wanted (Flags.order) and when it asks again; gx, gz: where its route leads
   };
 }
 
@@ -104,7 +105,10 @@ export function botThink(sim, e, dt, now) {
   // ---------------- movement intent
   let wx = 0, wz = 0, speed = 0, faceYaw = e.yaw, facePitch = 0;
   const hold = ai.mode === 'hold';
-  if (tgt && ai.visible) {
+  // capture the flag: where this bot is wanted. With `press` it keeps going there while it shoots at whoever it sees.
+  if (sim.ctf && now >= ai.orderAt) { const o = sim.ctf.order(e); if (o.key !== ai.order?.key) { ai.path = null; ai.goal = null; } ai.order = o; ai.orderAt = now + rnd(0.3, 0.5); }
+  const order = sim.ctf ? ai.order : null, press = !!order?.press;
+  if (tgt && ai.visible && !press) {
     const dx = tgt.x - e.x, dz = tgt.z - e.z, d = Math.hypot(dx, dz) || 1;
     const nx = dx / d, nz = dz / d;
     const pref = { marksman: 30, pistol: 8, shotgun: 6, smg: 10 }[e.weapon] || 15;
@@ -122,13 +126,15 @@ export function botThink(sim, e, dt, now) {
     facePitch = Math.atan2(ty - eyeY, d);
   } else if (!hold) {
     let goal = null, moving = false;                          // moving: after someone it saw or heard, not just on its round
-    if (ai.lastSeen && (now - ai.seenAt < 8 || ai.mode === 'hunt')) { goal = ai.lastSeen; moving = true; }
+    if (press) { goal = order; moving = true; }
+    else if (ai.lastSeen && (now - ai.seenAt < 8 || ai.mode === 'hunt')) { goal = ai.lastSeen; moving = true; }
+    else if (order && !order.patrol) { goal = order; moving = true; }
     else if (ai.mode === 'guard' && ai.post) { if (Math.hypot(e.x - ai.post.x, e.z - ai.post.z) > 2.5) goal = ai.post; }
-    else if (ai.mode !== 'guard' && now >= ai.restUntil) { if (!ai.goal) ai.goal = nav.randomPoint(); goal = ai.goal; }
+    else if (ai.mode !== 'guard' && now >= ai.restUntil) { if (!ai.goal) ai.goal = order ? sim.ctf.near(order.patrol, order.r) : nav.randomPoint(); goal = ai.goal; }
     if (goal) {
-      if (!ai.path || (moving && now > ai.repathAt)) {
+      if (!ai.path || (moving && now > ai.repathAt && (goal !== order || Math.hypot(goal.x - ai.gx, goal.z - ai.gz) > 1.5))) {      // an order that has not moved needs no new route
         const fresh = !ai.path;
-        ai.path = nav.path(e.x, e.z, goal.x, goal.z); ai.pi = 0; ai.sx = e.x; ai.sz = e.z; ai.repathAt = now + rnd(1.2, 2.2);
+        ai.path = nav.path(e.x, e.z, goal.x, goal.z); ai.pi = 0; ai.sx = e.x; ai.sz = e.z; ai.gx = goal.x; ai.gz = goal.z; ai.repathAt = now + rnd(1.2, 2.2);
         if (!ai.path) { ai.goal = null; ai.lastSeen = null; }
         else if (fresh) { ai.pace = (Math.random() < 0.25 ? GAIT.walk : GAIT.jog) * ai.own; ai.dash = Math.random() < 0.4; }
       }
@@ -153,7 +159,8 @@ export function botThink(sim, e, dt, now) {
           if (spot !== wp && rem < far && !nav.clear(e.x, e.z, spot.x, spot.z)) spot = wp;      // something in the corner: by way of the corner itself
           const dx = spot.x - e.x, dz = spot.z - e.z, d = Math.hypot(dx, dz) || 1e-6, off = wrap(Math.atan2(-dx, -dz) - ai.head);
           // pace: this route's, a sprint on a long stretch or after someone far off, slower into a corner and when what it steers for is to its side
-          const run = ai.mode === 'roam' && (moving ? Math.hypot(goal.x - e.x, goal.z - e.z) > 14 : ai.dash && rem > 9 && ai.pace > 3.4);
+          const hurry = goal !== order || order.run || (ai.dash && rem > 9);      // on an order that is not urgent it sprints some stretches, like on its round
+          const run = ai.mode === 'roam' && (moving ? hurry && Math.hypot(goal.x - e.x, goal.z - e.z) > 14 : ai.dash && rem > 9 && ai.pace > 3.4);
           const pace = ai.mode === 'guard' && !moving ? 2.2 : run ? GAIT.sprint * ai.own : moving ? GAIT.jog * ai.own : ai.pace;
           let corner = 1.4;                                   // the speed it may still have at the end of this stretch: slow where the route ends,
           if (next) { const nx = next.x - wp.x, nz = next.z - wp.z, bend = Math.acos(clamp((lx * nx + lz * nz) / (len * (Math.hypot(nx, nz) || 1e-6)), -1, 1)); corner = pace + (2.4 - pace) * Math.min(1, bend / 1.9); }      // slower the sharper the corner
@@ -173,6 +180,10 @@ export function botThink(sim, e, dt, now) {
     } else if (ai.mode === 'roam') {                          // standing where it was going: it looks about
       if (now > ai.lookAt) { ai.lookYaw = e.yaw + rnd(-1.6, 1.6); ai.lookAt = now + rnd(0.6, 1.3); }
       faceYaw = ai.lookYaw;
+    }
+    if (tgt && ai.visible) {                                  // going on under fire: its eyes and its weapon are on whoever it sees
+      const dx = tgt.x - e.x, dz = tgt.z - e.z;
+      faceYaw = Math.atan2(-dx, -dz); facePitch = Math.atan2(tgt.y + (tgt.flags & 1 ? 0.85 : 1.25) - eyeY, Math.hypot(dx, dz) || 1);
     }
   }
 

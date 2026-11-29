@@ -10,7 +10,7 @@ Browser first-person shooter (three.js / WebGL2). Four levels, a training range 
 | **Ropewalk** | medium, 116 × 82 m | 8–24 players | Harbour quarter on a clear afternoon: streets and lanes between the fish quay and the goods yard, an 84 m rope shed, a market square |
 
 - **Training** – "Firing Line", a range that teaches the weapons in six steps and then stays open: every weapon, endless ammunition, targets that get back up, steel plates that show where the rounds land
-- **Quick match** – deathmatch or team deathmatch against 1–63 bots (three skill levels) on any level
+- **Quick match** – deathmatch, team deathmatch or capture the flag against 1–63 bots (three skill levels) on any level
 - **Campaign** – "Low Tide", a six-objective mission on Drydock (also playable co-op via multiplayer)
 - **Multiplayer** – dedicated WebSocket server, rooms of up to **64 players**, bots fill empty slots; the first player picks the level
 
@@ -33,6 +33,12 @@ lean, and their shots are tested against the soldier as he leans. Bots do not le
 ends it; the next slide has to wait a second. Everyone else sees him slide and shoots at him as he slides. Bots do not
 slide; to them a slider is a crouching player.
 
+**Capture the flag** is played by BLUE against RED. Each side's flag stands in front of its spawn points. Step on the
+enemy's flag to take it and carry it to your own stand: that is a capture, if your own flag is on its stand. A carrier who
+falls drops the flag; an enemy can pick it up, one of its own side sends it home by stepping on it, and after 20 s it goes
+home by itself. Three captures win, or the lead when the ten minutes are up. Kills count for the player, not for the side.
+Markers and the compass show where both flags are, also on an enemy's back. Bots guard, attack, carry and escort.
+
 Eight crews decide what a soldier wears, four for each side: Harbour Watch, Cutter Crew, Clearance Divers and Bar Pilots on
 BLUE; Wreckers, Night Shift, Dead Freight and Low Tide Runners on RED. A player picks one for each side under **Crew** in
 the menu; bots are dealt crews of their side. A crew is looks only (`shared/crews.js`).
@@ -53,7 +59,7 @@ first visit downloads and where its time goes.
 
 Development: `npm run dev` (Vite with hot reload + game server; Vite proxies `/ws` to port 8787).
 
-Server options: `node server/index.js --port 8787 --mode tdm|dm|campaign --fill 12 --skill easy|normal|hard --level drydock|breakers|crosswind|ropewalk`.
+Server options: `node server/index.js --port 8787 --mode tdm|dm|ctf|campaign --fill 12 --skill easy|normal|hard --level drydock|breakers|crosswind|ropewalk`.
 Other machines join by opening `http://<your-ip>:8787` (or entering `<your-ip>:8787` under Multiplayer → Server).
 The first player into a room decides its mode, level and bot fill. The menu's Multiplayer options list the open rooms: level, mode,
 who is in each and how far the match is; a click on one joins it. The list is `GET /status`, read every 3 seconds.
@@ -98,7 +104,8 @@ travels with it. A dry level (`weather: { rain: 0, wet: 0 }`) skips the reflecti
 ## Adding a level
 
 1. Copy one of the files in `shared/levels/` and change the geometry. A level is data: `solids` (boxes with a material),
-   `containers`, `props` (models from `shared/props.js`), `lights`, `decals`, `pickups`, `spawns`, `dressing`, `env`, `shots`,
+   `containers`, `props` (models from `shared/props.js`), `lights`, `decals`, `pickups`, `spawns`, `flags` (where each side's
+   flag stands in capture the flag), `dressing`, `env`, `shots`,
    `players` (the match size it suits), `pitch` (the menu's line about it) and optionally a `campaign` (stages of type
    `reach`, `eliminate`, `interact`, `defend`; a training level also uses `score`, which counts practice targets dropped,
    and `free`, which never ends). `training: true` makes it the level behind the menu's Training mode and keeps it out of

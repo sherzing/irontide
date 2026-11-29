@@ -1,4 +1,4 @@
-// Top-down plan of a level (colliders, spawns, objectives) as a PNG:  node scripts/level-map.mjs <out.png> [levelId] [scale px/m]
+// Top-down plan of a level (colliders, spawns, flag stands, objectives) as a PNG:  node scripts/level-map.mjs <out.png> [levelId] [scale px/m]
 import { launch } from './browser.mjs';
 import { LEVELS, DEFAULT_LEVEL } from '../shared/levels/index.js';
 import { levelColliders, CONTAINER } from '../shared/props.js';
@@ -21,6 +21,7 @@ await page.evaluate(({ level, cols, X0, Z0, S, L, Wc }) => {
   const dot = (p, col, t) => { g.fillStyle = col; g.beginPath(); g.arc(px(p.x ?? p[0]), pz(p.z ?? p[p.length - 1 === 1 ? 1 : 2]), 4, 0, 7); g.fill(); if (t) g.fillText(t, px(p.x ?? p[0]) + 6, pz(p.z ?? p[p.length === 2 ? 1 : 2]) + 3); };
   for (const s of level.spawns.dm) dot(s, '#4fd8c4'); for (const s of level.spawns.team1) dot(s, '#7fb8ff'); for (const s of level.spawns.team2) dot(s, '#ff8a70');
   level.pickups.forEach((p) => dot(p, '#fff', 'ammo'));
+  if (level.flags) for (const t of [1, 2]) dot({ x: level.flags[t][0], z: level.flags[t][1] }, t === 1 ? '#7fb8ff' : '#ff8a70', 'FLAG');
   const cp = level.campaign; if (cp) { dot(cp.start, '#0f0', 'START'); cp.stages.forEach((st, i) => { if (st.at) dot({ x: st.at[0], z: st.at[2] }, '#ff0', 'OBJ' + (i + 1)); for (const e of [...(st.enemies || []), ...((st.waves || []).flatMap((w) => w.enemies))]) dot({ x: e.at[0], z: e.at[1] }, '#f0f'); }); }
   g.strokeStyle = '#4fd8c4'; g.strokeRect(px(level.bounds.minX), pz(level.bounds.minZ), (level.bounds.maxX - level.bounds.minX) * S, (level.bounds.maxZ - level.bounds.minZ) * S);
 }, { level: JSON.parse(JSON.stringify(level)), X0, Z0, S, L: CONTAINER.L, Wc: CONTAINER.W });
