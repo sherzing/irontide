@@ -15,6 +15,7 @@ import { Perf } from './perf.js';
 import { Game } from './game.js';
 import { LocalTransport, WsTransport } from './net.js';
 import { RoomList, count } from './rooms.js';
+import { setupCoach } from './coachui.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../../shared/levels/index.js';
 import { CREWS, crewsOf } from '../../shared/crews.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
@@ -33,13 +34,13 @@ if (params.get('perf')) settings.perf = params.get('perf') === '0' ? 'off' : 'on
 if (LEVELS[params.get('level')]) settings.q.level = settings.m.level = params.get('level');
 if (!LEVELS[settings.q.level] || LEVELS[settings.q.level].training) settings.q.level = DEFAULT_LEVEL;
 if (!LEVELS[settings.m.level] || LEVELS[settings.m.level].training) settings.m.level = DEFAULT_LEVEL;
-if (!['range', 'quick', 'campaign', 'multi'].includes(settings.mode)) settings.mode = 'quick';
+if (!['range', 'quick', 'campaign', 'multi', 'coach'].includes(settings.mode)) settings.mode = 'quick';
 if (!crewsOf(1).includes(settings.look.b)) settings.look.b = defaults.look.b;
 if (!crewsOf(2).includes(settings.look.r)) settings.look.r = defaults.look.r;
 /** The player's crew choices as the sim takes them when they join: "blue,red,deathmatch". */
 const lookString = () => [settings.look.b, settings.look.r, settings.look[settings.look.d === 'r' ? 'r' : 'b']].join(',');
 settings.q.bots = Math.max(1, Math.min(MAX_PLAYERS - 1, +settings.q.bots || defaults.q.bots)); settings.m.fill = Math.max(0, Math.min(MAX_PLAYERS, +settings.m.fill || 0));
-const save = () => { try { localStorage.setItem('irontide', JSON.stringify(settings.mode === 'coach' ? { ...settings, mode: 'quick' } : settings)); } catch { /* ignore */ } };      // the coach leaves no trace in the settings
+const save = () => { try { localStorage.setItem('irontide', JSON.stringify(settings)); } catch { /* ignore */ } };
 const getOpt = (path) => path.split('.').reduce((o, k) => o[k], settings);
 const setOpt = (path, v) => { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], settings)[last] = v; save(); applySettings(path); if (path === 'm.server') rooms.moved(); else if (path === 'mode' && v === 'multi') rooms.ask(); refreshUI(); if (path.startsWith('look.')) showCrew(path === 'look.d' ? settings.look[v] : v); if (inMenu && ['mode', 'q.level', 'm.level', 'm.mode'].includes(path)) showLevel(menuLevel()); };
 
@@ -85,9 +86,11 @@ async function loadLevel(id) {
 
 const game = new Game({ engine, fx, audio, vm, hud, chars, flags, settings, ensureLevel });
 game.onKicked = (why) => toMenu(why);
-// The coach (?coach=1): a training mode that is not in the menu without the parameter. Its code is loaded only with it.
-const coachUi = params.get('coach') && params.get('coach') !== '0' ? (await import('./coachui.js')).setupCoach({ game, onTrain: () => startCoach() }) : null;
-if (coachUi) { settings.mode = 'coach'; coachUi.coach.onEnd = (rec) => { if (rec?.where === 'coach') setTimeout(() => { if (game.active && game.ended) toMenu(); }, 900); }; }
+// The coach: a training mode in the menu, and the reports on a trained player's other matches. ?coach=1 opens the
+// menu on it.
+const coachUi = setupCoach({ game, onTrain: () => startCoach() });
+coachUi.coach.onEnd = (rec) => { if (rec?.where === 'coach') setTimeout(() => { if (game.active && game.ended) toMenu(); }, 900); };
+if (params.get('coach') && params.get('coach') !== '0') settings.mode = 'coach';
 
 function applySettings(path) {
   if (!path || path === 'quality') { if (engine.qualityName !== settings.quality) { engine.setQuality(settings.quality); setAnisotropy(engine.q.aniso); rain.build(); } }
@@ -183,11 +186,11 @@ function toMenu(msg) {
   menuMsg(msg || '');
   showLevel(menuLevel());
   rooms.ask();
-  coachUi?.left(); refreshUI();
+  coachUi.left(); refreshUI();
 }
 async function play(makeTransport) {
   audio.start();
-  if (coachUi) coachUi.coach.last = null;
+  coachUi.coach.last = null;
   try {
     const t = await makeTransport();
     inMenu = false; $('#menu').classList.add('hidden'); $('#pause').classList.add('hidden'); openDrawer(null); menuMsg('');
@@ -271,6 +274,6 @@ if (params.get('auto')) {
   if (a === 'campaign') startCampaign();
   else if (a === 'range') startRange();
   else if (a === 'multi') startMulti();
-  else if (a === 'coach' && coachUi) startCoach();
+  else if (a === 'coach') startCoach();
   else playLocal({ mode: ['tdm', 'ctf'].includes(a) ? a : 'dm', level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal' });
 }

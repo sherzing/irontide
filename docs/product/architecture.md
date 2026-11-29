@@ -32,7 +32,7 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   client.
 - **The client** renders and plays sound; it holds no rules. Sound is synthesised, weapons are modelled in code,
   soldiers wear what their crew says.
-- **The coach** (`?coach=1`) lives in the client and is fetched only when the address asks for it: `coachui.js`
+- **The coach** is a menu mode and lives in the client: `coachui.js`
   (its menu mode and the report), `coach.js` (reads the player's view and shots and the match's messages through
   three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). It changes one
   thing in the game: in a coach session it sets every bot's skill with `GameSim.setSkill`. Its record stays in the

@@ -1,6 +1,5 @@
-// The coach's face (?coach=1): its entry in the menu, the level and the line on the death screen while a session
-// runs, and the report. main.js loads this file only when the address asks for the coach, so without it none of this
-// is in the page.
+// The coach's face: its entry in the menu, the level and the line on the death screen while a session runs, and the
+// report.
 import './coach.css';
 import { Coach, SESSION, loadStore } from './coach.js';
 import { rows } from './coachrules.js';

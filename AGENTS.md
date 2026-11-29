@@ -137,10 +137,10 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   joins one by a click. A server that may not be ours answers too: its text goes in as text, never as HTML.
 - **Training.** `shared/levels/range.js` is a level with `training: true` whose campaign is the course. Its
   `enemies` with `target` set are practice targets: they never shoot and get back up where they stood.
-- **Coach.** `?coach=1` loads `client/src/coachui.js` (the menu mode, the report) and with it `coach.js` (the
-  recorder: three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). Without
-  the parameter none of the three is fetched, the menu has four modes and nothing is stored: keep it so. A coach
-  session moves every bot's skill with `sim.setSkill(level)`; any other match is only recorded. Judge a change with
+- **Coach.** A menu mode for everyone: `client/src/coachui.js` (the menu mode, the report), `coach.js` (the
+  recorder: three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). A coach
+  session moves every bot's skill with `sim.setSkill(level)`. Other matches are only recorded, and only for a
+  player who has finished a coach session (`Coach.trained()`): someone who never trains gets no report. Judge a change with
   `node scripts/coach-test.mjs rules`, then against a build: `play <url>` (scripted players with one flaw each must
   be named by the matching rule), `plain <url>` and `multi <url>`. A new rule needs a hand-made record in `rules`
   that trips it and one that does not.

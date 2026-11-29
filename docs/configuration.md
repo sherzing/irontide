@@ -81,7 +81,7 @@ Address-bar parameters, mainly for testing:
 | `&bots=20` | Bots for `auto=dm`, `auto=tdm` or `auto=ctf` |
 | `&skill=easy` | Bot skill for `auto=dm`, `auto=tdm` or `auto=ctf` |
 | `&level=crosswind` | The level for quick match and for a new multiplayer room |
-| `?coach=1` | Switches the coach on for this page load: a fifth menu mode with a training session whose bots follow the player, and a report after it and after every recorded match. Without the parameter nothing of it is in the page. `&auto=coach` starts a session |
+| `?coach=1` | Opens the menu on the Coach mode (a training session whose bots follow the player). The mode is in the menu without it too. `?auto=coach` starts a session |
 
 ## 4. Game rules and content
 

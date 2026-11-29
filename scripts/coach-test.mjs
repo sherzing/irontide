@@ -1,10 +1,12 @@
-// The coach (?coach=1), checked. Exit code 1 if a check fails.
+// The coach, checked. Exit code 1 if a check fails.
 //   node scripts/coach-test.mjs rules                      the rules alone, no browser: hand-made records in, findings out
 //   node scripts/coach-test.mjs play <base url> [players]  scripted players with one flaw each play a coach session;
 //                                                          the report must name the flaw first. players: a comma list of
 //                                                          statue, late, low, blind, good, passive (default: all)
-//   node scripts/coach-test.mjs plain <base url>           without the parameter there is no coach anywhere
-//   node scripts/coach-test.mjs multi <base url>           a match through the server: recorded, silent, reported after
+//   node scripts/coach-test.mjs plain <base url>           the menu offers the coach to everyone; a player who has never
+//                                                          trained gets nothing recorded, one who has gets a report
+//   node scripts/coach-test.mjs multi <base url>           a trained player's match through the server: recorded, silent,
+//                                                          reported after
 // play, plain and multi save pictures as <OUT or /tmp/coach>-<name>.jpg: open them.
 import { measure, judge, deathLine, rows, RULES } from '../client/src/coachrules.js';
 
@@ -115,7 +117,7 @@ if (what === 'play') {
     const { browser, page, errors } = await launch();
     if (w.from) await page.addInitScript((level) => { try { localStorage.setItem('irontide.coach', JSON.stringify({ v: 1, level, sessions: [] })); } catch { /* no storage */ } }, w.from);      // as if the last session had ended there: bots that can kill
     if (kind === 'statue') await page.addInitScript(() => { try { localStorage.setItem('irontide.coach', '{"v":0,broken'); } catch { /* no storage */ } });      // a broken record must not matter
-    await page.goto(`${base}/?coach=1&auto=coach&level=drydock&q=low`);
+    await page.goto(`${base}/?auto=coach&level=drydock&q=low`);
     await page.waitForFunction(() => window.__irontide?.game.me?.alive);
     const badge = await page.evaluate(() => document.querySelector('#coachLv b')?.textContent);
     await page.evaluate(`(${PLAYER})(${JSON.stringify(kind)})`);
@@ -133,7 +135,6 @@ if (what === 'play') {
     ok(r.open && r.n === 1 && r.again === 1, `the report opened; ${r.again} record stored, also after leaving a second time`);
     ok(/^Level \d/.test(badge || '') && (!w.from || badge === `Level ${(w.from - 0.5).toFixed(1)}`), `the level shows while it runs ("${badge}")${w.from ? `, half a level under the last session's ${w.from}` : ''}`);
     { const by = r.s.deaths.filter((d) => d.by).length; if (by) ok(tips.length === by && tips.every((t) => t.length > 10), `a line on the death screen at each of ${by} deaths, the first: "${tip}"`); }
-    ok(r.mode !== 'coach', 'the settings do not remember the coach');
     ok(errors.length === 0, `errors: ${errors.length}`);
     console.log(`       ${r.s.k} kills, ${r.s.d} deaths, ${r.s.dur} s; ${r.s.find.map((f) => `${f.id} ${f.weight}`).join(', ')}; pictures ${out}-${kind}-report.jpg${shot ? `, ${out}-${kind}-death.jpg` : ''}`);
     await browser.close();
@@ -141,30 +142,46 @@ if (what === 'play') {
 }
 
 if (what === 'plain') {
-  console.log('Without ?coach=1');
+  console.log('The coach in the menu, no parameter');
   const { browser, page, errors } = await launch();
   await page.goto(`${base}/`);
   await page.waitForSelector('#menu:not(.hidden)');
-  const menu = await page.evaluate(() => ({ modes: [...document.querySelectorAll('.seg[data-opt="mode"] button')].map((b) => b.dataset.v), coach: !!document.querySelector('#coach, #coachLv, #death .tip, [data-mode="coach"]'), api: !!window.__irontide.coach }));
-  ok(menu.modes.join() === 'range,quick,campaign,multi' && !menu.coach && !menu.api, `the menu has its four modes (${menu.modes.join(', ')}) and no coach element`);
+  const menu = await page.evaluate(() => ({ modes: [...document.querySelectorAll('.seg[data-opt="mode"] button')].map((b) => b.dataset.v) }));
+  ok(menu.modes.join() === 'range,quick,campaign,multi,coach', `the menu has five modes (${menu.modes.join(', ')})`);
+  await page.click('.seg[data-opt="mode"] button[data-v="coach"]');
+  const panel = await page.evaluate(() => ({ shown: !document.querySelector('[data-mode="coach"]').classList.contains('hidden'), go: document.querySelector('#goLabel').textContent }));
+  ok(panel.shown && panel.go === 'Start training', `choosing Coach shows its options and "${panel.go}"`);
   await page.screenshot({ path: `${out}-plain-menu.jpg`, type: 'jpeg', quality: 85 });
+  await page.reload(); await page.waitForSelector('#menu:not(.hidden)');
+  const kept = await page.evaluate(() => document.querySelector('.seg[data-opt="mode"] button.on')?.dataset.v);
+  ok(kept === 'coach', `after a reload the menu is still on ${kept}`);
+  // a player who has never trained: an ordinary match leaves nothing behind
   await page.goto(`${base}/?auto=dm&bots=5&level=drydock&q=low`);
   await page.waitForFunction(() => window.__irontide?.game.me?.alive);
   await page.evaluate(`(${PLAYER})("good")`);
   await page.waitForTimeout(70000);
   await page.evaluate(() => window.__irontide.toMenu()); await page.waitForTimeout(800);
-  const after = await page.evaluate(() => ({ stored: localStorage.getItem('irontide.coach'), coach: !!document.querySelector('#coach, #coachLv, #death .tip') }));
-  ok(after.stored === null && !after.coach, 'a 70 s match: nothing stored, no report');
-  const chunks = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /coach/i.test(n)));
-  ok(chunks.length === 0, `no coach file was loaded${chunks.length ? ': ' + chunks.join(', ') : ''}`);
+  const after = await page.evaluate(() => ({ stored: localStorage.getItem('irontide.coach'), report: !document.querySelector('#coach').classList.contains('hidden') }));
+  ok(after.stored === null && !after.report, 'never trained, a 70 s quick match: nothing stored, no report');
+  // a player who has finished a coach session: the same match is recorded and reported
+  await page.evaluate(() => localStorage.setItem('irontide.coach', JSON.stringify({ v: 1, level: 4, sessions: [] })));
+  await page.goto(`${base}/?auto=dm&bots=5&level=drydock&q=low`);
+  await page.waitForFunction(() => window.__irontide?.game.me?.alive);
+  await page.evaluate(`(${PLAYER})("good")`);
+  await page.waitForTimeout(70000);
+  await page.evaluate(() => window.__irontide.toMenu()); await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${out}-plain-report.jpg`, type: 'jpeg', quality: 85 });
+  const trained = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('irontide.coach') || '{}').sessions || []; return { n: s.length, where: s[0]?.where, report: !document.querySelector('#coach').classList.contains('hidden'), badge: !document.querySelector('#coachLv').classList.contains('hidden') }; });
+  ok(trained.n === 1 && trained.where === 'solo' && trained.report && !trained.badge, `trained, the same match: ${trained.n} record (${trained.where}), report ${trained.report ? 'opened' : 'NOT opened'}`);
   ok(errors.length === 0, `errors: ${errors.length}`);
   await browser.close();
 }
 
 if (what === 'multi') {
-  console.log('A match through the server, coach on');
+  console.log('A match through the server, by a player who has trained');
   const { browser, page, errors } = await launch();
-  await page.goto(`${base}/?coach=1&auto=multi&level=drydock&q=low`);
+  await page.addInitScript(() => { try { if (!localStorage.getItem('irontide.coach')) localStorage.setItem('irontide.coach', JSON.stringify({ v: 1, level: 4, sessions: [] })); } catch { /* no storage */ } });
+  await page.goto(`${base}/?auto=multi&level=drydock&q=low`);
   await page.waitForFunction(() => window.__irontide?.game.me?.alive);
   await page.evaluate(`(${PLAYER})("good")`);
   let tip = '', badge = false;

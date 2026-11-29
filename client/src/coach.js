@@ -1,8 +1,8 @@
-// The coach (?coach=1): watches the player's own play in a match and keeps what coachrules.js needs to judge it.
+// The coach: watches the player's own play in a match and keeps what coachrules.js needs to judge it.
 // It reads only what this client has anyway: the player's view and inputs, the soldiers as they are drawn, the
 // messages of the match. In a coach session (live) it also moves the bots' skill with the player's kills and
-// deaths and hands the death screen a sentence; in every other match it only records, and says nothing until the
-// match is over.
+// deaths and hands the death screen a sentence. In other matches it records only for a player who has finished a
+// coach session, and says nothing until the match is over; everyone else's matches are left alone.
 import { measure, judge, deathLine, median, STILL, RANGE, FAR, SIGHT } from './coachrules.js';
 import { LEVEL } from '../../shared/bots.js';
 
@@ -33,10 +33,13 @@ export class Coach {
   startLevel() { return this.store.level == null ? SESSION.start : clamp(this.store.level - SESSION.back, LEVEL.min, LEVEL.max); }
   get level() { return this.rec?.lv ?? null; }
 
-  /** A match, or its next round, begins. The campaign and the range are not recorded. */
+  /** Whether this player has finished a coach session: only then are their other matches recorded. */
+  trained() { return (this.store = loadStore()).level != null; }
+
+  /** A match, or its next round, begins. The campaign and the range are not recorded, nor any match of a player who has not trained. */
   begin() {
     const g = this.game; this.say(''); this.onLevel?.(null);
-    if (g.mode === 'campaign' || g.level?.training) { this.rec = null; this.live = false; return; }
+    if (g.mode === 'campaign' || g.level?.training || (!this.live && !this.trained())) { this.rec = null; this.live = false; return; }
     const now = performance.now() / 1000, lv = this.live ? this.startLevel() : null;
     this.rec = { t0: now, at: Date.now(), live: this.live, where: this.live ? 'coach' : g.net.local ? 'solo' : 'multi', mode: g.mode, place: g.level.name,
       raw: { contacts: [], shots: [], bursts: [], rest: { sum: 0, n: 0 }, deaths: [], kills: 0, wasted: 0 },

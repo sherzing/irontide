@@ -3,13 +3,13 @@
 Slice of epic irontide-sfa. The plan is the epic's child beads. Thresholds below are first guesses; they live in one
 table (`RULES` in `client/src/coachrules.js`) and change there.
 
-## Switching it on
+## In the menu
 
-- `?coach=1` in the address switches the coach on for that page load. Nothing is remembered: a load without the
-  parameter has no coach, no menu entry, no recording, no stored setting that points at it.
-- With it on, the menu's Mode row has a fifth entry, **Coach**: level, a line that says where the session starts,
-  **Start training**, and **Reports** (earlier sessions).
-- `?coach=1&auto=coach` starts a session without the menu (for scripts).
+Changed 2026-11-29 (D-49): the coach was hidden behind `?coach=1`; it is now a normal mode for everyone.
+
+- The menu's Mode row has a fifth entry, **Coach**: level, a line that says where the session starts,
+  **Start training**, and **Reports** (earlier sessions). The menu remembers it as the last mode like any other.
+- `?coach=1` opens the menu on Coach; `?auto=coach` starts a session without the menu (for scripts).
 
 ## A coach session
 
@@ -59,13 +59,15 @@ of every measure with this session, the average of the five before and the good 
 
 ## Matches with other people, and ordinary quick matches
 
-Recorded the same way, one record per round. Nothing is shown and bot skill is untouched while the match runs. The
+Recorded only for a player who has finished a coach session (the stored record has a level), the same way, one
+record per round. A player who has never trained gets nothing recorded and no report. Nothing is shown and bot skill is untouched while the match runs. The
 campaign and the training range are not recorded.
 
 ## Acceptance
 
-1. Without `?coach=1`: the menu has four modes, `localStorage` gets no `irontide.coach`, and a scripted match prints
-   `errors: 0` with pictures unchanged.
+1. `node scripts/coach-test.mjs plain <url>`: without any parameter the menu has five modes and keeps Coach after
+   a reload; a player who has never trained plays a 70 s quick match and `localStorage` gets no `irontide.coach`
+   and no report opens; after a finished coach session the same match is stored and its report opens.
 2. `node scripts/sim-test.mjs` passes, and in seeded duels a bot at level 7 beats a bot at level 3 more often than
    not; `skillAt(3)`, `skillAt(5)` and `skillAt(7)` equal Recruit, Regular and Veteran.
 3. `node scripts/coach-test.mjs rules` (no browser): hand-made records give the expected measures and the expected
@@ -75,6 +77,6 @@ campaign and the training range are not recorded.
    one that aims 3° low (aim low, measured within 1° of 3), one that never turns (never seen). A player that aims
    well and moves ends above the level it started at; one that never fires ends below it.
 5. A stored record that is broken or from another version is ignored and overwritten, never an error.
-6. A match through a server with the coach on: no line on the death screen, no level badge, and the report opens on
+6. A trained player's match through a server: no line on the death screen, no level badge, and the report opens on
    return to the menu.
 7. Leaving a session twice, or reloading the page mid-session, stores at most one record of it.

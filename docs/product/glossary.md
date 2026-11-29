@@ -38,8 +38,9 @@ _Domain terms, one line each._
 
 - **Green** — every check that a change's files call for has passed (the table in `AGENTS.md`).
 - **Bench** — a script that produces pictures to judge by eye (`aim-lab`, `vm-lab`, `death-strip`, `crew-sheet`).
-- **Coach** — a training mode behind `?coach=1`: a session against bots whose skill follows the player, one line
-  after each death on what decided it, a report after the match. Other matches are recorded and reported after.
+- **Coach** — a training mode in the menu: a session against bots whose skill follows the player, one line after
+  each death on what decided it, a report after the match. Once a player has trained, their other matches are
+  recorded and reported after.
 - **Coach level** — bot skill as one number, 1 to 10: 3 is Recruit, 5 Regular, 7 Veteran.
 - **Contact** — one enemy from coming into sight until one of the two is down or 3 s pass: what the coach measures in.
 - **Silenced** — a weapon with `quiet` (the pistol): bots notice its shot only close by, players hear it only

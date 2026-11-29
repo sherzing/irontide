@@ -1,4 +1,4 @@
-/* The coach (?coach=1): its menu button, the level and the death line in a session, the report. Loaded with coachui.js. */
+/* The coach: its menu button, the level and the death line in a session, the report. Loaded with coachui.js. */
 .coachbtn { padding: calc(var(--px) * 8) calc(var(--px) * 16); font-size: calc(var(--px) * 14.5); }
 .coachbtn:disabled { color: var(--dim); opacity: 0.55; cursor: default; background: none; }
 
