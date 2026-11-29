@@ -54,6 +54,5 @@ One server process serves the live game; unmerged work runs from a staging build
 
 ## Not on `main` yet
 
-Capture the flag (`shared/ctf.js`, `client/src/flags.js`) is on the branch `capture-the-flag`, open as pull request
-#6. On top of it, local only: `workflow` (beads, these documents), `training-coach` (the coach), `bench-script`
+Local only, on top of `main`: `workflow` (beads, these documents), `training-coach` (the coach), `bench-script`
 (`scripts/bench.mjs`) and `pistol-silencer`.

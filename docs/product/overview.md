@@ -29,8 +29,8 @@ Green table in [AGENTS.md](../../AGENTS.md#green).
 ## Where things stand
 
 Work done, open and waiting for a decision lives in beads: `bd ready`, `bd list --label human`. Decisions are in
-[decided.md](decided.md). Capture the flag is built on a branch and waits to be played before it goes to `main`. The training coach is built
-on a branch on top of it and waits for the same.
+[decided.md](decided.md). Capture the flag is on `main` and live since 2026-11-29. The training coach and the silenced pistol are built on
+local branches and wait to be played before they go to `main`.
 
 ## Older documents
 

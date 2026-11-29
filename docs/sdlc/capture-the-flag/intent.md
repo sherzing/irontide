@@ -1,6 +1,6 @@
 # Capture the flag: intent
 
-status: backfilled — needs my review (2026-11-29). Written after the build, from the owner's message of 2026-11-26
+status: done 2026-11-29 (merged as pull request #6, deployed to the live port). Written after the fact from the code
 and the commit `b2fff8b`. Epic: `irontide-k0y`.
 
 ## Problem

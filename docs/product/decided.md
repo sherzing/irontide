@@ -5,6 +5,7 @@ dates are UTC.
 
 _Every decision, newest first. Format: `D-<n> <date> [me|data:src|assumed|inferred] <decision> — <why> (bead <id>)`_
 
+- D-42 2026-11-29 [me] Capture the flag is merged into `main` (pull request #6, merge 79cc93f) and deployed to the live port; the coach, the silencer and the workflow commits stay local until played and decided — "merge the PR and deploy the latest" (bead irontide-k0y)
 - D-41 2026-11-29 [me] The silencer costs the pistol a little range and no damage — chosen from three options (bead irontide-ugr.7)
 - D-40 2026-11-29 [me] The pistol's silencer is always fitted; no key takes it off — "maybe make it the default of the pistol", then chosen (bead irontide-ugr.7)
 - D-39 2026-11-29 [assumed] How quiet: bots notice a silenced shot within 8 m instead of 32, a player hears it within 20 m, and it leaves no compass mark, flash or tracer for others — the owner left "how quiet" to Claude (bead irontide-ugr.7)
