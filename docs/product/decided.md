@@ -5,6 +5,8 @@ dates are UTC.
 
 _Every decision, newest first. Format: `D-<n> <date> [me|data:src|assumed|inferred] <decision> — <why> (bead <id>)`_
 
+- D-48 2026-11-29 [me] The silenced pistol ships: played and found good, pushed in the same pull request as the coach — "the silenced pistol is good. commit it", then "push it with the coach" (bead irontide-ugr.9)
+- D-47 2026-11-29 [me] The coach ships: played and found good; pushed together with the workflow commit and the benchmark script, as one pull request into `main` — "the coach is also good. push it", then "push both, open one PR" (bead irontide-sfa.8)
 - D-46 2026-11-29 [me] The merged branches are deleted on GitHub and here; the local `lean` stays until the main checkout leaves it — "yes, removed merged branches" (bead irontide-br5.5)
 - D-45 2026-11-29 [me] The live game runs as an installed release under a per-user systemd service on port 5185 (`~/irontide`); deploying means packing `main` and running the installer with the new archive — "yes please, make it a live server" (bead irontide-s2z.3)
 - D-44 2026-11-29 [me] Of the benchmark only the script is published (branch `bench-script`); the report stays in the project folder, out of git (`docs/sdlc/gpu-benchmark/`, excluded locally) — "only the script" (bead irontide-br5.13)

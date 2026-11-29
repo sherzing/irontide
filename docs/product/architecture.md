@@ -55,5 +55,5 @@ systemd service that starts at boot; unmerged work runs from a staging build on 
 
 ## Not on `main` yet
 
-`bench-script` (`scripts/bench.mjs`) is on GitHub, without a pull request yet. Local only, on top of it: `workflow`
-(beads, these documents), `training-coach` (the coach) and `pistol-silencer`.
+One pull request into `main` holds `bench-script` (`scripts/bench.mjs`), `workflow` (beads, these documents),
+`training-coach` (the coach) and `pistol-silencer`, stacked in that order.
