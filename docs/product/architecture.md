@@ -37,6 +37,8 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). It changes one
   thing in the game: in a coach session it sets every bot's skill with `GameSim.setSkill`. Its record stays in the
   browser's storage.
+- **Pauses** are traced in the client when the player turns it on (`trace.js`): it times each part of a frame and
+  posts what came late to the server, which writes it to its log (`POST /trace`).
 - **Assets** are downloaded (CC0), built into what the game ships by `npm run optimize`, and are not in git.
 - **A release** is `npm run package`: an archive and `install.sh`, which installs without a build
   ([INSTALL.md](../../INSTALL.md)).

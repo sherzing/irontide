@@ -28,6 +28,7 @@ A change is finished when every check its files touch is **green**.
 | `install.sh`, `scripts/package.mjs` | `npm run package`, then `sh release/install.sh --from release/irontide.tar.gz --dir <new folder> --port <free port> --service none` | The first prints `started and joined OK`; the second exits 0 and prints `is installed in <new folder>` |
 | `client/` | `npm run build`, then `node scripts/play-test.mjs <out prefix> "http://localhost:<port>/?auto=dm&bots=9&level=<id>"` for each level the change can reach (the training range: `?auto=range`) | It prints `errors: 0`, and you have opened every screenshot it saved |
 | A boat on a level, or `B.boat` in `client/src/dressing-town.js` | `node scripts/scenery-fit.mjs` | Exit code 0: walked at from 16 sides, no player ends with his eye inside a boat's hull |
+| `client/src/trace.js`, a `trace.lap` in `main.js` or `game.js`, or `POST /trace` in `server/index.js` | `npm run build`, restart the server, then `node scripts/trace-test.mjs http://localhost:<port>` | It prints `trace ok` |
 | `client/src/audio.js`, or a new sound | `npm run build`, then `node scripts/sound-test.mjs http://localhost:<port>` (a minute) | Exit code 0 |
 | What a first visit downloads or compiles: `scripts/optimize-assets.mjs`, an asset, a loader, a material or shader, a render pass | `npm run build`, restart the server, then `node scripts/load-test.mjs http://localhost:<port>` | Exit code 0 |
 
@@ -78,6 +79,12 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   that name: on a machine with two chips headless Chromium takes Mesa's unless
   `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json` is set, and with the NVIDIA card add
   `angle=vulkan` (through OpenGL it runs the game at half the rate).
+- **Pauses.** The option Trace pauses (`&trace=1`) times each part of every frame (`trace.lap(...)` in the loop in
+  `main.js` and in `Game.frame`). A frame more than 80 ms late, the pause screen opening without Esc, and in
+  multiplayer a snapshot more than 250 ms late show in a corner and go to the log of the server that served the page,
+  as `[trace <id>] <seconds into the match> <level> <mode>: frame <ms> | <part> <ms> ... | outside the game <ms> | <what
+  changed>`. "Outside the game" is time no lap covers: the browser, the driver, garbage collection. Read the live
+  game's with `journalctl --user -u irontide | grep trace`.
 - **Levels.** Every spawn point and campaign enemy stands on open floor; sim-test checks it on every level.
   `dressing` is looks only: what a player can touch is a solid, so a scenery builder and its colliders are written
   as a pair (see `cargoPlane` in `shared/levels/crosswind.js`, and `openLeaves` in `shared/props.js`, which gives an

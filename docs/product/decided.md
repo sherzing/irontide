@@ -5,6 +5,7 @@ dates are UTC.
 
 _Every decision, newest first. Format: `D-<n> <date> [me|data:src|assumed|inferred] <decision> — <why> (bead <id>)`_
 
+- D-52 2026-11-29 [assumed] The pause trace is an option, off by default (`?trace=1` turns it on and it stays on), and what it catches goes to the log of the server that served the page as well as onto the screen; anyone may post to `/trace`, at most 16 KB once a second per address, and only the text reaches the log — the owner plays on another machine and should not have to copy anything back (bead irontide-zve.4)
 - D-51 2026-11-29 [assumed] On Ropewalk the two boats on land are now drawn where their colliders stand, turned 82 and 90 degrees; the colliders, which hold the level's sight lines, stay as they were — the hull was drawn turned about 1 degree, so a player walked into it from the stern and looked out (bead irontide-x29)
 - D-50 2026-11-29 [assumed] Other matches are recorded and reported only for a player who has finished a coach session; someone who never trains gets no report after a match — with the coach visible to everyone, a report after every match with friends would surprise players who never asked for it (bead irontide-sfa.9)
 - D-49 2026-11-29 [me] The coach is a normal menu mode for everyone, no longer hidden behind `?coach=1` — "make the coach part of the normal options, not a hidden one" (bead irontide-sfa.9). Supersedes D-32

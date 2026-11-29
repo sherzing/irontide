@@ -60,6 +60,7 @@ Menu → Settings. Stored in the browser's local storage under the key `irontide
 | Graphics quality (`quality`) | `low`, `medium`, `high`, `ultra` | `high` |
 | Dynamic resolution (`dynres`) | `on`, `off` | `on` |
 | Frame rate readout (`perf`), also the P key and the pause screen | `off`, `on` | `off` |
+| Trace pauses (`trace`), also on the pause screen: a frame that comes late, the pause screen opening without Esc and a wait for the server's snapshots are shown in a corner and written to the log of the server that served the page (`client/src/trace.js`) | `off`, `on` | `off` |
 | Mouse sensitivity (`sens`) | 2–40 | 14 |
 | Invert mouse up / down (`invertY`) | `off`, `on` | `off` |
 | Aim with the right mouse button (`aim`) | `toggle` (click on, click off), `hold` | `toggle` |
@@ -77,6 +78,7 @@ Address-bar parameters, mainly for testing:
 | `?q=low` | Start with that graphics quality |
 | `?dr=0` | Dynamic resolution off |
 | `?perf=1` | Frame rate readout on |
+| `?trace=1` | Trace pauses on (kept, like the setting; `?trace=0` turns it off) |
 | `?auto=dm`, `tdm`, `ctf`, `campaign`, `range`, `multi` | Skip the menu and start that mode (`range` is Training, `ctf` capture the flag) |
 | `&bots=20` | Bots for `auto=dm`, `auto=tdm` or `auto=ctf` |
 | `&skill=easy` | Bot skill for `auto=dm`, `auto=tdm` or `auto=ctf` |
