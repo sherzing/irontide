@@ -7,6 +7,7 @@ import { levelColliders } from './props.js';
 import { LEVELS, DEFAULT_LEVEL } from './levels/index.js';
 import { botThink, botAlert, makeAI, BOT_NAMES } from './bots.js';
 import { crewFor } from './crews.js';
+import { Flags, CTF } from './ctf.js';
 
 export const MAX_PLAYERS = 64;      // the game's hard cap per match; levels advertise the size they suit (recommendedPlayers)
 export const TICK = 1 / 20;
@@ -14,14 +15,16 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 
 export class GameSim {
-  /** opts: {level, mode:'dm'|'tdm'|'campaign', fill, skill, scoreLimit, timeLimit}; out: {send(id,msg), broadcast(msg, exceptId)} */
+  /** opts: {level, mode:'dm'|'tdm'|'ctf'|'campaign', fill, skill, scoreLimit, timeLimit}; out: {send(id,msg), broadcast(msg, exceptId)} */
   constructor(opts, out) {
     this.opts = { level: DEFAULT_LEVEL, mode: 'dm', fill: 8, skill: 'normal', timeLimit: 600, ...opts };
     this.level = LEVELS[this.opts.level] || LEVELS[DEFAULT_LEVEL];
     this.mode = this.opts.mode;
     if (this.mode === 'campaign' && !this.level.campaign) this.level = Object.values(LEVELS).find((l) => l.campaign);   // only some levels have a mission
+    if (this.mode === 'ctf' && !this.level.flags) this.mode = this.opts.mode = 'tdm';      // a level without flag stands
+    this.teams = this.mode === 'tdm' || this.mode === 'ctf';      // two sides, each with its own spawn points and a score
     this.opts.level = this.level.id;
-    this.opts.scoreLimit ??= this.mode === 'tdm' ? 50 : 25;
+    this.opts.scoreLimit ??= this.mode === 'ctf' ? CTF.caps : this.mode === 'tdm' ? 50 : 25;
     this.out = out;
     this.world = new World(levelColliders(this.level));
     this.nav = new NavGrid(this.world, this.level.bounds, this.level.navCell);
@@ -32,26 +35,27 @@ export class GameSim {
     this.pickups = this.level.pickups.map((p) => ({ ...p, on: true, at: 0 }));
     this._p = { x: 0, y: 0, z: 0 }; this._v = { x: 0, y: 0, z: 0 };
     this.camp = null;
+    this.ctf = this.mode === 'ctf' ? new Flags(this) : null;
     if (this.mode === 'campaign') this.camp = { stage: -1, prog: 0, t: 0, wave: 0, score: 0, checkpoint: this.level.campaign.start, sendAt: 0, started: false };
   }
 
   // ------------------------------------------------------------------ roster
   humans() { let n = 0; for (const e of this.ents.values()) if (!e.bot) n++; return n; }
   hostile(a, b) { return a.id !== b.id && (a.team === 0 || a.team !== b.team); }
-  info(e) { return { id: e.id, name: e.name, team: e.team, crew: e.crew, bot: e.bot, k: e.kills, d: e.deaths }; }
-  /** What a room list shows of this match: who is in it and how far along it is. `score` is [BLUE, RED], or the leader's kills in a deathmatch. */
+  info(e) { return { id: e.id, name: e.name, team: e.team, crew: e.crew, bot: e.bot, k: e.kills, d: e.deaths, c: e.caps }; }
+  /** What a room list shows of this match: who is in it and how far along it is. `score` is [BLUE, RED] (kills, or captures), or the leader's kills in a deathmatch. */
   status() {
     const names = []; let bots = 0, lead = 0;
     for (const e of this.ents.values()) { if (!e.bot) names.push(e.name); else if (!this.camp) bots++; lead = Math.max(lead, e.kills); }      // a mission's bots are the enemy, not players
     const s = { mode: this.mode, level: this.level.id, names, bots, phase: this.phase };
     if (this.camp) return { ...s, stage: Math.min(this.camp.stage + 1, this.level.campaign.stages.length), stages: this.level.campaign.stages.length };
-    return { ...s, left: Math.max(0, Math.ceil(this.timeLeft)), score: this.mode === 'tdm' ? this.teamScore.slice(1) : lead, limit: this.opts.scoreLimit };
+    return { ...s, left: Math.max(0, Math.ceil(this.timeLeft)), score: this.teams ? this.teamScore.slice(1) : lead, limit: this.opts.scoreLimit };
   }
 
   /** crew: what they wear (shared/crews.js): looks only. */
   newEnt(id, name, bot, team, crew) {
     const e = { id, name, bot, team, crew, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, hp: 100, alive: false, flags: 0,
-      weapon: 'carbine', kills: 0, deaths: 0, respawnAt: 0, lastHurt: -99, lastFire: -99, shots: 0, credit: 0, creditAt: -99, fireQ: [], grounded: true, use: false, ai: null, gone: 0,
+      weapon: 'carbine', kills: 0, deaths: 0, caps: 0, respawnAt: 0, lastHurt: -99, lastFire: -99, shots: 0, credit: 0, creditAt: -99, fireQ: [], grounded: true, use: false, ai: null, gone: 0,
       odd: { late: 0, dropped: 0, dead: 0, gone: 0, range: 0, sight: 0 } };      // odd: shots and hits of a human that were delayed or refused (humanFire)
     this.ents.set(id, e);
     return e;
@@ -71,7 +75,7 @@ export class GameSim {
     this.out.send(id, {
       t: 'hi', id, level: this.level.id, mode: this.mode, opts: this.opts,
       ents: [...this.ents.values()].map((x) => this.info(x)),
-      pickups: this.pickups.map((p) => p.on), match: this.matchMsg(),
+      pickups: this.pickups.map((p) => p.on), match: this.matchMsg(), flags: this.ctf?.state(),
     });
     this.out.broadcast({ t: 'join', e: this.info(e) }, id);
     this.spawn(e);
@@ -112,7 +116,7 @@ export class GameSim {
   spawnPoint(e) {
     if (this.camp) return this.camp.checkpoint;
     const S = this.level.spawns;
-    const list = this.mode === 'tdm' ? (e.team === 1 ? S.team1 : S.team2) : S.dm;
+    const list = this.teams ? (e.team === 1 ? S.team1 : S.team2) : S.dm;
     const scored = list.map((s) => {
       let md = 60, near = 0;
       for (const o of this.ents.values()) if (o.alive && o !== e) {
@@ -150,7 +154,7 @@ export class GameSim {
     }
     e.yaw = s.yaw || 0; e.pitch = 0; e.vx = e.vy = e.vz = 0;
     e.hp = 100; e.alive = true; e.lastHurt = -99; e.flags = 0; e.grounded = true; e.fireQ.length = 0;
-    if (e.ai) { const ai = e.ai; ai.target = null; ai.visible = false; ai.lastSeen = null; ai.path = null; ai.goal = null; ai.ammo = WEAPONS[e.weapon].mag; ai.reloadUntil = 0; }
+    if (e.ai) { const ai = e.ai; ai.target = null; ai.visible = false; ai.lastSeen = null; ai.path = null; ai.goal = null; ai.ammo = WEAPONS[e.weapon].mag; ai.reloadUntil = 0; ai.order = null; ai.orderAt = 0; ai.via = undefined; }
     this.out.broadcast({ t: 'spawn', id: e.id, p: [r2(e.x), r2(e.y), r2(e.z)], yw: r3(e.yaw) });
   }
 
@@ -268,11 +272,11 @@ export class GameSim {
     t.alive = false; t.hp = 0; t.deaths++; t.fireQ.length = 0;
     t.respawnAt = this.time + (t.home ? 2 : this.camp ? 4 : 3);
     if (this.camp && t.home) { const st = this.level.campaign.stages[this.camp.stage]; if (st?.type === 'score' && (!st.line || st.line === t.line)) this.camp.score++; }
-    if (by && by !== t) { by.kills++; if (by.team) this.teamScore[by.team]++; }
+    if (by && by !== t) { by.kills++; if (by.team && !this.ctf) this.teamScore[by.team]++; }      // capture the flag scores captures, not kills
     if (t.temp) t.gone = this.time + 10;
     this.out.broadcast({ t: 'kill', id: t.id, by: by ? by.id : t.id, w: weapon, hs: !!hs, k: by ? by.kills : 0, d: t.deaths, ts: this.teamScore });
     if (this.camp || this.phase !== 'play') return;
-    const top = this.mode === 'tdm' ? Math.max(this.teamScore[1], this.teamScore[2]) : by ? by.kills : 0;
+    const top = this.ctf ? 0 : this.teams ? Math.max(this.teamScore[1], this.teamScore[2]) : by ? by.kills : 0;
     if (top >= this.opts.scoreLimit) this.endMatch();
   }
   endMatch() {
@@ -282,17 +286,18 @@ export class GameSim {
   matchMsg() {
     let winner = null;
     if (this.phase === 'end') {
-      if (this.mode === 'tdm') winner = this.teamScore[1] === this.teamScore[2] ? 'Draw' : this.teamScore[1] > this.teamScore[2] ? 'BLUE team' : 'RED team';
+      if (this.teams) winner = this.teamScore[1] === this.teamScore[2] ? 'Draw' : this.teamScore[1] > this.teamScore[2] ? 'BLUE team' : 'RED team';
       else { let b = null; for (const e of this.ents.values()) if (!b || e.kills > b.kills) b = e; winner = b ? b.name : null; }
     }
     return { t: 'match', phase: this.phase, left: Math.ceil(this.timeLeft), ts: this.teamScore, limit: this.opts.scoreLimit, winner };
   }
   restart() {
     this.phase = 'play'; this.timeLeft = this.opts.timeLimit; this.teamScore = [0, 0, 0];
-    for (const e of this.ents.values()) { e.kills = 0; e.deaths = 0; e.alive = false; }      // everyone leaves the floor first, then is placed again
+    for (const e of this.ents.values()) { e.kills = 0; e.deaths = 0; e.caps = 0; e.alive = false; }      // everyone leaves the floor first, then is placed again
     for (const e of this.ents.values()) this.spawn(e);
     for (const p of this.pickups) p.on = true;
     this.out.broadcast({ t: 'reset', pickups: this.pickups.map((p) => p.on) });
+    this.ctf?.reset();
     this.out.broadcast(this.matchMsg());
   }
 
@@ -382,6 +387,7 @@ export class GameSim {
       }
     }
     if (this.camp) this.tickCampaign(dt);
+    if (this.ctf && this.phase === 'play') this.ctf.tick(now);
     // snapshot
     const s = [];
     for (const e of this.ents.values()) s.push([e.id, r2(e.x), r2(e.y), r2(e.z), r3(e.yaw), r3(e.pitch), e.flags, WEAPON_ORDER.indexOf(e.weapon), Math.ceil(e.hp), e.alive ? 1 : 0]);

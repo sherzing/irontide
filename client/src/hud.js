@@ -6,7 +6,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const WNAME = { carbine: 'VK-7', marksman: 'Kestrel', pistol: 'P-9', fall: 'the sea' };
 const CARD = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-const COL = { acc: '#4fd8c4', accHi: '#9af3e6', ink: '#f2efe8', dim: 'rgba(242,239,232,0.62)', mute: 'rgba(242,239,232,0.4)', danger: '#ff5a3c', warn: '#ffb347' };
+const COL = { acc: '#4fd8c4', accHi: '#9af3e6', ink: '#f2efe8', dim: 'rgba(242,239,232,0.62)', mute: 'rgba(242,239,232,0.4)', danger: '#ff5a3c', warn: '#ffb347', team: [null, '#7fb8ff', '#ff8a70'] };
 const SPAN = 120;                       // degrees of heading visible across the compass tape
 const wrap180 = (d) => ((d + 540) % 360) - 180;
 
@@ -21,9 +21,9 @@ export class Hud {
       health: h, hpN: q(h, '.n'), hpSeg: [...h.querySelectorAll('.segs i')],
       ammo: a, mag: q(a, '.mag'), res: q(a, '.res'), wname: q(a, '.name'), wmode: q(a, '.mode'), ticks: q(a, '.ticks'), rl: q(a, '.rl i'), others: q(a, '.others'),
       obj: o, objPips: q(o, '.pips'), objIdx: q(o, '.idx'), objX: q(o, '.x'), objP: q(o, '.p'), objPi: q(o, '.p i'), objE: q(o, '.e'), objCard: q(o, '.tally'),
-      match: m, mT: q(m, '.t'), mA: q(m, '.s1 b'), mAl: q(m, '.s1 span'), mB: q(m, '.s2 b'), mBl: q(m, '.s2 span'),
+      match: m, mT: q(m, '.t'), mA: q(m, '.s1 b'), mAl: q(m, '.s1 span'), mB: q(m, '.s2 b'), mBl: q(m, '.s2 span'), mFa: q(m, '.s1 .flg'), mFb: q(m, '.s2 .flg'),
       prompt: p, promptT: q(p, 'span'), promptP: q(p, 'i'),
-      marker: $('#marker'), sub: $('#subtitle'), death: $('#death'), deathP: $('#death p'), banner: $('#banner'), score: $('#scoreboard'),
+      marker: $('#marker'), fmark: [$('#fmark1'), $('#fmark2')], sub: $('#subtitle'), death: $('#death'), deathP: $('#death p'), banner: $('#banner'), score: $('#scoreboard'),
       kill: $('#killfeed'), chat: $('#chatlog'), net: $('#netstat'), dmg: $('#dmgdir'),
     };
     this.c = {};                           // last written values
@@ -85,7 +85,7 @@ export class Hud {
   netstat(t) { if (this.set('net', t)) this.d.net.textContent = t; }
 
   // ------------------------------------------------------------------ match / objective
-  /** m: null | { left, tdm, a, al, b, bl } — a/b are the two figures, al/bl their small labels */
+  /** m: null | { left, tdm, a, al, b, bl, fa, fb } — a/b are the two figures, al/bl their small labels; fa/fb: in capture the flag, where BLUE's and RED's flag is ('home', 'held', 'down') */
   setMatch(m) {
     const d = this.d; if (this.set('matchOn', !!m)) d.match.classList.toggle('hidden', !m); if (!m) return;
     const t = Math.max(0, m.left | 0);
@@ -93,11 +93,12 @@ export class Hud {
     if (this.set('mTdm', !!m.tdm)) d.match.classList.toggle('tdm', !!m.tdm);
     if (this.set('mA', m.a)) d.mA.textContent = m.a; if (this.set('mAl', m.al)) d.mAl.textContent = m.al ?? '';
     if (this.set('mB', m.b)) d.mB.textContent = m.b; if (this.set('mBl', m.bl)) d.mBl.textContent = m.bl ?? '';
+    if (this.set('mFa', m.fa || '')) d.mFa.className = 'flg ' + (m.fa || 'off'); if (this.set('mFb', m.fb || '')) d.mFb.className = 'flg ' + (m.fb || 'off');
   }
   setObjective(o) {
     const d = this.d; d.obj.classList.toggle('hidden', !o); if (!o) return;
     d.objPips.innerHTML = Array.from({ length: o.n }, (_, i) => `<i class="${i < o.i ? 'done' : i === o.i ? 'cur' : ''}"></i>`).join('');
-    d.objIdx.textContent = `${String(o.i + 1).padStart(2, '0')}/${String(o.n).padStart(2, '0')}`;
+    d.objIdx.textContent = o.n ? `${String(o.i + 1).padStart(2, '0')}/${String(o.n).padStart(2, '0')}` : '';      // n 0: one standing order, no steps (capture the flag)
     d.objX.textContent = o.text;
     d.objP.style.display = o.kind === 'defend' || o.kind === 'interact' || o.kind === 'score' ? '' : 'none'; d.objPi.style.width = '0%'; d.objE.textContent = ''; this.c.objE = '';
   }
@@ -116,6 +117,12 @@ export class Hud {
     m.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
     if (this.set('mkT', text)) m.textContent = text;
   }
+  /** One of the two flag markers (i: 0 BLUE's flag, 1 RED's): a pennant in the side's colour over a spot in the world, with a word and a distance. */
+  flagMark(i, x, y, text, visible) {
+    const m = this.d.fmark[i]; if (this.set('fmV' + i, !!visible)) m.classList.toggle('hidden', !visible); if (!visible) return;
+    m.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+    if (this.set('fmT' + i, text)) m.textContent = text;
+  }
   subtitle(who, text) { const s = this.d.sub; s.innerHTML = `<b>${esc(who)}</b><span>${esc(text)}</span>`; s.style.opacity = 1; this.subT = 3.2 + text.length * 0.055; }
   prompt(text, p = 0) {
     const d = this.d; if (this.set('prT', text || null)) { d.prompt.classList.toggle('hidden', !text); if (text) d.promptT.innerHTML = esc(text).replace(/\b(F)\b/, '<kbd>$1</kbd>'); }
@@ -125,14 +132,14 @@ export class Hud {
   banner(title, sub = '', sub2 = '') { const b = this.d.banner; b.classList.toggle('hidden', !title); if (title) { b.querySelector('h1').textContent = title; b.querySelector('p').textContent = sub; b.querySelector('.s').textContent = sub2; } }
   scoreboard(show, data) {
     const el = this.d.score; if (this.set('sbOn', !!show)) el.classList.toggle('hidden', !show); if (!show || !data) return;
-    const rows = [...data.rows].sort((a, b) => b.k - a.k || a.d - b.d || (a.name < b.name ? -1 : 1));
+    const rows = [...data.rows].sort((a, b) => (data.flags ? (b.c || 0) - (a.c || 0) : 0) || b.k - a.k || a.d - b.d || (a.name < b.name ? -1 : 1));      // data.flags: capture the flag, captures first
     // one table per column, so that a full 64-player match fits on screen: the two teams side by side, or the
     // free-for-all ranking split into two or three columns. Row height shrinks with the longest column (--n in ui.css).
     let cols;
     if (data.teams) cols = [1, 2].map((t) => ({ cls: 't' + t, head: t === 1 ? 'Blue team' : 'Red team', rows: rows.filter((r) => r.team === t), from: 0 }));
     else { const n = rows.length > 40 ? 3 : rows.length > 16 ? 2 : 1, per = Math.ceil(rows.length / n); cols = Array.from({ length: n }, (_, c) => ({ cls: '', head: 'Player', rows: rows.slice(c * per, (c + 1) * per), from: c * per })); }
-    const table = (c) => `<table class="${c.cls}"><tr><th class="r">#</th><th>${c.head}</th><th class="n">Kills</th><th class="n">Deaths</th></tr>${c.rows.map((r, i) =>
-      `<tr class="${r.me ? 'me' : ''}"><td class="r">${c.from + i + 1}</td><td>${esc(r.name)}${r.bot ? '<span class="bot">BOT</span>' : ''}</td><td class="n">${r.k}</td><td class="n">${r.d}</td></tr>`).join('')}</table>`;
+    const table = (c) => `<table class="${c.cls}"><tr><th class="r">#</th><th>${c.head}</th>${data.flags ? '<th class="n">Flags</th>' : ''}<th class="n">Kills</th><th class="n">Deaths</th></tr>${c.rows.map((r, i) =>
+      `<tr class="${r.me ? 'me' : ''}"><td class="r">${c.from + i + 1}</td><td>${esc(r.name)}${r.bot ? '<span class="bot">BOT</span>' : ''}</td>${data.flags ? `<td class="n">${r.c || 0}</td>` : ''}<td class="n">${r.k}</td><td class="n">${r.d}</td></tr>`).join('')}</table>`;
     const html = `<h3>${esc(data.title)}</h3><div class="sub lbl">${rows.length} players${data.teams ? ' · blue vs red' : ''}</div><div class="cols">${cols.map(table).join('')}</div>`;
     if (this.set('sbHtml', html)) { el.innerHTML = html; el.dataset.cols = cols.length; el.style.setProperty('--n', Math.max(8, ...cols.map((c) => c.rows.length))); }
   }
@@ -144,11 +151,11 @@ export class Hud {
     if (this.shots.length >= 12) this.shots.shift();
     this.shots.push({ x, z, t: 1.8 });
   }
-  /** headingDeg: 0 = north (−z), 90 = east (+x). markers: [{ bearing, kind: 'obj'|'ammo'|…, label?, dist? }]. pos: player {x,z} (for gunfire ticks). */
+  /** headingDeg: 0 = north (−z), 90 = east (+x). markers: [{ bearing, kind: 'obj'|'ammo'|…, label?, dist?, team? }]; an 'obj' with `team` (1, 2) is drawn in that side's colour (a flag). pos: player {x,z} (for gunfire ticks). */
   setCompass(headingDeg, markers = [], pos = null) {
     const c = this.cmp; c.heading = headingDeg; c.markers = markers;
     if (pos) { c.px = pos.x; c.pz = pos.z; c.hasPos = true; }
-    let sig = markers.length; for (const m of markers) sig = (sig * 31 + Math.round(m.bearing * 4) + Math.round(m.dist || 0) * 1009 + (m.kind === 'obj' ? 7 : 3)) | 0;
+    let sig = markers.length; for (const m of markers) sig = (sig * 31 + Math.round(m.bearing * 4) + Math.round(m.dist || 0) * 1009 + (m.kind === 'obj' ? 7 : 3) + (m.team || 0) * 131 + (m.label ? m.label.length * 17 : 0)) | 0;
     if (sig !== c.sig) { c.sig = sig; c.dirty = true; }
   }
   sizeCompass() {
@@ -191,25 +198,29 @@ export class Hud {
       g.globalAlpha = 1; shadow();
     }
     // pinned markers: supply pips first, objective on top
-    const OL = SPAN / 2 - 25; let oLo = 1e9, oHi = -1e9;          // arc the objective marker + its label occupy
-    for (const m of c.markers) if (m.kind === 'obj') { const o = wrap180(m.bearing - h), x = Math.max(-OL, Math.min(OL, o)), left = o > OL; oLo = Math.min(oLo, x - (left ? 17 : 5)); oHi = Math.max(oHi, x + (left ? 5 : 17)); }
+    const OL = SPAN / 2 - 25, taken = [];                         // the arcs that an objective marker and its label occupy
+    for (const m of c.markers) if (m.kind === 'obj') { const o = wrap180(m.bearing - h), x = Math.max(-OL, Math.min(OL, o)), left = o > OL; taken.push([x - (left ? 17 : 5), x + (left ? 5 : 17)]); }
     for (const m of c.markers) {
       if (m.kind === 'obj') continue;
       const off = wrap180(m.bearing - h);
-      if (Math.abs(off) > SPAN / 2 - 22 || (m.dist != null && m.dist < 2.5) || (off > oLo && off < oHi)) continue;
+      if (Math.abs(off) > SPAN / 2 - 22 || (m.dist != null && m.dist < 2.5) || taken.some(([lo, hi]) => off > lo && off < hi)) continue;
       const x = mid + off * ppd, y = 71 * u, r = 3.4 * u;
       g.strokeStyle = COL.warn; g.lineWidth = 1.6 * u; g.strokeRect(x - r, y - r, r * 2, r * 2);
       g.fillStyle = COL.warn; g.fillRect(x - 1.1 * u, y - 1.1 * u, 2.2 * u, 2.2 * u);
     }
+    const pinX = (m) => mid + Math.max(-OL, Math.min(OL, wrap180(m.bearing - h))) * ppd, pins = [];
     for (const m of c.markers) {
       if (m.kind !== 'obj') continue;
       const off = wrap180(m.bearing - h), lim = OL, out = Math.abs(off) > lim, sg = Math.sign(off);
-      const x = mid + Math.max(-lim, Math.min(lim, off)) * ppd, y = 71 * u, r = 6 * u;
-      g.fillStyle = COL.acc; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.fill();
+      let x = pinX(m), alone = true; const y = 71 * u, r = 6 * u;
+      if (pins.some((q) => Math.abs(q - x) < 15 * u)) { x += (x > mid ? -17 : 17) * u; alone = false; }      // two pins on one spot (both flags behind the player): side by side, one figure
+      pins.push(x);
+      const crowded = c.markers.some((o) => o !== m && o.kind === 'obj' && pinX(o) > x && pinX(o) - x < 64 * u);      // another pin just to the right: this one's figure goes to its left
+      g.fillStyle = m.team ? COL.team[m.team] : COL.acc; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.fill();
       if (out) { g.beginPath(); g.moveTo(x + sg * (r + 8 * u), y); g.lineTo(x + sg * (r + 2.5 * u), y - 4.5 * u); g.lineTo(x + sg * (r + 2.5 * u), y + 4.5 * u); g.fill(); }
-      if (m.dist != null) {
-        const left = out && sg > 0;                       // keep the text inside the tape when pinned to the right edge
-        g.font = `700 ${12.5 * u}px "JetBrains Mono", monospace`; g.fillStyle = COL.accHi; g.textAlign = left ? 'right' : 'left';
+      if (m.dist != null && alone) {
+        const left = (out && sg > 0) || crowded;          // keep the text inside the tape when pinned to the right edge
+        g.font = `700 ${12.5 * u}px "JetBrains Mono", monospace`; g.fillStyle = m.team ? COL.team[m.team] : COL.accHi; g.textAlign = left ? 'right' : 'left';
         g.fillText(`${m.label ? m.label + ' ' : ''}${Math.round(m.dist)}m`, x + (left ? -1 : 1) * (r + (out && !left ? 13 : 6) * u), y + 4.5 * u);
         g.textAlign = 'center';
       }
@@ -238,7 +249,7 @@ export class Hud {
   }
   reset() {
     const d = this.d; d.kill.innerHTML = ''; d.chat.innerHTML = '';
-    this.setObjective(null); this.rangeCard(null); this.setMatch(null); this.death(null); this.banner(null); this.prompt(null); this.marker(0, 0, '', false); this.scoreboard(false);
+    this.setObjective(null); this.rangeCard(null); this.setMatch(null); this.death(null); this.banner(null); this.prompt(null); this.marker(0, 0, '', false); this.flagMark(0, 0, 0, '', false); this.flagMark(1, 0, 0, '', false); this.scoreboard(false);
     d.sub.style.opacity = 0; for (const x of this.dmg) x.b.remove(); this.dmg = []; this.shots = [];
     this.cmp.markers = []; this.cmp.sig = -1; this.cmp.dirty = true; this.c = {}; this.am.key = null;
   }

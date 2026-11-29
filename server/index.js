@@ -1,6 +1,6 @@
 // IRONTIDE dedicated server: serves the built client (dist/) and hosts WebSocket rooms.
 // Each room runs one authoritative GameSim (shared/sim.js). Up to MAX_PLAYERS (64) players per room.
-//   node server/index.js [--port 8787] [--mode tdm|dm|campaign] [--fill 12] [--skill normal] [--level drydock]
+//   node server/index.js [--port 8787] [--mode tdm|dm|ctf|campaign] [--fill 12] [--skill normal] [--level drydock]
 //   node server/index.js --check     prints the settings it would start with and exits (1 if one is unusable)
 import { createHash } from 'node:crypto';
 import http from 'node:http';
@@ -20,7 +20,7 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const PORT = +arg('port', 8787);
 const ROOM_LEVELS = Object.keys(LEVELS).filter((id) => !LEVELS[id].training);      // a training level is played alone, from the menu
 const DEFAULTS = { mode: arg('mode', 'tdm'), fill: +arg('fill', 12), skill: arg('skill', 'normal'), level: arg('level', DEFAULT_LEVEL) };
-const MODES = ['dm', 'tdm', 'campaign'];
+const MODES = ['dm', 'tdm', 'ctf', 'campaign'];
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
 let BUILD = { version: 'dev' };                   // a packaged release carries build.json (scripts/package.mjs)

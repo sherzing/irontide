@@ -4,15 +4,18 @@ import { World, PLAYER, LEAN, leanBits, SLIDE, SLIDING } from '../../shared/coll
 import { levelColliders } from '../../shared/props.js';
 import { WEAPONS, WEAPON_ORDER, spreadOf, newRecoil, kick, recoilStep, recoilPulled } from '../../shared/weapons.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
+import { HELD, DOWN } from '../../shared/ctf.js';
 import { Health } from './health.js';
 
 const V = () => new THREE.Vector3();
 const _a = V(), _b = V(), _c = V(), _d = V(), _n = V();
 const clamp = THREE.MathUtils.clamp;
+const MODES = { dm: 'Deathmatch', tdm: 'Team deathmatch', ctf: 'Capture the flag', campaign: 'Campaign' };
+const FLAG_AT = ['home', 'held', 'down'];      // HOME, HELD, DOWN as the match header's pennants name them
 
 export class Game {
   constructor(ctx) {
-    Object.assign(this, ctx);        // engine, fx, audio, vm, hud, chars, settings, ensureLevel(id) -> {level, built}
+    Object.assign(this, ctx);        // engine, fx, audio, vm, hud, chars, flags, settings, ensureLevel(id) -> {level, built}
     this.active = false; this.keys = new Set(); this.mouse = { l: false, r: false }; this.look = { x: 0, y: 0 };
     this.firePressed = false; this.roster = new Map(); this.debugInput = null;
     this.bindInput();
@@ -22,13 +25,14 @@ export class Game {
   async start(transport, name) {
     this.net = transport; this.name = name; this.roster.clear(); this.chars.clear(); this.hud.reset();
     this.me = null; this.match = null; this.obj = null; this.ended = false; this.msgQueue = []; this.ready = false; this.world = null; this.pendingHi = null;
+    this.flagState = null; this.flagJob = ''; this.flags.show(null);      // capture the flag: where the two flags are, and the standing order on screen
     this.net.onMessage = (m) => this.onMessage(m);
     this.active = true; this.paused = false; this.sendT = 0; this.interp = transport.local ? 0.075 : 0.11;
     this.health = transport.local ? null : new Health(this.audio);      // a server is told how this machine fares
     this.hud.show(true);
   }
   stop() {
-    this.active = false; this.net?.close(); this.net = null; this.chars.clear(); this.hud.show(false); this.hud.reset();
+    this.active = false; this.net?.close(); this.net = null; this.chars.clear(); this.hud.show(false); this.hud.reset(); this.flags.show(null); this.flagState = null;
     this.engine.hurt = 0; this.engine.scope = 0; this.me = null; this.vm.root.visible = false;
     if (document.pointerLockElement) document.exitPointerLock();
   }
@@ -146,7 +150,8 @@ export class Game {
         if (m.phase === 'play' && this.ended && !this.obj) { this.ended = false; this.hud.banner(null); }
         break;
       }
-      case 'reset': for (const r of this.roster.values()) { r.k = 0; r.d = 0; } m.pickups.forEach((on, i) => this.setPickup(i, on)); break;
+      case 'flag': this.onFlag(m); break;
+      case 'reset': for (const r of this.roster.values()) { r.k = 0; r.d = 0; r.c = 0; } m.pickups.forEach((on, i) => this.setPickup(i, on)); break;
       case 'pk': {
         this.setPickup(m.i, m.on);
         if (!m.on && me && m.by === me.id) { for (const k of WEAPON_ORDER) me.ammo[k].res = WEAPONS[k].reserve; this.audio.ui('pickup'); this.hud.chat('Supply', 'Ammunition restocked'); }
@@ -166,6 +171,9 @@ export class Game {
   async handleHi(m) {
     const { level, built } = await this.ensureLevel(m.level);
     this.level = level; this.built = built; this.mode = m.mode; this.card = {};
+    this.teams = m.mode === 'tdm' || m.mode === 'ctf';
+    this.flagState = m.flags ? m.flags.map(([at, by, x, y, z]) => ({ at, by, x, y, z })) : null; this.flagJob = '';
+    this.flags.show(this.flagState ? level.flags : null, level.bounds.groundY || 0); this.flags.set(this.flagState);
     this.world = this.chars.world = new World(levelColliders(level));
     this.initPlayer(m.id);
     for (const e of m.ents) { this.addEnt(e); if (e.id === m.id) this.me.team = e.team; }
@@ -173,6 +181,41 @@ export class Game {
     this.match = m.match;
     this.ready = true;
     const q = this.msgQueue; this.msgQueue = []; for (const x of q) this.onMessage(x);
+  }
+
+  /** Capture the flag: something happened to a flag (shared/ctf.js). Keeps where it is and says what this player needs to know. */
+  onFlag(m) {
+    const f = this.flagState?.[m.f - 1], me = this.me; if (!f) return;
+    f.at = m.at; f.by = m.at === HELD ? m.by : 0; [f.x, f.y, f.z] = m.p;
+    if (m.ev === 'reset' || !me) return;
+    const who = this.roster.get(m.by), name = who?.name || 'Someone', ours = m.f === me.team, mine = m.by === me.id;
+    if (m.ev === 'cap') { if (who) who.c = m.c; if (this.match) this.match.ts = m.ts; }
+    const say = m.ev === 'take' ? (ours ? `${name} has our flag. Stop them.` : mine ? 'You have their flag. Bring it home.' : `${name} has their flag. Cover them.`)
+      : m.ev === 'drop' ? (ours ? 'Our flag is on the ground. Get to it.' : 'Their flag is on the ground. Pick it up.')
+      : m.ev === 'back' ? (ours ? (m.by ? `${mine ? 'You' : name} got our flag back.` : 'Our flag is back on its stand.') : 'Their flag is back on its stand.')
+      : ours ? `${name} captured our flag.` : mine ? 'Flag captured.' : `${name} captured their flag.`;
+    this.hud.subtitle('Control', say); this.audio.ui(ours && (m.ev === 'take' || m.ev === 'cap') ? 'alarm' : !ours && (m.ev === 'cap' || (m.ev === 'take' && mine)) ? 'objective' : 'radio');
+  }
+  /** Capture the flag, once a frame: the flags in the scene, a marker on each, and the order of the moment. mk: the compass markers to add to. */
+  flagFrame(mk, brg) {
+    const me = this.me, cam = this.engine.camera, st = this.flagState, mine = me.team - 1, own = st[mine], their = st[1 - mine], y0 = this.level.bounds.groundY || 0;
+    const stand = (i) => { const s = this.level.flags[i + 1]; return { x: s[0], y: y0, z: s[1] }; };
+    this.flags.update(this.engine.time, (id) => { const c = this.chars.get(id); return c && c.alive && c.placed ? c : null; }, me.alive ? me.id : -1);
+    const carry = their.at === HELD && their.by === me.id, mate = their.at === HELD && !carry;
+    // the order of the moment, most pressing first
+    const job = carry ? (own.at ? 'Hold their flag until ours is home' : 'Bring their flag home') : own.at === HELD ? 'Stop their carrier' : own.at === DOWN ? 'Get our flag back'
+      : mate ? 'Cover our carrier' : their.at === DOWN ? 'Pick up their flag' : `Take the ${me.team === 1 ? 'red' : 'blue'} flag`;
+    if (job !== this.flagJob) { this.flagJob = job; this.hud.setObjective({ n: 0, i: 0, text: job, kind: 'flag' }); }
+    for (const i of [0, 1]) {
+      const f = st[i], isOwn = i === mine;
+      // where its marker points: the flag itself, or, for the flag on this player's back, the stand to carry it to
+      const at = !isOwn && carry ? stand(mine) : f.at === HELD ? this.chars.get(f.by)?.pos : f.at === DOWN ? f : stand(i);
+      const word = isOwn ? (f.at === HELD ? 'Stop' : f.at === DOWN ? 'Return' : 'Defend') : carry ? (own.at ? 'Hold' : 'Capture') : mate ? 'Cover' : 'Take';
+      if (!at || this.ended || (isOwn && carry && !own.at)) { this.hud.flagMark(i, 0, 0, '', false); continue; }      // carrying to their own stand: one marker there is enough
+      const dist = Math.hypot(at.x - me.pos.x, at.z - me.pos.z), p = _b.set(at.x, at.y + (f.at === HELD && !(!isOwn && carry) ? 3.1 : 2.8), at.z), v = _c.copy(p).applyMatrix4(cam.matrixWorldInverse); p.project(cam);
+      this.hud.flagMark(i, (p.x * 0.5 + 0.5) * innerWidth, (-p.y * 0.5 + 0.5) * innerHeight, `${word} ${Math.round(dist)} m`, dist > 3 && v.z < 0 && Math.abs(p.x) < 0.94 && p.y > -0.8 && p.y < 0.8);
+      mk.push({ kind: 'obj', team: i + 1, bearing: brg(at.x, at.z), dist });      // the colour says whose flag; the word is on the marker in the world
+    }
   }
 
   remoteFire(m) {
@@ -416,6 +459,7 @@ export class Game {
       const mk = this.compassMk || (this.compassMk = []); mk.length = 0;
       const brg = (x, z) => Math.atan2(x - me.pos.x, -(z - me.pos.z)) * 57.29578;
       if (this.obj?.at && !this.ended) mk.push({ kind: 'obj', bearing: brg(this.obj.at[0], this.obj.at[2]), dist: Math.hypot(this.obj.at[0] - me.pos.x, this.obj.at[2] - me.pos.z) });
+      if (this.flagState) this.flagFrame(mk, brg);
       const pk = this.level.pickups;
       for (let i = 0; i < pk.length; i++) { const d = Math.hypot(pk[i].x - me.pos.x, pk[i].z - me.pos.z); if (d < 30 && this.built?.pickups[i]?.group.visible) mk.push({ kind: 'ammo', bearing: brg(pk[i].x, pk[i].z), dist: d }); }
       this.hud.setCompass(((-me.yaw * 57.29578) % 360 + 360) % 360, mk, me.pos);
@@ -423,10 +467,11 @@ export class Game {
     // ---- match header + scoreboard
     if (this.mode !== 'campaign' && this.match) {
       const mine = this.roster.get(me.id);
-      this.hud.setMatch(this.mode === 'tdm' ? { left: this.match.left, tdm: true, a: this.match.ts[1], al: 'Blue', b: this.match.ts[2], bl: 'Red' } : { left: this.match.left, a: mine?.k ?? 0, al: 'Kills', b: this.match.limit, bl: 'To win' });
+      const fs = this.flagState;
+      this.hud.setMatch(this.teams ? { left: this.match.left, tdm: true, a: this.match.ts[1], al: 'Blue', b: this.match.ts[2], bl: 'Red', fa: fs && FLAG_AT[fs[0].at], fb: fs && FLAG_AT[fs[1].at] } : { left: this.match.left, a: mine?.k ?? 0, al: 'Kills', b: this.match.limit, bl: 'To win' });
     }
     const showScores = (this.key('Tab') || (this.ended && this.mode !== 'campaign')) && !this.paused;
-    if (showScores) this.hud.scoreboard(true, { title: `${this.level.name} · ${this.level.training ? 'Training' : { dm: 'Deathmatch', tdm: 'Team deathmatch', campaign: 'Campaign' }[this.mode]}`, teams: this.mode === 'tdm', rows: [...this.roster.values()].filter((r) => r.crew !== 'target').map((r) => ({ ...r, me: r.id === me.id })) });
+    if (showScores) this.hud.scoreboard(true, { title: `${this.level.name} · ${this.level.training ? 'Training' : MODES[this.mode]}`, teams: this.teams, flags: this.mode === 'ctf', rows: [...this.roster.values()].filter((r) => r.crew !== 'target').map((r) => ({ ...r, me: r.id === me.id })) });
     else this.hud.scoreboard(false);
     this.hud.update(dt, me.yaw);
   }

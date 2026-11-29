@@ -1,5 +1,5 @@
 // Captures every menu / HUD state for visual review: node scripts/ui-shot.mjs <outPrefix> <baseUrl> [group ...]
-// groups: menu, rooms, campaign, states, dm, tdm (default: all). W/H env set the viewport.
+// groups: menu, rooms, campaign, states, dm, tdm, ctf (default: all). W/H env set the viewport.
 // rooms needs a game server behind <baseUrl>: it puts players into two rooms and joins one from the menu's list.
 import WebSocket from 'ws';
 import { launch } from './browser.mjs';
@@ -79,7 +79,7 @@ if (want('states')) {
   await G(() => { const g = window.__irontide.game; g.hud.banner(null); g.setPaused(true); document.querySelector('#pause').classList.remove('hidden'); }); await frames(2); await shot('st-pause');
 }
 
-for (const mode of ['dm', 'tdm']) {
+for (const mode of ['dm', 'tdm', 'ctf']) {
   if (!want(mode)) continue;
   await page.goto(`${base}/?auto=${mode}&bots=11&q=medium`); await alive();
   await G(() => { window.__irontide.game.debugInput = { keys: ['KeyW'], pitch: 0 }; });

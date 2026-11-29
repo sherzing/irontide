@@ -2,7 +2,7 @@
 // What a server answers is drawn as text only: it may be someone else's server.
 import { LEVELS } from '../../shared/levels/index.js';
 
-const MODE = { dm: 'Deathmatch', tdm: 'Team deathmatch', campaign: 'Co-op mission' };
+const MODE = { dm: 'Deathmatch', tdm: 'Team deathmatch', ctf: 'Capture the flag', campaign: 'Co-op mission' };
 const EVERY = 3000, SLOW = 15000, PATIENCE = 2500, TYPING = 600;      // ms between questions, and to a server that does not answer; ms to wait for an answer; ms a typed address must rest
 const SHOWN = 12;                                                    // rows drawn at most
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -26,7 +26,7 @@ function progress(r) {
   if (r.mode === 'campaign') return r.stages ? (r.phase === 'end' ? 'Mission complete' : `Objective ${r.stage} of ${r.stages}`) : '';
   if (!r.timed) return '';
   if (r.phase === 'end') return 'Match over · the next one starts';
-  return `${r.mode === 'tdm' && Array.isArray(r.score) ? `Blue ${r.score[0]} · Red ${r.score[1]}` : `Lead ${num(r.score)} of ${r.limit}`} · ${clock(r.left)} left`;
+  return `${(r.mode === 'tdm' || r.mode === 'ctf') && Array.isArray(r.score) ? `Blue ${r.score[0]} · Red ${r.score[1]}` : `Lead ${num(r.score)} of ${r.limit}`} · ${clock(r.left)} left`;
 }
 
 export class RoomList {

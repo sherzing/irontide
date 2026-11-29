@@ -41,7 +41,7 @@ A change is finished when every check its files touch is **green**.
 - **Headless.** The browser scripts drive Playwright's Linux Chromium on the machine's GPU
   (`scripts/browser.mjs`). On a machine without a GPU set `SWIFT=1`: the pictures are right, the frame rates mean
   nothing.
-- **Scripting a match.** `?auto=dm|tdm|campaign|range|multi` skips the menu. `window.__irontide` exposes `game`, `engine`,
+- **Scripting a match.** `?auto=dm|tdm|ctf|campaign|range|multi` skips the menu. `window.__irontide` exposes `game`, `engine`,
   `settings` and `chars`. `game.debugInput = { yaw, pitch, keys: ['KeyW'], fire, ads }` plays for you.
 - **Frame rates.** Measure with `&dr=0`, because dynamic resolution hides the cost, and report the GPU and the
   quality preset with the number. `&perf=1` (in play: P) shows all of it on screen: frames a second, the slowest of
@@ -89,6 +89,11 @@ A change is finished when every check its files touch is **green**.
   glance aside (`GAIT`). The soldier model has only forward strides, so the client turns his legs the way he
   travels and his waist to where he looks (`TWIST` in `client/src/characters.js`, players included); without that
   he walks like a crab. `node scripts/sim-test.mjs` checks the paces and that the view turns without a jolt.
+- **Flags.** Capture the flag is `shared/ctf.js`: the rules (`Flags.tick`) and where each bot of a side is wanted
+  (`Flags.order`, which `botThink` follows). The client only draws what the `flag` messages say (`client/src/flags.js`,
+  `Game.onFlag`). A level takes part by naming two stands (`flags`); without them a `ctf` room plays team deathmatch.
+  `node scripts/sim-test.mjs` plays the rules through and a bot match on every level; a change to the bots' orders is
+  judged by the takes and captures it prints, because bots that stop to fight never reach a flag.
 - **Crews** (`shared/crews.js`) are looks only: the body texture repainted and kit hung on bones
   (`client/src/crewkit.js`). `node scripts/crew-sheet.mjs out.jpg` shows them all, front and back. BLUE's crews
   stay cold-coloured and RED's warm: that is how a team is told apart.

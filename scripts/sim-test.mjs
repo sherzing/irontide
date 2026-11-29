@@ -6,6 +6,7 @@ import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../shared/levels/inde
 import { PLAYER, LEAN, leanBits, leanShift } from '../shared/collision.js';
 import { WEAPONS } from '../shared/weapons.js';
 import { GAIT } from '../shared/bots.js';
+import { CTF, HOME, HELD, DOWN } from '../shared/ctf.js';
 
 const count = {};
 const tally = (m) => { count[m.t] = (count[m.t] || 0) + 1; };
@@ -31,6 +32,15 @@ for (const level of Object.values(LEVELS)) {
   const badPick = level.pickups.filter((p) => sim.world.blocked(p.x, p.y + 0.35, p.z, 0.3, 0.05)).map((p) => `pickup (${p.x}, ${p.z})`);      // where the box floats; it may sit on a crate
   console.log(`  spawn points ${pts.length}, pickups ${level.pickups.length}: blocked ${bad.length + badPick.length}`, bad.length + badPick.length ? '' : 'OK');
   if (bad.length + badPick.length) fail([...bad, ...badPick].join(', '));
+  // capture the flag: each stand on open floor with room round it, clear of the spawn points, and out of the other stand's sight
+  if (level.flags) {
+    const F = [1, 2].map((t) => ({ x: level.flags[t][0], z: level.flags[t][1] })), all = [...S.team1, ...S.team2, ...S.dm];
+    const room = (p) => { for (let r = 0.5; r <= 2; r += 0.5) for (let k = 0; k < 16; k++) if (!sim.nav.walkable(p.x + Math.sin(k / 16 * 6.2832) * r, p.z + Math.cos(k / 16 * 6.2832) * r)) return r - 0.5; return 2; };
+    const wrong = F.filter((p) => !sim.nav.walkable(p.x, p.z) || room(p) < 1.5 || all.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 4)).map((p) => `flag stand (${p.x}, ${p.z})`);
+    const way = sim.nav.path(F[0].x, F[0].z, F[1].x, F[1].z), sees = sim.world.los(F[0].x, 1.6, F[0].z, F[1].x, 1.6, F[1].z);
+    console.log(`  flag stands: open floor round both, clear of spawn points${way ? '' : ', NO WAY between them'}${sees ? ', ONE SEES THE OTHER' : ''}`, wrong.length || !way || sees ? '' : 'OK');
+    if (wrong.length || !way || sees) fail(`flag stands: ${wrong.join(', ') || (way ? 'one sees the other' : 'no way between them')}`);
+  } else if (!level.training) fail('no flag stands (flags)');
   // each team should come in looking at the map, not at the fence behind it
   for (const k of ['team1', 'team2']) {
     const b = level.bounds, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
@@ -200,5 +210,64 @@ for (const level of Object.values(LEVELS).filter((l) => l.training)) {
   const targets = [...tr.ents.values()].filter((e) => e.home), up = targets.filter((e) => e.alive).length, ok = tr.camp.stage === last && tr.phase === 'play' && up === targets.length && g.hp === 100;
   console.log(`\n${level.name}: course reached free practice after ${(n * TICK).toFixed(0)} s, ${up} of ${targets.length} targets standing, nobody shot back`, ok ? 'OK' : '');
   if (!ok) fail(`training on ${level.name}: stage ${tr.camp.stage} of ${last}, phase ${tr.phase}, ${up}/${targets.length} targets up, hp ${g.hp}`);
+}
+// ---- capture the flag
+{
+  // the rules, with two players and no bots: A is BLUE, B is RED
+  const ev = [], flagSim = new GameSim({ mode: 'ctf', fill: 0 }, { send() {}, broadcast: (m) => { if (m.t === 'flag') ev.push(`${m.ev} ${m.f}`); } });
+  flagSim.addPlayer(1, 'A'); flagSim.addPlayer(2, 'B');
+  const A = flagSim.ents.get(1), B = flagSim.ents.get(2), F = flagSim.ctf.list, blue = F[1], red = F[2], wrong = [];
+  const put = (e, p) => flagSim.handle(e.id, { t: 'st', p: [p.x, 0.02, p.z], yw: 0, pt: 0, f: 0, w: 'carbine' });
+  const step = (s = 0.1) => { for (let i = 0; i < Math.round(s * 20); i++) flagSim.tick(TICK); };
+  const want = (what, ok) => { if (!ok) wrong.push(what); };
+  const aside = { x: blue.home.x + 6, z: blue.home.z };      // open floor near BLUE's stand, off it
+  put(A, red.home); step();
+  want('an enemy who steps on a flag takes it', red.at === HELD && red.by === 1 && flagSim.ctf.carried(A) === 2);
+  put(B, red.home); step();
+  want('a flag on a back cannot be taken back by touch', red.at === HELD && red.by === 1);
+  put(A, blue.home); step();
+  want('carried to their own stand it is a capture', red.at === HOME && flagSim.teamScore[1] === 1 && A.caps === 1 && flagSim.info(A).c === 1);
+  put(A, aside); step(); put(B, blue.home); step(); put(B, aside); put(A, red.home); step(); put(A, blue.home); step();
+  want('no capture while their own flag is away', blue.at === HELD && blue.by === 2 && red.at === HELD && flagSim.teamScore[1] === 1);
+  flagSim.damage(B, A, 500, 'body', 'carbine'); step();
+  want('a carrier who falls drops the flag where they fell', blue.at === DOWN && Math.hypot(blue.x - aside.x, blue.z - aside.z) < 1.5);
+  want('a kill is no point in this mode', flagSim.teamScore[1] === 1 && flagSim.teamScore[2] === 0 && A.kills === 1);
+  put(A, aside); step();
+  want('their own side picks a dropped flag up and it is home', blue.at === HOME && blue.x === blue.home.x);
+  put(A, blue.home); step();
+  want('then the capture counts', flagSim.teamScore[1] === 2 && red.at === HOME);
+  step(4); put(B, blue.home); step(); put(B, aside); step(); flagSim.damage(B, A, 500, 'body', 'carbine'); step();
+  const lying = blue.at === DOWN; step(CTF.back - 1); const still = blue.at === DOWN; step(1.5);
+  want(`a dropped flag goes home by itself after ${CTF.back} s`, lying && still && blue.at === HOME);
+  put(A, red.home); step(); flagSim.removePlayer(1); step();
+  want('a carrier who leaves drops it', red.at === DOWN);
+  flagSim.addPlayer(3, 'C'); const C2 = flagSim.ents.get(3); put(C2, red); step(); put(C2, blue.home); step();
+  want('the third capture ends the match for BLUE', C2.team === 1 && flagSim.phase === 'end' && flagSim.matchMsg().winner === 'BLUE team' && flagSim.status().score.join() === '3,0');
+  step(13);
+  want('the next match starts with both flags home and no score', flagSim.phase === 'play' && blue.at === HOME && red.at === HOME && flagSim.teamScore[1] === 0 && C2.caps === 0);
+  console.log(`\nCapture the flag: take, capture, drop, return, a kill is no point, the match ends at ${CTF.caps}`, wrong.length ? '' : 'OK');
+  for (const w of wrong) fail(`capture the flag: ${w} (events: ${ev.slice(-8).join(', ')})`);
+
+  // bots play it: flags get taken and brought home, and nothing is left in a state that cannot be
+  const rnd = Math.random; let seed = 20261127; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (const level of Object.values(LEVELS).filter((l) => l.flags)) {
+    const n = { take: 0, drop: 0, back: 0, cap: 0, reset: 0 }, odd = [], players = Math.min(16, recommendedPlayers(level).max);
+    const m = new GameSim({ level: level.id, mode: 'ctf', fill: players, skill: 'normal', scoreLimit: 99, timeLimit: 600 }, { send() {}, broadcast: (x) => { if (x.t === 'flag') n[x.ev]++; } });
+    m.addPlayer(1, 'T'); m.removePlayer(1); m.humans = () => 1;      // the clock runs only with a player in the room
+    const t0 = performance.now(); let ticks = 0;
+    while (m.phase === 'play') {
+      m.tick(TICK); ticks++;
+      for (const t of [1, 2]) {
+        const f = m.ctf.list[t], c = m.ents.get(f.by);
+        if (f.at === HELD && !(c && c.alive && c.team === 3 - t)) odd.push(`flag ${t} on the back of ${c ? (c.alive ? 'its own side' : 'a dead soldier') : 'nobody'}`);
+        if (f.at === DOWN && (!m.nav.walkable(f.x, f.z) || f.until - m.time > CTF.back + 0.01)) odd.push(`flag ${t} lies where no bot can go`);
+        if (f.at === HOME && (f.x !== f.home.x || f.z !== f.home.z || f.by)) odd.push(`flag ${t} is home and is not`);
+      }
+    }
+    const caps = m.teamScore[1] + m.teamScore[2], ok = !odd.length && n.take >= 2 && n.cap === caps && n.take === n.cap + n.drop + m.ctf.list.filter((f) => f && f.at === HELD).length;
+    console.log(`${level.name}: ${players} bots, 10 min: ${n.take} takes, ${n.drop} drops, ${n.back} returns, ${n.cap} captures (${m.teamScore.slice(1).join(' : ')}), ${((performance.now() - t0) / ticks).toFixed(3)} ms per tick`, ok ? 'OK' : '');
+    if (!ok) fail(`capture the flag on ${level.name}: ${odd[0] || `${n.take} takes, ${n.cap} captures against a score of ${caps}, ${n.drop} drops`}`);
+  }
+  Math.random = rnd;
 }
 console.log(process.exitCode ? '\nFAILED' : '\nall checks passed');

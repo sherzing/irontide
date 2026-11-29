@@ -10,6 +10,7 @@ import { GameAudio } from './audio.js';
 import { ViewModel } from './viewmodel.js';
 import { Characters } from './characters.js';
 import { Hud } from './hud.js';
+import { FlagViews } from './flags.js';
 import { Perf } from './perf.js';
 import { Game } from './game.js';
 import { LocalTransport, WsTransport } from './net.js';
@@ -52,6 +53,7 @@ engine.dynamic = settings.dynres !== 'off' && params.get('dr') !== '0';
 const vm = new ViewModel(engine, fx);
 const chars = new Characters(engine);
 const hud = new Hud();
+const flags = new FlagViews(engine);
 const perf = new Perf($('#perf'), engine); perf.show(settings.perf === 'on');
 const loaded = new Map();
 let current = null;
@@ -81,7 +83,7 @@ async function loadLevel(id) {
   return current;
 }
 
-const game = new Game({ engine, fx, audio, vm, hud, chars, settings, ensureLevel });
+const game = new Game({ engine, fx, audio, vm, hud, chars, flags, settings, ensureLevel });
 game.onKicked = (why) => toMenu(why);
 
 function applySettings(path) {
@@ -100,7 +102,7 @@ const menuLevel = () => (settings.mode === 'range' ? RANGE_LEVEL : settings.mode
 const showLevel = (id) => { if (current?.level.id !== id) { menuT = 0; ensureLevel(id).catch((e) => menuMsg(e.message || String(e))); } };
 const SKILL = { easy: 'Recruit', normal: 'Regular', hard: 'Veteran' };
 const GO = { range: 'To the range', quick: 'Drop in', campaign: 'Start mission', multi: 'Join room' };
-const MATCH = { dm: 'deathmatch', tdm: 'team deathmatch', campaign: 'co-op' };
+const MATCH = { dm: 'deathmatch', tdm: 'team deathmatch', ctf: 'capture the flag', campaign: 'co-op' };
 /** The multiplayer server: this host, or the one the menu names. A named one is asked without TLS. */
 function serverAddr() {
   const named = settings.m.server.trim().replace(/^(https?|wss?):\/\//, '').replace(/\/+$/, '');
@@ -140,7 +142,7 @@ function refreshUI() {
     : mode === 'campaign' ? `${b(camp.stages.length + ' objectives')} · solo · ${SKILL[settings.c.skill]} opposition`
     : open ? `Room ${b(open.room)} · ${MATCH[open.mode]} on ${txt(LEVELS[open.level]?.name || open.level)} · ${open.players} playing`
     : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
-    : `${b(q.mode === 'tdm' ? 'Team deathmatch' : 'Deathmatch')} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}`;
+    : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag' }[q.mode] || 'Deathmatch')} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}`;
   rooms.mark(m.room || 'public'); $('#multiOpts').classList.toggle('joining', !!open); $('#roomsHost').textContent = serverAddr().host;
   $('#playing').textContent = rooms.playing || ''; $('#playing').title = rooms.playing ? `${count(rooms.playing, 'player')} in open rooms` : '';
   if (crowded) $('#summary').insertAdjacentHTML('beforeend', `<span class="warn">Crowded · ${lvl.name} plays best with ${rec.min}–${rec.max} players</span>`);
@@ -262,5 +264,5 @@ if (params.get('auto')) {
   if (a === 'campaign') startCampaign();
   else if (a === 'range') startRange();
   else if (a === 'multi') startMulti();
-  else playLocal({ mode: a === 'tdm' ? 'tdm' : 'dm', level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal' });
+  else playLocal({ mode: ['tdm', 'ctf'].includes(a) ? a : 'dm', level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal' });
 }
