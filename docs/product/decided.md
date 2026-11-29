@@ -5,6 +5,11 @@ dates are UTC.
 
 _Every decision, newest first. Format: `D-<n> <date> [me|data:src|assumed|inferred] <decision> — <why> (bead <id>)`_
 
+- D-41 2026-11-29 [me] The silencer costs the pistol a little range and no damage — chosen from three options (bead irontide-ugr.7)
+- D-40 2026-11-29 [me] The pistol's silencer is always fitted; no key takes it off — "maybe make it the default of the pistol", then chosen (bead irontide-ugr.7)
+- D-39 2026-11-29 [assumed] How quiet: bots notice a silenced shot within 8 m instead of 32, a player hears it within 20 m, and it leaves no compass mark, flash or tracer for others — the owner left "how quiet" to Claude (bead irontide-ugr.7)
+- D-38 2026-11-29 [me] Capture the flag is pushed and opened as pull request #6; merging and deploying wait for the owner's word — "let's commit and push capture the flag", then chosen (bead irontide-k0y)
+- D-37 2026-11-29 [me] Commits pushed from now on carry the GitHub no-reply address; the 27 already public keep the old one — chosen when asked before the push (bead irontide-br5.7)
 - D-36 2026-11-29 [me] A weapons model that sets range, accuracy and recoil per weapon and stance is for later, and starts with an intent — "side note for later ... what is needed to write a good intent for this?" (bead irontide-ugr.8)
 - D-35 2026-11-29 [assumed] The pistol silencer becomes its own slice after the coach — a slice is not widened in mid-run; the owner raised it as "one more idea" (bead irontide-ugr.7)
 - D-34 2026-11-29 [data: the benchmark report, kept out of git] The estimate for the two chips rests on the two Intel chips and on the T400 through the browser's Vulkan path; the T400 through OpenGL is left out — on that path it runs the game at about half its Vulkan rate, against every published score (bead irontide-vik.2)

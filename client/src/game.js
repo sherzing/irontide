@@ -222,14 +222,15 @@ export class Game {
 
   remoteFire(m) {
     this.audio.shot(m.w, [m.o[0], m.o[1], m.o[2]]);
-    if (this.me && (this.me.team === 0 || this.roster.get(m.id)?.team !== this.me.team)) this.hud.gunfire(m.o[0], m.o[2]);
-    m.e.forEach((end, i) => this.remoteShot(m, end, i));      // one entry per pellet
+    const quiet = !!WEAPONS[m.w]?.quiet;                    // a silenced weapon: no mark on the compass, no flash, no tracer
+    if (!quiet && this.me && (this.me.team === 0 || this.roster.get(m.id)?.team !== this.me.team)) this.hud.gunfire(m.o[0], m.o[2]);
+    m.e.forEach((end, i) => this.remoteShot(m, end, i, quiet));      // one entry per pellet
   }
-  remoteShot(m, end, i) {
+  remoteShot(m, end, i, quiet = false) {
     const o = _a.set(m.o[0], m.o[1], m.o[2]), e = _b.set(...end), dir = _c.copy(e).sub(o), len = dir.length() || 1; dir.divideScalar(len);
     const muzzle = _d.copy(o).addScaledVector(dir, 0.75); muzzle.y -= 0.1;
-    if (i === 0) this.fx.flash(muzzle, 0.55, 22);
-    if (i % 2 === 0) this.fx.tracer(muzzle, e);
+    if (i === 0 && !quiet) this.fx.flash(muzzle, 0.55, 22);
+    if (i % 2 === 0 && !quiet) this.fx.tracer(muzzle, e);
     const h = this.world?.raycast(o.x, o.y, o.z, dir.x, dir.y, dir.z, len + 0.3, 'bullet');
     if (h && h.t > len - 0.6) { this.fx.impact(e, _n.set(h.nx, h.ny, h.nz), h.surf); if (Math.random() < 0.5) this.audio.impact(h.surf, [e.x, e.y, e.z]); }
     else if (this.me) {

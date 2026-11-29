@@ -2,7 +2,7 @@
 // solo play (quick game / campaign) and server/index.js runs it per room for multiplayer.
 import { World, PLAYER, hitCharacter, leanShift, CROUCH_SCALE } from './collision.js';
 import { NavGrid } from './nav.js';
-import { WEAPONS, WEAPON_ORDER, damageAt } from './weapons.js';
+import { WEAPONS, WEAPON_ORDER, damageAt, heard } from './weapons.js';
 import { levelColliders } from './props.js';
 import { LEVELS, DEFAULT_LEVEL } from './levels/index.js';
 import { botThink, botAlert, makeAI, BOT_NAMES, skillOf } from './bots.js';
@@ -236,7 +236,8 @@ export class GameSim {
   fireShot(e, shot) {
     if (shot.msg) this.out.broadcast(shot.msg, e.id);
     for (const [t, life, amt, zone] of shot.hurt) if (t.deaths === life) this.damage(t, e, amt, zone, shot.w);      // not the next life of a target that fell meanwhile
-    for (const b of this.ents.values()) if (b.ai && b.alive && this.hostile(b, e) && Math.hypot(b.x - e.x, b.z - e.z) < 32) botAlert(b, e, this.time);
+    const near = heard(WEAPONS[shot.w]);                  // a silenced weapon is noticed only close by; whoever it hits notices anyway (damage)
+    for (const b of this.ents.values()) if (b.ai && b.alive && this.hostile(b, e) && Math.hypot(b.x - e.x, b.z - e.z) < near) botAlert(b, e, this.time);
   }
   botFire(e, o, aim, dmgScale) {
     const w = WEAPONS[e.weapon], n = w.pellets || 1, ends = [], hurt = [];

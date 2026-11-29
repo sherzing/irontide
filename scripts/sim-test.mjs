@@ -4,7 +4,7 @@
 import { GameSim, TICK, MAX_PLAYERS } from '../shared/sim.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../shared/levels/index.js';
 import { PLAYER, LEAN, leanBits, leanShift } from '../shared/collision.js';
-import { WEAPONS } from '../shared/weapons.js';
+import { WEAPONS, HEARD, CARRY, heard, carries } from '../shared/weapons.js';
 import { GAIT, SKILLS, skillAt } from '../shared/bots.js';
 import { CTF, HOME, HELD, DOWN } from '../shared/ctf.js';
 
@@ -270,6 +270,31 @@ for (const level of Object.values(LEVELS).filter((l) => l.training)) {
   }
   Math.random = rnd;
 }
+// ---- the silenced pistol: who notices a shot
+console.log('\nSilenced pistol');
+{
+  const p = WEAPONS.pistol, c = WEAPONS.carbine;
+  if (!(p.quiet > 0) || heard(p) !== p.quiet || heard(p) >= HEARD || heard(c) !== HEARD) fail('the pistol is not quieter to bots than the carbine');
+  if (!carries(p, p.quiet * CARRY) || carries(p, p.quiet * CARRY + 0.5) || !carries(c, 300)) fail('a silenced shot must reach a player\'s ear up to quiet x CARRY metres and no further; a loud one always');
+  for (const k of Object.keys(WEAPONS)) if (k !== 'pistol' && WEAPONS[k].quiet) fail(`${k} is silenced too`);
+  // a bot stands `dist` m from a player, who fires into the air: does the bot take notice?
+  const notices = (w, dist) => {
+    const s = new GameSim({ level: 'breakers', mode: 'dm', fill: 2, scoreLimit: 1e9, timeLimit: 1e9 }, { send() {}, broadcast() {} });
+    s.addPlayer(1, 'Shooter'); s.tick(TICK);
+    const a = s.ents.get(1), b = [...s.ents.values()].find((e) => e.bot); let at = null;
+    for (let k = 0; k < 64 && !at; k++) { const x = a.x + Math.sin(k * Math.PI / 32) * dist, z = a.z + Math.cos(k * Math.PI / 32) * dist; if (s.nav.walkable(x, z)) at = [x, z]; }
+    if (!at || !b) return null;
+    b.x = at[0]; b.z = at[1]; b.alive = true; b.ai.alertUntil = 0;
+    s.handle(1, { t: 'st', p: [a.x, a.y, a.z], yw: 0, pt: 0, f: 0, w });
+    s.handle(1, { t: 'fire', w, o: [a.x, a.y + PLAYER.eye, a.z], e: [[a.x, a.y + PLAYER.eye + 20, a.z]], hits: [] });
+    return b.ai.alertUntil > s.time;
+  };
+  const got = { 'carbine at 20 m': notices('carbine', 20), 'pistol at 20 m': notices('pistol', 20), 'pistol at 6 m': notices('pistol', 6) };
+  const want = { 'carbine at 20 m': true, 'pistol at 20 m': false, 'pistol at 6 m': true };
+  for (const k in want) if (got[k] !== want[k]) fail(`a bot ${want[k] ? 'must' : 'must not'} notice a ${k}: got ${got[k]}`);
+  console.log(`  a bot notices: ${Object.entries(got).map(([k, v]) => `${k} ${v ? 'yes' : 'no'}`).join(', ')}; a player hears the pistol up to ${p.quiet * CARRY} m`, process.exitCode ? '' : 'OK');
+}
+
 // ---- coach level: bot skill as one number, changed while a match runs
 console.log('\nCoach level');
 {

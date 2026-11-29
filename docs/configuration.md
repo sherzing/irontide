@@ -108,6 +108,7 @@ restart the server.
 | Crews: names, sides, colours, kit | `CREWS` in `shared/crews.js`; the shape of each kit item in `KIT` in `client/src/crewkit.js` |
 | The training course: steps, what the range officer says, where the targets stand | `campaign` and `TARGETS` in `shared/levels/range.js` |
 | Which weapons exist and their number keys | `WEAPON_ORDER` in `shared/weapons.js` |
+| Which weapon is silenced and how near a bot must be to notice its shot; how far any other shot alerts bots; how much further a player's ear reaches than a bot's | `quiet` in a weapon's entry, `HEARD` and `CARRY` in `shared/weapons.js` |
 | How a weapon is held, aimed and reloaded on screen | `DEFS` in `client/src/viewmodel.js` |
 | How hard a weapon shoves the body it kills | `SHOVE` in `client/src/ragdoll.js` |
 | How a killed soldier falls: weight, joint stops, friction, gravity | the constants at the top of `client/src/ragdoll.js` |

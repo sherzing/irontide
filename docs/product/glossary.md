@@ -42,6 +42,8 @@ _Domain terms, one line each._
   after each death on what decided it, a report after the match. Other matches are recorded and reported after.
 - **Coach level** — bot skill as one number, 1 to 10: 3 is Recruit, 5 Regular, 7 Veteran.
 - **Contact** — one enemy from coming into sight until one of the two is down or 3 s pass: what the coach measures in.
+- **Silenced** — a weapon with `quiet` (the pistol): bots notice its shot only close by, players hear it only
+  close by, and it leaves no mark on the compass.
 - **Play-test** — a scripted match in a headless browser that must end with `errors: 0`.
 - **Live port** — where friends play the build of `main`. **Preview port** — where unmerged work is shown.
 - **Deploy** — `main` built and the live server restarted, on the owner's word.

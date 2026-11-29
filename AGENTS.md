@@ -92,6 +92,9 @@ is in `bd recall run-reach`, never in a tracked file. Nothing is exposed to the 
   fore-end where the skeleton puts them and the hand poses in `client/src/viewmodel.js` fit it. Judge them on the
   bench: `npx vite --port 5177`, then `node scripts/vm-lab.mjs out.jpg views <weapon>` (also `strip <weapon> reload`).
   A single-shot weapon fires once per trigger press, so a scripted match must release `fire` between shots.
+  The pistol is silenced: `quiet` in its entry in `shared/weapons.js` decides who notices a shot (bots within that
+  many metres, players within `CARRY` times as far, nobody's compass). `node scripts/quiet-test.mjs <url>` puts two
+  players into a room on a server and checks what a shot of each kind gives away.
 - **Aim.** A shot leaves the screen's centre along the view of the frame it is fired in. Spread, recoil and its way
   back are functions in `shared/weapons.js`, used by the client and by `node scripts/ballistics.mjs`, which prints
   what a weapon table does to a target and fails when a held trigger stops hitting or the view stops coming back.
