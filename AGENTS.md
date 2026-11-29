@@ -46,6 +46,11 @@ A change is finished when every check its files touch is **green**.
 - **Frame rates.** Measure with `&dr=0`, because dynamic resolution hides the cost, and report the GPU and the
   quality preset with the number. `&perf=1` (in play: P) shows all of it on screen: frames a second, the slowest of
   the last 240 frames, the resolution drawn, the preset and the GPU (`client/src/perf.js`).
+  `node scripts/bench.mjs <url> [level=] [css=1280x800] [dpr=2]` does that at four fixed places per preset on a
+  pretended screen, with the browser's frame-rate limit lifted, and prints the chip as the browser names it. Check
+  that name: on a machine with two chips headless Chromium takes Mesa's unless
+  `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json` is set, and with the NVIDIA card add
+  `angle=vulkan` (through OpenGL it runs the game at half the rate).
 - **Levels.** Every spawn point and campaign enemy stands on open floor; sim-test checks it on every level.
   `dressing` is looks only: what a player can touch is a solid, so a scenery builder and its colliders are written
   as a pair (see `cargoPlane` in `shared/levels/crosswind.js`, and `openLeaves` in `shared/props.js`, which gives an
