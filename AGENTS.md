@@ -27,6 +27,7 @@ A change is finished when every check its files touch is **green**.
 | `shared/weapons.js`, a hit volume, or `humanFire` in `shared/sim.js` | `node scripts/ballistics.mjs` | Exit code 0 |
 | `install.sh`, `scripts/package.mjs` | `npm run package`, then `sh release/install.sh --from release/irontide.tar.gz --dir <new folder> --port <free port> --service none` | The first prints `started and joined OK`; the second exits 0 and prints `is installed in <new folder>` |
 | `client/` | `npm run build`, then `node scripts/play-test.mjs <out prefix> "http://localhost:<port>/?auto=dm&bots=9&level=<id>"` for each level the change can reach (the training range: `?auto=range`) | It prints `errors: 0`, and you have opened every screenshot it saved |
+| A boat on a level, or `B.boat` in `client/src/dressing-town.js` | `node scripts/scenery-fit.mjs` | Exit code 0: walked at from 16 sides, no player ends with his eye inside a boat's hull |
 | `client/src/audio.js`, or a new sound | `npm run build`, then `node scripts/sound-test.mjs http://localhost:<port>` (a minute) | Exit code 0 |
 | What a first visit downloads or compiles: `scripts/optimize-assets.mjs`, an asset, a loader, a material or shader, a render pass | `npm run build`, restart the server, then `node scripts/load-test.mjs http://localhost:<port>` | Exit code 0 |
 
@@ -80,7 +81,8 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
 - **Levels.** Every spawn point and campaign enemy stands on open floor; sim-test checks it on every level.
   `dressing` is looks only: what a player can touch is a solid, so a scenery builder and its colliders are written
   as a pair (see `cargoPlane` in `shared/levels/crosswind.js`, and `openLeaves` in `shared/props.js`, which gives an
-  open container's door leaves to both the picture and the colliders).
+  open container's door leaves to both the picture and the colliders). `dress()` stores `yaw` in radians: a builder
+  hands `o.yaw` to `k.push` as it is.
 - **Streets.** Ropewalk is written house by house (`house(...)` in `shared/levels/ropewalk.js`); roofs, and the
   windows and doors of every face open to a street, are derived from that list. A solid that stands against a house
   goes into `houses` or `covers`, or the house draws windows into it. `node scripts/level-lines.mjs ropewalk` prints
