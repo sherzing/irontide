@@ -33,23 +33,28 @@ A change is finished when every check its files touch is **green**.
 ## Run & reach
 
 The owner plays from another machine over Tailscale: "localhost" in their browser is not this machine. The address
-is in `bd recall run-reach`, never in a tracked file. Nothing is exposed to the public internet.
+is kept in the agent's local memory, never in a tracked file or a bead. Nothing is exposed to the public internet.
 
 | What | Port | Serves |
 | --- | --- | --- |
-| **Live** | 5185 | The build of `main`: `node server/index.js --port 5185`, started in the folder whose `dist/` holds that build. A background process, not a service: at the start of a session, `curl -s localhost:5185/status` must answer |
-| **Preview** | 5186 | Unmerged work, from a staging build |
+| **Live** | 5185 | A release packed from `main`, installed in `~/irontide` and run by the per-user systemd service `irontide` (`systemctl --user status\|restart irontide`, log `journalctl --user -u irontide -f`). It starts at boot; `curl -s localhost:5185/version` names the commit it runs |
+| **Preview** | 5186 | Unmerged work, from a staging build, run by hand: at the start of a session it may be gone |
+
+- **Public.** The GitHub repo is public, and so is the beads data: the pre-push hook sends it to
+  `refs/dolt/data` with every git push. No address, host name, e-mail address or private plan goes into a tracked
+  file, a commit message or a bead.
 
 - **Ports.** Only 5170–5190 reach this machine from the owner's. Give every address as
   `http://<this machine's Tailscale address>:<port>/`, and before handing back check that it answers from outside
   localhost: `curl -s http://<that address>:<port>/status`.
-- **Staging.** The live server serves its folder's `dist/`, so `npm run build` there changes what people play.
-  Build unmerged work elsewhere: copy `server/`, `shared/` and `package.json` into a folder outside the repo, link
-  `node_modules` into it, run `npx vite build --outDir <that folder>/dist --emptyOutDir` here, then
+- **Staging.** Build unmerged work outside the repo: copy `server/`, `shared/` and `package.json` into a folder,
+  link `node_modules` into it, run `npx vite build --outDir <that folder>/dist --emptyOutDir` here, then
   `node <that folder>/server/index.js --port 5186`. Copy again and restart after a `shared/` or `server/` change.
-- **Deploy**, on the owner's word only: merge the pull requests with merge commits, put the live folder on `main`,
-  `npm run build`, wait until `/status` prints `[]` (no open room), stop the old server, start the new one, and play
-  a short scripted match against it.
+- **Deploy**, on the owner's word only: merge the pull requests with merge commits, put the worktree on `main`,
+  `npm run package`, wait until `curl -s localhost:5185/status` prints `[]` (no open room), then
+  `sh release/install.sh --from release/irontide.tar.gz --dir ~/irontide --port 5185 --service user`: it keeps the
+  settings, replaces the release and restarts the service. Then check `/version`, run the net-test against 5185 and
+  play a short scripted match against it.
 
 ## Gotchas
 

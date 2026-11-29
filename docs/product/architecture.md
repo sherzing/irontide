@@ -49,10 +49,11 @@ headless browser; benches produce pictures to judge by eye. Which one a change h
 
 ## Where it runs
 
-One server process serves the live game; unmerged work runs from a staging build on a second port:
-[AGENTS.md, Run & reach](../../AGENTS.md#run--reach).
+The live game is a release packed from `main` and installed with the project's own installer, run by a per-user
+systemd service that starts at boot; unmerged work runs from a staging build on a second port:
+[AGENTS.md, Run & reach](../../AGENTS.md#run--reach). The beads data is pushed with git to the same public repo.
 
 ## Not on `main` yet
 
-Local only, on top of `main`: `workflow` (beads, these documents), `training-coach` (the coach), `bench-script`
-(`scripts/bench.mjs`) and `pistol-silencer`.
+`bench-script` (`scripts/bench.mjs`) is on GitHub, without a pull request yet. Local only, on top of it: `workflow`
+(beads, these documents), `training-coach` (the coach) and `pistol-silencer`.
