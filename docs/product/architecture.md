@@ -32,6 +32,11 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   client.
 - **The client** renders and plays sound; it holds no rules. Sound is synthesised, weapons are modelled in code,
   soldiers wear what their crew says.
+- **The coach** (`?coach=1`) lives in the client and is fetched only when the address asks for it: `coachui.js`
+  (its menu mode and the report), `coach.js` (reads the player's view and shots and the match's messages through
+  three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). It changes one
+  thing in the game: in a coach session it sets every bot's skill with `GameSim.setSkill`. Its record stays in the
+  browser's storage.
 - **Assets** are downloaded (CC0), built into what the game ships by `npm run optimize`, and are not in git.
 - **A release** is `npm run package`: an archive and `install.sh`, which installs without a build
   ([INSTALL.md](../../INSTALL.md)).
@@ -49,4 +54,5 @@ One server process serves the live game; unmerged work runs from a staging build
 
 ## Not on `main` yet
 
-Capture the flag (`shared/ctf.js`, `client/src/flags.js`) is on the branch `capture-the-flag`.
+Capture the flag (`shared/ctf.js`, `client/src/flags.js`) is on the branch `capture-the-flag`. On top of it:
+`workflow` (beads, these documents), `training-coach` (the coach) and `bench-script` (`scripts/bench.mjs`).

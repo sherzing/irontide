@@ -129,6 +129,13 @@ is in `bd recall run-reach`, never in a tracked file. Nothing is exposed to the 
   joins one by a click. A server that may not be ours answers too: its text goes in as text, never as HTML.
 - **Training.** `shared/levels/range.js` is a level with `training: true` whose campaign is the course. Its
   `enemies` with `target` set are practice targets: they never shoot and get back up where they stood.
+- **Coach.** `?coach=1` loads `client/src/coachui.js` (the menu mode, the report) and with it `coach.js` (the
+  recorder: three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). Without
+  the parameter none of the three is fetched, the menu has four modes and nothing is stored: keep it so. A coach
+  session moves every bot's skill with `sim.setSkill(level)`; any other match is only recorded. Judge a change with
+  `node scripts/coach-test.mjs rules`, then against a build: `play <url>` (scripted players with one flaw each must
+  be named by the matching rule), `plain <url>` and `multi <url>`. A new rule needs a hand-made record in `rules`
+  that trips it and one that does not.
 - **Deaths** are a ragdoll (`client/src/ragdoll.js`): particles on the joints, which the skeleton follows. Judge a
   change on the bench: `npx vite --port 5177`, then `node scripts/death-strip.mjs out.jpg` films one death
   (`from=180 move=5 head=1 at=wall` and more, listed at the top of the script) and

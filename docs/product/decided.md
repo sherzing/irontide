@@ -5,6 +5,11 @@ dates are UTC.
 
 _Every decision, newest first. Format: `D-<n> <date> [me|data:src|assumed|inferred] <decision> — <why> (bead <id>)`_
 
+- D-36 2026-11-29 [me] A weapons model that sets range, accuracy and recoil per weapon and stance is for later, and starts with an intent — "side note for later ... what is needed to write a good intent for this?" (bead irontide-ugr.8)
+- D-35 2026-11-29 [assumed] The pistol silencer becomes its own slice after the coach — a slice is not widened in mid-run; the owner raised it as "one more idea" (bead irontide-ugr.7)
+- D-34 2026-11-29 [data: the benchmark report, kept out of git] The estimate for the two chips rests on the two Intel chips and on the T400 through the browser's Vulkan path; the T400 through OpenGL is left out — on that path it runs the game at about half its Vulkan rate, against every published score (bead irontide-vik.2)
+- D-33 2026-11-29 [assumed] A coach session is 8 minutes against 5 bots; it starts at level 3 the first time and half a level under the last session's end after that; a kill and a death move the level by the same shrinking step — fights should be frequent, mostly one against one, and the level should settle where kills and deaths balance (bead irontide-sfa.4)
+- D-32 2026-11-29 [assumed] The coach is switched on with `?coach=1` for one page load; nothing remembers it and its code is fetched only then — "a hidden feature that is enabled via a parameter when calling the game" (bead irontide-sfa.4)
 - D-31 2026-11-29 [me] The benchmark of Intel's Wildcat Lake and Panther Lake graphics measures the game on the graphics chips within reach, the second test machine's Intel graphics among them, and scales with published benchmark scores — neither chip is at hand (bead irontide-vik)
 - D-30 2026-11-29 [me] A coach session is a bot match whose difficulty follows the player; drills come as a later slice — the recommended option, chosen (bead irontide-sfa)
 - D-29 2026-11-29 [me] The coach is active in solo sessions; in a match with other people it only records and shows its report after the match — nothing that helps inside a match (bead irontide-sfa)

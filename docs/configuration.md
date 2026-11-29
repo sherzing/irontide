@@ -81,6 +81,7 @@ Address-bar parameters, mainly for testing:
 | `&bots=20` | Bots for `auto=dm`, `auto=tdm` or `auto=ctf` |
 | `&skill=easy` | Bot skill for `auto=dm`, `auto=tdm` or `auto=ctf` |
 | `&level=crosswind` | The level for quick match and for a new multiplayer room |
+| `?coach=1` | Switches the coach on for this page load: a fifth menu mode with a training session whose bots follow the player, and a report after it and after every recorded match. Without the parameter nothing of it is in the page. `&auto=coach` starts a session |
 
 ## 4. Game rules and content
 
@@ -112,6 +113,10 @@ restart the server.
 | How a killed soldier falls: weight, joint stops, friction, gravity | the constants at the top of `client/src/ragdoll.js` |
 | How long a body lies, and how many lie at once | `LINGER` and `MAX_LYING` in `client/src/characters.js` |
 | Bot skill levels and bot names | `SKILLS` and `BOT_NAMES` in `shared/bots.js` |
+| Bot skill as one number (the coach level, 1 to 10) | `RUNGS` and `skillAt` in `shared/bots.js` |
+| A coach session: bots, length, start level, how far a kill or a death moves the level | `SESSION` in `client/src/coach.js` |
+| What the coach calls good and bad, how many samples a rule needs, and every sentence it says | `RULES` in `client/src/coachrules.js` |
+| What counts as standing still, as range and as never seen | `STILL`, `RANGE`, `FAR` and `SIGHT` in `client/src/coachrules.js` |
 | How bots move with nobody in sight: their paces, how they slow for a corner and round it, how far ahead they look, how often they glance aside or stand and look about, how their view turns | `GAIT` in `shared/bots.js` |
 | How far a soldier's waist turns when he looks one way and goes another | `TWIST` in `client/src/characters.js`. `node scripts/aim-lab.mjs volumes out.jpg` has him running with his eyes 50° to the left |
 | Player size, eye height, step height | `PLAYER` in `shared/collision.js` |

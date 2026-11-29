@@ -5,7 +5,7 @@ import { GameSim, TICK, MAX_PLAYERS } from '../shared/sim.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../shared/levels/index.js';
 import { PLAYER, LEAN, leanBits, leanShift } from '../shared/collision.js';
 import { WEAPONS } from '../shared/weapons.js';
-import { GAIT } from '../shared/bots.js';
+import { GAIT, SKILLS, skillAt } from '../shared/bots.js';
 import { CTF, HOME, HELD, DOWN } from '../shared/ctf.js';
 
 const count = {};
@@ -269,5 +269,28 @@ for (const level of Object.values(LEVELS).filter((l) => l.training)) {
     if (!ok) fail(`capture the flag on ${level.name}: ${odd[0] || `${n.take} takes, ${n.cap} captures against a score of ${caps}, ${n.drop} drops`}`);
   }
   Math.random = rnd;
+}
+// ---- coach level: bot skill as one number, changed while a match runs
+console.log('\nCoach level');
+{
+  if (skillAt(3) !== SKILLS.easy || skillAt(5) !== SKILLS.normal || skillAt(7) !== SKILLS.hard) fail('levels 3, 5 and 7 are not Recruit, Regular and Veteran');
+  const lower = (a, b) => a.react > b.react && a.err > b.err && a.turn < b.turn && a.dmg <= b.dmg;
+  for (let l = 1; l < 10; l += 0.5) if (!lower(skillAt(l), skillAt(l + 0.5))) fail(`level ${l} is not below level ${l + 0.5}`);
+  const rnd = Math.random; let seed = 20261129; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  // two bots alone on a level for ten minutes, one at 3, one at 7; both carry the carbine
+  const wins = [];
+  for (const id of ['drydock', 'breakers']) {
+    const m = mk({ level: id, mode: 'dm', fill: 2, scoreLimit: 999, timeLimit: 600 }); m.balanceBots(0); const [a, b] = [...m.ents.values()];
+    a.weapon = b.weapon = 'carbine'; a.ai.skill = skillAt(3); b.ai.skill = skillAt(7);
+    run(m, 600); wins.push([LEVELS[id].name, a.kills, b.kills]);
+    if (b.kills <= a.kills) fail(`${LEVELS[id].name}: level 7 took ${b.kills} of level 3, level 3 took ${a.kills}`);
+  }
+  // one call changes every bot, and a bot that joins later
+  const m = mk({ level: DEFAULT_LEVEL, mode: 'dm', fill: 4 }); m.balanceBots(0); run(m, 2); m.setSkill(8.5);
+  const all = [...m.ents.values()].every((e) => JSON.stringify(e.ai.skill) === JSON.stringify(skillAt(8.5)));
+  m.addBot(); const joined = JSON.stringify([...m.ents.values()].pop().ai.skill) === JSON.stringify(skillAt(8.5));
+  if (!all || !joined) fail(`setSkill(8.5): ${all ? '' : 'a bot of the match kept its skill'} ${joined ? '' : 'a bot that joined later did not get it'}`);
+  Math.random = rnd;
+  console.log(`  level 7 against level 3, ten minutes each: ${wins.map(([n, x, y]) => `${n} ${y} : ${x}`).join(', ')}; setSkill reaches every bot`, process.exitCode ? '' : 'OK');
 }
 console.log(process.exitCode ? '\nFAILED' : '\nall checks passed');

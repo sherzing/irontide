@@ -38,6 +38,10 @@ _Domain terms, one line each._
 
 - **Green** — every check that a change's files call for has passed (the table in `AGENTS.md`).
 - **Bench** — a script that produces pictures to judge by eye (`aim-lab`, `vm-lab`, `death-strip`, `crew-sheet`).
+- **Coach** — a training mode behind `?coach=1`: a session against bots whose skill follows the player, one line
+  after each death on what decided it, a report after the match. Other matches are recorded and reported after.
+- **Coach level** — bot skill as one number, 1 to 10: 3 is Recruit, 5 Regular, 7 Veteran.
+- **Contact** — one enemy from coming into sight until one of the two is down or 3 s pass: what the coach measures in.
 - **Play-test** — a scripted match in a headless browser that must end with `errors: 0`.
 - **Live port** — where friends play the build of `main`. **Preview port** — where unmerged work is shown.
 - **Deploy** — `main` built and the live server restarted, on the owner's word.
