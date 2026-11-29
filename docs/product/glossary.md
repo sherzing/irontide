@@ -1,0 +1,45 @@
+# Glossary
+
+status: backfilled — needs my review (2026-11-29)
+
+_Domain terms, one line each._
+
+## The game
+
+- **Level** — a place to play, written as data: Drydock, Breakers, Crosswind, Ropewalk, and the training range.
+- **Mode** — how a match is won: deathmatch (`dm`), team deathmatch (`tdm`), capture the flag (`ctf`), campaign.
+- **Quick match** — a match against bots that runs entirely in the browser.
+- **Campaign** — "Low Tide", six objectives on Drydock; also played co-op in a room.
+- **Training** — "Firing Line", the range that teaches the weapons and then stays open.
+- **Room** — one match on a server. The first player in decides its level, mode and fill.
+- **Fill** — the player count that bots fill a room up to.
+- **Skill** — how good the bots are: `easy`, `normal`, `hard` (`SKILLS` in `shared/bots.js`).
+- **BLUE, RED** — the two sides of a team mode.
+- **Crew** — what a soldier wears; four for each side; looks only.
+- **Callsign** — a player's name in a match.
+- **Lean** — Q or E held: the view moves to the side to look round a corner.
+- **Slide** — a crouch pressed in a sprint.
+- **Stand** — where a side's flag is at home in capture the flag. **Carrier** — the soldier who has a flag.
+- **Recommended size** — the player range a level suits, shown in the menu.
+
+## The code
+
+- **Sim** — `GameSim` in `shared/sim.js`: the rules, run in the page for solo play and on the server for a room.
+- **Transport** — how a client talks to its sim: `LocalTransport` in the page, `WsTransport` to a server.
+- **Tick, snapshot** — one step of the sim (20 a second); the state a server sends its clients after it.
+- **Solid** — anything a player or a shot can touch. **Dressing** — scenery that is looks only.
+- **Viewmodel** — the first-person gun, arms and hands.
+- **Ragdoll** — how a killed soldier falls.
+- **Preset** — a graphics quality: `low`, `medium`, `high`, `ultra`.
+- **Dynamic resolution** — lowering the render resolution when frames get slow.
+- **Odd line** — a line in the server's log about a client whose shots or sound look wrong.
+
+## The work
+
+- **Green** — every check that a change's files call for has passed (the table in `AGENTS.md`).
+- **Bench** — a script that produces pictures to judge by eye (`aim-lab`, `vm-lab`, `death-strip`, `crew-sheet`).
+- **Play-test** — a scripted match in a headless browser that must end with `errors: 0`.
+- **Live port** — where friends play the build of `main`. **Preview port** — where unmerged work is shown.
+- **Deploy** — `main` built and the live server restarted, on the owner's word.
+- **Hand-back** — the end of a run: where to try it, what was checked, what was not, what needs a decision.
+- **Slice** — a piece of work of a few days, with a folder under `docs/sdlc/`. **Bead** — a task in `bd`.
