@@ -63,9 +63,30 @@ async function tagged(file, info) {
   return { tag, bytes };
 }
 
+// A player's pause trace (client/src/trace.js, the option "Trace pauses"): each event is written to the log as it comes.
+// Anyone can post, so a post is small, at most one a second from an address, and only its text reaches the log.
+const TRACE_MAX = 16384, traceAt = new Map();
+const clean = (v, n) => String(v ?? '').replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, n);
+function traceIn(req, res) {
+  const from = req.socket.remoteAddress || '', now = Date.now();
+  if (now - (traceAt.get(from) || 0) < 1000) { res.writeHead(429); return res.end(); }
+  traceAt.set(from, now); if (traceAt.size > 1000) traceAt.clear();
+  let size = 0; const parts = [];
+  req.on('data', (c) => { size += c.length; if (size > TRACE_MAX) { res.writeHead(413); res.end(); req.destroy(); } else parts.push(c); });
+  req.on('end', () => {
+    if (size > TRACE_MAX) return;
+    let m; try { m = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { res.writeHead(400); return res.end(); }
+    const sid = clean(m?.sid, 12).replace(/[^a-z0-9]/gi, '') || '?';
+    if (m?.who) console.log(`[trace ${sid}] ${clean(m.who.browser, 160)} · ${clean(m.who.gpu, 80)} · ${clean(m.who.screen, 40)} · ${clean(m.who.quality, 12)}`);
+    for (const e of (Array.isArray(m?.events) ? m.events : []).slice(0, 40)) console.log(`[trace ${sid}] ${clean(e?.t, 8)} s ${clean(e?.level, 20)} ${clean(e?.mode, 12)}${e?.online ? ' online' : ''}: ${clean(e?.text, 400)}`);
+    res.writeHead(204); res.end();
+  });
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p === '/trace' && req.method === 'POST') return traceIn(req, res);
     // the open rooms: a menu's room list reads this every few seconds, also the menu of a page served from somewhere else
     if (p === '/status') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' }); return res.end(JSON.stringify([...rooms.values()].map((r) => ({ room: r.name, players: r.clients.size, max: MAX_PLAYERS, recommended: recommendedPlayers(r.sim.level), ...r.sim.status() })))); }
     if (p === '/version') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(BUILD)); }

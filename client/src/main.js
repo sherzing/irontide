@@ -12,6 +12,7 @@ import { Characters } from './characters.js';
 import { Hud } from './hud.js';
 import { FlagViews } from './flags.js';
 import { Perf } from './perf.js';
+import { Trace } from './trace.js';
 import { Game } from './game.js';
 import { LocalTransport, WsTransport } from './net.js';
 import { RoomList, count } from './rooms.js';
@@ -24,13 +25,14 @@ const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 
 // ---------------------------------------------------------------- settings
-const defaults = { mode: 'quick', quality: 'high', dynres: 'on', perf: 'off', sens: 14, invertY: 'off', aim: 'toggle', fov: 78, volume: 80, name: 'Player' + ((Math.random() * 900 + 100) | 0),
+const defaults = { mode: 'quick', quality: 'high', dynres: 'on', perf: 'off', trace: 'off', sens: 14, invertY: 'off', aim: 'toggle', fov: 78, volume: 80, name: 'Player' + ((Math.random() * 900 + 100) | 0),
   q: { mode: 'dm', level: DEFAULT_LEVEL, bots: 9, skill: 'normal' }, c: { skill: 'normal' }, m: { server: '', room: 'public', mode: 'tdm', level: DEFAULT_LEVEL, fill: 12 },
   look: { b: crewsOf(1)[0], r: crewsOf(2)[0], d: 'b' } };      // look: the crew worn on BLUE, on RED, and which of the two in a deathmatch
 let settings = structuredClone(defaults);
 try { const s = JSON.parse(localStorage.getItem('irontide') || '{}'); settings = { ...defaults, ...s, q: { ...defaults.q, ...s.q }, c: { ...defaults.c, ...s.c }, m: { ...defaults.m, ...s.m }, look: { ...defaults.look, ...s.look } }; } catch { /* storage unavailable */ }
 if (params.get('q')) settings.quality = params.get('q');
 if (params.get('perf')) settings.perf = params.get('perf') === '0' ? 'off' : 'on';
+if (params.get('trace')) settings.trace = params.get('trace') === '0' ? 'off' : 'on';
 if (LEVELS[params.get('level')]) settings.q.level = settings.m.level = params.get('level');
 if (!LEVELS[settings.q.level] || LEVELS[settings.q.level].training) settings.q.level = DEFAULT_LEVEL;
 if (!LEVELS[settings.m.level] || LEVELS[settings.m.level].training) settings.m.level = DEFAULT_LEVEL;
@@ -69,12 +71,14 @@ async function loadLevel(id) {
   const level = LEVELS[id] || LEVELS[DEFAULT_LEVEL];
   if (current?.level === level) return current;
   $('#loading').classList.remove('hidden'); progress(0.05, 'Loading ' + level.name);
+  const left = current?.built;
   if (current) { engine.scene.remove(current.built.root); current.built.deactivate(); }
   let built = loaded.get(level.id);
   const sky = engine.loadEnvironment(level.env, level.bounds);          // the sky downloads while the level is built
   if (built) { engine.scene.add(built.root); built.activate(); }
   else [built] = await Promise.all([buildLevel(level, engine, (p) => progress(0.05 + p * 0.85)), sky]);
   await sky; await kit; progress(0.92);                                  // the weapons and soldiers are in the scene before its shaders are compiled
+  left?.free();                                                          // what only the level left behind drew leaves the graphics card
   loaded.set(level.id, built);
   current = { level, built };
   audio.setWeather(level.env.weather?.rain || 0);
@@ -85,6 +89,10 @@ async function loadLevel(id) {
 }
 
 const game = new Game({ engine, fx, audio, vm, hud, chars, flags, settings, ensureLevel });
+// The pause trace (trace.js): laps through each frame, and what it caught goes to the server's log.
+const trace = game.trace = new Trace(engine, () => ({ level: game.level?.id, mode: game.mode, online: !!(game.net && !game.net.local), ping: game.net?.ping, kept: loaded.size, match: game.net })); trace.show(settings.trace === 'on');
+// A lost WebGL context leaves a still picture while the match goes on: stop it and say what to do.
+engine.canvas.addEventListener('webglcontextlost', () => toMenu('The browser lost the graphics card (WebGL context lost). Reload the page (F5) to play on.'));
 game.onKicked = (why) => toMenu(why);
 // The coach: a training mode in the menu, and the reports on a trained player's other matches. ?coach=1 opens the
 // menu on it.
@@ -97,6 +105,7 @@ function applySettings(path) {
   if (!path || path === 'dynres') { engine.dynamic = settings.dynres !== 'off' && params.get('dr') !== '0'; if (!engine.dynamic && engine.dyn !== 1) { engine.dyn = 1; engine.fit(); } }
   if (!path || path === 'volume') audio.setVolume(settings.volume / 100);
   if (!path || path === 'perf') perf.show(settings.perf === 'on');
+  if (!path || path === 'trace') trace.show(settings.trace === 'on');
 }
 
 // ---------------------------------------------------------------- menu wiring
@@ -213,7 +222,7 @@ $('#resume').onclick = () => { $('#pause').classList.add('hidden'); game.setPaus
 $('#quit').onclick = () => toMenu();
 document.addEventListener('pointerlockchange', () => {
   if (!game.active || game.chatting) return;
-  if (!document.pointerLockElement) { game.setPaused(true); $('#pause').classList.remove('hidden'); }
+  if (!document.pointerLockElement) { trace.paused(); game.setPaused(true); $('#pause').classList.remove('hidden'); }
 });
 addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && game.active && game.ended && game.mode === 'campaign') toMenu();
@@ -253,22 +262,26 @@ function menuCamera(dt) {
 }
 function loop(now) {
   const dt = Math.min(clock.getDelta(), 0.1);
+  trace.frame(now, game.active && !inMenu && !game.paused);
   perf.frame(now);
   frames++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; hud.netstat(`${fps} fps${game.net && !game.net.local ? ` · ${game.net.ping} ms` : ''} · ${engine.qualityName}${engine.dyn < 0.99 ? ` · ${Math.round(engine.dyn * 100)}% res` : ''}`); }
   if (inMenu && current) menuCamera(dt); else { engine.fade = 1; game.frame(dt); }
+  trace.lap('game');
   if (inMenu && crewView && $('#drawer-crew').classList.contains('open')) crewView.frame(dt);
   current?.built.update(engine.time);
   fx.update(dt, engine.camera);
   rain.update(dt, engine.camera);
   if (current) { const c = engine.camera.position, sh = current.built.cover.at(c.x, c.z) > c.y + 0.5 ? 1 : 0; audio.setShelter(sh, dt); engine.shelter += (sh - engine.shelter) * Math.min(1, dt * 2); }
+  trace.lap('effects');
   engine.render(dt);
+  trace.lap('drawing');
   window.__frames = (window.__frames || 0) + 1;
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 
 // debugging / automated tests
-window.__irontide = { game, engine, settings, playLocal, toMenu, vm, chars, fx, rain, G, perf, crews: CREWS, coach: coachUi };
+window.__irontide = { game, engine, settings, playLocal, toMenu, vm, chars, fx, rain, G, perf, trace, crews: CREWS, coach: coachUi };
 if (params.get('auto')) {
   const a = params.get('auto');
   if (a === 'campaign') startCampaign();

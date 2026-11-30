@@ -295,6 +295,8 @@ button.room:disabled .join { color: var(--dim); } button.room:disabled .join::af
 /* frame-rate readout (perf.js): below the objective in a match, below the top bar in the menu */
 #perf { position: fixed; left: calc(var(--px) * 30); top: calc(var(--px) * 230); width: calc(var(--px) * 268); padding: calc(var(--px) * 9) calc(var(--px) * 12) calc(var(--px) * 8); pointer-events: none; background: rgba(6, 9, 11, 0.66); border-left: 2px solid var(--acc); font: 500 calc(var(--px) * 10.5) / 1.55 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #menu:not(.hidden) ~ #perf { left: calc(var(--px) * 34); top: calc(var(--px) * 66); }
+/* the pause trace's last catch (trace.js), under the frame-rate readout's place */
+#trace { position: fixed; left: calc(var(--px) * 30); top: calc(var(--px) * 340); max-width: min(80vw, calc(var(--px) * 520)); padding: calc(var(--px) * 6) calc(var(--px) * 10); pointer-events: none; background: rgba(6, 9, 11, 0.72); border-left: 2px solid #ffb347; font: 500 calc(var(--px) * 10.5) / 1.5 var(--f-mono); color: var(--dim); z-index: 30; }
 #perf .top { display: flex; align-items: baseline; gap: calc(var(--px) * 7); }
 #perf b { font: 700 calc(var(--px) * 34) / 0.9 var(--f-head); letter-spacing: 0.02em; color: var(--ink); }
 #perf.fair { border-left-color: var(--warn); } #perf.fair b { color: var(--warn); }

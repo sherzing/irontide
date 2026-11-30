@@ -232,7 +232,7 @@ export function addTownBuilders(B, { rng }) {
     const r = beam / 2, D = beam * 0.42, G = afloat != null ? afloat + D * 0.55 : 0.42 + D, L2 = len / 2;
     const pts = [[-L2, r * 0.5], [-L2 + 0.25, r * 0.86], [-len * 0.2, r], [len * 0.12, r * 0.97], [len * 0.33, r * 0.68], [L2 - 0.3, r * 0.24], [L2, 0.03]];
     const bend = (px) => (px > 0 ? 0.42 : 0.14) * (px / L2) ** 2 * (beam / 2.8);      // the sheer: the deck rises to the bow, and a little to the stern
-    k.push(x, 0, z, rad(yaw));
+    k.push(x, 0, z, yaw);                                                                  // dress() stores the yaw in radians
     k.lathe('paint', pts, color, { phi0: 0, phiLen: Math.PI, squash: [D / r, 1], at: [0, G, 0], seg: 14, bend });
     k.lathe('paint', pts.map(([px, pr]) => [px, pr * 1.012]), '#6e2b22', { phi0: Math.PI / 2 - 0.62, phiLen: 1.24, squash: [D / r, 1], at: [0, G, 0], seg: 10, bend });      // bottom paint
     for (const p0 of [0, Math.PI - 0.2]) k.lathe('paint', pts.map(([px, pr]) => [px, pr * 1.015]), '#e6e2d6', { phi0: p0, phiLen: 0.2, squash: [D / r, 1], at: [0, G, 0], seg: 3, bend });   // the white strake

@@ -104,7 +104,7 @@ export class Game {
       case 'join': this.addEnt(m.e); break;
       case 'left': this.roster.delete(m.id); this.chars.remove(m.id); break;
       case 'snap': {
-        const t = performance.now() / 1000; this.health?.snap(t * 1000);
+        const t = performance.now() / 1000; this.health?.snap(t * 1000); this.trace?.snap(t * 1000);
         for (const s of m.s) {
           if (me && s[0] === me.id) { me.hp = s[8]; continue; }
           this.chars.get(s[0])?.push(t, s);
@@ -317,7 +317,7 @@ export class Game {
   // ------------------------------------------------------------------ frame
   frame(dt) {
     if (!this.active) return;
-    this.net.update(dt);
+    this.net.update(dt); this.trace?.lap('sim');
     { const report = this.health?.frame(performance.now(), this.net.ping); if (report) this.net.send(report); }
     if (this.pendingHi && !this.loadingHi) { const m = this.pendingHi; this.pendingHi = null; this.loadingHi = this.handleHi(m).finally(() => { this.loadingHi = null; }); }
     const me = this.me; if (!me || !this.world) return;
@@ -442,8 +442,9 @@ export class Game {
     this.hud.setHealth(me.alive ? me.hp : 0);
 
     // ---- world
-    this.chars.update(dt, now - this.interp, me.team);
-    this.coach?.frame(dt, now);
+    this.trace?.lap('you');
+    this.chars.update(dt, now - this.interp, me.team); this.trace?.lap('soldiers');
+    this.coach?.frame(dt, now); this.trace?.lap('coach');
     cam.updateMatrixWorld();
     const fw = cam.getWorldDirection(_a);
     this.audio.setListener(cam.position, fw);

@@ -254,6 +254,24 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
       p.ring.material.opacity = 0.45 + Math.sin(t * 3 + i) * 0.2;
     }
   };
+  /** Frees on the graphics card what this level draws and the scene no longer does, once another level is shown (0.5 to
+   *  1.4 GB a level at High). Its objects stay as they are: three.js uploads them again when the level comes back. */
+  out.free = () => {
+    const used = (o) => {
+      const s = new Set();
+      o.traverse((m) => {
+        if (m.geometry) s.add(m.geometry);
+        for (const mat of [].concat(m.material || [])) {
+          for (const v of Object.values(mat)) if (v?.isTexture) s.add(v);
+          for (const u of Object.values(mat.uniforms || {})) if (u?.value?.isTexture) s.add(u.value);
+        }
+      });
+      return s;
+    };
+    const shown = used(engine.scene);
+    for (const r of used(root)) if (!shown.has(r) && !r.isRenderTargetTexture && !r.isDepthTexture && (r.isBufferGeometry || r.image)) r.dispose();
+    if (G.tCover.value !== out.cover.tex) out.cover.tex.dispose();
+  };
   /** Makes this level the active one: shared uniforms, haze lights. */
   out.activate = () => { G.tCover.value = out.cover.tex; G.uCover.value.copy(out.cover.rect); engine.setGlowLights(out.glow); for (const h of out.halos || []) h.visible = true; };
   out.deactivate = () => { for (const h of out.halos || []) h.visible = false; };

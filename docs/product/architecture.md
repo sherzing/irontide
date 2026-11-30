@@ -37,6 +37,12 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). It changes one
   thing in the game: in a coach session it sets every bot's skill with `GameSim.setSkill`. Its record stays in the
   browser's storage.
+- **Pauses** are traced in the client when the player turns it on (`trace.js`): it times each part of a frame and
+  posts what came late to the server, which writes it to its log (`POST /trace`), with the frame rate every 10 s,
+  each match start and a lost WebGL context.
+- **Video memory.** A page keeps every level it has built, but only the one on screen holds the graphics card: a
+  level left behind frees what only it draws, and a new sky frees the old (`built.free()`, `loadEnvironment`). One
+  level at High holds 2.2–3.1 GB. A lost WebGL context ends the match with a request to reload.
 - **Assets** are downloaded (CC0), built into what the game ships by `npm run optimize`, and are not in git.
 - **A release** is `npm run package`: an archive and `install.sh`, which installs without a build
   ([INSTALL.md](../../INSTALL.md)).
@@ -55,5 +61,4 @@ systemd service that starts at boot; unmerged work runs from a staging build on 
 
 ## Not on `main` yet
 
-One pull request into `main` holds `bench-script` (`scripts/bench.mjs`), `workflow` (beads, these documents),
-`training-coach` (the coach) and `pistol-silencer`, stacked in that order.
+Nothing at the moment. Unmerged work lives on a branch and runs on the preview port.

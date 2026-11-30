@@ -323,7 +323,11 @@ export class Engine {
     const rot = Math.atan2(raw.z, raw.x) - Math.atan2(want.z, want.x);     // rotate sky about Y
     const el = env.sunElevation != null ? THREE.MathUtils.degToRad(env.sunElevation) : Math.max(Math.asin(raw.y), THREE.MathUtils.degToRad(env.minSunElevation ?? 17));
     this.sunDir.set(want.x * Math.cos(el), Math.sin(el), want.z * Math.cos(el)).normalize();
+    // three.js frees the cubes it makes of a sky (the background's and the lighting's, 0.6 GB at High) only with the sky
+    // itself: a sky never disposed stayed on the graphics card for good, one more with every match
+    const old = this.scene.background;
     this.scene.background = tex; this.scene.environment = tex;
+    if (old?.isTexture && old !== tex) old.dispose();
     this.scene.backgroundRotation.set(0, rot, 0); this.scene.environmentRotation.set(0, rot, 0);
     this.scene.fog = null;                                                  // fog is a post effect here
     // --- sun light + shadow frustum fitted to the level
