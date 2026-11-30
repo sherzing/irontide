@@ -80,6 +80,13 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   that name: on a machine with two chips headless Chromium takes Mesa's unless
   `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json` is set, and with the NVIDIA card add
   `angle=vulkan` (through OpenGL it runs the game at half the rate).
+- **What a frame costs.** `node scripts/cost.mjs <url> [level=] [runs=low,medium,high|all]` measures the same four
+  places with one thing changed at a time (the drawn size, an effect on or off, the surface shader's parts) and
+  prints the graphics chip's milliseconds per stage. The runs are listed in the script; `try=` adds one, `shots=`
+  saves pictures. Two things to know: the menu has already built the level, so a preset field that the level build
+  reads (`lights`, `aniso`, `rain`) changes nothing there; and the sky's picture is the only light in shade, so a
+  run without it is black. Without the frame-rate limit lifted, headless Chromium runs a 60 Hz frame clock and a
+  frame arrives at 16.7, 33.3 or 50 ms, as on a screen: that is how to judge the resolution governor.
 - **Pauses.** The option Trace pauses (`&trace=1`) times each part of every frame (`trace.lap(...)` in the loop in
   `main.js` and in `Game.frame`). A frame more than 80 ms late, the pause screen opening without Esc, and in
   multiplayer a snapshot more than 250 ms late show in a corner and go to the log of the server that served the page,
