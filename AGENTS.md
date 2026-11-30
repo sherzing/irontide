@@ -29,6 +29,7 @@ A change is finished when every check its files touch is **green**.
 | `client/` | `npm run build`, then `node scripts/play-test.mjs <out prefix> "http://localhost:<port>/?auto=dm&bots=9&level=<id>"` for each level the change can reach (the training range: `?auto=range`) | It prints `errors: 0`, and you have opened every screenshot it saved |
 | A boat on a level, or `B.boat` in `client/src/dressing-town.js` | `node scripts/scenery-fit.mjs` | Exit code 0: walked at from 16 sides, no player ends with his eye inside a boat's hull |
 | `client/src/trace.js`, a `trace.lap` in `main.js` or `game.js`, or `POST /trace` in `server/index.js` | `npm run build`, restart the server, then `node scripts/trace-test.mjs http://localhost:<port>` | It prints `trace ok` |
+| Loading a level or a sky (`loadLevel` in `client/src/main.js`, `client/src/levelbuild.js`, `loadEnvironment` in `client/src/engine.js`), or anything that keeps textures or render targets | `npm run build`, then `node scripts/vram-test.mjs http://localhost:<port>` (four minutes) | It prints `vram ok` |
 | `client/src/audio.js`, or a new sound | `npm run build`, then `node scripts/sound-test.mjs http://localhost:<port>` (a minute) | Exit code 0 |
 | What a first visit downloads or compiles: `scripts/optimize-assets.mjs`, an asset, a loader, a material or shader, a render pass | `npm run build`, restart the server, then `node scripts/load-test.mjs http://localhost:<port>` | Exit code 0 |
 
@@ -84,7 +85,14 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   multiplayer a snapshot more than 250 ms late show in a corner and go to the log of the server that served the page,
   as `[trace <id>] <seconds into the match> <level> <mode>: frame <ms> | <part> <ms> ... | outside the game <ms> | <what
   changed>`. "Outside the game" is time no lap covers: the browser, the driver, garbage collection. Read the live
-  game's with `journalctl --user -u irontide | grep trace`.
+  game's with `journalctl --user -u irontide | grep trace`. Quietly it also logs each match start (levels kept,
+  textures) and the frame rate every 10 s, and loudly a lost WebGL context.
+- **Video memory.** three.js frees what it put on the graphics card only on `dispose()`. A sky is disposed when the
+  next replaces it (with it go the cubes three.js makes of it, 0.6 GB at High), and a level left behind stays built
+  in the page but frees what only it draws (`built.free()`): three.js uploads it again on the way back. One level
+  holds 2.2–3.1 GB at High on a 1600x900 screen, so a 4 GB card has no room for a second. `scripts/vram-test.mjs`
+  counts it per level; `LEFT=2` names the code that holds what stays behind. A lost WebGL context stops the match
+  and asks for a reload.
 - **Levels.** Every spawn point and campaign enemy stands on open floor; sim-test checks it on every level.
   `dressing` is looks only: what a player can touch is a solid, so a scenery builder and its colliders are written
   as a pair (see `cargoPlane` in `shared/levels/crosswind.js`, and `openLeaves` in `shared/props.js`, which gives an

@@ -71,12 +71,14 @@ async function loadLevel(id) {
   const level = LEVELS[id] || LEVELS[DEFAULT_LEVEL];
   if (current?.level === level) return current;
   $('#loading').classList.remove('hidden'); progress(0.05, 'Loading ' + level.name);
+  const left = current?.built;
   if (current) { engine.scene.remove(current.built.root); current.built.deactivate(); }
   let built = loaded.get(level.id);
   const sky = engine.loadEnvironment(level.env, level.bounds);          // the sky downloads while the level is built
   if (built) { engine.scene.add(built.root); built.activate(); }
   else [built] = await Promise.all([buildLevel(level, engine, (p) => progress(0.05 + p * 0.85)), sky]);
   await sky; await kit; progress(0.92);                                  // the weapons and soldiers are in the scene before its shaders are compiled
+  left?.free();                                                          // what only the level left behind drew leaves the graphics card
   loaded.set(level.id, built);
   current = { level, built };
   audio.setWeather(level.env.weather?.rain || 0);
@@ -88,7 +90,9 @@ async function loadLevel(id) {
 
 const game = new Game({ engine, fx, audio, vm, hud, chars, flags, settings, ensureLevel });
 // The pause trace (trace.js): laps through each frame, and what it caught goes to the server's log.
-const trace = game.trace = new Trace(engine, () => ({ level: game.level?.id, mode: game.mode, online: !!(game.net && !game.net.local), ping: game.net?.ping })); trace.show(settings.trace === 'on');
+const trace = game.trace = new Trace(engine, () => ({ level: game.level?.id, mode: game.mode, online: !!(game.net && !game.net.local), ping: game.net?.ping, kept: loaded.size, match: game.net })); trace.show(settings.trace === 'on');
+// A lost WebGL context leaves a still picture while the match goes on: stop it and say what to do.
+engine.canvas.addEventListener('webglcontextlost', () => toMenu('The browser lost the graphics card (WebGL context lost). Reload the page (F5) to play on.'));
 game.onKicked = (why) => toMenu(why);
 // The coach: a training mode in the menu, and the reports on a trained player's other matches. ?coach=1 opens the
 // menu on it.
