@@ -22,7 +22,7 @@ Five weapons, all carried at once and picked with the number keys:
 | 2 | Halyard 45 | submachine gun, 25 rounds |
 | 3 | Marlin 12 | semi-automatic shotgun, 7 shells of 8 pellets |
 | 4 | Kestrel .338 | bolt-action sniper rifle with a scope, 5 rounds |
-| 5 | P-9 Service | pistol, 15 rounds |
+| 5 | P-9 Silenced | silenced pistol, 15 rounds: its shots leave no mark on the compass and are heard only close by |
 
 **Q** and **E** lean the soldier to the left and to the right while held. The view goes 40 cm to the side: enough to
 look and shoot round a corner with the head and one shoulder showing and the rest behind it. Everyone else sees the

@@ -160,7 +160,7 @@ const DEFS = {
     // right corner, web under the tang) and the forearm comes in from the lower right. The other hand waits below the
     // frame and only comes up with a fresh magazine. Origin = middle of the grip (see vmpistol.js).
     hip: [0.105, -0.118, -0.31], hipRot: [0.06, 0.3, -0.1], ads: [0, -P9.sightY, -0.4], adsVmFov: 50,
-    muzzle: P9.muzzle, eject: P9.eject, flash: 0.17,
+    muzzle: P9.muzzle, eject: P9.eject, flash: 0,      // silenced: no flash
     kick: { back: 2.4, pitch: 8.5, yaw: 1.1, roll: 1.6, cycle: 0.06 },
     elbows: { R: [0.4, -0.5, -0.08], L: [-0.3, -0.8, 0.05] },
     grips: {
@@ -336,7 +336,7 @@ export class ViewModel {
     s.yaw.kick((Math.random() - 0.5) * 2 * k.yaw * a); s.roll.kick((Math.random() - 0.5) * 2 * k.roll * a);
     this.cycleT = 0; this.flashT = 0.045;
     this.flashSize = this.current.flash * (0.7 + Math.random() * 0.6) * (1 - this.adsT * 0.4); this.flash.material.rotation = Math.random() * 6.28;
-    this.light.intensity = 30;
+    this.light.intensity = this.current.flash ? 30 : 0;
   }
   /** How far the action is held open by the last-round lock (1) while a reload has not released it yet. */
   lockAmount(w, part) { return !w.locked ? 0 : w.state.reload.t >= 0 ? (part.release ?? 1) : this.cycleT < w.kick.cycle / 2 ? 0 : 1; }

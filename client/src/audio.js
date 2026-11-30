@@ -2,6 +2,7 @@
 // A one-shot sound (a shot, a step, an impact) is a "voice": a handful of nodes that are taken out of the graph again
 // when it has ended (sweep). Left connected they cost the audio thread its time until the browser's next big garbage
 // collection, and in a busy match the sound broke up after half a minute.
+import { WEAPONS, carries } from '../../shared/weapons.js';
 const VOICES = 40;      // voices that may play at once; when there are more, the quietest gives way
 const NEAR = 30;        // m: beyond this a shot is played without its crack and its action, which do not carry that far
 export class GameAudio {
@@ -117,8 +118,9 @@ export class GameAudio {
   }
 
   shot(weapon, pos = null) {
-    if (!this.ctx) return; const t = this.ctx.currentTime;
-    const far = !!pos, d = this.out(pos, far ? 1.5 : 0.85, far ? 0.9 : 0.5); if (!d) return;
+    if (!this.ctx) return; const t = this.ctx.currentTime, quiet = !!WEAPONS[weapon]?.quiet;
+    if (pos && !carries(WEAPONS[weapon] || {}, this.far(pos))) return;      // a silenced shot does not carry
+    const far = !!pos, d = this.out(pos, quiet ? 0.55 : far ? 1.5 : 0.85, quiet ? 0.08 : far ? 0.9 : 0.5); if (!d) return;
     const near = !pos || this.far(pos) < NEAR;              // each weapon: the blast, its thump, and from close by the crack and the action
     if (weapon === 'marksman') {
       this.noise(d, t, 0.5, { type: 'lowpass', f: 5200, f2: 260, gain: 1.5 });
@@ -134,10 +136,10 @@ export class GameAudio {
       this.tone(d, t, 0.12, { f: 180, f2: 60, gain: 0.95 });
       if (near) this.noise(d, t, 0.03, { type: 'highpass', f: 3200, gain: 0.6 });
       if (near) this.noise(d, t + 0.02, 0.06, { type: 'bandpass', f: 2000, q: 6, gain: 0.22 });
-    } else if (weapon === 'pistol') {
-      this.noise(d, t, 0.16, { type: 'lowpass', f: 7000, f2: 700, gain: 1.0 });
-      this.tone(d, t, 0.11, { f: 300, f2: 80, gain: 0.8 });
-      if (near) this.noise(d, t, 0.03, { type: 'highpass', f: 3500, gain: 0.7 });
+    } else if (weapon === 'pistol') {                        // silenced: a soft cough with no crack, and the slide working
+      this.noise(d, t, 0.09, { type: 'lowpass', f: 1900, f2: 420, gain: 0.9 });
+      this.tone(d, t, 0.06, { f: 130, f2: 60, gain: 0.5 });
+      this.noise(d, t + 0.012, 0.035, { type: 'bandpass', f: 2600, q: 5, gain: 0.32 });
     } else {
       this.noise(d, t, 0.2, { type: 'lowpass', f: 6200, f2: 480, gain: 1.05 });
       this.tone(d, t, 0.14, { f: 210, f2: 52, gain: 1.0 });

@@ -1,5 +1,5 @@
-// P-9 Service: an original polymer-framed service pistol — slab slide with raked cocking cuts, squared trigger
-// guard, accessory groove, bobbed hammer and a stippled grip.
+// P-9 Silenced: an original polymer-framed service pistol — slab slide with raked cocking cuts, squared trigger
+// guard, accessory groove, bobbed hammer and a stippled grip — with a silencer screwed onto a threaded barrel.
 // Unlike the long guns its origin is the middle of the GRIP (the bore runs at y = P9.boreY): the one-handed hold in
 // viewmodel.js is authored against the grip, which is 32 mm wide with its front strap at f = +0.034 .. +0.017.
 import * as THREE from 'three';
@@ -9,7 +9,8 @@ import { H } from './vmparts.js';
 export const P9 = {
   boreY: 0.076,
   sightY: 0.0978,                 // top of the sights
-  muzzle: [0, 0.076, -0.184],
+  muzzle: [0, 0.076, -0.346],     // the silencer's front; the barrel ends at -0.184
+  can: [0.197, 0.3445, 0.0165],   // the silencer: from, to (m forward of the grip) and radius
   eject: [0.02, 0.09, -0.06],
   slideTravel: 0.034,
   hammer: [-0.047, 0.067],        // hammer pivot [f, y]
@@ -39,6 +40,14 @@ export function buildPistol(mat) {
   B.add(FIN.white, cyl(0.0012, 0.0005, 8, 0.0001), -0.0166, 0.0635, -0.02, 0, H, 0); B.add(FIN.red, cyl(0.0012, 0.0005, 8, 0.0001), -0.0166, 0.0635, -0.027, 0, H, 0);
   B.both(PH, () => rbox(0.0026, 0.008, 0.014, 0.001), 0.0142, 0.009, 0.031, 0.25);                                                                // ambidextrous magazine release
   B.both(FIN.steel, () => cyl(0.0026, 0.0012, 10, 0.0003), 0.0162, 0.054, 0.078, 0, H, 0);                                                        // takedown pin
+  // the silencer: a threaded sleeve on the barrel, then the can with a knurled rear cap and two rings near its mouth.
+  // It is part of the frame group, so it stays put while the slide runs back.
+  { const [c0, c1, cr] = P9.can, ring = (f, w, r = cr + 0.0003) => { const m = revolve([[f, r - 0.0008], [f, r], [f + w, r], [f + w, r - 0.0008]], 20); m.translate(0, BY, 0); return m; };
+    const sleeve = revolve([[0.1845, 0.0052], [0.1845, 0.0078], [c0, 0.0078], [c0, 0.0052]], 16); sleeve.translate(0, BY, 0); B.add(FIN.steel, sleeve);
+    const can = revolve([[c0, 0.0048], [c0 + 0.0015, cr], [c1 - 0.0035, cr], [c1, cr - 0.0018], [c1, 0.0048]], 24); can.translate(0, BY, 0); B.add(FIN.phos, can);
+    for (let i = 0; i < 7; i++) B.add(FIN.hole, ring(c0 + 0.004 + i * 0.0026, 0.0011));
+    for (const f of [c1 - 0.03, c1 - 0.024]) B.add(FIN.hole, ring(f, 0.0016));
+    const bore = cyl(0.0048, 0.004, 14, 0.0002); bore.translate(0, BY, -(c1 - 0.0015)); B.add(FIN.hole, bore); }
   const body = B.build(mat);
 
   // ---------------------------------------------------------------- slide (moves): slab sides, raked cuts, sights; the barrel shows in its port

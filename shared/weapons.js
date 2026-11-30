@@ -2,6 +2,8 @@
 // spread / adsSpread / moveSpread: half-angle of the cone a shot leaves in (hip, sights up, added at walking speed).
 // bloom: added per shot while the trigger is worked, up to maxBloom. recoil: [up, side] the view is kicked per shot;
 // climb: the most one burst lifts the view. scripts/ballistics.mjs prints what a table of these does to a target.
+// quiet: a silenced weapon. Bots take notice of its shots only within this many metres (HEARD for a loud one); other
+// players hear it up to CARRY times as far, get no mark on the compass and see neither flash nor tracer.
 const D = Math.PI / 180;
 export const WEAPONS = {
   carbine: {
@@ -30,12 +32,18 @@ export const WEAPONS = {
     recoil: [2.4 * D, 0.5 * D], climb: 4 * D, adsFov: 22, adsTime: 0.3, drawTime: 0.6, bolt: true,
   },
   pistol: {
-    slot: 4, name: 'P-9 Service', auto: false, rpm: 420, dmg: 30, head: 1.7, legs: 0.8,
-    mag: 15, reserve: 75, reload: 1.5, range: 70, falloff: [15, 45, 0.5],
+    slot: 4, name: 'P-9 Silenced', auto: false, rpm: 420, dmg: 30, head: 1.7, legs: 0.8, quiet: 8,
+    mag: 15, reserve: 75, reload: 1.5, range: 55, falloff: [11, 34, 0.5],      // its silencer costs it range: full damage to 11 m, half from 34 m
     spread: 1.1 * D, adsSpread: 0.25 * D, moveSpread: 0.7 * D, bloom: 0.4 * D, maxBloom: 2 * D,
     recoil: [1.0 * D, 0.4 * D], climb: 3.2 * D, adsFov: 60, adsTime: 0.14, drawTime: 0.3,
   },
 };
+export const HEARD = 32;       // m: bots this near take notice of a shot
+export const CARRY = 2.5;      // a silenced shot reaches a player's ear this many times as far as it reaches a bot's
+/** Metres within which bots take notice of a shot of this weapon. */
+export const heard = (w) => w.quiet ?? HEARD;
+/** Whether a player `dist` metres away hears a shot of this weapon at all. */
+export const carries = (w, dist) => !w.quiet || dist <= w.quiet * CARRY;
 export const WEAPON_ORDER = ['carbine', 'smg', 'shotgun', 'marksman', 'pistol'];      // number keys 1-5, in this order
 
 export function damageAt(w, dist, zone) {

@@ -4,8 +4,8 @@
 import { GameSim, TICK, MAX_PLAYERS } from '../shared/sim.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../shared/levels/index.js';
 import { PLAYER, LEAN, leanBits, leanShift } from '../shared/collision.js';
-import { WEAPONS } from '../shared/weapons.js';
-import { GAIT } from '../shared/bots.js';
+import { WEAPONS, HEARD, CARRY, heard, carries } from '../shared/weapons.js';
+import { GAIT, SKILLS, skillAt } from '../shared/bots.js';
 import { CTF, HOME, HELD, DOWN } from '../shared/ctf.js';
 
 const count = {};
@@ -269,5 +269,53 @@ for (const level of Object.values(LEVELS).filter((l) => l.training)) {
     if (!ok) fail(`capture the flag on ${level.name}: ${odd[0] || `${n.take} takes, ${n.cap} captures against a score of ${caps}, ${n.drop} drops`}`);
   }
   Math.random = rnd;
+}
+// ---- the silenced pistol: who notices a shot
+console.log('\nSilenced pistol');
+{
+  const p = WEAPONS.pistol, c = WEAPONS.carbine;
+  if (!(p.quiet > 0) || heard(p) !== p.quiet || heard(p) >= HEARD || heard(c) !== HEARD) fail('the pistol is not quieter to bots than the carbine');
+  if (!carries(p, p.quiet * CARRY) || carries(p, p.quiet * CARRY + 0.5) || !carries(c, 300)) fail('a silenced shot must reach a player\'s ear up to quiet x CARRY metres and no further; a loud one always');
+  for (const k of Object.keys(WEAPONS)) if (k !== 'pistol' && WEAPONS[k].quiet) fail(`${k} is silenced too`);
+  // a bot stands `dist` m from a player, who fires into the air: does the bot take notice?
+  const notices = (w, dist) => {
+    const s = new GameSim({ level: 'breakers', mode: 'dm', fill: 2, scoreLimit: 1e9, timeLimit: 1e9 }, { send() {}, broadcast() {} });
+    s.addPlayer(1, 'Shooter'); s.tick(TICK);
+    const a = s.ents.get(1), b = [...s.ents.values()].find((e) => e.bot); let at = null;
+    for (let k = 0; k < 64 && !at; k++) { const x = a.x + Math.sin(k * Math.PI / 32) * dist, z = a.z + Math.cos(k * Math.PI / 32) * dist; if (s.nav.walkable(x, z)) at = [x, z]; }
+    if (!at || !b) return null;
+    b.x = at[0]; b.z = at[1]; b.alive = true; b.ai.alertUntil = 0;
+    s.handle(1, { t: 'st', p: [a.x, a.y, a.z], yw: 0, pt: 0, f: 0, w });
+    s.handle(1, { t: 'fire', w, o: [a.x, a.y + PLAYER.eye, a.z], e: [[a.x, a.y + PLAYER.eye + 20, a.z]], hits: [] });
+    return b.ai.alertUntil > s.time;
+  };
+  const got = { 'carbine at 20 m': notices('carbine', 20), 'pistol at 20 m': notices('pistol', 20), 'pistol at 6 m': notices('pistol', 6) };
+  const want = { 'carbine at 20 m': true, 'pistol at 20 m': false, 'pistol at 6 m': true };
+  for (const k in want) if (got[k] !== want[k]) fail(`a bot ${want[k] ? 'must' : 'must not'} notice a ${k}: got ${got[k]}`);
+  console.log(`  a bot notices: ${Object.entries(got).map(([k, v]) => `${k} ${v ? 'yes' : 'no'}`).join(', ')}; a player hears the pistol up to ${p.quiet * CARRY} m`, process.exitCode ? '' : 'OK');
+}
+
+// ---- coach level: bot skill as one number, changed while a match runs
+console.log('\nCoach level');
+{
+  if (skillAt(3) !== SKILLS.easy || skillAt(5) !== SKILLS.normal || skillAt(7) !== SKILLS.hard) fail('levels 3, 5 and 7 are not Recruit, Regular and Veteran');
+  const lower = (a, b) => a.react > b.react && a.err > b.err && a.turn < b.turn && a.dmg <= b.dmg;
+  for (let l = 1; l < 10; l += 0.5) if (!lower(skillAt(l), skillAt(l + 0.5))) fail(`level ${l} is not below level ${l + 0.5}`);
+  const rnd = Math.random; let seed = 20261129; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  // two bots alone on a level for ten minutes, one at 3, one at 7; both carry the carbine
+  const wins = [];
+  for (const id of ['drydock', 'breakers']) {
+    const m = mk({ level: id, mode: 'dm', fill: 2, scoreLimit: 999, timeLimit: 600 }); m.balanceBots(0); const [a, b] = [...m.ents.values()];
+    a.weapon = b.weapon = 'carbine'; a.ai.skill = skillAt(3); b.ai.skill = skillAt(7);
+    run(m, 600); wins.push([LEVELS[id].name, a.kills, b.kills]);
+    if (b.kills <= a.kills) fail(`${LEVELS[id].name}: level 7 took ${b.kills} of level 3, level 3 took ${a.kills}`);
+  }
+  // one call changes every bot, and a bot that joins later
+  const m = mk({ level: DEFAULT_LEVEL, mode: 'dm', fill: 4 }); m.balanceBots(0); run(m, 2); m.setSkill(8.5);
+  const all = [...m.ents.values()].every((e) => JSON.stringify(e.ai.skill) === JSON.stringify(skillAt(8.5)));
+  m.addBot(); const joined = JSON.stringify([...m.ents.values()].pop().ai.skill) === JSON.stringify(skillAt(8.5));
+  if (!all || !joined) fail(`setSkill(8.5): ${all ? '' : 'a bot of the match kept its skill'} ${joined ? '' : 'a bot that joined later did not get it'}`);
+  Math.random = rnd;
+  console.log(`  level 7 against level 3, ten minutes each: ${wins.map(([n, x, y]) => `${n} ${y} : ${x}`).join(', ')}; setSkill reaches every bot`, process.exitCode ? '' : 'OK');
 }
 console.log(process.exitCode ? '\nFAILED' : '\nall checks passed');

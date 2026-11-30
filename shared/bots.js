@@ -2,11 +2,32 @@
 import { PLAYER, LEAN, leanShift } from './collision.js';
 import { WEAPONS } from './weapons.js';
 
+// react: seconds from seeing someone to the first shot · err: aim error in degrees · turn: rad/s the view turns on a target
+// dmg: share of a weapon's damage · burst: shots in a burst · pause: seconds between bursts · head: chance to aim at the head
 export const SKILLS = {
-  easy: { react: 0.6, err: 5.2, turn: 4.0, dmg: 0.55, burst: [2, 4], pause: [0.6, 1.2] },
-  normal: { react: 0.38, err: 3.2, turn: 6.5, dmg: 0.8, burst: [3, 6], pause: [0.4, 0.9] },
-  hard: { react: 0.22, err: 1.9, turn: 9.5, dmg: 1.0, burst: [4, 8], pause: [0.25, 0.6] },
+  easy: { react: 0.6, err: 5.2, turn: 4.0, dmg: 0.55, burst: [2, 4], pause: [0.6, 1.2], head: 0 },
+  normal: { react: 0.38, err: 3.2, turn: 6.5, dmg: 0.8, burst: [3, 6], pause: [0.4, 0.9], head: 0 },
+  hard: { react: 0.22, err: 1.9, turn: 9.5, dmg: 1.0, burst: [4, 8], pause: [0.25, 0.6], head: 0.25 },
 };
+/**
+ * Skill as one number, 1 to 10, for a match whose bots follow the player (the coach, client/src/coach.js).
+ * 3, 5 and 7 are easy, normal and hard as above; between two rungs the values are mixed, 1 is below easy, 10 above hard.
+ */
+export const LEVEL = { min: 1, max: 10 };
+const RUNGS = [
+  [1, { react: 0.95, err: 8, turn: 3, dmg: 0.4, burst: [1, 3], pause: [0.9, 1.6], head: 0 }],
+  [3, SKILLS.easy], [5, SKILLS.normal], [7, SKILLS.hard],
+  [10, { react: 0.15, err: 1.1, turn: 12, dmg: 1, burst: [5, 9], pause: [0.15, 0.4], head: 0.45 }],
+];
+export function skillAt(level) {
+  const l = Math.max(LEVEL.min, Math.min(LEVEL.max, +level || LEVEL.min));
+  let i = 1; while (i < RUNGS.length - 1 && l > RUNGS[i][0]) i++;
+  const [l0, a] = RUNGS[i - 1], [l1, b] = RUNGS[i], k = (l - l0) / (l1 - l0), mix = (x, y) => x + (y - x) * k;
+  if (k === 0) return a; if (k === 1) return b;
+  return { react: mix(a.react, b.react), err: mix(a.err, b.err), turn: mix(a.turn, b.turn), dmg: mix(a.dmg, b.dmg), burst: [mix(a.burst[0], b.burst[0]), mix(a.burst[1], b.burst[1])], pause: [mix(a.pause[0], b.pause[0]), mix(a.pause[1], b.pause[1])], head: mix(a.head, b.head) };
+}
+/** A skill by its name, as a coach level (a number), or as the values themselves. */
+export const skillOf = (skill) => (typeof skill === 'number' ? skillAt(skill) : skill && typeof skill === 'object' ? skill : SKILLS[skill] || SKILLS.normal);
 export const BOT_NAMES = ['Harlow', 'Voss', 'Kessler', 'Marek', 'Ito', 'Brandt', 'Okafor', 'Reyes', 'Lindqvist', 'Novak', 'Tamsin', 'Dray',
   'Castell', 'Yun', 'Abara', 'Moreau', 'Stroud', 'Petrov', 'Hale', 'Quint', 'Sorrel', 'Vance', 'Idris', 'Brooke', 'Aziz', 'Fenn', 'Garza', 'Holt',
   'Juno', 'Kade', 'Lark', 'Mako', 'Nash', 'Orrin', 'Pryce', 'Rook', 'Sable', 'Tolan', 'Ulrich', 'Varga', 'Wren', 'Xavi', 'Yates', 'Zeller',
@@ -36,7 +57,7 @@ const TICKS_APART = 0.11;      // s since a bot last steered along a route after
 
 export function makeAI(skill, mode = 'roam', post = null) {
   return {
-    skill: SKILLS[skill] || SKILLS.normal, mode, post, target: null, visible: false, peek: false, seenAt: -99, lastSeen: null,
+    skill: skillOf(skill), mode, post, target: null, visible: false, peek: false, seenAt: -99, lastSeen: null,
     reactAt: 0, engageAt: 0, alertUntil: 0, nextSee: Math.random() * 0.3, path: null, pi: 0, repathAt: 0, goal: null,
     strafe: 0, strafeUntil: 0, burst: 0, pauseUntil: 0, nextShot: 0, ammo: 30, reloadUntil: 0,
     stuckT: 0, stuckX: 0, stuckZ: 0,
@@ -226,7 +247,7 @@ export function botThink(sim, e, dt, now) {
     const tv = Math.hypot(tgt.vx || 0, tgt.vz || 0);
     let err = sk.err * (Math.PI / 180) * (1 + tv * 0.11 + 1.6 * Math.exp(-(now - ai.engageAt) / 0.9)) * (e.weapon === 'marksman' ? 0.45 : 1);
     if (sp > 1) err *= 1.3;
-    const aimHead = ai.peek || (sk === SKILLS.hard && Math.random() < 0.25);
+    const aimHead = ai.peek || (sk.head > 0 && Math.random() < sk.head);
     const [lx, lz] = leanShift(tgt.yaw, tgt.flags), part = aimHead ? 1 : LEAN.chest;      // a leaning player's head and chest are to the side of his feet
     const ty = tgt.y + (tgt.flags & 1 ? (aimHead ? 1.14 : 0.85) : (aimHead ? 1.64 : 1.22)) - (lx || lz ? LEAN.drop * part : 0);
     const yaw = Math.atan2(-(tgt.x + lx * part - e.x), -(tgt.z + lz * part - e.z)) + gauss() * err;

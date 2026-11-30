@@ -99,6 +99,7 @@ export class Game {
     if (m.t === 'hi') { this.pendingHi = m; return; }
     if (!this.ready) { this.msgQueue.push(m); return; }
     const me = this.me;
+    this.coach?.message(m);      // the coach (?coach=1) reads along
     switch (m.t) {
       case 'join': this.addEnt(m.e); break;
       case 'left': this.roster.delete(m.id); this.chars.remove(m.id); break;
@@ -180,6 +181,7 @@ export class Game {
     m.pickups.forEach((on, i) => this.setPickup(i, on));
     this.match = m.match;
     this.ready = true;
+    this.coach?.begin();
     const q = this.msgQueue; this.msgQueue = []; for (const x of q) this.onMessage(x);
   }
 
@@ -220,14 +222,15 @@ export class Game {
 
   remoteFire(m) {
     this.audio.shot(m.w, [m.o[0], m.o[1], m.o[2]]);
-    if (this.me && (this.me.team === 0 || this.roster.get(m.id)?.team !== this.me.team)) this.hud.gunfire(m.o[0], m.o[2]);
-    m.e.forEach((end, i) => this.remoteShot(m, end, i));      // one entry per pellet
+    const quiet = !!WEAPONS[m.w]?.quiet;                    // a silenced weapon: no mark on the compass, no flash, no tracer
+    if (!quiet && this.me && (this.me.team === 0 || this.roster.get(m.id)?.team !== this.me.team)) this.hud.gunfire(m.o[0], m.o[2]);
+    m.e.forEach((end, i) => this.remoteShot(m, end, i, quiet));      // one entry per pellet
   }
-  remoteShot(m, end, i) {
+  remoteShot(m, end, i, quiet = false) {
     const o = _a.set(m.o[0], m.o[1], m.o[2]), e = _b.set(...end), dir = _c.copy(e).sub(o), len = dir.length() || 1; dir.divideScalar(len);
     const muzzle = _d.copy(o).addScaledVector(dir, 0.75); muzzle.y -= 0.1;
-    if (i === 0) this.fx.flash(muzzle, 0.55, 22);
-    if (i % 2 === 0) this.fx.tracer(muzzle, e);
+    if (i === 0 && !quiet) this.fx.flash(muzzle, 0.55, 22);
+    if (i % 2 === 0 && !quiet) this.fx.tracer(muzzle, e);
     const h = this.world?.raycast(o.x, o.y, o.z, dir.x, dir.y, dir.z, len + 0.3, 'bullet');
     if (h && h.t > len - 0.6) { this.fx.impact(e, _n.set(h.nx, h.ny, h.nz), h.surf); if (Math.random() < 0.5) this.audio.impact(h.surf, [e.x, e.y, e.z]); }
     else if (this.me) {
@@ -307,6 +310,7 @@ export class Game {
     this.net.send({ t: 'fire', w: me.weapon, o: [o.x, o.y, o.z].map((v) => Math.round(v * 100) / 100), e: ends, hits });
     const card = this.card[me.weapon] ||= { name: w.name, shots: 0, hits: 0, head: 0, last: 0 };      // what this weapon's shots have done: shown on a training level
     card.shots++; if (hits.length) { card.hits++; card.last = Math.round(far); if (hits.some((h) => h[1] === 'head')) card.head++; }
+    this.coach?.shot(now, w, hits, ads);
     if (a.mag === 0 && a.res > 0) setTimeout(() => this.me === me && me.weapon && this.startReload(), 250);
   }
 
@@ -439,6 +443,7 @@ export class Game {
 
     // ---- world
     this.chars.update(dt, now - this.interp, me.team);
+    this.coach?.frame(dt, now);
     cam.updateMatrixWorld();
     const fw = cam.getWorldDirection(_a);
     this.audio.setListener(cam.position, fw);
@@ -468,7 +473,7 @@ export class Game {
     if (this.mode !== 'campaign' && this.match) {
       const mine = this.roster.get(me.id);
       const fs = this.flagState;
-      this.hud.setMatch(this.teams ? { left: this.match.left, tdm: true, a: this.match.ts[1], al: 'Blue', b: this.match.ts[2], bl: 'Red', fa: fs && FLAG_AT[fs[0].at], fb: fs && FLAG_AT[fs[1].at] } : { left: this.match.left, a: mine?.k ?? 0, al: 'Kills', b: this.match.limit, bl: 'To win' });
+      this.hud.setMatch(this.teams ? { left: this.match.left, tdm: true, a: this.match.ts[1], al: 'Blue', b: this.match.ts[2], bl: 'Red', fa: fs && FLAG_AT[fs[0].at], fb: fs && FLAG_AT[fs[1].at] } : this.match.limit >= 999 ? { left: this.match.left, a: mine?.k ?? 0, al: 'Kills', b: mine?.d ?? 0, bl: 'Deaths' } : { left: this.match.left, a: mine?.k ?? 0, al: 'Kills', b: this.match.limit, bl: 'To win' });      // a match without a kill limit (the coach's) shows deaths instead
     }
     const showScores = (this.key('Tab') || (this.ended && this.mode !== 'campaign')) && !this.paused;
     if (showScores) this.hud.scoreboard(true, { title: `${this.level.name} · ${this.level.training ? 'Training' : MODES[this.mode]}`, teams: this.teams, flags: this.mode === 'ctf', rows: [...this.roster.values()].filter((r) => r.crew !== 'target').map((r) => ({ ...r, me: r.id === me.id })) });

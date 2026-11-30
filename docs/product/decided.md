@@ -1,0 +1,57 @@
+# Decided
+
+status: backfilled — needs my review (2026-11-29). D-1 to D-26 were recovered from the chat history and from git;
+dates are UTC.
+
+_Every decision, newest first. Format: `D-<n> <date> [me|data:src|assumed|inferred] <decision> — <why> (bead <id>)`_
+
+- D-50 2026-11-29 [assumed] Other matches are recorded and reported only for a player who has finished a coach session; someone who never trains gets no report after a match — with the coach visible to everyone, a report after every match with friends would surprise players who never asked for it (bead irontide-sfa.9)
+- D-49 2026-11-29 [me] The coach is a normal menu mode for everyone, no longer hidden behind `?coach=1` — "make the coach part of the normal options, not a hidden one" (bead irontide-sfa.9). Supersedes D-32
+- D-48 2026-11-29 [me] The silenced pistol ships: played and found good, pushed in the same pull request as the coach — "the silenced pistol is good. commit it", then "push it with the coach" (bead irontide-ugr.9)
+- D-47 2026-11-29 [me] The coach ships: played and found good; pushed together with the workflow commit and the benchmark script, as one pull request into `main` — "the coach is also good. push it", then "push both, open one PR" (bead irontide-sfa.8)
+- D-46 2026-11-29 [me] The merged branches are deleted on GitHub and here; the local `lean` stays until the main checkout leaves it — "yes, removed merged branches" (bead irontide-br5.5)
+- D-45 2026-11-29 [me] The live game runs as an installed release under a per-user systemd service on port 5185 (`~/irontide`); deploying means packing `main` and running the installer with the new archive — "yes please, make it a live server" (bead irontide-s2z.3)
+- D-44 2026-11-29 [me] Of the benchmark only the script is published (branch `bench-script`); the report stays in the project folder, out of git (`docs/sdlc/gpu-benchmark/`, excluded locally) — "only the script" (bead irontide-br5.13)
+- D-43 2026-11-29 [me] The beads data lives in the public GitHub repo. The beads hook had already pushed it there unasked, with the owner's e-mail address in it; it was taken down, rebuilt from a cleaned export (owner fields carry the GitHub no-reply address; no address, host name or purchase notes; no old history) and published again — "in the public repo", then "take down, republish clean" (bead irontide-br5.4)
+- D-42 2026-11-29 [me] Capture the flag is merged into `main` (pull request #6, merge 79cc93f) and deployed to the live port; the coach, the silencer and the workflow commits stay local until played and decided — "merge the PR and deploy the latest" (bead irontide-k0y)
+- D-41 2026-11-29 [me] The silencer costs the pistol a little range and no damage — chosen from three options (bead irontide-ugr.7)
+- D-40 2026-11-29 [me] The pistol's silencer is always fitted; no key takes it off — "maybe make it the default of the pistol", then chosen (bead irontide-ugr.7)
+- D-39 2026-11-29 [assumed] How quiet: bots notice a silenced shot within 8 m instead of 32, a player hears it within 20 m, and it leaves no compass mark, flash or tracer for others — the owner left "how quiet" to Claude (bead irontide-ugr.7)
+- D-38 2026-11-29 [me] Capture the flag is pushed and opened as pull request #6; merging and deploying wait for the owner's word — "let's commit and push capture the flag", then chosen (bead irontide-k0y)
+- D-37 2026-11-29 [me] Commits pushed from now on carry the GitHub no-reply address; the 27 already public keep the old one — chosen when asked before the push (bead irontide-br5.7)
+- D-36 2026-11-29 [me] A weapons model that sets range, accuracy and recoil per weapon and stance is for later, and starts with an intent — "side note for later ... what is needed to write a good intent for this?" (bead irontide-ugr.8)
+- D-35 2026-11-29 [assumed] The pistol silencer becomes its own slice after the coach — a slice is not widened in mid-run; the owner raised it as "one more idea" (bead irontide-ugr.7)
+- D-34 2026-11-29 [data: the benchmark report, kept out of git (D-44)] The estimate for the two chips rests on the two Intel chips and on the T400 through the browser's Vulkan path; the T400 through OpenGL is left out — on that path it runs the game at about half its Vulkan rate, against every published score (bead irontide-vik.2)
+- D-33 2026-11-29 [assumed] A coach session is 8 minutes against 5 bots; it starts at level 3 the first time and half a level under the last session's end after that; a kill and a death move the level by the same shrinking step — fights should be frequent, mostly one against one, and the level should settle where kills and deaths balance (bead irontide-sfa.4)
+- D-32 2026-11-29 [assumed] The coach is switched on with `?coach=1` for one page load; nothing remembers it and its code is fetched only then — "a hidden feature that is enabled via a parameter when calling the game" (bead irontide-sfa.4). Superseded by D-49
+- D-31 2026-11-29 [me] The benchmark of Intel's Wildcat Lake and Panther Lake graphics measures the game on the graphics chips within reach, the second test machine's Intel graphics among them, and scales with published benchmark scores — neither chip is at hand (bead irontide-vik)
+- D-30 2026-11-29 [me] A coach session is a bot match whose difficulty follows the player; drills come as a later slice — the recommended option, chosen (bead irontide-sfa)
+- D-29 2026-11-29 [me] The coach is active in solo sessions; in a match with other people it only records and shows its report after the match — nothing that helps inside a match (bead irontide-sfa)
+- D-28 2026-11-29 [assumed] The beads database stays on the development machine and out of git — the GitHub repo is public; the owner has not been asked yet (bead irontide-br5.4). Superseded by D-43
+- D-27 2026-11-29 [me] Push policy `on-request`: a branch per piece of work, local commits when useful; push, pull request, merge and deploy only on the owner's word — as it had been practised (bead irontide-br5)
+- D-26 2026-11-27 [inferred] "Deploy" means: pull requests merged with merge commits, `main` built, the live server restarted when no room is open — Claude's reading of "merge it all on master and deploy it"; the word was not defined (bead irontide-s2z)
+- D-25 2026-11-26 [data: commit f9a108d] The server admits a shot by what a weapon can fire over time, not by when the shot arrives, and logs a client that looks odd — a hiccup on the link made it drop shots that had hit on the shooter's screen (bead irontide-dkw.3)
+- D-24 2026-11-26 [me] Changes are also tested from a second machine — "it has a better graphics card and it involves real network traffic" (bead irontide-br5)
+- D-23 2026-11-26 [me] Bots become more natural in three steps, the first one first — "create tasks and start with the first proposed step" (bead irontide-9m7)
+- D-22 2026-11-26 [me] Every binding keeps a second key within a left-handed player's reach; crouch and slide are on C or Ctrl — the owner is left-handed (bead irontide-csi.3)
+- D-21 2026-11-26 [me] Order of work: sound fixes and counters, then the slide, then bots, then capture the flag — "your order in the suggested order of fixes is good" (bead irontide-dkw)
+- D-20 2026-11-26 [me] The live port serves everything that is finished — "run it all on the main port" (bead irontide-zve.2)
+- D-19 2026-11-25 [me] Risky work goes on a branch and is shown on a second port — "in a branch that it doesn't break the current game" (bead irontide-br5.2)
+- D-18 2026-11-24 [me] Lean with Q and E; bots do not lean, and there is no lean while running — "it's ok" (bead irontide-csi.2)
+- D-17 2026-11-24 [me] Finished work is merged into `main` — "merge the PR so that all is on main" (bead irontide-br5.1)
+- D-16 2026-11-23 [me] The menu lists the open rooms — "yes, build the room list" (bead irontide-dkw.2)
+- D-15 2026-11-21 [me] A street level in the spirit of two classic maps, "Not exact copies, but close to it": built as Ropewalk, an original layout (bead irontide-jhg.4)
+- D-14 2026-11-21 [me] Crews: a look for each side, looks only — asked for after an older team shooter (bead irontide-ugr.4)
+- D-13 2026-11-21 [data: commit 2c9ec3f] A player's shot is tested in the shooter's client, against capsules on the bones of the soldier as drawn; the server refuses only what cannot be — aimed shots missed too often against the three upright volumes used before (bead irontide-ugr.2)
+- D-12 2026-11-21 [me] A target-practice level introduces the game, and what the weapons do is a model that can be run — "is it my aim or … the ballistics" (beads irontide-ugr.2, irontide-ugr.3)
+- D-11 2026-11-21 [me] Commit and push with clear messages — "allows to walk back, and prevents any potential loss" (bead irontide-br5.1)
+- D-10 2026-11-20 [me] The game ships as a package that installs without a build, with instructions an agent can follow (bead irontide-s2z.2)
+- D-9 2026-11-17 [inferred] Names of shipping lines, vessels and weapons are invented, and nothing is copied from another game — Claude's rule from the start, written into AGENTS.md (bead irontide-aob)
+- D-8 2026-11-17 [me] Five weapons, all carried for now; "later it can be limited to 3 and it must be selected at the beginning" (beads irontide-ugr.1, irontide-ugr.6)
+- D-7 2026-11-17 [me] Settings get invert mouse, aim by click-to-toggle and a callsign (bead irontide-csi.1)
+- D-6 2026-11-17 [me] Two more levels: a shipbreaking beach and a coastal airfield — themes picked from Claude's suggestions (bead irontide-jhg.1)
+- D-5 2026-11-17 [me] Textures, models and skies are downloaded by a script and are not in git — "if they can be downloaded it seems to be fine" (bead irontide-s2z.1)
+- D-4 2026-11-17 [inferred] Work reaches `main` through a branch and a pull request, not by a direct push — Claude branched before the first commit (bead irontide-br5.1)
+- D-3 2026-11-17 [me] The game's cap is 64 players, and each level recommends a size — "set the max limit to 64"; "the limit is for the game" (bead irontide-dkw.1)
+- D-2 2026-11-13 [me] The opening screen's layout, the HUD, the compass, the ammo indicator and the rain follow the demo named in the brief — findings from the first play (bead irontide-aob.2)
+- D-1 2026-11-12 [me] Small in scope, photoreal in look; bots in a quick game, a single-player campaign, multiplayer; more levels later — the brief (bead irontide-aob)

@@ -15,6 +15,7 @@ import { Perf } from './perf.js';
 import { Game } from './game.js';
 import { LocalTransport, WsTransport } from './net.js';
 import { RoomList, count } from './rooms.js';
+import { setupCoach } from './coachui.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../../shared/levels/index.js';
 import { CREWS, crewsOf } from '../../shared/crews.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
@@ -33,7 +34,7 @@ if (params.get('perf')) settings.perf = params.get('perf') === '0' ? 'off' : 'on
 if (LEVELS[params.get('level')]) settings.q.level = settings.m.level = params.get('level');
 if (!LEVELS[settings.q.level] || LEVELS[settings.q.level].training) settings.q.level = DEFAULT_LEVEL;
 if (!LEVELS[settings.m.level] || LEVELS[settings.m.level].training) settings.m.level = DEFAULT_LEVEL;
-if (!['range', 'quick', 'campaign', 'multi'].includes(settings.mode)) settings.mode = 'quick';
+if (!['range', 'quick', 'campaign', 'multi', 'coach'].includes(settings.mode)) settings.mode = 'quick';
 if (!crewsOf(1).includes(settings.look.b)) settings.look.b = defaults.look.b;
 if (!crewsOf(2).includes(settings.look.r)) settings.look.r = defaults.look.r;
 /** The player's crew choices as the sim takes them when they join: "blue,red,deathmatch". */
@@ -85,6 +86,11 @@ async function loadLevel(id) {
 
 const game = new Game({ engine, fx, audio, vm, hud, chars, flags, settings, ensureLevel });
 game.onKicked = (why) => toMenu(why);
+// The coach: a training mode in the menu, and the reports on a trained player's other matches. ?coach=1 opens the
+// menu on it.
+const coachUi = setupCoach({ game, onTrain: () => startCoach() });
+coachUi.coach.onEnd = (rec) => { if (rec?.where === 'coach') setTimeout(() => { if (game.active && game.ended) toMenu(); }, 900); };
+if (params.get('coach') && params.get('coach') !== '0') settings.mode = 'coach';
 
 function applySettings(path) {
   if (!path || path === 'quality') { if (engine.qualityName !== settings.quality) { engine.setQuality(settings.quality); setAnisotropy(engine.q.aniso); rain.build(); } }
@@ -98,10 +104,10 @@ const PLAYABLE = Object.values(LEVELS).filter((l) => !l.training);      // a tra
 const CAMPAIGN_LEVEL = PLAYABLE.find((l) => l.campaign).id, camp = LEVELS[CAMPAIGN_LEVEL].campaign;
 const RANGE_LEVEL = Object.values(LEVELS).find((l) => l.training).id, course = LEVELS[RANGE_LEVEL].campaign;
 /** The level the current menu choices lead to; it is the one shown behind the menu. */
-const menuLevel = () => (settings.mode === 'range' ? RANGE_LEVEL : settings.mode === 'quick' ? settings.q.level : settings.mode === 'multi' && settings.m.mode !== 'campaign' ? settings.m.level : CAMPAIGN_LEVEL);
+const menuLevel = () => (settings.mode === 'range' ? RANGE_LEVEL : settings.mode === 'quick' || settings.mode === 'coach' ? settings.q.level : settings.mode === 'multi' && settings.m.mode !== 'campaign' ? settings.m.level : CAMPAIGN_LEVEL);
 const showLevel = (id) => { if (current?.level.id !== id) { menuT = 0; ensureLevel(id).catch((e) => menuMsg(e.message || String(e))); } };
 const SKILL = { easy: 'Recruit', normal: 'Regular', hard: 'Veteran' };
-const GO = { range: 'To the range', quick: 'Drop in', campaign: 'Start mission', multi: 'Join room' };
+const GO = { range: 'To the range', quick: 'Drop in', campaign: 'Start mission', multi: 'Join room', coach: 'Start training' };
 const MATCH = { dm: 'deathmatch', tdm: 'team deathmatch', ctf: 'capture the flag', campaign: 'co-op' };
 /** The multiplayer server: this host, or the one the menu names. A named one is asked without TLS. */
 function serverAddr() {
@@ -134,11 +140,12 @@ function refreshUI() {
   $('#tbLevel').textContent = lvl.name; $('#tbBlurb').textContent = [lvl.blurb, mode === 'range' ? '' : `${rec.min}–${rec.max} players`].filter(Boolean).join(' · ');
   $('#kOp').textContent = mode === 'range' ? 'Training' : 'Operation ' + camp.title; $('#kSite').textContent = lvl.name + ' sector';
   $('#goLabel').textContent = mode === 'multi' && rooms.heard && !open ? 'Open room' : GO[mode];
-  $('#pitch').textContent = mode === 'range' ? course.brief : mode === 'campaign' ? camp.brief
+  const co = mode === 'coach' ? coachUi.menu(lvl.name) : null;
+  $('#pitch').textContent = co ? co.pitch : mode === 'range' ? course.brief : mode === 'campaign' ? camp.brief
     : mode === 'multi' ? `Up to ${MAX_PLAYERS} players share a room. Empty slots are held by bots until someone takes them.`
     : lvl.pitch || `Live rounds on ${lvl.name}. Set the opposition and drop in.`;
   const txt = (t) => String(t).replace(/[&<>]/g, ''), b = (t) => `<b>${txt(t)}</b>`;
-  $('#summary').innerHTML = mode === 'range' ? `${b('Target practice')} · solo · nobody shoots back`
+  $('#summary').innerHTML = co ? `${b(co.summary[0])} · ${txt(co.summary[1])}` : mode === 'range' ? `${b('Target practice')} · solo · nobody shoots back`
     : mode === 'campaign' ? `${b(camp.stages.length + ' objectives')} · solo · ${SKILL[settings.c.skill]} opposition`
     : open ? `Room ${b(open.room)} · ${MATCH[open.mode]} on ${txt(LEVELS[open.level]?.name || open.level)} · ${open.players} playing`
     : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
@@ -179,9 +186,11 @@ function toMenu(msg) {
   menuMsg(msg || '');
   showLevel(menuLevel());
   rooms.ask();
+  coachUi.left(); refreshUI();
 }
 async function play(makeTransport) {
   audio.start();
+  coachUi.coach.last = null;
   try {
     const t = await makeTransport();
     inMenu = false; $('#menu').classList.add('hidden'); $('#pause').classList.add('hidden'); openDrawer(null); menuMsg('');
@@ -194,11 +203,12 @@ const playLocal = (opts) => play(async () => new LocalTransport(opts, settings.n
 const startQuick = () => playLocal({ mode: settings.q.mode, level: settings.q.level, fill: settings.q.bots + 1, skill: settings.q.skill });
 const startCampaign = () => playLocal({ mode: 'campaign', level: CAMPAIGN_LEVEL, skill: settings.c.skill });
 const startRange = () => playLocal({ mode: 'campaign', level: RANGE_LEVEL });
+const startCoach = () => playLocal({ level: settings.q.level, ...coachUi.train() });
 const startMulti = () => { menuMsg('Connecting…', true); play(async () => {
   const q = new URLSearchParams({ name: settings.name, room: settings.m.room || 'public', mode: settings.m.mode, fill: settings.m.fill, level: settings.m.level, look: lookString() });
   const t = new WsTransport(`${serverAddr().ws}/ws?${q}`); await t.ready; return t;
 }); };
-$('#go').onclick = () => ({ range: startRange, quick: startQuick, campaign: startCampaign, multi: startMulti })[settings.mode]();
+$('#go').onclick = () => ({ range: startRange, quick: startQuick, campaign: startCampaign, multi: startMulti, coach: startCoach })[settings.mode]();
 $('#resume').onclick = () => { $('#pause').classList.add('hidden'); game.setPaused(false); engine.canvas.requestPointerLock?.()?.catch?.(() => {}); };
 $('#quit').onclick = () => toMenu();
 document.addEventListener('pointerlockchange', () => {
@@ -258,11 +268,12 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // debugging / automated tests
-window.__irontide = { game, engine, settings, playLocal, toMenu, vm, chars, fx, rain, G, perf, crews: CREWS };
+window.__irontide = { game, engine, settings, playLocal, toMenu, vm, chars, fx, rain, G, perf, crews: CREWS, coach: coachUi };
 if (params.get('auto')) {
   const a = params.get('auto');
   if (a === 'campaign') startCampaign();
   else if (a === 'range') startRange();
   else if (a === 'multi') startMulti();
+  else if (a === 'coach') startCoach();
   else playLocal({ mode: ['tdm', 'ctf'].includes(a) ? a : 'dm', level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal' });
 }

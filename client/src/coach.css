@@ -1,0 +1,55 @@
+/* The coach: its menu button, the level and the death line in a session, the report. Loaded with coachui.js. */
+.coachbtn { padding: calc(var(--px) * 8) calc(var(--px) * 16); font-size: calc(var(--px) * 14.5); }
+.coachbtn:disabled { color: var(--dim); opacity: 0.55; cursor: default; background: none; }
+
+#coachLv { position: absolute; left: calc(var(--px) * 30); top: calc(var(--px) * 26); }
+#coachLv span { display: block; font: 700 calc(var(--px) * 11.5) var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; color: var(--acc-hi); }
+#coachLv b { display: block; margin-top: calc(var(--px) * 5); font: 600 calc(var(--px) * 31) / 1.02 var(--f-head); letter-spacing: 0.05em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+
+#death p.tip { max-width: calc(var(--px) * 760); margin-top: calc(var(--px) * 22); padding: 0 calc(var(--px) * 24); text-align: center; font: 500 calc(var(--px) * 25) / 1.3 var(--f-ui); letter-spacing: 0.01em; text-transform: none; color: var(--ink); }
+#death p.tip:empty { display: none; }
+
+#coach { display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(4, 7, 9, 0.6), rgba(4, 7, 9, 0.9)); backdrop-filter: blur(5px); }
+#coach .card { width: min(calc(var(--px) * 860), 94vw); max-height: 92vh; overflow-y: auto; }
+#coach .k { font: 700 calc(var(--px) * 11.5) var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; color: var(--acc-hi); }
+#coach h2 { margin: calc(var(--px) * 6) 0 0; font: 600 calc(var(--px) * 46) / 1 var(--f-head); letter-spacing: 0.05em; text-transform: uppercase; }
+#coach .sub { margin-top: calc(var(--px) * 6); font: 500 calc(var(--px) * 12) var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+#coach h3 { margin: calc(var(--px) * 26) 0 calc(var(--px) * 8); padding-top: calc(var(--px) * 12); border-top: 1px solid var(--line); font: 700 calc(var(--px) * 12) var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; color: var(--dim); }
+
+#coach .tiles { display: flex; flex-wrap: wrap; gap: calc(var(--px) * 10); margin-top: calc(var(--px) * 18); }
+#coach .tile { flex: 1 1 calc(var(--px) * 150); padding: calc(var(--px) * 10) calc(var(--px) * 14); background: rgba(242, 239, 232, 0.05); border: 1px solid var(--line); }
+#coach .tile span { display: block; font: 500 calc(var(--px) * 11) var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+#coach .tile b { display: block; margin-top: calc(var(--px) * 3); font: 600 calc(var(--px) * 32) / 1.1 var(--f-head); letter-spacing: 0.03em; font-variant-numeric: tabular-nums; }
+#coach .tile i { display: block; font: 500 calc(var(--px) * 12.5) var(--f-ui); font-style: normal; color: var(--dim); }
+#coach .lvl { margin: calc(var(--px) * 12) 0 0; }
+#coach .lvl svg { display: block; width: 100%; height: calc(var(--px) * 46); overflow: visible; }
+#coach .lvl path { fill: none; stroke: var(--acc); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+#coach .lvl figcaption { margin-top: calc(var(--px) * 5); font: 500 calc(var(--px) * 12.5) var(--f-ui); color: var(--dim); }
+
+#coach .find { margin: 0; padding: 0; list-style: none; counter-reset: f; }
+#coach .find li { position: relative; padding: calc(var(--px) * 10) 0 calc(var(--px) * 12) calc(var(--px) * 46); counter-increment: f; }
+#coach .find li + li { border-top: 1px solid var(--line); }
+#coach .find li::before { content: counter(f); position: absolute; left: 0; top: calc(var(--px) * 6); font: 600 calc(var(--px) * 40) / 1 var(--f-head); color: var(--acc); }
+#coach .find b { font: 600 calc(var(--px) * 25) / 1.15 var(--f-head); letter-spacing: 0.03em; text-transform: uppercase; }
+#coach .find em { margin-left: calc(var(--px) * 12); font: 500 calc(var(--px) * 11) var(--f-mono); font-style: normal; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); }
+#coach .find p { margin: calc(var(--px) * 4) 0 0; font: 400 calc(var(--px) * 16.5) / 1.4 var(--f-ui); color: rgba(242, 239, 232, 0.82); }
+#coach .find p.do { color: var(--ink); font-weight: 500; }
+#coach .none, #coach .well { margin: calc(var(--px) * 10) 0 0; font: 500 calc(var(--px) * 16.5) / 1.4 var(--f-ui); }
+#coach .well { color: var(--acc-hi); }
+
+#coach .nums { width: 100%; border-collapse: collapse; font: 400 calc(var(--px) * 15.5) / 1.3 var(--f-ui); }
+#coach .nums th { padding: 0 calc(var(--px) * 10) calc(var(--px) * 6) 0; text-align: left; font: 500 calc(var(--px) * 11) var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+#coach .nums td { padding: calc(var(--px) * 5) calc(var(--px) * 10) calc(var(--px) * 5) 0; border-top: 1px solid var(--line); color: rgba(242, 239, 232, 0.82); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#coach .nums td:first-child { white-space: normal; }
+#coach .nums td.v { color: var(--ink); font-weight: 600; }
+#coach .nums td.g { color: var(--dim); }
+
+#coach .deaths { margin: 0; padding: 0; list-style: none; }
+#coach .deaths li { display: flex; gap: calc(var(--px) * 14); padding: calc(var(--px) * 5) 0; border-top: 1px solid var(--line); }
+#coach .deaths li:first-child { border-top: 0; }
+#coach .deaths span { flex: none; width: calc(var(--px) * 44); font: 500 calc(var(--px) * 13) / 1.7 var(--f-mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+#coach .deaths p { margin: 0; font: 400 calc(var(--px) * 15.5) / 1.4 var(--f-ui); color: rgba(242, 239, 232, 0.82); }
+
+#coach .nav { display: flex; gap: calc(var(--px) * 8); margin-top: calc(var(--px) * 26); }
+#coach .nav .coachbtn:nth-child(3) { margin-left: auto; }
+#coach .nav .go { width: auto; margin: 0; font-size: calc(var(--px) * 20); padding: calc(var(--px) * 8) calc(var(--px) * 22); }

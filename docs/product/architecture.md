@@ -1,0 +1,59 @@
+# Architecture
+
+status: backfilled — needs my review (2026-11-29)
+
+_Living doc: the structure as built, updated at every slice fold-back._
+
+This page holds the shape and the reasons. The file layout, the render pipeline and the level format are in
+[README.md](../../README.md); the checks and the gotchas in [AGENTS.md](../../AGENTS.md); where each setting lives
+in [docs/configuration.md](../configuration.md).
+
+## Shape
+
+```text
+browser: client/ (three.js, WebGL2)                 server: server/index.js (Node, ws)
+
+  Game session ── LocalTransport ──► GameSim         serves dist/ and GET /status, /version
+                                     in the page     one room ──► one GameSim
+  Game session ── WsTransport ─────────────────────► (20 ticks and 20 snapshots a second)
+
+                      shared/  =  GameSim, rules, bots, levels, weapons, collision, navigation
+```
+
+- **One game, two hosts.** `shared/` is the game. A solo mode (quick match, campaign, training) runs `GameSim` in the
+  page through `LocalTransport`; multiplayer runs the same class in a server room through `WsTransport`. Solo and
+  multiplayer are one code path, so a rule is written once.
+- **Rates and limits.** 20 ticks a second (`TICK` in `shared/sim.js`). At most 64 players in a match, humans and
+  bots together (`MAX_PLAYERS`); each level recommends a smaller range.
+- **Who decides a hit.** The shooter's client tests its shot against capsules on the target's bones and claims the
+  hit. The server refuses only what cannot be (`humanFire`) and logs a client that looks odd. Bots' shots are
+  decided in the sim against three upright volumes.
+- **Levels are data** (`shared/levels/`). What a player can touch is a solid; `dressing` is looks only, built by the
+  client.
+- **The client** renders and plays sound; it holds no rules. Sound is synthesised, weapons are modelled in code,
+  soldiers wear what their crew says.
+- **The coach** is a menu mode and lives in the client: `coachui.js`
+  (its menu mode and the report), `coach.js` (reads the player's view and shots and the match's messages through
+  three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). It changes one
+  thing in the game: in a coach session it sets every bot's skill with `GameSim.setSkill`. Its record stays in the
+  browser's storage.
+- **Assets** are downloaded (CC0), built into what the game ships by `npm run optimize`, and are not in git.
+- **A release** is `npm run package`: an archive and `install.sh`, which installs without a build
+  ([INSTALL.md](../../INSTALL.md)).
+
+## Checks
+
+Scripts under `scripts/` test the sim headless, the server's protocol, what the weapons do, and whole matches in a
+headless browser; benches produce pictures to judge by eye. Which one a change has to pass:
+[AGENTS.md, Green](../../AGENTS.md#green). There is no CI: the checks run on the development machine.
+
+## Where it runs
+
+The live game is a release packed from `main` and installed with the project's own installer, run by a per-user
+systemd service that starts at boot; unmerged work runs from a staging build on a second port:
+[AGENTS.md, Run & reach](../../AGENTS.md#run--reach). The beads data is pushed with git to the same public repo.
+
+## Not on `main` yet
+
+One pull request into `main` holds `bench-script` (`scripts/bench.mjs`), `workflow` (beads, these documents),
+`training-coach` (the coach) and `pistol-silencer`, stacked in that order.

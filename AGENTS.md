@@ -30,6 +30,32 @@ A change is finished when every check its files touch is **green**.
 | `client/src/audio.js`, or a new sound | `npm run build`, then `node scripts/sound-test.mjs http://localhost:<port>` (a minute) | Exit code 0 |
 | What a first visit downloads or compiles: `scripts/optimize-assets.mjs`, an asset, a loader, a material or shader, a render pass | `npm run build`, restart the server, then `node scripts/load-test.mjs http://localhost:<port>` | Exit code 0 |
 
+## Run & reach
+
+The owner plays from another machine over Tailscale: "localhost" in their browser is not this machine. The address
+is kept in the agent's local memory, never in a tracked file or a bead. Nothing is exposed to the public internet.
+
+| What | Port | Serves |
+| --- | --- | --- |
+| **Live** | 5185 | A release packed from `main`, installed in `~/irontide` and run by the per-user systemd service `irontide` (`systemctl --user status\|restart irontide`, log `journalctl --user -u irontide -f`). It starts at boot; `curl -s localhost:5185/version` names the commit it runs |
+| **Preview** | 5186 | Unmerged work, from a staging build, run by hand: at the start of a session it may be gone |
+
+- **Public.** The GitHub repo is public, and so is the beads data: the pre-push hook sends it to
+  `refs/dolt/data` with every git push. No address, host name, e-mail address or private plan goes into a tracked
+  file, a commit message or a bead.
+
+- **Ports.** Only 5170–5190 reach this machine from the owner's. Give every address as
+  `http://<this machine's Tailscale address>:<port>/`, and before handing back check that it answers from outside
+  localhost: `curl -s http://<that address>:<port>/status`.
+- **Staging.** Build unmerged work outside the repo: copy `server/`, `shared/` and `package.json` into a folder,
+  link `node_modules` into it, run `npx vite build --outDir <that folder>/dist --emptyOutDir` here, then
+  `node <that folder>/server/index.js --port 5186`. Copy again and restart after a `shared/` or `server/` change.
+- **Deploy**, on the owner's word only: merge the pull requests with merge commits, put the worktree on `main`,
+  `npm run package`, wait until `curl -s localhost:5185/status` prints `[]` (no open room), then
+  `sh release/install.sh --from release/irontide.tar.gz --dir ~/irontide --port 5185 --service user`: it keeps the
+  settings, replaces the release and restarts the service. Then check `/version`, run the net-test against 5185 and
+  play a short scripted match against it.
+
 ## Gotchas
 
 - **Stale.** The server serves `dist/` and keeps `shared/` in memory. After a `client/` change, rebuild. After a
@@ -46,6 +72,11 @@ A change is finished when every check its files touch is **green**.
 - **Frame rates.** Measure with `&dr=0`, because dynamic resolution hides the cost, and report the GPU and the
   quality preset with the number. `&perf=1` (in play: P) shows all of it on screen: frames a second, the slowest of
   the last 240 frames, the resolution drawn, the preset and the GPU (`client/src/perf.js`).
+  `node scripts/bench.mjs <url> [level=] [css=1280x800] [dpr=2]` does that at four fixed places per preset on a
+  pretended screen, with the browser's frame-rate limit lifted, and prints the chip as the browser names it. Check
+  that name: on a machine with two chips headless Chromium takes Mesa's unless
+  `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json` is set, and with the NVIDIA card add
+  `angle=vulkan` (through OpenGL it runs the game at half the rate).
 - **Levels.** Every spawn point and campaign enemy stands on open floor; sim-test checks it on every level.
   `dressing` is looks only: what a player can touch is a solid, so a scenery builder and its colliders are written
   as a pair (see `cargoPlane` in `shared/levels/crosswind.js`, and `openLeaves` in `shared/props.js`, which gives an
@@ -66,6 +97,9 @@ A change is finished when every check its files touch is **green**.
   fore-end where the skeleton puts them and the hand poses in `client/src/viewmodel.js` fit it. Judge them on the
   bench: `npx vite --port 5177`, then `node scripts/vm-lab.mjs out.jpg views <weapon>` (also `strip <weapon> reload`).
   A single-shot weapon fires once per trigger press, so a scripted match must release `fire` between shots.
+  The pistol is silenced: `quiet` in its entry in `shared/weapons.js` decides who notices a shot (bots within that
+  many metres, players within `CARRY` times as far, nobody's compass). `node scripts/quiet-test.mjs <url>` puts two
+  players into a room on a server and checks what a shot of each kind gives away.
 - **Aim.** A shot leaves the screen's centre along the view of the frame it is fired in. Spread, recoil and its way
   back are functions in `shared/weapons.js`, used by the client and by `node scripts/ballistics.mjs`, which prints
   what a weapon table does to a target and fails when a held trigger stops hitting or the view stops coming back.
@@ -103,6 +137,13 @@ A change is finished when every check its files touch is **green**.
   joins one by a click. A server that may not be ours answers too: its text goes in as text, never as HTML.
 - **Training.** `shared/levels/range.js` is a level with `training: true` whose campaign is the course. Its
   `enemies` with `target` set are practice targets: they never shoot and get back up where they stood.
+- **Coach.** A menu mode for everyone: `client/src/coachui.js` (the menu mode, the report), `coach.js` (the
+  recorder: three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). A coach
+  session moves every bot's skill with `sim.setSkill(level)`. Other matches are only recorded, and only for a
+  player who has finished a coach session (`Coach.trained()`): someone who never trains gets no report. Judge a change with
+  `node scripts/coach-test.mjs rules`, then against a build: `play <url>` (scripted players with one flaw each must
+  be named by the matching rule), `plain <url>` and `multi <url>`. A new rule needs a hand-made record in `rules`
+  that trips it and one that does not.
 - **Deaths** are a ragdoll (`client/src/ragdoll.js`): particles on the joints, which the skeleton follows. Judge a
   change on the bench: `npx vite --port 5177`, then `node scripts/death-strip.mjs out.jpg` films one death
   (`from=180 move=5 head=1 at=wall` and more, listed at the top of the script) and
@@ -141,3 +182,82 @@ A change is finished when every check its files touch is **green**.
   [INSTALL.md](INSTALL.md).
 - **Hosting** — hardware sizing for a player count, letting players in, HTTPS, limits:
   [docs/server-setup.md](docs/server-setup.md).
+
+<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->
+## Beads Issue Tracker
+
+This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
+
+### Quick Reference
+
+```bash
+bd ready              # Find available work
+bd show <id>          # View issue details
+bd update <id> --claim  # Claim work
+bd close <id>         # Complete work
+```
+
+### Rules
+
+- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
+- Run `bd prime` for detailed command reference and session close protocol
+- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
+
+**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
+
+## Agent Context Profiles
+
+The managed Beads block is task-tracking guidance, not permission to override repository, user, or orchestrator instructions.
+
+- **Conservative (default)**: Use `bd` for task tracking. Do not run git commits, git pushes, or Dolt remote sync unless explicitly asked. At handoff, report changed files, validation, and suggested next commands.
+- **Minimal**: Keep tool instruction files as pointers to `bd prime`; use the same conservative git policy unless active instructions say otherwise.
+- **Team-maintainer**: Only when the repository explicitly opts in, agents may close beads, run quality gates, commit, and push as part of session close. A current "do not commit" or "do not push" instruction still wins.
+
+## Session Completion
+
+This protocol applies when ending a Beads implementation workflow. It is subordinate to explicit user, repository, and orchestrator instructions.
+
+1. **File issues for remaining work** - Create beads for anything that needs follow-up
+2. **Run quality gates** (if code changed) - Tests, linters, builds
+3. **Update issue status** - Close finished work, update in-progress items
+4. **Handle git/sync by active profile**:
+   ```bash
+   # Conservative/minimal/default: report status and proposed commands; wait for approval.
+   git status
+
+   # Team-maintainer opt-in only, unless current instructions forbid it:
+   git pull --rebase
+   git push
+   git status
+   ```
+5. **Hand off** - Summarize changes, validation, issue status, and any blocked sync/commit/push step
+
+**Critical rules:**
+- Explicit user or orchestrator instructions override this Beads block.
+- Do not commit or push without clear authority from the active profile or the current user request.
+- If a required sync or push is blocked, stop and report the exact command and error.
+<!-- END BEADS INTEGRATION -->
+
+<!-- BEGIN BEADS CODEX SETUP: generated by bd setup codex -->
+## Beads Issue Tracker
+
+Use Beads (`bd`) for durable task tracking in repositories that include it. Use the `beads` skill at `.agents/skills/beads/SKILL.md` (project install) or `~/.agents/skills/beads/SKILL.md` (global install) for Beads workflow guidance, then use the `bd` CLI for issue operations.
+
+### Quick Reference
+
+```bash
+bd ready                # Find available work
+bd show <id>            # View issue details
+bd update <id> --claim  # Claim work
+bd close <id>           # Complete work
+bd prime                # Refresh Beads context
+```
+
+### Rules
+
+- Use `bd` for all task tracking; do not create markdown TODO lists.
+- Run `bd prime` when Beads context is missing or stale. Codex 0.129.0+ can load Beads context automatically through native hooks; use `/hooks` to inspect or toggle them.
+- Keep persistent project memory in Beads via `bd remember`; do not create ad hoc memory files.
+
+**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
+<!-- END BEADS CODEX SETUP -->

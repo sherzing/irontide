@@ -1,15 +1,16 @@
 // Shared headless-Chromium launcher for the test/screenshot scripts.
 // Uses the machine's GPU through ANGLE/EGL when there is one; SWIFT=1 forces software rendering.
+// `scale` is the device pixel ratio of the pretended screen, `args` are further Chromium flags.
 import { chromium } from 'playwright-core';
 import { readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 
-export async function launch({ width = +(process.env.W || 1600), height = +(process.env.H || 900) } = {}) {
+export async function launch({ width = +(process.env.W || 1600), height = +(process.env.H || 900), scale = 1, args = [] } = {}) {
   const dir = homedir() + '/.cache/ms-playwright/';
   const ver = readdirSync(dir).filter((d) => /^chromium-\d+$/.test(d)).sort().pop();
   const gpu = process.env.SWIFT ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-gl=angle', '--use-angle=gl-egl', '--enable-gpu'];
-  const browser = await chromium.launch({ executablePath: `${dir}${ver}/chrome-linux64/chrome`, args: ['--ignore-gpu-blocklist', '--enable-webgl', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...gpu] });
-  const page = await browser.newPage({ viewport: { width, height } });
+  const browser = await chromium.launch({ executablePath: `${dir}${ver}/chrome-linux64/chrome`, args: ['--ignore-gpu-blocklist', '--enable-webgl', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...gpu, ...args] });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
   page.setDefaultTimeout(240000);
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') { errors.push(m.text()); console.log('[error]', m.text().slice(0, 400)); } });
