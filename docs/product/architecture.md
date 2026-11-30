@@ -61,5 +61,4 @@ systemd service that starts at boot; unmerged work runs from a staging build on 
 
 ## Not on `main` yet
 
-One pull request into `main` holds `bench-script` (`scripts/bench.mjs`), `workflow` (beads, these documents),
-`training-coach` (the coach) and `pistol-silencer`, stacked in that order.
+Nothing at the moment. Unmerged work lives on a branch and runs on the preview port.
