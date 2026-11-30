@@ -180,7 +180,9 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
 - **Installer.** `install.sh` is POSIX `sh` (it runs under dash and BusyBox) and holds no list of valid settings:
   it asks the release's own server with `--check`. An installed copy runs the `install.sh` packed inside it, so
   repack before testing a change through `<folder>/app/install.sh`.
-- **Names** of shipping lines, vessels and weapons are fictional. Invent new ones the same way.
+- **Names** of shipping lines, vessels and weapons are fictional. Invent new ones the same way. A weapon modelled on
+  a real gun may look like it; its name is still our own, and the line under the name says which type it follows
+  ("AK-pattern rifle"), never the maker's product name (D-53).
 
 ## Reference
 
