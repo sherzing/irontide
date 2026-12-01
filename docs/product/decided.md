@@ -5,6 +5,8 @@ dates are UTC.
 
 _Every decision, newest first. Format: `D-<n> <date> [me|data:src|assumed|inferred] <decision> — <why> (bead <id>)`_
 
+- D-100 2026-12-01 [assumed] The menu's corner shows which build is running (the commit and when it was built, from the server's `/version`), and a trace's first line in the server's log names the build — the owner asked for the list of commits "to decide which one I tested": four builds had been on the preview port that day and nothing on the screen said which (bead irontide-oik)
+- D-99 2026-12-01 [me] The intent and the spec of player profiles are accepted as written — "profiles was accepted as a spec" (bead irontide-ime)
 - D-98 2026-12-01 [assumed] A readout of more than 60 rounds shows one mark for several rounds: the machine gun's 200 are 40 marks of five, and a mark is lit while one of its rounds is left — 200 marks do not fit the row, and the spec asked only that the row keeps its place and still shows how full the belt is (bead irontide-3ej.5)
 - D-97 2026-12-01 [assumed] The machine gun kicks 0.56° a round and its view climbs 1.3° at the most (the carbine: 0.5° and 2.4°); the spec's table gave no numbers for the kick — tuned with the script until bursts of five at 40 m land as the carbine's do (11.1 against 10.8 of 30 rounds), where the first try landed 10% more (bead irontide-3ej.2)
 - D-96 2026-12-01 [assumed] A bot brings the machine gun onto a target 0.18 s later than its skill's reaction time, the difference between the gun's and the carbine's time to the sights — bots pay nothing for a wide cone or slow sights, so a bot's machine gun would otherwise be a carbine that fires faster and holds 200 rounds; the spec named only its bursts, its distance and its reload (bead irontide-3ej.2)

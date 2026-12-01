@@ -46,7 +46,7 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
 | What | Port | Serves |
 | --- | --- | --- |
 | **Live** | 5185 | A release packed from `main`, installed in `~/irontide` and run by the per-user systemd service `irontide` (`systemctl --user status\|restart irontide`, log `journalctl --user -u irontide -f`). It starts at boot; `curl -s localhost:5185/version` names the commit it runs |
-| **Preview** | 5186 | Unmerged work, from a staging build, run by hand: at the start of a session it may be gone |
+| **Preview** | 5186 | Unmerged work, from a staging build, run by hand: at the start of a session it may be gone. Put a `build.json` with the commit beside its `server/` (`{"name":"irontide","version":"preview","commit":"<short hash>","built":"<ISO time>"}`): the menu's corner, `GET /version` and the first line of every trace in the log then say which build was played |
 
 - **Public.** The GitHub repo is public, and so is the beads data: the pre-push hook sends it to
   `refs/dolt/data` with every git push. No address, host name, e-mail address or private plan goes into a tracked
