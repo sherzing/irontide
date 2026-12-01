@@ -5,6 +5,8 @@ dates are UTC.
 
 _Every decision, newest first. Format: `D-<n> <date> [me|data:src|assumed|inferred] <decision> — <why> (bead <id>)`_
 
+- D-88 2026-12-01 [me] When a file's player already exists in the browser, the game asks whether the file should replace that profile; if not, the file's player is added as a new one — "if a player exists, as if the profile should be edited, and if not, create a new one" (bead irontide-ime)
+- D-87 2026-12-01 [me] A profile can be saved to a file and added from a file, as part of the profiles slice — "yes, it would be good to save it to files to export a profile" (bead irontide-ime)
 - D-86 2026-12-01 [me] The intent and the spec of assignable controls are accepted, with one row per action and "Restore defaults" as a point of its own — "control spec and intent are accepted" (bead irontide-8u2)
 - D-85 2026-12-01 [assumed] Player profiles are built after assignable controls, so that controls are a profile's from the first day, and are judged on the owner's Mac: a second player with other settings, a switch back, a reload — two questions of the grill's first round got no answer, the recommendation stands (bead irontide-ime)
 - D-84 2026-12-01 [assumed] The game sets no number of players per browser: the browser's storage is the limit, and the game says so when it is full — the owner asked "why the limit to 8?", and the 8 was a guess (bead irontide-ime)
