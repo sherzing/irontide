@@ -25,10 +25,10 @@ sends it as a keyboard key.
 ## Outcome
 
 A player can put any action of a match on any key, or on any mouse button the browser reports, in the Controls
-panel before a match, and finds it so the next time they open the game in that browser. One button puts every
-control back as it was. A side button never makes the browser
-leave the match, assigned or not. Where the game names a key (the panel, the weapon bar, a prompt, the training
-course) it names the player's own.
+panel before a match, and finds it so the next time they open the game in that browser. One button, "Restore
+defaults", puts every control back as it was. A side button never makes the browser leave the match, assigned or
+not. Where the game names a key (the panel, the weapon bar, a prompt, the training course) it names the player's
+own.
 
 It is judged by the owner on the Mac (D-75): Reload is put on a side button in Controls, it reloads in a match,
 the browser never goes back, and after reloading the page it is still set. And by a script that does the same with
@@ -47,6 +47,7 @@ pretended buttons.
 - Rolling the wheel as an input to assign: it keeps cycling the weapons (D-74).
 - Two keys pressed together as one input.
 - Carrying bindings from one browser or device to another.
+- Several players in one browser, each with their own controls: the slice `player-profiles`.
 - Setting up the mouse: the game cannot see or change what a mouse's software does.
 
 ## What would make us stop
