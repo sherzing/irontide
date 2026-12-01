@@ -1,6 +1,7 @@
 // PBR material library built from Poly Haven texture sets (diff / nor_gl / arm), plus the shared
 // "weathered surface" shader patch: tiling break-up, grime, rain wetness, puddles and planar reflections.
 import * as THREE from 'three';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { G, COVER_MIN, COVER_RANGE } from './globals.js';
 
 // A texture is unpacked off the main thread (an image bitmap), upside down as the GPU wants it: 2k AVIFs take 0.15 s each.
@@ -77,12 +78,104 @@ export const MATS = {
   timber: { id: 'wood_planks_grey', tile: 2.2, gain: 2.6, dark: 0.6 },                         // sawn boards in daylight, tinted per box (the planks of `wood` are near black when tinted)
 };
 
+// The weathering noise. A surface used to work it out for every pixel (four hashes for a `vnoise`, sixteen for an
+// `fbm`, and a ground pixel asks for three of those); now it reads it from two textures the game draws once, with
+// the very same functions (bakeNoise below), so stains, streaks and puddles lie where they always did.
+//   tNoise: the hash lattice, LATTICE cells square, then it repeats. `vnoise` blends it as before.
+//   tFbm:   four octaves of it over FBM_SPAN units square (FBM_SIZE texels), then it repeats, with the seam blended.
+//           Red is right from FBM_MID - 28 to FBM_MID + 28: the stains and puddles of a level 240 m wide. Green is the
+//           same around 31.7, where the ground's repair patches read it (`fbmB`).
+const LATTICE = 512, FBM_SIZE = 2048, FBM_SPAN = 64, FBM_MID = 6, FBM_MID_B = 31.7;
+const HASH = 'float h21(vec2 p){ p = fract(p * vec2(234.34, 435.345)); p += dot(p, p + 34.23); return fract(p.x * p.y); }';
 export const NOISE = /* glsl */`
-  float h21(vec2 p){ p = fract(p * vec2(234.34, 435.345)); p += dot(p, p + 34.23); return fract(p.x * p.y); }
+  uniform sampler2D tNoise, tFbm;
+  ${HASH}
+  float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return texture2D(tNoise, (i + f + 0.5) / ${LATTICE.toFixed(1)}).r; }
+  float fbm(vec2 p){ return texture2D(tFbm, p / ${FBM_SPAN.toFixed(1)}).r; }
+  float fbmB(vec2 p){ return texture2D(tFbm, p / ${FBM_SPAN.toFixed(1)}).g; }
+  // the same as vnoise, for use where only some pixels ask (inside a branch): read unfiltered, as it was computed
+  float vnoise0(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return textureLod(tNoise, (i + f + 0.5) / ${LATTICE.toFixed(1)}, 0.0).r; }
+`;
+// the functions as they were computed per pixel: what the two textures are drawn with
+const NOISE_BAKE = /* glsl */`
+  ${HASH}
   float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
   float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
 `;
+
+/** Draws the two noise textures (see NOISE). Once per page, before the first surface is drawn. */
+export function bakeNoise(renderer) {
+  const target = (size, format) => {
+    const t = new THREE.WebGLRenderTarget(size, size, { format, type: THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+    t.texture.name = 'noise'; return t;
+  };
+  const quad = new FullScreenQuad(), vs = 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const draw = (rt, body) => {
+    quad.material = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: NOISE_BAKE + body, depthTest: false, depthWrite: false, toneMapped: false });
+    renderer.setRenderTarget(rt); quad.render(renderer); renderer.setRenderTarget(null); quad.material.dispose();
+    return rt.texture;
+  };
+  // a texel holds the hash of its own cell; the upper half of the cells stands for the negative ones, as the texture repeats
+  G.tNoise.value = draw(target(LATTICE, THREE.RedFormat), /* glsl */`
+    void main(){ vec2 k = floor(gl_FragCoord.xy); k -= step(${(LATTICE / 2).toFixed(1)}, k) * ${LATTICE.toFixed(1)}; gl_FragColor = vec4(h21(k), 0.0, 0.0, 1.0); }`);
+  // the texture holds the span around `mid`; within 4 units of where it repeats the far side fades in, so the repeat has no edge
+  G.tFbm.value = draw(target(FBM_SIZE, THREE.RGFormat), /* glsl */`
+    float tile(vec2 p, float mid){
+      p -= step(mid + ${(FBM_SPAN / 2).toFixed(1)}, p) * ${FBM_SPAN.toFixed(1)};
+      vec2 w = clamp((abs(p - mid) - ${(FBM_SPAN / 2 - 4).toFixed(1)}) / 8.0, 0.0, 0.5), o = -sign(p - mid) * ${FBM_SPAN.toFixed(1)};
+      return mix(mix(fbm(p), fbm(p + vec2(o.x, 0.0)), w.x), mix(fbm(p + vec2(0.0, o.y)), fbm(p + o), w.x), w.y);
+    }
+    void main(){ vec2 p = gl_FragCoord.xy * ${(FBM_SPAN / FBM_SIZE).toFixed(8)}; gl_FragColor = vec4(tile(p, ${FBM_MID.toFixed(1)}), tile(p, ${FBM_MID_B.toFixed(1)}), 0.0, 1.0); }`);
+  quad.dispose();
+}
+
+// ---- lamps from a map --------------------------------------------------------------------------
+// A lamp as a light costs every lit pixel a full round of shading, whether its light reaches the pixel or not; nine
+// of them were a fifth of a frame on built-in graphics. A setting with `lamps` (engine.js QUALITY) keeps none as a
+// light. Instead a level draws, once, a map of its ground: where the lamps over each cell are (their mean, weighted by
+// their light there) and how much light they give it (levelbuild.js lampMap). A surface reads the two and is lit by
+// that one lamp, gloss and all. Under a single lamp that is exact; where pools overlap, the ground still gets the
+// light of all of them. Muzzle flashes and explosions come as two places and colours, matt.
+const LAMPS = { on: false };
+/** Lamps from the map (true) or as lights (false). Every lit material's program depends on it. */
+export const setLampMap = (on) => { LAMPS.on = !!on; };
+/** For a material's customProgramCacheKey: which of the two ways its program was compiled for. */
+export const lampKey = () => (LAMPS.on ? ':lampmap' : '');
+const LAMP_PARS = /* glsl */`
+  uniform sampler2D tLampTo, tLampCol; uniform vec4 uLamp; uniform float uLampY; uniform vec4 uFlashAt[2]; uniform vec3 uFlashCol[2];`;
+const LAMP_FRAG = /* glsl */`
+  {
+    vec3 lw = cameraPosition + geometryPosition * mat3(viewMatrix);                 // this fragment, in the world
+    vec2 luv = (lw.xz - uLamp.xy) * uLamp.zw;
+    vec3 lc = texture2D(tLampCol, luv).rgb;
+    if (lc.r + lc.g + lc.b > 0.0001) {
+      vec3 t0 = textureLod(tLampTo, luv, 0.0).xyz, tl = t0 - vec3(0.0, lw.y - uLampY, 0.0);      // to the lamp: from the ground below, from here
+      directLight.color = lc * min(pow(dot(t0, t0) / max(dot(tl, tl), 0.09), 0.9), 4.0);      // nearer to it than the ground is: brighter, as 1 / d^1.8 (to a limit: under several lamps "the lamp" is only their mean)
+      directLight.direction = normalize(mat3(viewMatrix) * tl); directLight.visible = true;
+      RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+    }
+    for (int i = 0; i < 2; i++) {
+      vec3 tf = uFlashAt[i].xyz - lw; float fd = dot(tf, tf), fr = uFlashAt[i].w * uFlashAt[i].w;
+      if (fd < fr) {
+        float fq = fd / fr, fa = (1.0 - fq * fq) * (1.0 - fq * fq) / max(fd, 0.01);
+        reflectedLight.directDiffuse += uFlashCol[i] * (fa * saturate(dot(geometryNormal, normalize(mat3(viewMatrix) * tf)))) * BRDF_Lambert(material.diffuseContribution);
+      }
+    }
+  }`;
+/** Adds the lamp map's light to a lit material's shader. Called for every material: see the two lines below. */
+export function lampLight(sh) {
+  if (!/Standard|Physical/.test(sh.shaderType) || !sh.fragmentShader.includes('#include <lights_fragment_begin>')) return;
+  // The uniforms go in either way: three.js keeps one set of them per material, that of the program compiled last,
+  // and a material that switched back to its lamp-map program would draw nothing without them.
+  for (const k of ['tLampTo', 'tLampCol', 'uLamp', 'uLampY', 'uFlashAt', 'uFlashCol']) sh.uniforms[k] = G[k];
+  if (!LAMPS.on) return;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + LAMP_PARS).replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n' + LAMP_FRAG);
+}
+// A material with no shader code of its own (a soldier, a prop, a shell casing) gets the lamp map through three.js's
+// own empty hook; one with code of its own calls lampLight from it, or calls the hook it replaced, which is this one.
+THREE.Material.prototype.onBeforeCompile = function (sh) { lampLight(sh); };
+THREE.Material.prototype.customProgramCacheKey = function () { return this.onBeforeCompile.toString() + lampKey(); };
 
 // ---- GLSL shared by every weathered surface (also used by the container shader) ----------------
 export const SURF_VERT_PARS = 'varying vec3 vWPos; varying vec3 vWNrm;';
@@ -113,7 +206,7 @@ export const SURF_FRAG_PARS = /* glsl */`
     }
     return acc;
   }`;
-export const surfUniforms = (sh) => { for (const k of ['uTime', 'uWet', 'uRain', 'uReflOn', 'uReflY', 'tCover', 'tRefl', 'uCover', 'uReflMat']) sh.uniforms[k] = G[k]; };
+export const surfUniforms = (sh) => { for (const k of ['uTime', 'uWet', 'uRain', 'uReflOn', 'uReflY', 'tCover', 'tRefl', 'uCover', 'uReflMat', 'tNoise', 'tFbm']) sh.uniforms[k] = G[k]; };
 // planar reflection replaces the environment-map radiance on flat ground near the mirror height
 export const PLANAR_FRAG = /* glsl */`
   if (uReflOn > 0.5) {
@@ -125,6 +218,11 @@ export const PLANAR_FRAG = /* glsl */`
     }
   }`;
 
+// three.js's occlusion chunk, taking the texel the roughness chunk has read already (see patchSurface)
+const AO_READ = 'texture2D( aoMap, vAoMapUv ).r';
+if (!THREE.ShaderChunk.aomap_fragment.includes(AO_READ)) console.warn('materials.js: three.js reads the occlusion map differently now; AO_SHARED needs another look');
+const AO_SHARED = THREE.ShaderChunk.aomap_fragment.replace(AO_READ, 'texelRoughness.r');
+
 /**
  * Patches a MeshStandardMaterial with world-space weathering and weather response.
  * opts: macro (tiling break-up + grime), ground (slab joints, puddles, ripples), planar, dark (soaked albedo), wetRough
@@ -134,6 +232,9 @@ export function patchSurface(mat, opts = {}) {
   // the three numbers are uniforms (soaked albedo, wet roughness, roughness scale): written into the shader text, every
   // different number would be one more program to compile
   const numbers = { value: new THREE.Vector3(o.dark, o.wetRough, o.rough || 1) };
+  // Occlusion, roughness and metalness mostly come packed in one texture, set as three maps: three.js then reads the
+  // same texel three times, each with its own filtering. Read once, the other two take it from the first.
+  const arm = mat.roughnessMap, sameMetal = !!arm && mat.metalnessMap === arm, sameAO = !!arm && mat.aoMap === arm;
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     prev?.(sh, r);
@@ -153,7 +254,7 @@ export function patchSurface(mat, opts = {}) {
         ${o.soft ? 'float jd = 1.0;' : `vec2 sj = abs(fract(vWPos.xz / 7.0 + 0.5) - 0.5) * 7.0; float jd = min(sj.x, sj.y);
         float joint = 1.0 - smoothstep(0.012, 0.035, jd);
         diffuseColor.rgb *= (0.9 + 0.2 * h21(floor(vWPos.xz / 7.0 + 0.5))) * mix(1.0, 0.4, joint);`}
-        float patchN = fbm(vWPos.xz * 0.045 + 31.7); diffuseColor.rgb *= mix(1.0, 0.72, smoothstep(0.56, 0.6, patchN) * 0.7);
+        float patchN = fbmB(vWPos.xz * 0.045 + 31.7); diffuseColor.rgb *= mix(1.0, 0.72, smoothstep(0.56, 0.6, patchN) * 0.7);
         float pm = fbm(vWPos.xz * 0.21 + 4.7) * 0.72 + vnoise(vWPos.xz * 1.9) * 0.2 + (1.0 - smoothstep(0.0, 0.5, jd)) * 0.07;
         float pth = mix(0.74, 0.535, uWet);
         gPuddle = smoothstep(pth, pth + 0.035, pm) * gWet * gUp;
@@ -166,8 +267,8 @@ export function patchSurface(mat, opts = {}) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor *= uSurf.z;
         roughnessFactor = mix(roughnessFactor, max(0.07, roughnessFactor * uSurf.y), gWet);
-        float riv = smoothstep(0.55, 0.8, vnoise(vec2(dot(vWPos.xz, vec2(7.1, 5.3)), vWPos.y * 0.6 + uTime * 0.22)));
-        roughnessFactor = mix(roughnessFactor, 0.1, riv * gWet * (1.0 - gUp) * 0.55 * uRain);
+        float rivK = gWet * (1.0 - gUp) * 0.55 * uRain;                  // rain running down a wall: none on the flat, none in the dry
+        if (rivK > 0.002) roughnessFactor = mix(roughnessFactor, 0.1, smoothstep(0.55, 0.8, vnoise0(vec2(dot(vWPos.xz, vec2(7.1, 5.3)), vWPos.y * 0.6 + uTime * 0.22))) * rivK);
         ${o.ground ? 'roughnessFactor = mix(roughnessFactor, 0.02, gPuddle);' : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${o.ground ? `if (gPuddle > 0.01) {
@@ -176,9 +277,12 @@ export function patchSurface(mat, opts = {}) {
           normal = normalize(mix(normal, rn, gPuddle));
         }` : ''}`);
     if (o.planar) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + PLANAR_FRAG);
+    if (LAMPS.on) sh.fragmentShader = sh.fragmentShader.replace('for (int k = 0; k < 2; k++) {', 'for (int k = 0; k < 1; k++) {');      // the setting for built-in graphics: one layer of rain rings in a puddle, not two
+    if (sameMetal) sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * texelRoughness.b;');
+    if (sameAO) sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', AO_SHARED);
   };
-  const key = 'surf:' + ['macro', 'ground', 'soft', 'planar'].filter((k) => o[k]).join('+') + (mat.userData.vm ? ':vm' : '');
-  mat.customProgramCacheKey = () => key;
+  const key = 'surf:' + ['macro', 'ground', 'soft', 'planar'].filter((k) => o[k]).join('+') + (sameMetal ? '+m' : '') + (sameAO ? '+ao' : '') + (mat.userData.vm ? ':vm' : '');
+  mat.customProgramCacheKey = () => key + lampKey();
   return mat;
 }
 
@@ -226,6 +330,6 @@ export function viewmodelDepth(mat) {
     prev?.(sh, r);
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z = mix(-gl_Position.w, gl_Position.z, 0.06);');
   };
-  mat.customProgramCacheKey = () => 'vm';
+  mat.customProgramCacheKey = () => 'vm' + lampKey();
   return mat;
 }

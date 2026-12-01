@@ -1,0 +1,25 @@
+drydock    10 s     44 fps  slowest  317 ms  906x510  uhd770
+drydock    20 s   58.3 fps  slowest   33 ms  906x510  uhd770
+drydock  30.1 s   56.4 fps  slowest   50 ms  906x510  uhd770
+drydock  40.1 s   57.4 fps  slowest   33 ms  906x510  uhd770
+drydock  50.1 s   59.6 fps  slowest   33 ms  906x510  uhd770
+drydock  60.1 s   57.3 fps  slowest   50 ms  906x510  uhd770
+drydock  70.1 s   58.5 fps  slowest   33 ms  906x510  uhd770
+drydock  80.1 s   59.1 fps  slowest   50 ms  906x510  uhd770
+drydock  90.2 s   56.8 fps  slowest   50 ms  906x510  uhd770
+drydock auto: 57.9 fps over the last 80 s, slowest stretch 56.4, smallest picture 906x510, ended on uhd770 (Auto)  | ANGLE (Intel, Mesa Intel(R) UHD Graphics 770 (ADL-S GT1), OpenGL ES 3.2)
+drydock settings: no change
+crosswind  12.9 s   43.3 fps  slowest   83 ms  844x475  uhd770
+crosswind  22.9 s   51.4 fps  slowest   33 ms  844x475  uhd770
+crosswind  32.9 s   53.8 fps  slowest   33 ms  844x475  uhd770
+crosswind  42.9 s   58.6 fps  slowest   33 ms  844x475  uhd770
+crosswind    53 s   54.3 fps  slowest   50 ms  844x475  uhd770
+crosswind    63 s   56.4 fps  slowest   33 ms  844x475  uhd770
+crosswind    73 s   58.9 fps  slowest   33 ms  844x475  uhd770
+crosswind    83 s   58.7 fps  slowest   33 ms  844x475  uhd770
+crosswind    93 s     60 fps  slowest   17 ms  844x475  uhd770
+crosswind auto: 56.5 fps over the last 80 s, slowest stretch 51.4, smallest picture 844x475, ended on uhd770 (Auto)  | ANGLE (Intel, Mesa Intel(R) UHD Graphics 770 (ADL-S GT1), OpenGL ES 3.2)
+crosswind settings: no change
+errors: 0
+rate ok
+exit 0

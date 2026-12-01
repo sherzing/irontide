@@ -1,0 +1,100 @@
+[trace 5biisx] Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36 · Brave · 1710x991 at 2 · uhd770
+[trace 5biisx] 0 s  : match starts | 1 level kept built | 193 textures, 110 meshes, 88 shaders, page memory 231 MB | preset uhd770
+[trace 5biisx] 0 s drydock dm: frame 149 ms | sim 1.3 · drawing 1 | outside the game 147 (start of the match)
+[trace 5biisx] 0.1 s drydock dm: frame 1068 ms | drawing 1042 · sim 2.8 · you 1.2 · game 1.2 · soldiers 1 | outside the game 19 | 12 shaders compiled | 26 textures uploaded | 23 meshes uploaded | 14 MB memory freed | browser long task 162 + 1050 ms (start of the match)
+[trace 5biisx] 11.2 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 223 textures, 149 meshes, 103 shaders, page memory 219 MB
+[trace 5biisx] 21.2 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 229 textures, 149 meshes, 103 shaders, page memory 236 MB
+[trace 5biisx] 31.3 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 229 textures, 150 meshes, 103 shaders, page memory 228 MB
+[trace 5biisx] 41.3 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 229 textures, 155 meshes, 103 shaders, page memory 240 MB
+[trace 5biisx] 51.3 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 155 meshes, 103 shaders, page memory 222 MB
+[trace 5biisx] 61.3 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 155 meshes, 103 shaders, page memory 231 MB
+[trace 5biisx] 71.3 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 155 meshes, 103 shaders, page memory 225 MB
+[trace 5biisx] 81.3 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 158 meshes, 103 shaders, page memory 239 MB
+[trace 5biisx] 91.3 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 158 meshes, 103 shaders, page memory 234 MB
+[trace 5biisx] 101.3 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 158 meshes, 103 shaders, page memory 219 MB
+[trace 5biisx] 111.3 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 158 meshes, 103 shaders, page memory 243 MB
+[trace 5biisx] 121.3 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 158 meshes, 103 shaders, page memory 245 MB
+[trace 5biisx] 131.3 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 162 meshes, 103 shaders, page memory 227 MB
+[trace 5biisx] 141.4 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 162 meshes, 103 shaders, page memory 235 MB
+[trace 5biisx] 151.3 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 162 meshes, 103 shaders, page memory 241 MB
+[trace 5biisx] 161.3 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 167 meshes, 103 shaders, page memory 226 MB
+[trace 5biisx] 171.4 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 167 meshes, 103 shaders, page memory 249 MB
+[trace 5biisx] 181.4 s drydock dm: 60 frames a second over 10 s, slowest 33 ms | uhd770 at 1513x876, 100% of its size | 231 textures, 167 meshes, 103 shaders, page memory 227 MB
+[trace 5biisx] 191.4 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 233 textures, 167 meshes, 103 shaders, page memory 220 MB
+[trace 5biisx] 201.4 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 233 textures, 167 meshes, 103 shaders, page memory 230 MB
+[trace 5biisx] 211.4 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 233 textures, 167 meshes, 103 shaders, page memory 216 MB
+[trace 5biisx] 221.4 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 233 textures, 167 meshes, 103 shaders, page memory 232 MB
+[trace 5biisx] 231.4 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 233 textures, 167 meshes, 103 shaders, page memory 224 MB
+[trace 5biisx] 241.4 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 233 textures, 167 meshes, 103 shaders, page memory 227 MB
+[trace 5biisx] 251.4 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 233 textures, 167 meshes, 103 shaders, page memory 236 MB
+[trace 5biisx] 261.5 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 233 textures, 167 meshes, 103 shaders, page memory 245 MB
+[trace 5biisx] 271.5 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 233 textures, 167 meshes, 103 shaders, page memory 224 MB
+[trace 5biisx] 281.5 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 233 textures, 167 meshes, 103 shaders, page memory 227 MB
+[trace 5biisx] 291.5 s drydock dm: 60 frames a second over 10 s, slowest 32 ms | uhd770 at 1513x876, 100% of its size | 233 textures, 167 meshes, 103 shaders, page memory 217 MB
+[trace 5biisx] 301.5 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 233 textures, 167 meshes, 103 shaders, page memory 229 MB
+[trace 5biisx] 311.5 s drydock dm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 233 textures, 167 meshes, 103 shaders, page memory 225 MB
+[trace 5biisx] 315.5 s drydock dm: pause screen without Esc: the browser let go of the mouse
+[trace 5biisx] 0 s drydock dm: match starts | 1 level kept built | 233 textures, 167 meshes, 103 shaders, page memory 237 MB | preset uhd770
+[trace 5biisx] 5.8 s drydock dm: pause screen without Esc: the browser let go of the mouse
+[trace 5biisx] 0 s drydock dm: match starts | 2 levels kept built | 253 textures, 200 meshes, 114 shaders, page memory 486 MB | preset uhd770
+[trace 5biisx] 10 s crosswind tdm: 60 frames a second over 10 s, slowest 50 ms | uhd770 at 1513x876, 100% of its size | 255 textures, 221 meshes, 114 shaders, page memory 483 MB
+[trace 5biisx] 20 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 256 textures, 221 meshes, 114 shaders, page memory 440 MB
+[trace 5biisx] 30 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 257 textures, 221 meshes, 114 shaders, page memory 462 MB
+[trace 5biisx] 40 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 257 textures, 221 meshes, 115 shaders, page memory 458 MB
+[trace 5biisx] 50 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 257 textures, 221 meshes, 115 shaders, page memory 462 MB
+[trace 5biisx] 60 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 257 textures, 221 meshes, 115 shaders, page memory 447 MB
+[trace 5biisx] 70 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 257 textures, 221 meshes, 115 shaders, page memory 443 MB
+[trace 5biisx] 80.1 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 221 meshes, 115 shaders, page memory 451 MB
+[trace 5biisx] 90.1 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 221 meshes, 115 shaders, page memory 447 MB
+[trace 5biisx] 100.1 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 221 meshes, 115 shaders, page memory 440 MB
+[trace 5biisx] 110.1 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 221 meshes, 115 shaders, page memory 448 MB
+[trace 5biisx] 120.1 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 221 meshes, 115 shaders, page memory 459 MB
+[trace 5biisx] 130.1 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 221 meshes, 115 shaders, page memory 460 MB
+[trace 5biisx] 140.1 s crosswind tdm: 60 frames a second over 10 s, slowest 66 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 221 meshes, 115 shaders, page memory 440 MB
+[trace 5biisx] 150.1 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 462 MB
+[trace 5biisx] 160.1 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 452 MB
+[trace 5biisx] 170.2 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 459 MB
+[trace 5biisx] 180.2 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 448 MB
+[trace 5biisx] 190.2 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 445 MB
+[trace 5biisx] 200.2 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 442 MB
+[trace 5biisx] 210.2 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 447 MB
+[trace 5biisx] 220.2 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 452 MB
+[trace 5biisx] 230.2 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 452 MB
+[trace 5biisx] 240.2 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 444 MB
+[trace 5biisx] 250.2 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 456 MB
+[trace 5biisx] 260.2 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 438 MB
+[trace 5biisx] 270.2 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 457 MB
+[trace 5biisx] 280.3 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 464 MB
+[trace 5biisx] 290.3 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 447 MB
+[trace 5biisx] 300.3 s crosswind tdm: 60 frames a second over 10 s, slowest 33 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 435 MB
+[trace 5biisx] 310.3 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 456 MB
+[trace 5biisx] 320.3 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 450 MB
+[trace 5biisx] 330.3 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 449 MB
+[trace 5biisx] 340.3 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 436 MB
+[trace 5biisx] 350.3 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 440 MB
+[trace 5biisx] 360.3 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 454 MB
+[trace 5biisx] 370.3 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 440 MB
+[trace 5biisx] 380.3 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 450 MB
+[trace 5biisx] 390.3 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 455 MB
+[trace 5biisx] 400.3 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 459 MB
+[trace 5biisx] 410.3 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 461 MB
+[trace 5biisx] 420.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 462 MB
+[trace 5biisx] 430.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 461 MB
+[trace 5biisx] 440.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 453 MB
+[trace 5biisx] 450.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 454 MB
+[trace 5biisx] 460.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 444 MB
+[trace 5biisx] 470.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 463 MB
+[trace 5biisx] 480.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 451 MB
+[trace 5biisx] 490.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 444 MB
+[trace 5biisx] 500.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 449 MB
+[trace 5biisx] 510.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 457 MB
+[trace 5biisx] 520.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 434 MB
+[trace 5biisx] 530.4 s crosswind tdm: 60 frames a second over 10 s, slowest 50 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 438 MB
+[trace 5biisx] 540.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 443 MB
+[trace 5biisx] 550.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 441 MB
+[trace 5biisx] 560.4 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 457 MB
+[trace 5biisx] 570.5 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 449 MB
+[trace 5biisx] 580.5 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 447 MB
+[trace 5biisx] 590.5 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 459 MB
+[trace 5biisx] 600.5 s crosswind tdm: 60 frames a second over 10 s, slowest 18 ms | uhd770 at 1513x876, 100% of its size | 258 textures, 222 meshes, 115 shaders, page memory 458 MB
+[trace 5biisx] 609.3 s crosswind tdm: pause screen without Esc: the browser let go of the mouse, the window lost focus

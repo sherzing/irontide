@@ -1,0 +1,59 @@
+drydock    10 s   44.3 fps  slowest  483 ms  906x510  uhd770
+drydock    20 s   58.3 fps  slowest   33 ms  906x510  uhd770
+drydock  30.1 s   58.9 fps  slowest   33 ms  906x510  uhd770
+drydock  40.1 s   58.3 fps  slowest   50 ms  906x510  uhd770
+drydock  50.1 s   57.6 fps  slowest   34 ms  906x510  uhd770
+drydock  60.1 s   58.5 fps  slowest   33 ms  906x510  uhd770
+drydock  70.1 s   57.8 fps  slowest   33 ms  906x510  uhd770
+drydock  80.1 s   59.3 fps  slowest   33 ms  906x510  uhd770
+drydock  90.1 s   56.9 fps  slowest   50 ms  906x510  uhd770
+drydock uhd770: 58.2 fps over the last 80 s, slowest stretch 56.9, smallest picture 906x510, ended on uhd770  | ANGLE (Intel, Mesa Intel(R) UHD Graphics 770 (ADL-S GT1), OpenGL ES 3.2)
+drydock settings: no change
+breakers    10 s   48.4 fps  slowest  733 ms  1536x864  uhd770
+breakers    20 s   58.4 fps  slowest   50 ms  1382x777  uhd770
+breakers    30 s   59.4 fps  slowest   33 ms  1244x699  uhd770
+breakers  40.1 s     60 fps  slowest   17 ms  1244x699  uhd770
+breakers  50.1 s     59 fps  slowest   34 ms  1244x699  uhd770
+breakers  60.1 s     60 fps  slowest   17 ms  1244x699  uhd770
+breakers  70.1 s   59.8 fps  slowest   33 ms  1244x699  uhd770
+breakers  80.1 s   58.9 fps  slowest   33 ms  1382x777  uhd770
+breakers  90.2 s   58.6 fps  slowest   50 ms  1382x777  uhd770
+breakers uhd770: 59.3 fps over the last 80 s, slowest stretch 58.4, smallest picture 1244x699, ended on uhd770  | ANGLE (Intel, Mesa Intel(R) UHD Graphics 770 (ADL-S GT1), OpenGL ES 3.2)
+breakers settings: no change
+crosswind  12.6 s   44.3 fps  slowest   67 ms  844x475  uhd770
+crosswind  22.6 s   55.6 fps  slowest   33 ms  844x475  uhd770
+crosswind  32.6 s   53.3 fps  slowest   33 ms  844x475  uhd770
+crosswind  42.7 s   56.2 fps  slowest   33 ms  844x475  uhd770
+crosswind  52.7 s     57 fps  slowest   33 ms  844x475  uhd770
+crosswind  62.7 s     60 fps  slowest   17 ms  844x475  uhd770
+crosswind  72.7 s     60 fps  slowest   17 ms  844x475  uhd770
+crosswind  82.7 s   59.9 fps  slowest   33 ms  844x475  uhd770
+crosswind  92.7 s   59.9 fps  slowest   33 ms  844x475  uhd770
+crosswind uhd770: 57.7 fps over the last 80 s, slowest stretch 53.3, smallest picture 844x475, ended on uhd770  | ANGLE (Intel, Mesa Intel(R) UHD Graphics 770 (ADL-S GT1), OpenGL ES 3.2)
+crosswind settings: no change
+ropewalk    10 s     38 fps  slowest  750 ms  1007x566  uhd770
+ropewalk    20 s   57.9 fps  slowest   33 ms  1007x566  uhd770
+ropewalk    30 s   58.8 fps  slowest   33 ms  1007x566  uhd770
+ropewalk  40.1 s   59.7 fps  slowest   33 ms  1007x566  uhd770
+ropewalk  50.1 s   59.1 fps  slowest   50 ms  1007x566  uhd770
+ropewalk  60.1 s   57.6 fps  slowest   34 ms  1007x566  uhd770
+ropewalk  70.1 s   57.8 fps  slowest   50 ms  906x510  uhd770
+ropewalk  80.1 s     60 fps  slowest   17 ms  906x510  uhd770
+ropewalk  90.1 s   59.3 fps  slowest   33 ms  1007x566  uhd770
+ropewalk uhd770: 58.8 fps over the last 80 s, slowest stretch 57.6, smallest picture 906x510, ended on uhd770  | ANGLE (Intel, Mesa Intel(R) UHD Graphics 770 (ADL-S GT1), OpenGL ES 3.2)
+ropewalk settings: no change
+range    10 s   52.8 fps  slowest  367 ms  1536x864  uhd770
+range    20 s     60 fps  slowest   17 ms  1536x864  uhd770
+range    30 s     60 fps  slowest   17 ms  1536x864  uhd770
+range  40.1 s     60 fps  slowest   17 ms  1536x864  uhd770
+range  50.1 s     60 fps  slowest   17 ms  1536x864  uhd770
+range  60.1 s     60 fps  slowest   17 ms  1536x864  uhd770
+range  70.1 s     60 fps  slowest   17 ms  1536x864  uhd770
+range  80.1 s     60 fps  slowest   17 ms  1536x864  uhd770
+range  90.1 s     60 fps  slowest   17 ms  1536x864  uhd770
+range uhd770: 60.0 fps over the last 80 s, slowest stretch 60, smallest picture 1536x864, ended on uhd770  | ANGLE (Intel, Mesa Intel(R) UHD Graphics 770 (ADL-S GT1), OpenGL ES 3.2)
+range settings: no change
+FAIL: crosswind: 57.7 frames a second over the match, the bar is 58
+errors: 0
+rate FAILED
+exit 1

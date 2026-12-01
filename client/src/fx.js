@@ -62,7 +62,7 @@ export class FX {
     this.flashTex = ftex;
     this.flashes = Array.from({ length: 10 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ftex, color: new THREE.Color(6, 4, 2), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.visible = false; root.add(s); return { s, t: 0 }; });
     this.fi = 0;
-    this.lights = Array.from({ length: 2 }, () => { const l = new THREE.PointLight(0xffb060, 0, 14, 2); engine.scene.add(l); return { l, t: 0 }; });
+    this.lights = Array.from({ length: 2 }, () => { const l = new THREE.PointLight(0xffb060, 0, 14, 2); engine.scene.add(l); engine.flashes.push(l); return { l, t: 0 }; });
     this.li = 0;
 
     // ---------------- shell casings

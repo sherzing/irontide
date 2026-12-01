@@ -162,6 +162,11 @@ button.room:disabled .join { color: var(--dim); } button.room:disabled .join::af
 .drawer .x { position: absolute; right: calc(var(--px) * 30); top: calc(var(--px) * 30); width: calc(var(--px) * 38); height: calc(var(--px) * 38); padding: 0; font: 500 calc(var(--px) * 20) var(--f-mono); letter-spacing: 0; }
 .drawer .row, .card .row { justify-content: space-between; min-height: calc(var(--px) * 48); }
 .drawer .row > label, .card .row > label { width: auto; }
+/* a row with more choices than fit beside its label (Graphics): the label above, the choices across the full width */
+.drawer .row.wide, .card .row.wide { flex-direction: column; align-items: stretch; justify-content: center; gap: calc(var(--px) * 9); padding: calc(var(--px) * 10) 0; }
+.row.wide .seg { display: flex; }
+.row.wide .seg button { flex: 1 1 auto; padding-left: calc(var(--px) * 7); padding-right: calc(var(--px) * 7); }
+.row.wide .seg button .n { margin-left: calc(var(--px) * 6); }
 .drawer .note { margin-top: calc(var(--px) * 18); font: 500 calc(var(--px) * 15) / 1.4 var(--f-ui); color: var(--dim); }
 .keys { display: grid; grid-template-columns: auto 1fr; gap: calc(var(--px) * 11) calc(var(--px) * 18); align-items: center; }
 .keys .k { display: flex; gap: calc(var(--px) * 3); justify-content: flex-start; }
@@ -297,6 +302,8 @@ button.room:disabled .join { color: var(--dim); } button.room:disabled .join::af
 #menu:not(.hidden) ~ #perf { left: calc(var(--px) * 34); top: calc(var(--px) * 66); }
 /* the pause trace's last catch (trace.js), under the frame-rate readout's place */
 #trace { position: fixed; left: calc(var(--px) * 30); top: calc(var(--px) * 340); max-width: min(80vw, calc(var(--px) * 520)); padding: calc(var(--px) * 6) calc(var(--px) * 10); pointer-events: none; background: rgba(6, 9, 11, 0.72); border-left: 2px solid #ffb347; font: 500 calc(var(--px) * 10.5) / 1.5 var(--f-mono); color: var(--dim); z-index: 30; }
+/* what the game changed by itself (main.js notice): the graphics setting under Auto */
+#notice { position: fixed; left: 50%; top: calc(var(--px) * 96); transform: translateX(-50%); max-width: 80vw; padding: calc(var(--px) * 8) calc(var(--px) * 14); pointer-events: none; background: rgba(6, 9, 11, 0.78); border-left: 2px solid var(--acc); font: 500 calc(var(--px) * 13) / 1.4 var(--f-body, inherit); color: var(--ink); z-index: 40; }
 #perf .top { display: flex; align-items: baseline; gap: calc(var(--px) * 7); }
 #perf b { font: 700 calc(var(--px) * 34) / 0.9 var(--f-head); letter-spacing: 0.02em; color: var(--ink); }
 #perf.fair { border-left-color: var(--warn); } #perf.fair b { color: var(--warn); }

@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { getMaterial, loadTex, canvasTex, softDot, patchSurface, SURF_VERT_PARS, SURF_VERT, SURF_FRAG_PARS, surfUniforms } from './materials.js';
+import { getMaterial, loadTex, canvasTex, softDot, patchSurface, SURF_VERT_PARS, SURF_VERT, SURF_FRAG_PARS, surfUniforms, lampLight, lampKey } from './materials.js';
 import { buildContainers } from './containers.js';
 import { buildDressing } from './dressing.js';
 import { G, COVER_MIN, COVER_RANGE } from './globals.js';
+import { QUALITY } from './engine.js';
 import { PROP_DEFS, CONTAINER } from '../../shared/props.js';
 
 const gltf = new GLTFLoader();
@@ -78,9 +79,50 @@ function buildCover(level, extraContainers) {
   return { tex, rect: new THREE.Vector4(x0, z0, 1 / (w * cell), 1 / (h * cell)), at };
 }
 
+/**
+ * The lamps of a level as a map of its ground, for the settings that keep no lamp as a light (materials.js, "lamps
+ * from a map"). Per cell of ground, in two textures: the way from that cell to "the lamp" that lights it, and the
+ * light it gives. Under one lamp that is the lamp. Under several it is a lamp in their mean direction at their mean
+ * distance, both weighted by the light each gives the cell (not their mean place: halfway between two lamps 70 m
+ * apart is a lamp that is not there, close to walls the real ones are far from), and the light is that of all of
+ * them, divided by how steeply the mean lamp stands over the cell: flat ground then gets exactly what the lamps gave
+ * it together. lamps: [{ pos, color, intensity, dist }], with the fall-off of the point lights they stand for.
+ */
+function lampMap(level, lamps) {
+  const b = level.bounds, pad = 20, y0 = b.groundY ?? 0, wide = b.maxX - b.minX + pad * 2, deep = b.maxZ - b.minZ + pad * 2;      // pad: the backdrop a little beyond the level is lit as well
+  const cell = Math.max(0.5, Math.sqrt(wide * deep / 400000)), w = Math.ceil(wide / cell), h = Math.ceil(deep / cell), x0 = b.minX - pad, z0 = b.minZ - pad;
+  const to = new Float32Array(w * h * 3), col = new Float32Array(w * h * 3), sum = new Float32Array(w * h), far = new Float32Array(w * h), c = new THREE.Color();
+  for (const l of lamps) {
+    const [lx, ly, lz] = l.pos, up = ly - y0, R = l.dist;
+    if (up < 0.05 || up >= R) continue;                                  // under the ground, or too far above it to light it
+    c.set(l.color).multiplyScalar(l.intensity);
+    const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, r = Math.sqrt(R * R - up * up);
+    const i0 = Math.max(0, Math.floor((lx - r - x0) / cell)), i1 = Math.min(w - 1, Math.ceil((lx + r - x0) / cell));
+    const j0 = Math.max(0, Math.floor((lz - r - z0) / cell)), j1 = Math.min(h - 1, Math.ceil((lz + r - z0) / cell));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const dx = lx - (x0 + (i + 0.5) * cell), dz = lz - (z0 + (j + 0.5) * cell), d = Math.sqrt(dx * dx + dz * dz + up * up);
+      if (d >= R) continue;
+      const cut = 1 - (d / R) ** 4, e = cut * cut / Math.max(d ** 1.8, 0.01) * (up / d), k = (j * w + i) * 3, wgt = e * lum;      // three.js's fall-off (decay 1.8), on flat ground
+      col[k] += c.r * e; col[k + 1] += c.g * e; col[k + 2] += c.b * e;
+      to[k] += dx / d * wgt; to[k + 1] += up / d * wgt; to[k + 2] += dz / d * wgt; far[k / 3] += d * wgt; sum[k / 3] += wgt;
+    }
+  }
+  const half = THREE.DataUtils.toHalfFloat, A = new Uint16Array(w * h * 4), B = new Uint16Array(w * h * 4);
+  for (let n = 0; n < w * h; n++) {
+    const k = n * 3, s = sum[n];
+    let tx = 0, ty = 4, tz = 0, gain = 0;                                // no lamp here: one straight above, dark
+    const i = n % w, j = (n / w) | 0, edge = i === 0 || j === 0 || i === w - 1 || j === h - 1;      // the rim stays dark: beyond the map there is no lamp light
+    if (s > 0 && !edge) { const len = Math.hypot(to[k], to[k + 1], to[k + 2]), reach = far[n] / s / len; tx = to[k] * reach; ty = to[k + 1] * reach; tz = to[k + 2] * reach; gain = 1 / Math.max(0.05, to[k + 1] / len); }
+    A[n * 4] = half(tx); A[n * 4 + 1] = half(ty); A[n * 4 + 2] = half(tz);
+    B[n * 4] = half(Math.min(col[k] * gain, 6e4)); B[n * 4 + 1] = half(Math.min(col[k + 1] * gain, 6e4)); B[n * 4 + 2] = half(Math.min(col[k + 2] * gain, 6e4));
+  }
+  const tex = (data) => { const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t; };
+  return { to: tex(A), col: tex(B), rect: new THREE.Vector4(x0, z0, 1 / (w * cell), 1 / (h * cell)), y: y0 };
+}
+
 export async function buildLevel(level, engine, onProgress = () => {}) {
   const root = new THREE.Group(); root.name = 'level';
-  const out = { root, pickups: [], tagged: {}, lights: [], glow: [], cover: null, update: () => {} };
+  const out = { root, pickups: [], tagged: {}, lights: [], glow: [], cover: null, lamp: null, active: false, update: () => {} };
   const white = new THREE.Color(1, 1, 1);
   const propModels = [...new Set(level.props.map((p) => p.model))];
   let done = 0; const total = new Set(level.solids.map((s) => s.mat)).size + propModels.length + 5;
@@ -137,14 +179,15 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
     });
   }
 
-  // ---- lights: the most important ones are real point lights, all of them glow in the haze
+  // ---- lights: the most important ones are real point lights, all of them glow in the haze. A level makes as many
+  // lights as the richest setting keeps; quality() below shows the ones the setting in use is to have.
   const lights = [...level.lights, ...dress.lights].map((l, i) => ({ ...l, order: (l.priority ?? 0) * 1000 - i })).sort((a, b) => b.order - a.order);
-  const dot = softDot();
+  const dot = softDot(), most = Math.max(...Object.values(QUALITY).map((q) => q.lights));
   lights.forEach((l, i) => {
-    if (i < engine.q.lights) {
+    if (i < most) {
       const pl = new THREE.PointLight(l.color, l.intensity, l.dist, 1.8);
       pl.position.set(...l.pos);
-      if (l.shadow === true && engine.q.pointShadows && out.lights.filter((x) => x.castShadow).length < 2) { pl.castShadow = true; pl.shadow.mapSize.set(512, 512); pl.shadow.bias = -0.002; }
+      if (l.shadow === true) { pl.userData.shadow = true; pl.shadow.mapSize.set(512, 512); pl.shadow.bias = -0.002; }
       root.add(pl); out.lights.push(pl);
     }
     if (l.bulb !== false) {
@@ -211,7 +254,7 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
     const wn = await loadTex('waternormals');
     const wm = new THREE.MeshStandardMaterial({ color: level.env.water.color, roughness: 0.07, metalness: 0.0, normalMap: wn, normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: 1.25 });
     wm.onBeforeCompile = (sh) => {
-      surfUniforms(sh);
+      lampLight(sh); surfUniforms(sh);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SURF_VERT_PARS).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SURF_VERT);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + SURF_FRAG_PARS)
         .replace('#include <normal_fragment_maps>', `
@@ -224,7 +267,7 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
           vec3 mapN = normalize(vec3((n1.xy + n2.xy * 0.8 + n3.xy * 0.5 * farFade) * normalScale * farFade * 1.4 + n1.xy * 0.12 + rr, 1.0));
           normal = normalize(tbn * mapN);`);
     };
-    wm.customProgramCacheKey = () => 'water';
+    wm.customProgramCacheKey = () => 'water' + lampKey();
     const water = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), wm);
     water.rotation.x = -Math.PI / 2; water.position.y = level.env.water.y; water.receiveShadow = true; water.name = 'water';
     root.add(water);
@@ -271,10 +314,19 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
     const shown = used(engine.scene);
     for (const r of used(root)) if (!shown.has(r) && !r.isRenderTargetTexture && !r.isDepthTexture && (r.isBufferGeometry || r.image)) r.dispose();
     if (G.tCover.value !== out.cover.tex) out.cover.tex.dispose();
+    if (out.lamp && G.tLampTo.value !== out.lamp.to) { out.lamp.to.dispose(); out.lamp.col.dispose(); }
+  };
+  /** Follows the graphics setting: which lamps are lights and which of those cast shadows, or the lamp map instead. */
+  out.quality = () => {
+    const q = engine.q; let shadows = 0;
+    out.lights.forEach((pl, i) => { pl.visible = i < q.lights; pl.castShadow = pl.visible && !!pl.userData.shadow && q.pointShadows && shadows++ < 2; });
+    if (!q.lamps || !out.active) return;
+    out.lamp ||= lampMap(level, lights.slice(0, q.lamps));
+    G.tLampTo.value = out.lamp.to; G.tLampCol.value = out.lamp.col; G.uLamp.value.copy(out.lamp.rect); G.uLampY.value = out.lamp.y;
   };
   /** Makes this level the active one: shared uniforms, haze lights. */
-  out.activate = () => { G.tCover.value = out.cover.tex; G.uCover.value.copy(out.cover.rect); engine.setGlowLights(out.glow); for (const h of out.halos || []) h.visible = true; };
-  out.deactivate = () => { for (const h of out.halos || []) h.visible = false; };
+  out.activate = () => { out.active = true; G.tCover.value = out.cover.tex; G.uCover.value.copy(out.cover.rect); engine.setGlowLights(out.glow); for (const h of out.halos || []) h.visible = true; out.quality(); };
+  out.deactivate = () => { out.active = false; for (const h of out.halos || []) h.visible = false; };
   out.activate();
   engine.scene.add(root);
   return out;

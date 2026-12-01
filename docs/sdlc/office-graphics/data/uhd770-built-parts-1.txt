@@ -1,0 +1,8 @@
+drydock uhd770                 1536x864    60.2 fps (worst place 54.5)   16.61 ms  | gpu ms a frame: scene 8.27 · shafts 0.54 · composite 0.36 · bloom 0.5 · final 1.14 · scene+shadow 5.26  | 258 calls 1114183 tris
+drydock uhd770-floor           1280x720    74.3 fps (worst place 68.7)   13.46 ms  | gpu ms a frame: scene 6.74 · shafts 0.38 · composite 0.24 · bloom 0.36 · final 0.8 · scene+shadow 4.51  | 223 calls 954135 tris
+drydock low                    1536x864    52.4 fps (worst place 47.3)   19.09 ms  | gpu ms a frame: scene 10.24 · shafts 0.53 · composite 0.36 · bloom 0.49 · final 0.77 · scene+shadow 6.19  | 189 calls 789727 tris
+drydock uhd770 shadow 1024     1536x864    63.2 fps (worst place 57.2)   15.81 ms  | gpu ms a frame: scene 8.11 · shafts 0.53 · composite 0.36 · bloom 0.5 · final 1.13 · scene+shadow 4.65  | 211 calls 936379 tris
+drydock uhd770 shadow 1536     1536x864    61.6 fps (worst place 55.8)   16.23 ms  | gpu ms a frame: scene 8.22 · shafts 0.54 · composite 0.36 · bloom 0.5 · final 1.14 · scene+shadow 4.91  | 254 calls 1102917 tris
+drydock uhd770 shadow every 4  1536x864    61.3 fps (worst place 56.6)    16.3 ms  | gpu ms a frame: scene+shadow 3.92 · shafts 0.54 · composite 0.36 · bloom 0.5 · final 1.14 · scene 9.28  | 183 calls 781150 tris
+drydock uhd770 aniso 2         1536x864      61 fps (worst place 55.9)   16.39 ms  | gpu ms a frame: scene+shadow 5.14 · shafts 0.54 · composite 0.36 · bloom 0.51 · final 1.14 · scene 8.04  | 217 calls 953209 tris  | 175 textures filtered 2x
+drydock uhd770 aniso 1         1536x864    62.4 fps (worst place 56.6)   16.04 ms  | gpu ms a frame: scene 7.84 · shafts 0.53 · composite 0.36 · bloom 0.5 · final 1.12 · scene+shadow 5.05  | 220 calls 950838 tris  | 175 textures filtered 1x
