@@ -263,7 +263,7 @@ export class ViewModel {
       jy: new Spring(7, 0.42), jz: new Spring(8, 0.45), jp: new Spring(6.5, 0.4), jr: new Spring(6, 0.42),
     };
     this.lookV = new THREE.Vector2(); this.bobT = 0; this.bobAmp = 0; this.cycleT = 1; this.flashT = 0;
-    this.light = new THREE.PointLight(0xffb060, 0, 12, 2); engine.camera.add(this.light);
+    this.light = new THREE.PointLight(0xffb060, 0, 12, 2); engine.camera.add(this.light); engine.flashes.push(this.light);
     this.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: fx.flashTex, color: new THREE.Color(7, 4.5, 2.2), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false }));
     this.flash.visible = false; this.flash.renderOrder = 10;
     this.pose = { p: new THREE.Vector3(), r: new THREE.Euler() };

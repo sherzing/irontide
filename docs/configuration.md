@@ -57,7 +57,7 @@ Menu → Settings. Stored in the browser's local storage under the key `irontide
 | Setting | Values | Default |
 | --- | --- | --- |
 | Callsign (`name`) | up to 16 characters; also under Multiplayer | `Player` and a random number |
-| Graphics quality (`quality`) | `low`, `medium`, `high`, `ultra` | `high` |
+| Graphics (`quality`) | `auto`, `uhd770`, `low`, `medium`, `high`, `ultra`. `auto` starts on a setting picked by the graphics chip's name and steps it down when the frame rate does not hold; the setting it is on is kept in `auto`. A setting chosen by name is never changed | `auto` |
 | Dynamic resolution (`dynres`) | `on`, `off` | `on` |
 | Frame rate readout (`perf`), also the P key and the pause screen | `off`, `on` | `off` |
 | Trace pauses (`trace`), also on the pause screen: a frame that comes late, the pause screen opening without Esc and a wait for the server's snapshots are shown in a corner and written to the log of the server that served the page (`client/src/trace.js`) | `off`, `on` | `off` |
@@ -75,7 +75,8 @@ Address-bar parameters, mainly for testing:
 
 | Parameter | Effect |
 | --- | --- |
-| `?q=low` | Start with that graphics quality |
+| `?q=low` | Start with that graphics setting (`auto` and the presets' names) |
+| `?gpu=Apple M1` | Under `auto`, pick as for a graphics chip of that name (the pick alone: the drawing stays the machine's) |
 | `?dr=0` | Dynamic resolution off |
 | `?perf=1` | Frame rate readout on |
 | `?trace=1` | Trace pauses on (kept, like the setting; `?trace=0` turns it off) |
@@ -137,6 +138,11 @@ restart the server.
 | What a house, a warehouse or a boarded shed shows the street | `B.facade` in `client/src/dressing-town.js` |
 | Which level is the default | `DEFAULT_LEVEL` in `shared/levels/index.js` |
 | Graphics quality presets | `QUALITY` in `client/src/engine.js` |
+| Which setting a graphics chip starts on under Auto | `pickQuality` in `client/src/engine.js` |
+| The order Auto steps down in | `QUALITY_ORDER` in `client/src/engine.js` |
+| The frame rate the governor holds, the size of its steps | `BEAT` and `STEP` in `client/src/engine.js`; the rest of its timing in `Engine.adapt` |
+| The frame rates the UHD 770 setting must reach on that chip | `MEAN` and `STRETCH` in `scripts/rate-test.mjs` (a whole match under a 60 Hz clock); `BAR` in `scripts/cost.mjs` (what the chip can do with the frame-rate limit lifted) |
+| How far a picture may be off its reference before the look check fails | `FIELD` and `SAME` in `scripts/look-test.mjs` |
 | Textures and models to download | lists at the top of `scripts/fetch-assets.mjs` |
 | How hard the shipped textures are compressed, how large a prop's textures are, a prop's triangle budget | `QUALITY`, `TEX` and `BUDGET` in `scripts/optimize-assets.mjs`; `npm run optimize` then builds everything again |
 | How long a browser keeps the game's files before it asks whether they changed | `keep` in `server/index.js` |
@@ -158,3 +164,6 @@ The options inside a `QUALITY` preset:
 | `aniso` | Texture anisotropy |
 | `rain` | Amount of rain streaks and splashes |
 | `lights`, `pointShadows` | How many of the level's lamps are lit, and whether lamps cast shadows |
+| `px`, `floor` | The most pixels the setting draws (a larger screen gets the picture scaled up), and the fewest the frame-rate governor may go down to. Without `floor`, as in every preset now, it is 55 % of each side |
+| `lamps`, `glow` | How many of the level's lamps light it from the lamp map instead of as lights (`lights` is then 0), and how many glow in the haze (elsewhere `lights` + 2) |
+| `fxaa`, `sharpen` | Edges smoothed in the last pass, and how strongly it sharpens (0.35 where not given) |

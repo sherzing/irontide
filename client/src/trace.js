@@ -91,8 +91,9 @@ export class Trace {
   /** The frame rate since the last summary: a match that runs slowly all along has no single late frame. */
   rate(now, s) {
     const secs = (now - this.rateAt) / 1000; this.fps = this.frames / secs;
-    if (this.on) this.add('rate', `${Math.round(this.fps)} frames a second over ${Math.round(secs)} s, slowest ${Math.round(this.worst)} ms | resolution ${Math.round(s.dyn * 100)}% | ${this.memory(s)}`,
-      { fps: r1(this.fps), worst: Math.round(this.worst), dyn: s.dyn, textures: s.textures, geos: s.geos }, undefined, true);
+    const e = this.engine;
+    if (this.on) this.add('rate', `${Math.round(this.fps)} frames a second over ${Math.round(secs)} s, slowest ${Math.round(this.worst)} ms | ${e.qualityName} at ${e.size.W}x${e.size.H}, ${Math.round(s.dyn * 100)}% of its size | ${this.memory(s)}`,
+      { fps: r1(this.fps), worst: Math.round(this.worst), dyn: s.dyn, size: [e.size.W, e.size.H], quality: e.qualityName, textures: s.textures, geos: s.geos }, undefined, true);
     this.rateAt = now; this.frames = 0; this.worst = 0;
   }
   slow(now, gap, s) {

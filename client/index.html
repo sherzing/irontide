@@ -116,7 +116,7 @@
     <h2>SETTINGS</h2>
     <div class="sub lbl">Saved in this browser</div>
     <div class="row"><label>Callsign</label><input type="text" maxlength="16" data-opt="name" spellcheck="false" aria-label="Callsign"></div>
-    <div class="row"><label>Graphics</label><div class="seg" data-opt="quality"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button><button data-v="ultra">Ultra</button></div></div>
+    <div class="row wide"><label>Graphics</label><div class="seg" data-opt="quality"><button data-v="auto">Auto<i class="n" data-auto></i></button><button data-v="uhd770">UHD 770</button><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button><button data-v="ultra">Ultra</button></div></div>
     <div class="row"><label>Dynamic resolution</label><div class="seg" data-opt="dynres"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="row"><label>Frame rate readout</label><div class="seg" data-opt="perf"><button data-v="off">Off</button><button data-v="on">On</button></div></div>
     <div class="row"><label>Trace pauses</label><div class="seg" data-opt="trace"><button data-v="off">Off</button><button data-v="on">On</button></div></div>
@@ -125,7 +125,7 @@
     <div class="row"><label>Aim with right mouse</label><div class="seg" data-opt="aim"><button data-v="toggle">Toggle</button><button data-v="hold">Hold</button></div></div>
     <div class="row"><label>Field of view</label><div class="rng"><input type="range" min="60" max="100" data-opt="fov"><span class="val" data-val="fov"></span></div></div>
     <div class="row"><label>Volume</label><div class="rng"><input type="range" min="0" max="100" data-opt="volume"><span class="val" data-val="volume"></span></div></div>
-    <p class="note">Graphics presets change resolution, shadows, ambient occlusion and anti-aliasing. If the frame rate is low, step down one preset. <kbd>P</kbd> shows the frame rate at any time.</p>
+    <p class="note">Auto picks a graphics setting for this machine and steps it down if the frame rate does not hold; a setting you pick yourself is never changed. UHD 770 is made for the graphics built into office PCs. <kbd>P</kbd> shows the frame rate at any time.</p>
   </aside>
 
   <aside class="drawer" id="drawer-crew">
@@ -171,7 +171,7 @@
   <div class="card">
     <h2>PAUSED</h2>
     <div class="sub lbl">Esc or Resume to continue</div>
-    <div class="row"><label>Graphics</label><div class="seg" data-opt="quality"><button data-v="low">Low</button><button data-v="medium">Med</button><button data-v="high">High</button><button data-v="ultra">Ultra</button></div></div>
+    <div class="row wide"><label>Graphics</label><div class="seg" data-opt="quality"><button data-v="auto">Auto<i class="n" data-auto></i></button><button data-v="uhd770">UHD 770</button><button data-v="low">Low</button><button data-v="medium">Med</button><button data-v="high">High</button><button data-v="ultra">Ultra</button></div></div>
     <div class="row"><label>Dynamic res</label><div class="seg" data-opt="dynres"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="row"><label>Frame rate</label><div class="seg" data-opt="perf"><button data-v="off">Hide</button><button data-v="on">Show</button></div></div>
     <div class="row"><label>Trace pauses</label><div class="seg" data-opt="trace"><button data-v="off">Off</button><button data-v="on">On</button></div></div>

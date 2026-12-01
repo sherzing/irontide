@@ -30,6 +30,8 @@ A change is finished when every check its files touch is **green**.
 | A boat on a level, or `B.boat` in `client/src/dressing-town.js` | `node scripts/scenery-fit.mjs` | Exit code 0: walked at from 16 sides, no player ends with his eye inside a boat's hull |
 | `client/src/trace.js`, a `trace.lap` in `main.js` or `game.js`, or `POST /trace` in `server/index.js` | `npm run build`, restart the server, then `node scripts/trace-test.mjs http://localhost:<port>` | It prints `trace ok` |
 | Loading a level or a sky (`loadLevel` in `client/src/main.js`, `client/src/levelbuild.js`, `loadEnvironment` in `client/src/engine.js`), or anything that keeps textures or render targets | `npm run build`, then `node scripts/vram-test.mjs http://localhost:<port>` (four minutes) | It prints `vram ok` |
+| A graphics setting (`QUALITY`, `pickQuality` or the governor in `client/src/engine.js`), the weathering or lamp code in `client/src/materials.js`, a level's lamps or its lamp map (`client/src/levelbuild.js`), the Graphics choice in `client/src/main.js` | `npm run build`, restart the server, then `node scripts/look-test.mjs http://localhost:<port>`, the same with `from=high`, and `node scripts/pick-test.mjs http://localhost:<port>` (about four minutes each) | They print `look ok` and `pick ok` |
+| What the UHD 770 setting costs: a surface's shader, a pass of the frame, the preset itself | On a machine with an Intel UHD Graphics 770: `node scripts/cost.mjs <url> level=all runs=uhd770,uhd770-floor bar=1`, then `node scripts/rate-test.mjs <url> level=all bar=1` (ten minutes each) | Exit code 0, and `rate ok` |
 | `client/src/audio.js`, or a new sound | `npm run build`, then `node scripts/sound-test.mjs http://localhost:<port>` (a minute) | Exit code 0 |
 | What a first visit downloads or compiles: `scripts/optimize-assets.mjs`, an asset, a loader, a material or shader, a render pass | `npm run build`, restart the server, then `node scripts/load-test.mjs http://localhost:<port>` | Exit code 0 |
 
@@ -86,7 +88,27 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   saves pictures. Two things to know: the menu has already built the level, so a preset field that the level build
   reads (`lights`, `aniso`, `rain`) changes nothing there; and the sky's picture is the only light in shade, so a
   run without it is black. Without the frame-rate limit lifted, headless Chromium runs a 60 Hz frame clock and a
-  frame arrives at 16.7, 33.3 or 50 ms, as on a screen: that is how to judge the resolution governor.
+  frame arrives at 16.7, 33.3 or 50 ms, as on a screen: that is how to judge the resolution governor
+  (`scripts/rate-test.mjs` plays a whole match that way). `level=all bar=1` makes it the check of the UHD 770
+  setting. A test machine that cannot reach this one's ports gets the server through the SSH connection:
+  `ssh -R <port>:localhost:<port> <machine> 'node scripts/cost.mjs http://localhost:<port> …'`.
+- **Graphics settings.** Graphics is `auto` by default: `pickQuality` (`client/src/engine.js`) picks a preset by
+  the chip's name, `?gpu=<name>` pretends another chip, and the governor (`Engine.adapt`) steps the setting down
+  when the smallest size does not hold the frame rate. It lowers nothing before it has timed two frames to their
+  end and found the drawing late: a slow game, or a browser capped at 30 a second, is left alone. `uhd770` keeps
+  no lamp as a light: a level draws its lamps into a map of its ground (`lampMap` in `client/src/levelbuild.js`)
+  and every lit material reads it (`lampLight` in `client/src/materials.js`, put in through three.js's
+  `onBeforeCompile` for materials that have no shader code of their own). A built level follows a change of
+  setting through its `quality()`.
+- **Shader variants.** three.js keeps one set of uniforms per material: that of the program it compiled last. A
+  material with two programs (lamps as lights, lamps from the map) must give both the same uniforms, or it draws
+  nothing after switching back, without an error. And a backtick in a GLSL comment ends the JavaScript string the
+  shader is written in.
+- **The look, as numbers.** `node scripts/look-test.mjs <url> out=<folder>` saves a sheet per level, High beside
+  the UHD 770 setting, and compares each picture's 4x4 field colours with `scripts/look-ref.json`. It stops the
+  level's clock and loads the game's dice, since a blinking lamp or a swinging sign moved a field by 20 %; two
+  runs then agree within 1 %. `ref=write` makes the current pictures the reference: only once the owner has
+  looked at the sheets. `before=<other build's url>` compares two builds instead.
 - **Pauses.** The option Trace pauses (`&trace=1`) times each part of every frame (`trace.lap(...)` in the loop in
   `main.js` and in `Game.frame`). A frame more than 80 ms late, the pause screen opening without Esc, and in
   multiplayer a snapshot more than 250 ms late show in a corner and go to the log of the server that served the page,

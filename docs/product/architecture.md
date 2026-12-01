@@ -61,4 +61,15 @@ systemd service that starts at boot; unmerged work runs from a staging build on 
 
 ## Not on `main` yet
 
-Nothing at the moment. Unmerged work lives on a branch and runs on the preview port.
+On branch `office-graphics`, on the preview port until the owner has looked at it (D-63; slice
+`docs/sdlc/office-graphics/`):
+
+- **Graphics "Auto"**, the default: a preset picked by the graphics chip's name (`pickQuality`), stepped down by
+  the frame-rate governor when the smallest picture does not hold the frame rate, never stepped up; a preset
+  chosen by name is left alone.
+- **The preset `uhd770`**, for the graphics built into office PCs: lamps read from a map of the level's ground
+  instead of kept as lights, at most 1536x864 pixels, edges smoothed in the last pass.
+- **The frame-rate governor** (`Engine.adapt`) counts the frames that missed the screen's beat and asks whether
+  the drawing is what is late before it draws smaller.
+- **Weathering from textures** on every preset: the noise the surfaces computed per pixel is drawn once into
+  two textures.

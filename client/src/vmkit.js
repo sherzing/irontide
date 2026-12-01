@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { viewmodelDepth } from './materials.js';
+import { viewmodelDepth, lampLight, lampKey } from './materials.js';
 import { G } from './globals.js';
 
 // ------------------------------------------------------------------------------------------- springs
@@ -155,7 +155,7 @@ export function vmProject(mat, key = 'vmstd') {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVmScale;')
       .replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.xy *= uVmScale;');
   };
-  mat.customProgramCacheKey = () => key;
+  mat.customProgramCacheKey = () => key + lampKey();
   return mat;
 }
 /**
@@ -166,7 +166,7 @@ export function pbrMaterial(tex, { normal = tex.grain, normalRepeat = 4, normalS
   const n = normal.clone(); n.needsUpdate = true; n.repeat.set(normalRepeat, normalRepeat);
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 1, roughness: 1, map: tex.alb, normalMap: n, roughnessMap: tex.rough, normalScale: new THREE.Vector2(normalScale, normalScale), envMapIntensity: env });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.tDrops = { value: tex.drops }; sh.uniforms.uRain = G.uRain; sh.uniforms.uWet = G.uWet; sh.uniforms.uRim = VM_RIM;
+    lampLight(sh); sh.uniforms.tDrops = { value: tex.drops }; sh.uniforms.uRain = G.uRain; sh.uniforms.uWet = G.uWet; sh.uniforms.uRim = VM_RIM;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 pbr; varying vec4 vPbr;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPbr = pbr;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         varying vec4 vPbr; uniform sampler2D tDrops; uniform float uRain, uWet; uniform vec3 uRim; float gEdge = 0.0, gBead = 0.0, gUpW = 0.0;`)

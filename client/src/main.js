@@ -1,6 +1,6 @@
 // Boot, settings, menus and the main loop.
 import * as THREE from 'three';
-import { Engine } from './engine.js';
+import { Engine, QUALITY, QUALITY_ORDER, pickQuality } from './engine.js';
 import { buildLevel } from './levelbuild.js';
 import { setAnisotropy } from './materials.js';
 import { FX } from './fx.js';
@@ -11,7 +11,7 @@ import { ViewModel } from './viewmodel.js';
 import { Characters } from './characters.js';
 import { Hud } from './hud.js';
 import { FlagViews } from './flags.js';
-import { Perf } from './perf.js';
+import { Perf, gpuName } from './perf.js';
 import { Trace } from './trace.js';
 import { Game } from './game.js';
 import { LocalTransport, WsTransport } from './net.js';
@@ -25,12 +25,19 @@ const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 
 // ---------------------------------------------------------------- settings
-const defaults = { mode: 'quick', quality: 'high', dynres: 'on', perf: 'off', trace: 'off', sens: 14, invertY: 'off', aim: 'toggle', fov: 78, volume: 80, name: 'Player' + ((Math.random() * 900 + 100) | 0),
+// quality: 'auto', or a preset chosen by name (QUALITY in engine.js), which the game then never changes. auto: under
+// 'auto', the preset in use and the chip it was picked for. v: 2 since there is an 'auto'.
+const defaults = { v: 2, mode: 'quick', quality: 'auto', auto: null, dynres: 'on', perf: 'off', trace: 'off', sens: 14, invertY: 'off', aim: 'toggle', fov: 78, volume: 80, name: 'Player' + ((Math.random() * 900 + 100) | 0),
   q: { mode: 'dm', level: DEFAULT_LEVEL, bots: 9, skill: 'normal' }, c: { skill: 'normal' }, m: { server: '', room: 'public', mode: 'tdm', level: DEFAULT_LEVEL, fill: 12 },
   look: { b: crewsOf(1)[0], r: crewsOf(2)[0], d: 'b' } };      // look: the crew worn on BLUE, on RED, and which of the two in a deathmatch
 let settings = structuredClone(defaults);
-try { const s = JSON.parse(localStorage.getItem('irontide') || '{}'); settings = { ...defaults, ...s, q: { ...defaults.q, ...s.q }, c: { ...defaults.c, ...s.c }, m: { ...defaults.m, ...s.m }, look: { ...defaults.look, ...s.look } }; } catch { /* storage unavailable */ }
+try {
+  const s = JSON.parse(localStorage.getItem('irontide') || '{}'); settings = { ...defaults, ...s, v: defaults.v, q: { ...defaults.q, ...s.q }, c: { ...defaults.c, ...s.c }, m: { ...defaults.m, ...s.m }, look: { ...defaults.look, ...s.look } };
+  // "high" kept from before there was an "Auto" was the default, and nothing recorded whether it was chosen: it counts as Auto
+  if (!s.v && s.quality === 'high') settings.quality = 'auto';
+} catch { /* storage unavailable */ }
 if (params.get('q')) settings.quality = params.get('q');
+if (settings.quality !== 'auto' && !QUALITY[settings.quality]) settings.quality = 'auto';
 if (params.get('perf')) settings.perf = params.get('perf') === '0' ? 'off' : 'on';
 if (params.get('trace')) settings.trace = params.get('trace') === '0' ? 'off' : 'on';
 if (LEVELS[params.get('level')]) settings.q.level = settings.m.level = params.get('level');
@@ -44,10 +51,18 @@ const lookString = () => [settings.look.b, settings.look.r, settings.look[settin
 settings.q.bots = Math.max(1, Math.min(MAX_PLAYERS - 1, +settings.q.bots || defaults.q.bots)); settings.m.fill = Math.max(0, Math.min(MAX_PLAYERS, +settings.m.fill || 0));
 const save = () => { try { localStorage.setItem('irontide', JSON.stringify(settings)); } catch { /* ignore */ } };
 const getOpt = (path) => path.split('.').reduce((o, k) => o[k], settings);
-const setOpt = (path, v) => { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], settings)[last] = v; save(); applySettings(path); if (path === 'm.server') rooms.moved(); else if (path === 'mode' && v === 'multi') rooms.ask(); refreshUI(); if (path.startsWith('look.')) showCrew(path === 'look.d' ? settings.look[v] : v); if (inMenu && ['mode', 'q.level', 'm.level', 'm.mode'].includes(path)) showLevel(menuLevel()); };
+const setOpt = (path, v) => { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], settings)[last] = v; if (path === 'quality' && v === 'auto') settings.auto = null; /* Auto, chosen again, picks for the chip anew */ save(); applySettings(path); if (path === 'm.server') rooms.moved(); else if (path === 'mode' && v === 'multi') rooms.ask(); refreshUI(); if (path.startsWith('look.')) showCrew(path === 'look.d' ? settings.look[v] : v); if (inMenu && ['mode', 'q.level', 'm.level', 'm.mode'].includes(path)) showLevel(menuLevel()); };
 
 // ---------------------------------------------------------------- engine + world
-const engine = new Engine($('#c'), settings.quality);
+const QNAME = { uhd770: 'UHD 770', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };
+const chip = { name: '', picked: false };      // the graphics chip as the browser names it (?gpu=<name> pretends another), and whether Auto has just picked for it
+/** The preset in use: the one chosen by name, or under Auto the one picked for this chip, stepped down since if it did not hold. */
+function quality() {
+  if (settings.quality !== 'auto') return settings.quality;
+  if (settings.auto?.gpu !== chip.name || !QUALITY[settings.auto.q]) { settings.auto = { gpu: chip.name, q: pickQuality(chip.name) }; chip.picked = true; }
+  return settings.auto.q;
+}
+const engine = new Engine($('#c'), (gl) => { chip.name = params.get('gpu') ?? gpuName(gl); return quality(); });
 setAnisotropy(engine.q.aniso);
 const audio = new GameAudio(); audio.volume = settings.volume / 100;
 const fx = new FX(engine);
@@ -84,6 +99,7 @@ async function loadLevel(id) {
   audio.setWeather(level.env.weather?.rain || 0);
   const b = level.bounds, s0 = level.shots?.[0];                                         // warm up behind the loading screen
   await engine.precompile(s0 ? s0.from : [(b.minX + b.maxX) / 2, 30, b.maxZ], s0 ? s0.look : [(b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2]);
+  engine.settle(1.5);                                                    // the governor does not count the first frames of a level
   $('#loading').classList.add('hidden');
   return current;
 }
@@ -100,8 +116,23 @@ const coachUi = setupCoach({ game, onTrain: () => startCoach() });
 coachUi.coach.onEnd = (rec) => { if (rec?.where === 'coach') setTimeout(() => { if (game.active && game.ended) toMenu(); }, 900); };
 if (params.get('coach') && params.get('coach') !== '0') settings.mode = 'coach';
 
+/** A line across the top of the screen for a few seconds: what the game changed by itself. */
+const noteEl = document.createElement('div'); noteEl.id = 'notice'; noteEl.className = 'hidden'; document.body.appendChild(noteEl);
+let noteT = 0;
+function notice(text) { noteEl.textContent = text; noteEl.classList.remove('hidden'); clearTimeout(noteT); noteT = setTimeout(() => noteEl.classList.add('hidden'), 9000); }
+const said = (q) => `Graphics set to ${QNAME[q]} for this machine. Change it in Settings.`;
+// Under Auto, a machine that cannot hold its frame rate at the smallest size of a setting gets the next setting down,
+// is told once, and starts on it from then on. A setting chosen by name stays.
+engine.onStruggle = () => {
+  const at = QUALITY_ORDER.indexOf(engine.qualityName);
+  if (settings.quality !== 'auto' || at <= 0) return;
+  const from = engine.qualityName, to = QUALITY_ORDER[at - 1];
+  settings.auto = { gpu: chip.name, q: to }; save(); applySettings('quality'); refreshUI(); notice(said(to));
+  if (trace.on) trace.add('setting', `Auto: ${from} did not hold the frame rate at its smallest size, now ${to}`, { from, to }, undefined, true);
+};
+
 function applySettings(path) {
-  if (!path || path === 'quality') { if (engine.qualityName !== settings.quality) { engine.setQuality(settings.quality); setAnisotropy(engine.q.aniso); rain.build(); } }
+  if (!path || path === 'quality') { const q = quality(); if (engine.qualityName !== q) { engine.setQuality(q); setAnisotropy(engine.q.aniso); rain.build(); current?.built.quality(); } }
   if (!path || path === 'dynres') { engine.dynamic = settings.dynres !== 'off' && params.get('dr') !== '0'; if (!engine.dynamic && engine.dyn !== 1) { engine.dyn = 1; engine.fit(); } }
   if (!path || path === 'volume') audio.setVolume(settings.volume / 100);
   if (!path || path === 'perf') perf.show(settings.perf === 'on');
@@ -136,6 +167,7 @@ function refreshUI() {
     if (i.type === 'range') i.style.setProperty('--fill', ((i.value - i.min) / (i.max - i.min)) * 100 + '%');
   }
   for (const v of document.querySelectorAll('[data-val]')) v.textContent = getOpt(v.dataset.val);
+  for (const a of document.querySelectorAll('[data-auto]')) a.textContent = settings.quality === 'auto' ? QNAME[engine.qualityName] : '';      // what Auto stands for on this machine
   for (const g of document.querySelectorAll('[data-mode]')) g.classList.toggle('hidden', g.dataset.mode !== settings.mode);
   const q = settings.q, m = settings.m, mode = settings.mode;
   const open = mode === 'multi' ? rooms.get(m.room || 'public') : null;      // the room the Join button leads to, when it is open already: its match is set
@@ -204,6 +236,7 @@ async function play(makeTransport) {
     const t = await makeTransport();
     inMenu = false; $('#menu').classList.add('hidden'); $('#pause').classList.add('hidden'); openDrawer(null); menuMsg('');
     await game.start(t, settings.name);
+    engine.settle(2);
     t.onClose = (why) => toMenu(why);
     engine.canvas.requestPointerLock?.()?.catch?.(() => {});
   } catch (err) { toMenu(err.message || String(err)); }
@@ -236,6 +269,7 @@ progress(0.02, 'Loading assets');
 await ensureLevel(menuLevel());
 refreshUI();
 $('#menu').classList.remove('hidden');
+if (chip.picked) { save(); if (engine.qualityName !== 'high') notice(said(engine.qualityName)); }      // said once: the next start finds the pick stored
 rooms.ask();
 engine.camera.fov = 55; engine.camera.updateProjectionMatrix();
 
@@ -273,7 +307,7 @@ function loop(now) {
   rain.update(dt, engine.camera);
   if (current) { const c = engine.camera.position, sh = current.built.cover.at(c.x, c.z) > c.y + 0.5 ? 1 : 0; audio.setShelter(sh, dt); engine.shelter += (sh - engine.shelter) * Math.min(1, dt * 2); }
   trace.lap('effects');
-  engine.render(dt);
+  engine.render(dt, now);
   trace.lap('drawing');
   window.__frames = (window.__frames || 0) + 1;
   requestAnimationFrame(loop);
@@ -281,7 +315,7 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // debugging / automated tests
-window.__irontide = { game, engine, settings, playLocal, toMenu, vm, chars, fx, rain, G, perf, trace, crews: CREWS, coach: coachUi };
+window.__irontide = { game, engine, settings, playLocal, toMenu, vm, chars, fx, rain, G, perf, trace, crews: CREWS, coach: coachUi, THREE };
 if (params.get('auto')) {
   const a = params.get('auto');
   if (a === 'campaign') startCampaign();

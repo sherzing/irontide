@@ -2,7 +2,7 @@
 // rods) drawn with GPU instancing, plus a layered paint / rust / livery shader.
 import * as THREE from 'three';
 import { CONTAINER, DOOR, openLeaves } from '../../shared/props.js';
-import { loadTex, canvasTex, SURF_VERT_PARS, SURF_VERT, SURF_FRAG_PARS, surfUniforms } from './materials.js';
+import { loadTex, canvasTex, SURF_VERT_PARS, SURF_VERT, SURF_FRAG_PARS, surfUniforms, lampLight, lampKey } from './materials.js';
 
 const { L, H, W } = CONTAINER;
 const POST = 0.16, HINGE_X = DOOR.hingeX, HINGE_Z = DOOR.hingeZ, LEAF = DOOR.leaf;
@@ -285,7 +285,7 @@ async function containerMaterial() {
   const atlas = liveryAtlas(); atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.generateMipmaps = true; atlas.anisotropy = 8;
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0, normalMap: nor, normalScale: new THREE.Vector2(0.35, 0.35), side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
-    surfUniforms(sh); sh.uniforms.tLivery = { value: atlas };
+    lampLight(sh); surfUniforms(sh); sh.uniforms.tLivery = { value: atlas };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${SURF_VERT_PARS}\nattribute float aPart; attribute vec3 aLiv; attribute vec4 iData; varying float vPart; varying vec3 vLiv; varying vec4 vData; varying vec3 vLPos;`)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_NORMALMAP\n vNormalMapUv = uv * 0.9;\n#endif')
@@ -302,11 +302,11 @@ async function containerMaterial() {
         }`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(gRoughC, max(0.08, gRoughC * 0.42), gWet);
-        float riv = smoothstep(0.55, 0.8, vnoise(vec2(dot(vWPos.xz, vec2(7.1, 5.3)), vWPos.y * 0.6 + uTime * 0.22)));
-        roughnessFactor = mix(roughnessFactor, 0.09, riv * gWet * (1.0 - gUp) * 0.5 * uRain);`)
+        float rivK = gWet * (1.0 - gUp) * 0.5 * uRain;
+        if (rivK > 0.002) roughnessFactor = mix(roughnessFactor, 0.09, smoothstep(0.55, 0.8, vnoise0(vec2(dot(vWPos.xz, vec2(7.1, 5.3)), vWPos.y * 0.6 + uTime * 0.22))) * rivK);`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMetal;');
   };
-  m.customProgramCacheKey = () => 'container';
+  m.customProgramCacheKey = () => 'container' + lampKey();
   return (shared = m);
 }
 

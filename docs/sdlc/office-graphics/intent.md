@@ -1,6 +1,6 @@
 # Office PCs: intent
 
-status: draft — needs my acceptance (answers D-56 to D-59 in docs/product/decided.md) · bead irontide-qha
+status: accepted 2026-12-01 (D-60; answers D-56 to D-59 in docs/product/decided.md) · bead irontide-qha
 
 ## Problem
 

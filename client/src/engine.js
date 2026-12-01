@@ -9,14 +9,35 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { G, blankTexture } from './globals.js';
+import { bakeNoise, setLampMap } from './materials.js';
 
 // scale: render resolution multiplier · dpr: device-pixel-ratio cap · vol: shaft ray steps · refl: reflection resolution scale
+// uhd770 is made for the graphics built into office PCs (an Intel UHD Graphics 770 holds 60 frames a second with it at a
+// 1920x1080 screen where the governor may draw it as small as 845x475, docs/sdlc/office-graphics/): px: the most pixels
+// it draws (a larger screen gets the picture scaled up) · floor: the fewest the frame-rate governor may go down to
+// (not set: 55 % of each side) · lamps: how many of a level's lamps light it, read from the level's lamp map instead of
+// kept as lights (materials.js) · glow: lamps that glow in the haze (lights + 2 elsewhere) · fxaa: edges smoothed in
+// the last pass · sharpen: how much the last pass sharpens (0.35 elsewhere)
 export const QUALITY = {
+  uhd770: { scale: 1, dpr: 1, px: 1536 * 864, shadow: 1024, shadowEvery: 4, vmAO: 0, msaa: 0, ao: 0, vol: 0, refl: 0, aniso: 4, rain: 0.45, lights: 0, lamps: 14, glow: 8, fxaa: true, sharpen: 0.5, pointShadows: false },
   low: { scale: 0.8, dpr: 1, shadow: 2048, shadowEvery: 3, vmAO: 0, msaa: 0, ao: 0, vol: 0, refl: 0, aniso: 4, rain: 0.45, lights: 6, pointShadows: false },
   medium: { scale: 1, dpr: 1.25, shadow: 2048, shadowEvery: 2, msaa: 2, ao: 0, vol: 12, refl: 0.4, aniso: 8, rain: 0.7, lights: 10, pointShadows: false },
   high: { scale: 1, dpr: 1.5, shadow: 4096, shadowEvery: 2, msaa: 4, ao: 0.5, vol: 20, refl: 0.5, aniso: 8, rain: 1, lights: 14, pointShadows: false },
   ultra: { scale: 1, dpr: 2, shadow: 4096, msaa: 4, ao: 1, vol: 32, refl: 0.75, aniso: 16, rain: 1.4, lights: 16, pointShadows: true },
 };
+/** The settings from the cheapest to draw to the dearest: the way down for a machine that cannot hold its frame rate. */
+export const QUALITY_ORDER = ['uhd770', 'low', 'medium', 'high', 'ultra'];
+/**
+ * The setting a machine starts on under "Auto", by the name its graphics chip gives the browser. Only a first guess:
+ * the governor steps it down when it does not hold (Engine.adapt), and some browsers hide the name (Brave says
+ * "Brave", Safari "Apple GPU"): those start on High like every chip not listed here.
+ */
+export function pickQuality(chip) {
+  const n = String(chip || '');
+  if (/Intel/i.test(n) && !/Arc/i.test(n)) return /Iris|Xe Graphics|\((RPL|ADL)-P\)/i.test(n) ? 'low' : 'uhd770';      // built into the processor: the 96-unit ones hold Low, the rest (UHD, HD) get their own setting
+  if (/Apple M1(?! (Pro|Max|Ultra))/.test(n)) return 'medium';
+  return 'high';
+}
 const MAX_GLOW = 16;
 const SHADOW_FIT = 200, SHADOW_RANGE = 80;   // widest level one shadow map covers whole (m) · ground radius the travelling one covers (m)
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -177,14 +198,38 @@ const FinalShader = {
       const mat3 mo = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
       return clamp(mo * fit(mi * (c * uExposure / 0.6)), 0.0, 1.0);
     }
+    #ifdef FXAA
+      // a colour with the weight it is blended at, so that one glaring pixel does not swallow its neighbours; .a is the weight
+      vec4 tap(vec2 uv){ vec3 c = texture2D(tColor, uv).rgb; float w = 1.0 / (1.0 + dot(c, vec3(0.2126, 0.7152, 0.0722)) * uExposure / 0.6); return vec4(c * w, w); }
+      float luma(vec4 t){ return sqrt(1.0 - t.a); }      // brightness as the eye gets it, 0 to 1: edges are looked for where they will show
+    #endif
     void main(){
       vec2 c = vUv - 0.5; float r2 = dot(c, c);
-      vec2 off = c * r2 * ca * 6.0;
-      vec3 col = vec3(texture2D(tColor, vUv + off).r, texture2D(tColor, vUv).g, texture2D(tColor, vUv - off).b);
-      if (sharpen > 0.0) {
-        vec3 n = (texture2D(tColor, vUv + vec2(uTexel.x, 0.0)).rgb + texture2D(tColor, vUv - vec2(uTexel.x, 0.0)).rgb + texture2D(tColor, vUv + vec2(0.0, uTexel.y)).rgb + texture2D(tColor, vUv - vec2(0.0, uTexel.y)).rgb) * 0.25;
-        col += clamp((col - n) * sharpen, -0.3 * col, 0.3 * col);
-      }
+      #ifdef FXAA
+        // Edge smoothing without a second set of samples (after FXAA 3.11's console version): where the four corners
+        // and the middle differ, blend along the edge they outline. Where they do not, there is texture: sharpen it.
+        vec4 m = tap(vUv), nw = tap(vUv + vec2(-uTexel.x, uTexel.y)), ne = tap(vUv + uTexel), sw = tap(vUv - uTexel), se = tap(vUv + vec2(uTexel.x, -uTexel.y));
+        float lm = luma(m), lnw = luma(nw), lne = luma(ne), lsw = luma(sw), lse = luma(se);
+        float lo = min(lm, min(min(lnw, lne), min(lsw, lse))), hi = max(lm, max(max(lnw, lne), max(lsw, lse)));
+        vec3 col = m.rgb / m.a;
+        if (hi - lo > max(0.035, hi * 0.11)) {
+          vec2 dir = vec2(-((lnw + lne) - (lsw + lse)), (lnw + lsw) - (lne + lse));
+          dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + max((lnw + lne + lsw + lse) * 0.03125, 0.0078125)), -8.0, 8.0) * uTexel;
+          vec4 a = tap(vUv - dir / 6.0) + tap(vUv + dir / 6.0), b = a + tap(vUv - dir * 0.5) + tap(vUv + dir * 0.5);
+          float lb = sqrt(1.0 - b.a * 0.25);
+          col = lb < lo || lb > hi ? a.rgb / a.a : b.rgb / b.a;
+        } else if (sharpen > 0.0) {
+          vec3 n = (nw.rgb + ne.rgb + sw.rgb + se.rgb) / (nw.a + ne.a + sw.a + se.a);
+          col += clamp((col - n) * sharpen, -0.3 * col, 0.3 * col);
+        }
+      #else
+        vec2 off = c * r2 * ca * 6.0;
+        vec3 col = vec3(texture2D(tColor, vUv + off).r, texture2D(tColor, vUv).g, texture2D(tColor, vUv - off).b);
+        if (sharpen > 0.0) {
+          vec3 n = (texture2D(tColor, vUv + vec2(uTexel.x, 0.0)).rgb + texture2D(tColor, vUv - vec2(uTexel.x, 0.0)).rgb + texture2D(tColor, vUv + vec2(0.0, uTexel.y)).rgb + texture2D(tColor, vUv - vec2(0.0, uTexel.y)).rgb) * 0.25;
+          col += clamp((col - n) * sharpen, -0.3 * col, 0.3 * col);
+        }
+      #endif
       col = aces(max(col, 0.0));
       col = mix(col * 12.92, 1.055 * pow(col, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col));      // sRGB
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
@@ -209,7 +254,12 @@ const FinalShader = {
 
 const mat = (sh, defines) => new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(sh.uniforms), vertexShader: sh.vertexShader, fragmentShader: sh.fragmentShader, defines: defines || {}, depthTest: false, depthWrite: false, toneMapped: false });
 
+const BEAT = 1 / 60;        // s: the frame rate the governor holds, and the screen's beat until faster frames show a faster screen
+const STEP = 0.9;           // the drawn size goes down and up in steps of this, each way of the picture
+const SECOND = 1;           // s: the governor judges the frames of each second together
+
 export class Engine {
+  /** qualityName: a preset's name, or a function that gets the WebGL context and returns one (main.js picks by the chip's name). */
   constructor(canvas, qualityName = 'high') {
     this.canvas = canvas;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false, alpha: false });
@@ -217,6 +267,7 @@ export class Engine {
     r.toneMapping = THREE.NoToneMapping;                       // tone mapping happens in the final pass
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.info.autoReset = false;
+    bakeNoise(r);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(75, 1, 0.04, 2500);
     this.camera.rotation.order = 'YXZ';
@@ -228,26 +279,32 @@ export class Engine {
     this.scene.add(this.sun, this.sun.target);
     this.sunDir = new THREE.Vector3(0.4, 0.3, 0.6).normalize();
     this.time = 0; this.hurt = 0; this.scope = 0; this.exposure = 1; this.fade = 1; this.eye = 1; this.shelter = 0;
-    this.dynamic = true; this.dyn = 1; this._ema = 1 / 60; this._slow = 0; this._fast = 0; this._ceil = 1; this._ceilT = 0;
+    this.dynamic = true; this.dyn = 1; this.dynMin = 0.55;
+    this.gov = { beat: BEAT, last: 0, gaps: new Float32Array(120), n: 0, t: 0, frames: 0, missed: 0, clean: 0, floorT: 0, hold: 0, upAt: 0, wait: 60, tried: 0, gpu: 0, gpuN: 0, probe: 0, cost: 0, askedAt: -1e9, wasSlow: false, limit: Infinity, before: 0 };
+    this.onStruggle = null;                                    // called when the smallest size does not hold the frame rate either: main.js may step the setting down
     this.reflectY = null; this.noReflect = [];                 // objects hidden while the reflection is rendered
-    this.glow = [];
+    this.glow = []; this.flashes = [];                         // flashes: the lights of muzzle flashes and explosions (fx.js, viewmodel.js)
     this.stats = { calls: 0, tris: 0 };
     this.quad = new FullScreenQuad();
     this.reflCam = new THREE.PerspectiveCamera();
     this.mVol = null;
-    this.setQuality(qualityName);
+    const gl = r.getContext();
+    this.timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.queries = []; this.query = null;      // how long the graphics chip takes over a frame, where the browser tells
+    this.setQuality(typeof qualityName === 'function' ? qualityName(gl) : qualityName);
     addEventListener('resize', () => this.resize());
   }
 
   setQuality(name) {
     this.qualityName = QUALITY[name] ? name : 'high';
     const q = this.q = QUALITY[this.qualityName];
-    this.dyn = 1; this._ceil = 1;
+    this.dyn = 1; this.settle(2);
+    setLampMap(q.lamps > 0);                                   // every lit material is compiled anew when this changes: its lights change with it
     this.mVol?.dispose(); this.mBlur?.dispose(); this.mComp?.dispose(); this.mFinal?.dispose();
     this.mVol = mat(VolShader, { STEPS: q.vol });
     this.mBlur = mat(BlurShader);
     this.mComp = mat(CompositeShader, { ...(q.ao ? { USE_AO: 1 } : {}), USE_VOL: 1 });
-    this.mFinal = mat(FinalShader);
+    this.mFinal = mat(FinalShader, q.fxaa ? { FXAA: 1 } : {});
+    this.mFinal.uniforms.sharpen.value = q.sharpen ?? 0.35;
     this.sun.shadow.mapSize.set(q.shadow, q.shadow);
     this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
     this.buildTargets();
@@ -278,8 +335,13 @@ export class Engine {
 
   /** Sizes everything to the window, the quality preset and the current dynamic-resolution scale. */
   fit() {
-    const q = this.q, r = this.renderer;
-    r.setPixelRatio(Math.min(devicePixelRatio || 1, q.dpr) * q.scale * this.dyn);
+    const q = this.q, r = this.renderer, screen = innerWidth * innerHeight;
+    let ratio = Math.min(devicePixelRatio || 1, q.dpr) * q.scale;
+    if (q.px) ratio = Math.min(ratio, Math.sqrt(q.px / screen));
+    // how small the governor may draw: a share of the full size, or the setting's own floor in pixels
+    this.dynMin = q.floor ? Math.min(1, Math.sqrt(q.floor / screen) / ratio + 1e-4) : 0.55;
+    this.dyn = Math.max(this.dynMin, Math.min(1, this.dyn));
+    r.setPixelRatio(ratio * this.dyn);
     r.setSize(innerWidth, innerHeight, false);
     const s = r.getDrawingBufferSize(new THREE.Vector2()), W = Math.max(8, s.x), H = Math.max(8, s.y);
     this.sceneRT.setSize(W, H); this.postRT.setSize(W, H);
@@ -457,24 +519,99 @@ export class Engine {
     if (this.warming) { warmQuad.material = material; this.renderer.compile(warmQuad, warmCam); } else { this.quad.material = material; this.quad.render(this.renderer); }
   }
 
-  /** Lowers the render resolution when frames get slow and raises it again when there is headroom. */
-  adapt(dt) {
-    if (!this.dynamic || dt <= 0 || dt > 0.25) return;
-    this._ema += (dt - this._ema) * 0.08; this._ceilT -= dt;
-    if (this._ceilT <= 0) this._ceil = 1;
-    if (this._ema > 1 / 47) { this._slow += dt; this._fast = 0; } else if (this._ema < 1 / 56) { this._fast += dt; this._slow = 0; } else { this._slow = this._fast = 0; }
+  /** Starts the governor's count anew and has it look away for `hold` s: after a change that makes frames late by itself (a new setting, a new level). */
+  settle(hold = 1) { const g = this.gov; g.t = g.frames = g.missed = g.clean = g.floorT = 0; g.last = 0; g.hold = Math.max(g.hold, hold); }
+
+  /**
+   * The frame-rate governor: draws smaller when frames come late and larger again when there is room.
+   * A screen shows a frame on one of its beats, so on a 60 Hz screen a frame takes 16.7 ms or 33.3 and nothing between,
+   * and a machine that needs 18 ms shows 30 frames a second. The governor therefore counts the frames that missed their
+   * beat instead of averaging frame times (an average of "33.3" told the old one to settle at the smallest size and
+   * stay there). The beat is the screen's, learnt from the fastest frames, or two or more of them on a faster screen:
+   * the rate held is about 60. Judged second by second:
+   *  - a tenth of the frames or more late: first it asks whether the drawing is what is late (two frames are timed
+   *    until the graphics chip has drawn them). If a frame is drawn in under three quarters of a beat, or more than
+   *    half a beat of it is gone before the drawing starts, something else holds the frames back (the game's own
+   *    work on a slow processor, or a browser saving power, which draws 30 a second whatever the game does): a
+   *    smaller picture would be blurred for nothing, and nothing is changed.
+   *  - late, and it is the drawing: one STEP smaller, two when half the frames are late; at the smallest size for
+   *    5 s, `onStruggle` is told (main.js may step the setting down).
+   *  - ten seconds with no more than one late frame each: one STEP larger, if the chip's own time says it fits (under
+   *    85 % of a beat, and under the time at which this machine's frames were last late: with the game's own work
+   *    and the chip taking turns, and both clocked down while idle, that was 9.5 ms on the chip the UHD 770 setting
+   *    is made for), or on trial where the browser does not tell. A step that brings late frames back is undone and
+   *    not tried again for a minute, then two, up to eight.
+   * now: the time requestAnimationFrame hands over, ms.
+   */
+  adapt(dt, now = performance.now()) {
+    const g = this.gov, gap = g.last ? (now - g.last) / 1000 : 0; g.last = now;
+    if (!this.dynamic || gap <= 0 || gap > 0.25) return;                    // off, the first frame, or a pause: nothing to learn
+    if (g.hold > 0) { g.hold -= gap; return; }
+    g.gaps[g.n++ % 120] = gap;
+    if (g.n % 60 === 0 && g.n >= 120) {                                      // the screen's beat: where the fastest tenth of the frames ends
+      const fast = Array.from(g.gaps).sort((a, b) => a - b)[12];
+      if (fast > 0.003 && fast < g.beat * 0.92) g.beat = fast;
+    }
+    const want = g.beat * Math.max(1, Math.round(BEAT / g.beat));
+    g.t += gap; g.frames++; if (gap > want * 1.4) g.missed++;
+    if (g.t < SECOND) return;
+    const share = g.missed / g.frames, slow = share >= 0.1 && g.missed >= 2, tight = g.missed > 1;
+    g.t = g.frames = g.missed = 0;
+    // ask first, act in a second. The asking stalls the game for a few frames, so it is done when frames begin to be
+    // late and then every half minute; and not at all while the chip's own timer says a frame takes it a few ms.
+    if (slow && g.gpuN > 0 && g.gpu < want * 1000 * 0.3) g.cost = 0;
+    else if (slow && this.time - g.askedAt > (g.wasSlow ? 30 : 5)) { g.probe = 2; g.cost = 0; g.askedAt = this.time; g.wasSlow = true; return; }
+    if (!slow) g.wasSlow = false;
+    const late = slow && g.cost >= want * 1000 * 0.75 && g.before < want * 1000 * 0.6;      // the drawing takes most of a beat, and the game's work before it does not
     let next = this.dyn;
-    if (this._slow > 1.2 && this.dyn > 0.56) { next = Math.max(0.55, this.dyn * 0.87); this._ceil = this.dyn - 0.01; this._ceilT = 25; }
-    else if (this._fast > 5 && this.dyn < this._ceil - 0.02) next = Math.min(this._ceil, this.dyn * 1.1);
-    if (next !== this.dyn) { this.dyn = next; this._slow = this._fast = 0; this._ema = 1 / 52; this.fit(); }
+    if (late) {
+      g.clean = 0;
+      if (g.gpuN) g.limit = Math.min(g.limit, g.gpu);                         // the chip's time at which frames were late: a step up must stay under it
+      if (g.tried && this.time - g.tried < 4) { g.upAt = this.time + g.wait; g.wait = Math.min(g.wait * 2, 480); g.tried = 0; }      // the step up did it
+      if (this.dyn > this.dynMin + 0.005) { next = Math.max(this.dynMin, this.dyn * (share >= 0.5 ? STEP * STEP : STEP)); g.floorT = 0; }
+      else if ((g.floorT += SECOND) >= 5) { g.floorT = 0; this.onStruggle?.(); }
+    } else {
+      g.floorT = 0; g.clean = tight && !slow ? 0 : g.clean + 1;              // late for a reason that is not the drawing: the size may as well be full
+      g.limit *= 1.002;                                                       // what was too much a while ago may fit now: forgotten by an eighth a minute
+      if (g.tried && this.time - g.tried >= 4) { g.tried = 0; g.wait = 60; g.limit = Math.max(g.limit, g.gpu * 1.05); }      // it held
+      if (g.clean >= 10 && this.dyn < 0.995 && this.time >= g.upAt) {
+        const up = Math.min(1, this.dyn / STEP), cost = g.gpu * (0.3 + 0.7 * (up * up) / (this.dyn * this.dyn));        // about a third of a frame does not grow with the picture
+        if (!g.gpuN || cost < Math.min(want * 1000 * 0.85, g.limit * 0.95)) { next = up; g.tried = this.time; }
+        g.clean = 0;
+      }
+    }
+    if (next !== this.dyn) { this.dyn = next; g.hold = 0.25; this.fit(); }
   }
 
-  render(dt) {
-    this.adapt(dt);
+  /** Reads the graphics chip's time for the frames it has finished, and starts timing this one. */
+  timeFrame(gl) {
+    const x = this.timer, g = this.gov;
+    while (this.queries.length && gl.getQueryParameter(this.queries[0], gl.QUERY_RESULT_AVAILABLE)) {
+      const q = this.queries.shift(), ok = !gl.getParameter(x.GPU_DISJOINT_EXT);
+      if (ok) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; g.gpu = g.gpuN++ ? g.gpu + (ms - g.gpu) * 0.1 : ms; }
+      gl.deleteQuery(q);
+    }
+    if (this.queries.length < 4) { this.query = gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, this.query); }
+  }
+
+  /** dt: s since the last frame · now: the time requestAnimationFrame handed over (for the governor). */
+  render(dt, now) {
+    if (!this.warming) this.adapt(dt, now);
     const r = this.renderer, cam = this.camera, q = this.q;
+    const timed = this.timer && this.dynamic && !this.warming && !r.getContext().isContextLost();
+    if (timed) this.timeFrame(r.getContext());
+    const asked = this.gov.probe > 0 && !this.warming ? performance.now() : 0;      // the governor asks how long this frame takes all in all
+    if (now !== undefined && !this.warming) this.gov.before += (Math.min(100, Math.max(0, performance.now() - now)) - this.gov.before) * 0.1;      // ms of the frame gone before the drawing starts
     this.time += dt; G.uTime.value = this.time;
     r.info.reset();
     cam.updateMatrixWorld();
+    // flashes: lights where lamps are lights; where the lamps come from the map, the two brightest as a place and a colour
+    let fi = 0;
+    for (const l of this.flashes) {
+      l.visible = !q.lamps;
+      if (q.lamps && l.intensity > 0 && fi < 2) { G.uFlashAt.value[fi].setFromMatrixPosition(l.matrixWorld); G.uFlashAt.value[fi].w = l.distance; G.uFlashCol.value[fi++].copy(l.color).multiplyScalar(l.intensity); }
+    }
+    for (; fi < 2; fi++) { G.uFlashAt.value[fi].w = 0; G.uFlashCol.value[fi].setScalar(0); }
     // eye adaptation: stop down when facing the low sun, open up under a roof
     const facing = Math.max(0, cam.getWorldDirection(_b).dot(this.sunDir));
     const want = (1 - (this.env?.glare ?? 0.45) * facing * facing * Math.sqrt(facing)) * (1 + this.shelter * (this.env?.indoorBoost ?? 0.3));
@@ -493,12 +630,14 @@ export class Engine {
     if (useVol) {
       vu.tDepth.value = depth; vu.tShadow.value = shadow; vu.uProjInv.value.copy(cam.projectionMatrixInverse); vu.uCamWorld.value.copy(cam.matrixWorld);
       vu.uShadowMat.value.copy(this.sun.shadow.matrix); vu.uCamPos.value.setFromMatrixPosition(cam.matrixWorld); vu.uSunDir.value.copy(this.sunDir);
-      const n = Math.min(this.glow.length, q.lights + 2); vu.uLightN.value = n;
+      const n = Math.min(this.glow.length, q.glow ?? q.lights + 2); vu.uLightN.value = n;
       for (let i = 0; i < n; i++) { const g = this.glow[i]; vu.uLightPos.value[i].set(g.pos[0], g.pos[1], g.pos[2], g.range); vu.uLightCol.value[i].set(g.color).multiplyScalar(g.intensity); }
       this.pass(this.mVol, this.volA);
-      const bu = this.mBlur.uniforms;
-      bu.tIn.value = this.volA.texture; bu.uDir.value.set(1 / this.volA.width, 0); this.pass(this.mBlur, this.volB);
-      bu.tIn.value = this.volB.texture; bu.uDir.value.set(0, 1 / this.volA.height); this.pass(this.mBlur, this.volA);
+      if (q.vol > 0 || !q.lamps || warming) {                 // the blur is for the shafts' grain; the lamps' glow alone is smooth as it is (left out where every pass counts)
+        const bu = this.mBlur.uniforms;
+        bu.tIn.value = this.volA.texture; bu.uDir.value.set(1 / this.volA.width, 0); this.pass(this.mBlur, this.volB);
+        bu.tIn.value = this.volB.texture; bu.uDir.value.set(0, 1 / this.volA.height); this.pass(this.mBlur, this.volA);
+      }
     }
     if (!!this.mComp.defines.USE_VOL !== useVol) { if (useVol) this.mComp.defines.USE_VOL = 1; else delete this.mComp.defines.USE_VOL; this.mComp.needsUpdate = true; }
     cu.tColor.value = this.sceneRT.texture; cu.tDepth.value = depth; cu.tVol.value = this.volA.texture; cu.tAO.value = this.gtao ? this.gtao.gtaoMap : null;
@@ -513,9 +652,13 @@ export class Engine {
     const fu = this.mFinal.uniforms;
     fu.tColor.value = this.postRT.texture; fu.time.value = this.time; fu.hurt.value = this.hurt; fu.scope.value = this.scope; fu.uExposure.value = this.exposure * this.fade * this.eye;
     this.pass(this.mFinal, null);
+    if (timed && this.query) { r.getContext().endQuery(this.timer.TIME_ELAPSED_EXT); this.queries.push(this.query); this.query = null; }
+    // one pixel read back: the call returns when the chip has drawn the frame (gl.finish() returns before, in Chromium)
+    if (asked) { r.getContext().readPixels(0, 0, 1, 1, 6408, 5121, _px); this.gov.cost = Math.max(this.gov.cost, performance.now() - asked); this.gov.probe--; }
   }
 }
 
+const _px = new Uint8Array(4);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _m = new THREE.Matrix4(), _pl = new THREE.Plane(), _v4 = new THREE.Vector4(), _q4 = new THREE.Vector4();
 // stand in for a full-screen pass while its program is only compiled; no normals, as the pass's own triangle has none (a program is compiled per set of attributes)
 const warmQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).deleteAttribute('normal')), warmCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

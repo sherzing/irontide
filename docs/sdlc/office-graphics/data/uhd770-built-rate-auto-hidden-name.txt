@@ -1,0 +1,13 @@
+drydock  10.1 s   16.3 fps  slowest  617 ms  1056x594  high
+drydock  45.7 s   56.1 fps  slowest  350 ms  844x475  uhd770
+drydock  55.7 s     60 fps  slowest   17 ms  938x528  uhd770
+drydock  65.7 s   59.7 fps  slowest   33 ms  938x528  uhd770
+drydock  75.7 s   57.2 fps  slowest   50 ms  844x475  uhd770
+drydock  85.7 s     60 fps  slowest   17 ms  844x475  uhd770
+drydock  95.8 s     60 fps  slowest   17 ms  844x475  uhd770
+drydock 105.8 s   59.4 fps  slowest   67 ms  844x475  uhd770
+drydock auto: 58.9 fps over the last 70 s, slowest stretch 56.1, smallest picture 844x475, ended on uhd770 (Auto)  | ANGLE (Intel, Mesa Intel(R) UHD Graphics 770 (ADL-S GT1), OpenGL ES 3.2)
+drydock settings: Auto: high did not hold the frame rate at its smallest size, now medium | Auto: medium did not hold the frame rate at its smallest size, now low | Auto: low did not hold the frame rate at its smallest size, now uhd770
+errors: 0
+rate ok
+exit 0

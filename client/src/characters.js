@@ -5,6 +5,7 @@ import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loadModel } from './levelbuild.js';
 import { canvasTex } from './materials.js';
+import { G, blankTexture } from './globals.js';
 import { Ragdoll, SHOVE } from './ragdoll.js';
 import { raySphere, rayCapsule, CROUCH_SCALE, LEAN, leanOf, SLIDE, SLIDING } from '../../shared/collision.js';
 import { CREWS } from '../../shared/crews.js';
@@ -340,7 +341,9 @@ export class Characters {
       face: (a) => { turn = a; },
       frame: (dt, spin = 0.6) => {
         if (canvas.clientWidth && (canvas.clientWidth !== w || canvas.clientHeight !== h)) { w = canvas.clientWidth; h = canvas.clientHeight; r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-        turn += dt * spin; body.root.rotation.y = turn + Math.PI; body.mixer.update(dt); r.render(scene, cam);      // the model looks along -z: turned round, he faces the camera
+        turn += dt * spin; body.root.rotation.y = turn + Math.PI; body.mixer.update(dt);      // the model looks along -z: turned round, he faces the camera
+        const lamps = G.tLampCol.value; G.tLampCol.value = blankTexture;      // he stands in no level: its lamp map (materials.js) is not his light
+        r.render(scene, cam); G.tLampCol.value = lamps;
       },
     };
   }
