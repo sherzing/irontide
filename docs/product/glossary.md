@@ -42,6 +42,10 @@ _Domain terms, one line each._
 - **Floor** — the smallest size the governor may draw a preset at.
 - **Lamp map** — a map of a level's ground that says, for each spot, where its lamps are and how much light they
   give; the UHD 770 setting lights surfaces from it instead of from single lamps.
+- **Trace** — an option, off by default: what held a frame up, and every shot of the player, shown in a corner and
+  written to the log of the server that served the page.
+- **Shot record** — the trace's lines about shots: where the shooter and the target stood, what the shot did, and why
+  it passed an enemy (the spread, cover, or the aim).
 - **Odd line** — a line in the server's log about a client whose shots or sound look wrong.
 
 ## The work

@@ -63,14 +63,18 @@ async function tagged(file, info) {
   return { tag, bytes };
 }
 
-// A player's pause trace (client/src/trace.js, the option "Trace pauses"): each event is written to the log as it comes.
-// Anyone can post, so a post is small, at most one a second from an address, and only its text reaches the log.
-const TRACE_MAX = 16384, traceAt = new Map();
+// A player's trace (client/src/trace.js, the option "Trace pauses and shots"): each event is written to the log as it comes.
+// Anyone can post, so a post is small, an address gets TRACE_RATE posts a second (TRACE_BURST at once: the players of a
+// party may share one, and shots are posted as they are fired), and only a post's text reaches the log.
+const TRACE_MAX = 16384, TRACE_RATE = 2, TRACE_BURST = 8, traceAt = new Map();
 const clean = (v, n) => String(v ?? '').replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, n);
 function traceIn(req, res) {
-  const from = req.socket.remoteAddress || '', now = Date.now();
-  if (now - (traceAt.get(from) || 0) < 1000) { res.writeHead(429); return res.end(); }
-  traceAt.set(from, now); if (traceAt.size > 1000) traceAt.clear();
+  const from = req.socket.remoteAddress || '', now = Date.now(), b = traceAt.get(from) || { n: TRACE_BURST, t: now };
+  b.n = Math.min(TRACE_BURST, b.n + (now - b.t) / 1000 * TRACE_RATE); b.t = now;
+  if (traceAt.size > 1000) traceAt.clear();
+  traceAt.set(from, b);
+  if (b.n < 1) { res.writeHead(429); return res.end(); }
+  b.n -= 1;
   let size = 0; const parts = [];
   req.on('data', (c) => { size += c.length; if (size > TRACE_MAX) { res.writeHead(413); res.end(); req.destroy(); } else parts.push(c); });
   req.on('end', () => {
@@ -116,8 +120,10 @@ let nextId = 1;
 // counts messages over the flood limit and broadcasts kept back from a connection that was not taking them; and the
 // player's own client reports every 10 s what only it can see (client/src/health.js): sound its audio thread did not get
 // to play, slow frames, late snapshots, ping. Every LOOK seconds a line is logged for each player something odd happened
-// to since the last look, and the sums when they leave.
-const LOOK = 10, FLOOD = 120;                     // s between two looks; messages a client may send in a second
+// to since the last look, and the sums when they leave. A hit or a shot the sim refuses is logged as it happens too, with
+// where the server has the two players and where the client says it fired from and hit: next to the shooter's own trace
+// (client/src/shotlog.js) that says whether "that should have hit" was the link, the rules or the aim.
+const LOOK = 10, FLOOD = 120, SAID = 5;           // s between two looks; messages a client may send in a second; refusals logged one by one for a player between two looks
 const ODD = { snd: 200, slow: 3, fps: 25, dry: 3, gap: 250, ping: 200 };      // in one report of a client: from here on it is logged
 const num = (v, max) => (Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : 0);
 const fresh = () => ({ flood: 0, unsent: 0, reports: 0, snd: 0, slow: 0, dry: 0, gap: 0, ping: 0, fps: 0, cut: 0 });
@@ -133,7 +139,7 @@ function health(ws, m) {
 function oddLine(room, id, ws, sums = false) {
   const e = room.sim.ents.get(id), o = ws.odd, now = { ...e?.odd, flood: o.flood, unsent: o.unsent }, was = sums ? {} : ws.seen, d = (k) => (now[k] || 0) - (was[k] || 0);
   const h = sums ? null : ws.health, parts = [];
-  if (!sums) { ws.seen = now; ws.health = null; }
+  if (!sums) { ws.seen = now; ws.health = null; ws.said = 0; }
   if (d('late')) parts.push(`${d('late')} shots arrived in a bunch and went out late`);
   if (d('dropped')) parts.push(`${d('dropped')} shots refused: more than the weapon fires`);
   if (d('range')) parts.push(`${d('range')} hits refused: out of range`);
@@ -164,6 +170,14 @@ function getRoom(name, q) {
     broadcast: (m, except) => {
       const s = JSON.stringify(m);
       for (const [id, ws] of r.clients) if (id !== except && ws.readyState === 1) { if (ws.bufferedAmount < 1 << 20) ws.send(s); else ws.odd.unsent++; }      // over 1 MB waiting: the connection is not taking them
+    },
+    odd: (kind, e, m, t, end) => {                           // GameSim.odd: a shot of a human delayed or refused
+      if (kind !== 'sight' && kind !== 'range' && kind !== 'dropped') return;      // the others take nothing from the shooter; the look counts them
+      const ws = r.clients.get(e.id); if (!ws || (ws.said = (ws.said || 0) + 1) > SAID) return;
+      const p = (v) => (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite) ? v.map((x) => Math.round(x * 100) / 100).join(',') : '?');
+      const what = kind === 'dropped' ? `a shot refused: more than the ${clean(m?.w, 12)} fires` : `a hit on ${t.id} ${clean(t.name, 16)} refused: out of ${kind}`;
+      const target = t ? ` | the target stands at ${p([t.x, t.y, t.z])}, ${Math.round(Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z))} m away${end ? `, the bullet landed at ${p(end)}` : ''}` : '';
+      console.log(`[room ${r.name}] ! ${e.id} ${e.name || ''}: ${what} | ${clean(m?.w, 12)} fired from ${p(m?.o)}, the server has them standing at ${p([e.x, e.y, e.z])}${target}`);
     },
   });
   rooms.set(name, r);

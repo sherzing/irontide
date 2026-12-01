@@ -216,23 +216,39 @@ class Char {
     if (!alive && this.alive) this.die();
     this.alive = alive;
   }
-  /** A ray (o, unit d) against the soldier as he stands on the screen: { t, zone } for the nearest hit within maxT, or null. */
-  hit(o, d, maxT) {
+  /**
+   * A ray (o, unit d) against the soldier as he stands on the screen: { t, zone } for the nearest hit within maxT, or null.
+   * pad: metres every volume is taken larger by. A shot uses 0; `pass` asks with more.
+   */
+  hit(o, d, maxT, pad = 0) {
     const p = this.pos, body = this.body, tall = body.root.scale.y;
-    const near = raySphere(o.x, o.y, o.z, d.x, d.y, d.z, p.x, p.y + 0.9 * tall, p.z, 1.25 + this.slide * 0.3);      // a slider's legs reach further
+    const near = raySphere(o.x, o.y, o.z, d.x, d.y, d.z, p.x, p.y + 0.9 * tall, p.z, 1.25 + this.slide * 0.3 + pad);      // a slider's legs reach further
     if (near < 0 || near > maxT) return null;                                    // not even near him
     body.root.updateMatrixWorld(true);
     const b = body.bones;
     _head.fromArray(HEAD).applyMatrix4(b.Head.matrixWorld);
-    let t = raySphere(o.x, o.y, o.z, d.x, d.y, d.z, _head.x, _head.y, _head.z, HEAD_R);
+    let t = raySphere(o.x, o.y, o.z, d.x, d.y, d.z, _head.x, _head.y, _head.z, HEAD_R + pad);
     if (t >= 0 && t < maxT) return { t, zone: 'head' };                          // through the head is a head shot, whatever else is in line
     let best = maxT, zone = null;
     for (const [from, to, r, z] of HIT) {
       const A = b[from].matrixWorld.elements, B = b[to].matrixWorld.elements;
-      t = rayCapsule(o.x, o.y, o.z, d.x, d.y, d.z, A[12], A[13], A[14], B[12], B[13], B[14], r);
+      t = rayCapsule(o.x, o.y, o.z, d.x, d.y, d.z, A[12], A[13], A[14], B[12], B[13], B[14], r + pad);
       if (t >= 0 && t < best) { best = t; zone = z; }
     }
     return zone ? { t: best, zone } : null;
+  }
+  /**
+   * How near a ray passes him, for the trace's shot record (shotlog.js): { off, t, zone } with off the metres between the ray
+   * and the nearest of his hit volumes (0: it hits), or null when that is more than `most`.
+   */
+  pass(o, d, maxT, most = 0.5) {
+    let h = this.hit(o, d, maxT);
+    if (h) return { off: 0, t: h.t, zone: h.zone };
+    h = this.hit(o, d, maxT, most);
+    if (!h) return null;
+    let lo = 0, hi = most;
+    for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2, m = this.hit(o, d, maxT, mid); if (m) { hi = mid; h = m; } else lo = mid; }
+    return { off: hi, t: h.t, zone: h.zone };
   }
   /** Killed. from: where the shot came from ({x, z}) when somebody fired one; weapon: its id; head: a head shot. */
   die(from, weapon, head) {

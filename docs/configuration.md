@@ -60,7 +60,7 @@ Menu → Settings. Stored in the browser's local storage under the key `irontide
 | Graphics (`quality`) | `auto`, `uhd770`, `low`, `medium`, `high`, `ultra`. `auto` starts on a setting picked by the graphics chip's name and steps it down when the frame rate does not hold; the setting it is on is kept in `auto`. A setting chosen by name is never changed | `auto` |
 | Dynamic resolution (`dynres`) | `on`, `off` | `on` |
 | Frame rate readout (`perf`), also the P key and the pause screen | `off`, `on` | `off` |
-| Trace pauses (`trace`), also on the pause screen: a frame that comes late, the pause screen opening without Esc and a wait for the server's snapshots are shown in a corner and written to the log of the server that served the page (`client/src/trace.js`) | `off`, `on` | `off` |
+| Trace pauses and shots (`trace`), also on the pause screen: a frame that comes late, the pause screen opening without Esc, a wait for the server's snapshots and a shot that passed an enemy (with the reason) are shown in a corner; these and every shot, with where the shooter and the target stood, are written to the log of the server that served the page (`client/src/trace.js`, `client/src/shotlog.js`) | `off`, `on` | `off` |
 | Mouse sensitivity (`sens`) | 2–40 | 14 |
 | Invert mouse up / down (`invertY`) | `off`, `on` | `off` |
 | Aim with the right mouse button (`aim`) | `toggle` (click on, click off), `hold` | `toggle` |
@@ -79,7 +79,7 @@ Address-bar parameters, mainly for testing:
 | `?gpu=Apple M1` | Under `auto`, pick as for a graphics chip of that name (the pick alone: the drawing stays the machine's) |
 | `?dr=0` | Dynamic resolution off |
 | `?perf=1` | Frame rate readout on |
-| `?trace=1` | Trace pauses on (kept, like the setting; `?trace=0` turns it off) |
+| `?trace=1` | Trace pauses and shots on (kept, like the setting; `?trace=0` turns it off) |
 | `?auto=dm`, `tdm`, `ctf`, `campaign`, `range`, `multi` | Skip the menu and start that mode (`range` is Training, `ctf` capture the flag) |
 | `&bots=20` | Bots for `auto=dm`, `auto=tdm` or `auto=ctf` |
 | `&skill=easy` | Bot skill for `auto=dm`, `auto=tdm` or `auto=ctf` |

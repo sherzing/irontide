@@ -29,6 +29,7 @@ export class Game {
     this.net.onMessage = (m) => this.onMessage(m);
     this.active = true; this.paused = false; this.sendT = 0; this.interp = transport.local ? 0.075 : 0.11;
     this.health = transport.local ? null : new Health(this.audio);      // a server is told how this machine fares
+    this.shots?.reset(); if (transport.local) transport.onOdd = (...a) => { if (this.trace?.on) this.shots?.refused(...a); };      // the trace's shot record (shotlog.js)
     this.hud.show(true);
   }
   stop() {
@@ -281,6 +282,7 @@ export class Game {
     this.engine.camera.updateMatrixWorld(); this.vm.update({ dt: 0, speed, grounded: me.grounded, ads: this.adsWanted, sprint: false, look: { x: 0, y: 0 }, reload: -1, bolt: -1, hidden: this.scoped });
     this.vm.current.group.updateMatrixWorld(true);
     const ends = [], hits = [], pellets = w.pellets || 1; let far = 0;
+    const rec = this.trace?.on && this.shots ? [] : null;   // for the trace's shot record: each pellet's way
     for (let p = 0; p < pellets; p++) {                     // a shotgun throws several pellets inside the same cone
     const r = Math.sqrt(Math.random()) * spread, th = Math.random() * Math.PI * 2;
     const dir = _b.set(Math.cos(th) * Math.tan(r), Math.sin(th) * Math.tan(r), -1).normalize().applyQuaternion(cam.quaternion);
@@ -302,7 +304,9 @@ export class Game {
     const muzzle = this.scoped ? _d.copy(o).addScaledVector(dir, 1.2) : this.vm.muzzleWorld(_d);
     if (p % 2 === 0) this.fx.tracer(muzzle, end);
     ends.push([end.x, end.y, end.z].map((v) => Math.round(v * 100) / 100)); if (victim) hits.push([victim.id, zone, p]);
+    rec?.push([dir.x, dir.y, dir.z, best, victim ? 'flesh' : surf]);
     }
+    if (rec) this.shots.shot(me.weapon, o, cam, rec, hits, spread, this.stance(ads, speed), speed);      // before the shot is sent: what the rules refuse of it comes after its own line
     if (!w.bolt) { const ej = this.vm.ejectWorld(_n); this.fx.shell(ej, V().set(1.6 + Math.random(), 1.6 + Math.random(), 0.3 * Math.random()).applyQuaternion(cam.quaternion).add(me.vel), me.pos.y); }
     else me.bolt = 0;
     this.audio.shot(me.weapon);

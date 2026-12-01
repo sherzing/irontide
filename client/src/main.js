@@ -13,6 +13,7 @@ import { Hud } from './hud.js';
 import { FlagViews } from './flags.js';
 import { Perf, gpuName } from './perf.js';
 import { Trace } from './trace.js';
+import { ShotLog } from './shotlog.js';
 import { Game } from './game.js';
 import { LocalTransport, WsTransport } from './net.js';
 import { RoomList, count } from './rooms.js';
@@ -106,7 +107,8 @@ async function loadLevel(id) {
 
 const game = new Game({ engine, fx, audio, vm, hud, chars, flags, settings, ensureLevel });
 // The pause trace (trace.js): laps through each frame, and what it caught goes to the server's log.
-const trace = game.trace = new Trace(engine, () => ({ level: game.level?.id, mode: game.mode, online: !!(game.net && !game.net.local), ping: game.net?.ping, kept: loaded.size, match: game.net })); trace.show(settings.trace === 'on');
+const trace = game.trace = new Trace(engine, () => ({ level: game.level?.id, mode: game.mode, online: !!(game.net && !game.net.local), ping: game.net?.ping, kept: loaded.size, match: game.net, at: game.active ? game.shots.place() : '' })); trace.show(settings.trace === 'on');
+game.shots = new ShotLog(game, trace); trace.onRate = () => game.shots.tally();      // the trace's record of the player's shots (shotlog.js)
 // A lost WebGL context leaves a still picture while the match goes on: stop it and say what to do.
 engine.canvas.addEventListener('webglcontextlost', () => toMenu('The browser lost the graphics card (WebGL context lost). Reload the page (F5) to play on.'));
 game.onKicked = (why) => toMenu(why);

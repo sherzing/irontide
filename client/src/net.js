@@ -8,9 +8,11 @@ export class LocalTransport {
   constructor(opts, name, look) {
     this.local = true; this.ping = 0; this.onMessage = () => {}; this.onClose = () => {};
     this.queue = []; this.acc = 0; this.id = 1; this.paused = false;
+    this.onOdd = null;                                      // (kind, e, m, t, end): the sim delayed or refused a shot of the player (GameSim.odd)
     this.sim = new GameSim(opts, {
       send: (id, m) => { if (id === this.id) this.queue.push(m); },
       broadcast: (m, except) => { if (except !== this.id) this.queue.push(m); },
+      odd: (...a) => this.onOdd?.(...a),
     });
     this.sim.addPlayer(this.id, name, parseLook(look));
   }

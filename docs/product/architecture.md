@@ -39,7 +39,10 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   browser's storage.
 - **Pauses** are traced in the client when the player turns it on (`trace.js`): it times each part of a frame and
   posts what came late to the server, which writes it to its log (`POST /trace`), with the frame rate every 10 s,
-  each match start and a lost WebGL context.
+  each match start and a lost WebGL context. With it goes a record of the player's shots (`shotlog.js`): each
+  shot with where the shooter and the target stood and, for one that passed an enemy, the reason. A hit the sim
+  takes back is reported through `GameSim.odd` to its host: the page's trace in a solo mode, the server's log in
+  multiplayer.
 - **Graphics settings** are presets (`QUALITY` in `client/src/engine.js`): `uhd770`, `low`, `medium`, `high`,
   `ultra`. The default is **Auto**: a preset picked by the graphics chip's name (`pickQuality`), stepped down by the
   frame-rate governor when the smallest picture does not hold the frame rate, never stepped up; a preset chosen by

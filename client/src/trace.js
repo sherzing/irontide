@@ -1,5 +1,5 @@
-// Pause trace: catches the moments a match stops for a moment and says where the time went. On with the option
-// "Trace pauses" or ?trace=1 (kept like any setting).
+// The trace: catches the moments a match stops for a moment and says where the time went, and keeps a record of the
+// player's shots (shotlog.js). On with the option "Trace pauses and shots" or ?trace=1 (kept like any setting).
 //   - A frame that comes more than LATE ms after the one before is a pause. The trace says how long each part of the
 //     frame before took (laps: the sim, the soldiers, drawing ...), what changed in it (shaders compiled, textures
 //     uploaded, the resolution stepped, memory freed) and the browser's long tasks (Chrome only). What the laps do not
@@ -9,25 +9,32 @@
 //   - The graphics driver taking the game's drawing away (WebGL context lost) and giving it back.
 //   - Quietly, without a note on screen: at each match start how many levels the page keeps built and how many
 //     textures and meshes are on the graphics card, and every RATE s the frame rate and the slowest frame (sluggish).
+//   - Every shot: where from, what it did, where the soldier nearest the aim stood, and why it passed him (shotlog.js).
 // Each event (but the quiet ones) shows for a few seconds under the frame-rate readout's place, and all go to the
-// server that served the page (POST /trace, server/index.js), which writes them to its log.
+// server that served the page (POST /trace, server/index.js), which writes them to its log. A line about a moment in
+// a match ends with where the player stood and looked.
 import { gpuName } from './perf.js';
 
 const LATE = 80;        // ms between two frames from which a frame is a pause (at 60 a second a frame is 16.7)
 const DRY = 250;        // ms without a snapshot from which multiplayer counts as stalled
 const WARM = 4;         // s after a match starts that are marked: a level's first frames compile shaders
 const SEND = 10;        // s between two posts to the server
+const SOON = 1.1;       // s between two posts while FULL events or more wait: shots come faster than one post in 10 s takes
+const FULL = 30, POST = 40, BYTES = 12000;      // events from which a post goes out early; events and characters a post holds at most (the server takes 40 and 16 KB)
+const QUEUE = 240;      // events that wait for a post at most: the rest is dropped
 const KEEP = 100;       // events kept in the page (window.__irontide.trace.log)
+const SHOTS = 300;      // shots kept in the page (window.__irontide.trace.shots)
+const PLACED = new Set(['frame', 'rate', 'net', 'pause', 'gpu']);      // lines that end with where the player stood
 const RATE = 10;        // s between two frame-rate summaries
 
 const r1 = (v) => Math.round(v * 10) / 10;
 
 export class Trace {
-  /** where(): what is being played, e.g. { level: 'ropewalk', mode: 'quick', online: false, kept: 2, match: <transport> }:
-   *  kept is the number of levels the page holds built, match changes with every new match. */
+  /** where(): what is being played, e.g. { level: 'ropewalk', mode: 'quick', online: false, kept: 2, match: <transport>, at: '1,0,2 looking 90°/0°' }:
+   *  kept is the number of levels the page holds built, match changes with every new match, at is where the player stands. */
   constructor(engine, where) {
-    this.engine = engine; this.where = where; this.on = false;
-    this.log = []; this.unsent = []; this.sid = Math.random().toString(36).slice(2, 8); this.sentT = 0; this.told = false;
+    this.engine = engine; this.where = where; this.on = false; this.onRate = null;      // onRate(): a frame-rate line was written
+    this.log = []; this.shots = []; this.unsent = []; this.sid = Math.random().toString(36).slice(2, 8); this.sentT = 0; this.told = false;
     this.cur = {}; this.lapAt = 0; this.last = 0; this.t0 = 0; this.playing = false; this.state = null; this.match = null;
     this.hidden = false; this.escAt = -1e9; this.snapAt = 0; this.tasks = [];
     this.rateAt = 0; this.frames = 0; this.worst = 0; this.fps = 0;
@@ -66,7 +73,7 @@ export class Trace {
     }
     this.playing = playing; this.last = now; this.hidden = document.hidden; this.state = s;
     this.cur = {}; this.lapAt = performance.now();
-    if (this.unsent.length && now - this.sentT > SEND * 1000) this.send();
+    if (this.unsent.length && now - this.sentT > (this.unsent.length >= FULL ? SOON : SEND) * 1000) this.send();
   }
   /** The time since the last lap (or the frame's start) went to `name`. A late frame is judged by the laps of the frame before it. */
   lap(name) { const t = performance.now(); this.cur[name] = (this.cur[name] || 0) + t - this.lapAt; this.lapAt = t; }
@@ -95,6 +102,7 @@ export class Trace {
     if (this.on) this.add('rate', `${Math.round(this.fps)} frames a second over ${Math.round(secs)} s, slowest ${Math.round(this.worst)} ms | ${e.qualityName} at ${e.size.W}x${e.size.H}, ${Math.round(s.dyn * 100)}% of its size | ${this.memory(s)}`,
       { fps: r1(this.fps), worst: Math.round(this.worst), dyn: s.dyn, size: [e.size.W, e.size.H], quality: e.qualityName, textures: s.textures, geos: s.geos }, undefined, true);
     this.rateAt = now; this.frames = 0; this.worst = 0;
+    if (this.on) this.onRate?.();
   }
   slow(now, gap, s) {
     const laps = Object.entries(this.cur).filter(([, ms]) => ms >= 0.5).sort((a, b) => b[1] - a[1]), js = Object.values(this.cur).reduce((a, b) => a + b, 0);
@@ -110,23 +118,30 @@ export class Trace {
       `outside the game ${Math.round(Math.max(0, gap - js))}`, ...changed].join(' | ') + (t < WARM ? ' (start of the match)' : '');
     this.add('frame', text, { gap: Math.round(gap), js: r1(js), laps: Object.fromEntries(laps.map(([n, ms]) => [n, r1(ms)])), changed }, t);
   }
-  /** t: seconds into the match when it began, by default now. quiet: to the log only, no note on screen. */
+  /** t: seconds into the match when it began, by default now. quiet: to the log only, no note on screen. data.note: a shorter text for the screen. */
   add(kind, text, data, t = (performance.now() - this.t0) / 1000, quiet = false) {
-    const w = this.where(), e = { kind, t: r1(t), level: w.level, mode: w.mode, online: !!w.online, text, ...data };
-    this.log.push(e); if (this.log.length > KEEP) this.log.shift();
-    if (this.unsent.length < 40) this.unsent.push(e);
+    const w = this.where(), shot = kind === 'shot', note = data?.note || text;
+    if (w.at && PLACED.has(kind)) text += ` | at ${w.at}`;
+    const e = { kind, t: r1(t), level: w.level, mode: w.mode, online: !!w.online, ...data, text };
+    if (shot) { this.shots.push(e); if (this.shots.length > SHOTS) this.shots.shift(); }      // shots apart: a burst must not push the pauses out of the log
+    else { this.log.push(e); if (this.log.length > KEEP) this.log.shift(); }
+    if (this.unsent.length < QUEUE) this.unsent.push(shot ? { kind, t: e.t, level: e.level, mode: e.mode, online: e.online, text } : e);      // the server logs the text only
     if (quiet) return;
-    this.el.textContent = `${kind === 'frame' ? 'pause' : kind} at ${e.t} s: ${text}`; this.el.classList.remove('hidden');
+    this.el.textContent = `${kind === 'frame' ? 'pause' : kind} at ${e.t} s: ${note}`; this.el.classList.remove('hidden');
     clearTimeout(this.hideT); this.hideT = setTimeout(() => this.el.classList.add('hidden'), 6000);
   }
-  /** Posts what is new to the server that served the page. last: the page is going away. */
+  /** Posts what is new to the server that served the page, as much as one post holds. last: the page is going away. */
   send(last = false) {
     if (!this.unsent.length) return;
-    const body = { sid: this.sid, events: this.unsent };
-    if (!this.told) { body.who = { browser: navigator.userAgent.slice(0, 160), gpu: gpuName(this.engine.renderer.getContext()), screen: `${innerWidth}x${innerHeight} at ${devicePixelRatio}`, quality: this.engine.qualityName }; this.told = true; }
-    this.unsent = []; this.sentT = performance.now();
+    let n = 0, size = 0;
+    while (n < this.unsent.length && n < POST) { const l = JSON.stringify(this.unsent[n]).length + 1; if (n && size + l > BYTES) break; size += l; n++; }
+    const events = this.unsent.splice(0, n), body = { sid: this.sid, events }, first = !this.told;
+    if (first) { body.who = { browser: navigator.userAgent.slice(0, 160), gpu: gpuName(this.engine.renderer.getContext()), screen: `${innerWidth}x${innerHeight} at ${devicePixelRatio}`, quality: this.engine.qualityName }; this.told = true; }
+    this.sentT = performance.now();
     const json = JSON.stringify(body);
     if (last && navigator.sendBeacon) navigator.sendBeacon('/trace', json);
-    else fetch('/trace', { method: 'POST', body: json, headers: { 'content-type': 'application/json' }, keepalive: true }).catch(() => { /* not our server: the page keeps its log */ });
+    else fetch('/trace', { method: 'POST', body: json, headers: { 'content-type': 'application/json' }, keepalive: true })
+      .then((r) => { if (r.status === 429) { this.unsent.unshift(...events); if (first) this.told = false; } })      // too many posts from this address just now (others share it): these wait for the next
+      .catch(() => { /* not our server: the page keeps its log */ });
   }
 }
