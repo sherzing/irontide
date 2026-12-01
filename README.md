@@ -20,7 +20,7 @@ default: the menu's Controls panel puts any action on any key, or on a mouse's s
 | Key | Weapon | Kind |
 | --- | --- | --- |
 | 1 | VK-7 Carbine | automatic rifle, 30 rounds |
-| 2 | Halyard 45 | submachine gun, 25 rounds |
+| 2 | Capstan 556 | belt-fed light machine gun, 200 rounds: steadiest from a crouch and in bursts, slow to bring up, six and a half seconds to reload |
 | 3 | Marlin 12 | semi-automatic shotgun, 7 shells of 8 pellets |
 | 4 | Kestrel .338 | bolt-action sniper rifle with a scope, 5 rounds |
 | 5 | P-9 Silenced | silenced pistol, 15 rounds: its shots leave no mark on the compass and are heard only close by |

@@ -33,7 +33,8 @@ a sight like the carbine's; D-93 says how the sight is read) · bead irontide-3e
    | Full damage to, least damage from | 30 m, 80 m | 25 m, 70 m | 12 m, 40 m |
 
    With the sights up a quarter of what a held trigger adds counts, for every weapon. These are where the tuning
-   starts. What has to hold is Acceptance 1; a number that moves to meet it is noted in `decided.md`.
+   started, and they held. The kick, which the table leaves out, was tuned to Acceptance 1: 0.56° a round and a
+   climb of 1.3° at the most, against the carbine's 0.5° and 2.4° (D-97).
 2. **It takes the submachine gun's place**: second in the weapon bar, key 2 by default. Bots that carried a
    submachine gun, about one in five, carry it. The submachine gun is put aside.
 3. **The sight** is like the carbine's: the same kind of sight with a lit mark, the same view through it. It sits
@@ -49,10 +50,10 @@ a sight like the carbine's; D-93 says how the sight is read) · bead irontide-3e
    reload and leaves the belt as it was.
 6. **The sound** is its own: a deeper thump with a longer tail than the carbine's. Others hear it, and bots take
    notice of it, as far as any loud weapon.
-7. **The readout** shows two hundred rounds. The row of marks, one a round today, holds them without running out
-   of its place and still shows at a glance how full the belt is.
+7. **The readout** shows two hundred rounds. The row of marks, one a round for the other weapons, holds them
+   without running out of its place: 40 marks of five rounds, each lit while one of its rounds is left (D-98).
 8. **Bots** fire it in the bursts of their skill, never a belt in one pull, keep about 20 m from their target,
-   and take the full 6.5 s to reload.
+   take the full 6.5 s to reload, and bring it onto a target 0.18 s later than another weapon (D-96).
 9. **Everything that lists the weapons** names it: the README's table, the training course's line for key 2, the
    bench scripts, the push a killing shot gives a body. A key a player had given the submachine gun is the
    machine gun's (slice `mouse-buttons`).
@@ -84,11 +85,13 @@ scripts; `scripts/ballistics.mjs` (the checks below).
 3. **On the bench** (`npx vite --port 5177`), every picture opened: `vm-lab.mjs out.jpg views lmg` shows the
    parts of point 4, the sight on the feed cover and both hands on the gun; `strip lmg reload` shows the six
    steps with no hand passing through the gun and the sight lifting with the cover; `aim-lab.mjs sights` has
-   its sight on the screen's centre and `lag` prints 0.
+   its sight on the screen's centre, and what `lag` prints does not grow as the view turns faster.
 4. **In a match**, by script: with the gun in hand `play-test` prints `errors: 0` on Drydock and on Ropewalk, and
-   the picture shows the readout of 200 inside its place. The measured reload is 6.5 s. A reload ended at 3 s by
-   changing weapon leaves the count as it was, and the next reload takes the full 6.5 s. With an empty belt and
-   no spare rounds the trigger clicks and no reload starts. Pressing reload on a full belt does nothing.
+   the picture shows the readout of 200 inside its place. `node scripts/reload-test.mjs <url> lmg` prints
+   `reload ok`: the measured reload is 6.5 s and its six steps sound in order. A reload ended at 3 s by changing
+   weapon leaves the count as it was, and the next reload takes the full 6.5 s. With an empty belt and no spare
+   rounds the trigger clicks and no reload starts. Pressing reload on a full belt, or again during a reload,
+   does nothing.
 5. **Nothing else moved.** `net-test` passes (the server knows the gun's rate and refuses more); `shot-test`
    prints `shots ok`; `keys-test` prints `keys ok`; `death-strip.mjs - trials=40` gives 0 odd deaths, now and
    then 1.

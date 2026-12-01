@@ -4,7 +4,7 @@
 import { GameSim, TICK, MAX_PLAYERS } from '../shared/sim.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../shared/levels/index.js';
 import { PLAYER, LEAN, leanBits, leanShift } from '../shared/collision.js';
-import { WEAPONS, HEARD, CARRY, heard, carries } from '../shared/weapons.js';
+import { WEAPONS, WEAPON_ORDER, HEARD, CARRY, heard, carries } from '../shared/weapons.js';
 import { GAIT, SKILLS, skillAt } from '../shared/bots.js';
 import { CTF, HOME, HELD, DOWN } from '../shared/ctf.js';
 
@@ -293,6 +293,40 @@ console.log('\nSilenced pistol');
   const want = { 'carbine at 20 m': true, 'pistol at 20 m': false, 'pistol at 6 m': true };
   for (const k in want) if (got[k] !== want[k]) fail(`a bot ${want[k] ? 'must' : 'must not'} notice a ${k}: got ${got[k]}`);
   console.log(`  a bot notices: ${Object.entries(got).map(([k, v]) => `${k} ${v ? 'yes' : 'no'}`).join(', ')}; a player hears the pistol up to ${p.quiet * CARRY} m`, process.exitCode ? '' : 'OK');
+}
+
+// ---- the machine gun: who carries it, and how a bot fires it (docs/sdlc/squad-machine-gun/spec.md, Acceptance 2)
+console.log('\nMachine gun');
+{
+  const L = WEAPONS.lmg;
+  if (WEAPON_ORDER[1] !== 'lmg' || WEAPON_ORDER.includes('smg')) fail('the machine gun must stand where the submachine gun stood, and the submachine gun in no place');
+  const crowd = new GameSim({ level: 'ropewalk', mode: 'dm', fill: 40, scoreLimit: 1e9, timeLimit: 1e9 }, { send() {}, broadcast() {} });
+  crowd.addPlayer(1, 'T'); crowd.tick(TICK);                  // bots come with the first player
+  const carried = {}; for (const e of crowd.ents.values()) if (e.bot) carried[e.weapon] = (carried[e.weapon] || 0) + 1;
+  if (!carried.lmg || carried.smg) fail(`of 39 bots ${carried.lmg || 0} carry the machine gun and ${carried.smg || 0} the submachine gun: some must, none may`);
+  const course = JSON.stringify(LEVELS.range.campaign);
+  if (!course.includes('{lmg} selects the machine gun') || course.includes('{smg}')) fail('the training course must name the machine gun for its key, and the submachine gun nowhere');
+  // one bot with the gun and eight rounds left in the belt fires at a player who stands in the open and never falls
+  const shots = [];
+  const s = new GameSim({ level: 'breakers', mode: 'dm', fill: 0, scoreLimit: 1e9, timeLimit: 1e9, skill: 'normal' }, { send() {}, broadcast: (m) => { if (m.t === 'fire' && m.id !== 1) shots.push(s.time); } });
+  s.addPlayer(1, 'Target'); s.tick(TICK);
+  const me = s.ents.get(1), bot = s.addBot({ weapon: 'lmg' }), place = [me.x, me.y, me.z];
+  let at = null;
+  for (let k = 0; k < 64 && !at; k++) { const x = me.x + Math.sin(k * Math.PI / 32) * 14, z = me.z + Math.cos(k * Math.PI / 32) * 14; if (s.nav.walkable(x, z) && s.world.los(x, PLAYER.eye, z, me.x, 1.2, me.z)) at = [x, z]; }
+  if (!at) fail('no open ground 14 m from the first spawn point of Breakers to stand a bot on');
+  else {
+    bot.x = at[0]; bot.z = at[1]; bot.ai.ammo = 8;
+    for (let k = 0; k < 20 * 90; k++) { me.hp = 100; me.alive = true; me.x = place[0]; me.y = place[1]; me.z = place[2]; bot.hp = 100; bot.alive = true; s.tick(TICK); }
+    const beat = 60 / L.rpm, bursts = [], gaps = [];
+    for (let i = 0; i < shots.length; i++) { const g = i ? shots[i] - shots[i - 1] : 9; gaps.push(g); if (g > beat * 1.6) bursts.push(1); else bursts[bursts.length - 1]++; }
+    const most = Math.max(0, ...bursts), allowed = Math.ceil(SKILLS.normal.burst[1]), dry = gaps[8];      // the ninth shot is the first of the new belt
+    if (shots.length < 30 || bursts.length < 5) fail(`the bot fired ${shots.length} rounds in ${bursts.length} bursts in 90 s: too few to judge`);
+    else {
+      if (most > allowed) fail(`a bot fired ${most} rounds of the machine gun in one burst; its skill allows ${allowed}`);
+      if (!(dry >= L.reload - 0.05)) fail(`a bot with an empty belt fired again after ${dry?.toFixed(2)} s; the reload takes ${L.reload} s`);
+    }
+    console.log(`  of 39 bots ${carried.lmg} carry it; one bot fired ${shots.length} rounds in ${bursts.length} bursts, ${most} at the most (its skill allows ${allowed}); with an empty belt it was silent for ${dry?.toFixed(1)} s`, process.exitCode ? '' : 'OK');
+  }
 }
 
 // ---- coach level: bot skill as one number, changed while a match runs

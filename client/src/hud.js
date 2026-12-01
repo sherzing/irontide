@@ -51,7 +51,8 @@ export class Hud {
     const d = this.d, am = this.am, key = WEAPON_ORDER.find((k) => WEAPONS[k].slot === slot) || WEAPON_ORDER[0], W = WEAPONS[key], size = x?.size ?? W.mag;
     if (am.key !== key || am.size !== size) {
       am.key = key; am.size = size; this.c.mag = this.c.res = null;
-      d.ticks.innerHTML = '<i></i>'.repeat(size); am.tick = [...d.ticks.children];
+      am.per = size > 60 ? Math.ceil(size / 40) : 1;                // a belt: one mark for several rounds, so the row keeps its place
+      d.ticks.innerHTML = '<i></i>'.repeat(Math.ceil(size / am.per)); am.tick = [...d.ticks.children];
       d.wname.textContent = name; d.wmode.textContent = W.auto ? 'Auto' : W.bolt ? 'Bolt' : 'Semi';
       am.other = WEAPON_ORDER.filter((k) => k !== key).map((k) => {
         const s = document.createElement('span'); s.innerHTML = `<kbd>${esc(this.binds ? (this.binds.first(k) ? this.binds.name(k, true) : '–') : WEAPONS[k].slot + 1)}</kbd>${esc(WEAPONS[k].name.split(' ')[0])} <b></b>`;      // the key that selects it
@@ -59,7 +60,7 @@ export class Hud {
       });
       d.others.replaceChildren(...am.other.map((o) => o.el));
     }
-    if (this.set('mag', mag)) { d.mag.textContent = mag; for (let i = 0; i < am.tick.length; i++) am.tick[i].classList.toggle('off', i >= mag); }
+    if (this.set('mag', mag)) { d.mag.textContent = mag; const lit = Math.ceil(mag / am.per); for (let i = 0; i < am.tick.length; i++) am.tick[i].classList.toggle('off', i >= lit); }
     if (this.set('res', res)) d.res.textContent = res;
     const r = x?.reload ?? -1, st = r >= 0 ? 'reloading' : mag <= 0 ? 'empty' : low ? 'low' : '';
     if (this.set('ammoSt', st)) d.ammo.className = 'vital ' + st;

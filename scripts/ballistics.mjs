@@ -10,13 +10,16 @@ import { GameSim, TICK } from '../shared/sim.js';
 const EYE = 1.62, CHEST = 1.25, N = 3000, only = process.argv[2];
 const pad = (v, n = 4) => String(v).padStart(n);
 
-/** One player working the trigger `shots` times, `gap` seconds apart (0 = as fast as the weapon fires). Returns each shot's hit zones and the view's final offset. */
-function fire(name, { dist, ads = 1, speed = 0, crouch = false, shots = 1, gap = 0, fps = 60, rest = 0 }) {
+/**
+ * One player working the trigger `shots` times, `gap` seconds apart (0 = as fast as the weapon fires). burst: the trigger
+ * rests `pause` seconds after every so many rounds. Returns each shot's hit zones and the view's final offset.
+ */
+function fire(name, { dist, ads = 1, speed = 0, crouch = false, shots = 1, gap = 0, fps = 60, rest = 0, burst = 0, pause = 0.35 }) {
   const w = WEAPONS[name], dt = 1 / fps, r = newRecoil(), pitch0 = Math.atan2(CHEST - EYE, dist), out = [];
   let pitch = pitch0, yaw = 0, t = 0, next = 0, last = -9;
   const frame = () => {
     if (out.length < shots && t >= next) {
-      next = t + Math.max(60 / w.rpm, gap); last = t;
+      next = t + (burst && (out.length + 1) % burst === 0 ? pause : Math.max(60 / w.rpm, gap)); last = t;
       const cone = spreadOf(w, { ads, speed, bloom: r.bloom, air: false, crouch }), zones = [];
       for (let p = 0; p < (w.pellets || 1); p++) {
         const a = Math.sqrt(Math.random()) * cone, th = Math.random() * Math.PI * 2;
@@ -41,6 +44,23 @@ function stats(name, o) {
     dmg += 100 - hp; if (dead >= 0) { kills++; ttk += dead * Math.max(60 / w.rpm, o.gap || 0); }
   }
   return { per: per.map((v) => Math.round(v / N * 100)), dmg: Math.round(dmg / N), kill: Math.round(kills / N * 100), ttk: kills ? (ttk / kills).toFixed(2) : '   -' };
+}
+
+/** Of `o.shots` rounds, how many hit on average over `runs` tries. */
+function landed(name, o, runs = 1500) {
+  let n = 0;
+  for (let i = 0; i < runs; i++) for (const zones of fire(name, o).out) if (zones.some(Boolean)) n++;
+  return n / runs;
+}
+/** Seconds from the first shot to 100 damage, trigger held, averaged over the tries that got there. */
+function timeTo100(name, o, runs = 2000) {
+  const w = WEAPONS[name]; let sum = 0, got = 0;
+  for (let i = 0; i < runs; i++) {
+    let hp = 100, at = -1;
+    fire(name, { shots: 14, ...o }).out.forEach((zones, k) => { for (const z of zones) if (z) hp -= damageAt(w, o.dist, z); if (hp <= 0 && at < 0) at = k; });
+    if (at >= 0) { got++; sum += at * 60 / w.rpm; }
+  }
+  return got ? sum / got : Infinity;
 }
 
 // ---- the server: how many shots that hit does it count? ------------------------------------------------------------
@@ -122,6 +142,24 @@ if (!only) {
   for (const n of names) if (!WEAPONS[n].pellets) { const d = Math.min(80, WEAPONS[n].falloff[1]), v = stats(n, { dist: d, shots: 1 }).per[0]; check(v >= 99, `${n}: sights up and standing still, the first shot hits at ${d} m (${v}%)`); }
   const c = stats('carbine', { dist: 20, shots: 10 }); check(c.kill >= 90, `carbine: ten rounds held at 20 m with the sights up kill (${c.kill}%)`);
   for (const n of names) { let worst = 0; for (let i = 0; i < 200; i++) worst = Math.max(worst, fire(n, { dist: 20, shots: 4, rest: 1.2 }).off); check(worst < 0.05, `${n}: the view is back where it was 1.2 s after four shots (off by ${worst.toFixed(3)} degrees at most)`); }
+  // ---- the machine gun (docs/sdlc/squad-machine-gun/spec.md, Acceptance 1): what it is for, and what it pays
+  {
+    const f1 = (v) => v.toFixed(1), L = WEAPONS.lmg, C = WEAPONS.carbine;
+    console.log('\nMACHINE GUN next to the carbine: rounds that land, aim never corrected');
+    const bursts = { dist: 40, shots: 30, burst: 5 }, lb = landed('lmg', bursts), cb = landed('carbine', bursts), lh = landed('lmg', { dist: 40, shots: 30 });
+    check(lb >= 1.3 * lh && lb >= 0.9 * cb && lb <= 1.1 * cb, `bursts through the sight: standing, 40 m, 30 rounds as six bursts land ${f1(lb)}; in one pull ${f1(lh)} (bursts want 1.3 times that); the carbine's bursts ${f1(cb)} (want within 10%)`);
+    const braced = landed('lmg', { dist: 40, shots: 30, crouch: true }), cs = landed('carbine', { dist: 40, shots: 30 });
+    check(braced >= cs, `braced it holds: crouched, 30 rounds in one pull at 40 m land ${f1(braced)}; the carbine standing ${f1(cs)}`);
+    const belt = landed('lmg', { dist: 25, shots: L.mag, crouch: true }, 100);
+    check(belt >= 0.6 * L.mag, `a belt holds a lane: crouched, ${L.mag} rounds in one pull at 25 m land ${f1(belt)} (want ${0.6 * L.mag})`);
+    const walk = { dist: 15, shots: 30, ads: 0, speed: 4.6 }, lw = landed('lmg', walk), cw = landed('carbine', walk);
+    check(lw < cw, `on the move it sprays: from the hip at a walk, 30 rounds at 15 m land ${f1(lw)}; the carbine ${f1(cw)}`);
+    const lt = timeTo100('lmg', { dist: 10 }), ct = timeTo100('carbine', { dist: 10 });
+    check(Math.abs(lt - ct) <= 0.15 * ct, `no faster killer: sights up at 10 m, 100 damage after ${lt.toFixed(2)} s; the carbine ${ct.toFixed(2)} s (want within 15%)`);
+    check(L.adsTime >= 1.7 * C.adsTime && L.drawTime >= 1.7 * C.drawTime, `it is slow to bring up: sights up in ${L.adsTime} s and drawn in ${L.drawTime} s; the carbine ${C.adsTime} and ${C.drawTime} s (want 1.7 times)`);
+    let worst = 0; for (let i = 0; i < 40; i++) worst = Math.max(worst, fire('lmg', { dist: 20, shots: L.mag, rest: 1.2 }).off);
+    check(worst < 0.05, `lmg: the view is back where it was 1.2 s after a belt of ${L.mag} (off by ${worst.toFixed(3)} degrees)`);
+  }
   if (failed.length) { console.log(`\n${failed.length} check(s) failed`); process.exit(1); }
   console.log('\nall checks passed');
 }

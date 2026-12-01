@@ -32,6 +32,11 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   client.
 - **The client** renders and plays sound; it holds no rules. Sound is synthesised, weapons are modelled in code,
   soldiers wear what their crew says.
+- **Weapons** are one table (`WEAPONS` in `shared/weapons.js`) that the client, the bots and the server's checks
+  read. `WEAPON_ORDER` says which five are in the game and on which key; a weapon in the table and not in the order
+  is put aside. The machine gun differs from the rest in three numbers of its own: what a crouch leaves of its
+  spread and kick (a crouch stands in for its bipod), how far a held trigger opens its cone, and how much later a
+  bot brings it onto a target.
 - **The coach** is a menu mode and lives in the client: `coachui.js`
   (its menu mode and the report), `coach.js` (reads the player's view and shots and the match's messages through
   three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). It changes one

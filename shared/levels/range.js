@@ -128,7 +128,7 @@ export default {
       { type: 'score', text: 'Short bursts at 50 m', line: 'long', kills: 3,
         say: [OFFICER, 'The carbine climbs while you hold the trigger. Fire three or four rounds and let it settle, or pull down a little as you fire.'] },
       { type: 'score', text: 'Drop two moving targets', line: 'moving', kills: 2,
-        say: [OFFICER, 'Right-hand lane, twenty and forty metres. Keep the sights moving with the target as you fire. {smg} selects the submachine gun, {shotgun} the shotgun.'] },
+        say: [OFFICER, 'Right-hand lane, twenty and forty metres. Keep the sights moving with the target as you fire. {lmg} selects the machine gun, {shotgun} the shotgun.'] },
       { type: 'score', text: 'Rifle: two targets at 100 m', line: 'far', kills: 2,
         say: [OFFICER, '{marksman} selects the Kestrel. Crouch with {crouch} to steady it and aim for the head: one round is enough.'] },
       { type: 'free', text: 'Free practice',

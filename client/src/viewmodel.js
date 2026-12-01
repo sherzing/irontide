@@ -1,4 +1,4 @@
-// First-person weapons. Five guns modelled in code (vmcarbine.js, vmsmg.js, vmshotgun.js, vmsniper.js, vmpistol.js), held by a skinned pair of
+// First-person weapons. Guns modelled in code (vmcarbine.js, vmlmg.js, vmshotgun.js, vmsniper.js, vmpistol.js; vmsmg.js is put aside), held by a skinned pair of
 // gloved hands (an anatomical hand rig dressed as tactical gloves, see vmkit.js), and animated in layers: aim / sway / bob / sprint / draw springs underneath, and authored
 // keyframe clips (reload, bolt cycle) on top that move the weapon, both hands, magazines and bolts.
 import * as THREE from 'three';
@@ -7,6 +7,7 @@ import { Spring, damp, makeTrack, evalTrack, makeTextures, pbrMaterial, vmProjec
 import { G } from './globals.js';
 import { buildCarbine, CARBINE_DIM } from './vmcarbine.js';
 import { buildSmg, SMG_DIM } from './vmsmg.js';
+import { buildLmg, LMG_DIM } from './vmlmg.js';
 import { buildShotgun, SHOTGUN_DIM } from './vmshotgun.js';
 import { buildSniper, SNIPER_DIM } from './vmsniper.js';
 import { buildPistol, P9 } from './vmpistol.js';
@@ -84,6 +85,62 @@ const DEFS = {
     setup(w) {
       w.applyParts = (w, part, cyc, vm) => { w.bolt.position.z = SMG_DIM.boltTravel * Math.max(part.bolt || 0, cyc, vm.lockAmount(w, part)); };
       w.partProbe = (w) => [w.bolt.position.z];
+    },
+  },
+  lmg: {
+    hip: [0.11, -0.132, -0.225], hipRot: [0.03, 0.115, -0.045], ads: [0, -LMG_DIM.sightY, -0.2], adsVmFov: 45,
+    muzzle: LMG_DIM.muzzle, eject: LMG_DIM.eject, flash: 0.27,
+    kick: { back: 2.0, pitch: 1.3, yaw: 0.6, roll: 0.9, cycle: 0.07 },
+    elbows: { R: [0.26, -0.4, 0.16], L: [-0.2, -0.56, -0.06] },
+    grips: {
+      fire: { palm: [0.0105, -0.1, -0.1], n: [-1, 0.03, -0.12], d: [0, -0.2, 0.98], f: 'grip' },
+      guard: { palm: [-0.011, -0.0585, 0.345], n: [0.3, 1, 0], d: [0.78, 0.1, 0.62], f: 'guard' },
+      latch: { palm: [-0.034, 0.04, 0.04], n: [1, 0.1, 0.05], d: [0.2, 0.95, 0.25], f: 'hook' },        // fingers hooked over the feed cover's left edge
+      box: { palm: [-0.0765, -0.115, 0.12], n: [1, 0.06, 0.1], d: [0.0, -0.14, 0.99], f: 'mag' },
+      belt: { palm: [-0.03, 0.05, 0.12], n: [0.25, -1, 0], d: [0.9, -0.1, 0.4], f: 'flat' },            // flat on the belt in the feed
+      shut: { palm: [-0.006, 0.068, 0.132], n: [0.1, -1, 0], d: [0.75, 0, 0.66], f: 'flat' },           // on the cover, in front of the sight
+      charge: { palm: [-0.058, -0.006, 0.06], n: [1, 0.05, 0.25], d: [0.1, 0.9, 0.42], f: 'hook' },
+    },
+    rest: { R: 'fire', L: 'guard' },
+    setup(w) {
+      const D = LMG_DIM, rest = w.belt.userData.rest;
+      w.applyParts = (w, part, cyc, vm) => {
+        w.cover.rotation.x = -D.coverOpen * (part.cover || 0);
+        w.bolt.position.z = D.handleTravel * (part.bolt || 0);
+        w.carrier.position.z = D.carrierTravel * cyc;
+        const back = (1 - Math.min(1, vm.cycleT / w.kick.cycle)) * D.beltPitch;      // a shot takes a round: the belt is a place further back, and runs up again
+        w.belt.position.set(rest.x - D.beltDir[0] * back, rest.y - D.beltDir[1] * back, rest.z);
+        w.belt.rotation.z = 0.55 * (part.hang || 0);                                 // its free end hangs out of the box until it is laid in the feed
+        w.belt.visible = vm.lockAmount(w, part) < 0.5;                               // an empty belt is gone until the fresh box comes
+      };
+      w.partProbe = (w) => [w.bolt.position.z, w.cover.rotation.x * 0.05];
+    },
+    clips: {
+      reload: {      // six steps: cover up, box off, box on, belt laid, cover shut, charged
+        // The gun is held low with its top to the eye for the work on the cover and the feed (T), and brought up and rolled
+        // like a magazine change for the box (B). The cover's left edge at the latch grip rises 0.175 m x sin(angle).
+        weapon: [[0, 0, 0, 0, 0, 0, 0], [0.06, -0.015, -0.03, -0.035, 0.2, 0.1, 0.1], [0.15, -0.015, -0.032, -0.04, 0.21, 0.1, 0.1], [0.21, -0.04, 0.045, -0.05, 0.28, 0.18, -0.34], [0.5, -0.04, 0.045, -0.05, 0.28, 0.18, -0.34],
+          [0.58, -0.015, -0.032, -0.04, 0.21, 0.1, 0.1], [0.8, -0.015, -0.032, -0.04, 0.21, 0.1, 0.1], [0.85, -0.02, 0.02, -0.015, 0.12, 0.08, -0.15], [0.915, -0.012, 0.012, -0.008, 0.07, 0.05, -0.09], [0.97, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0]],
+        L: [[0, 'guard'], [0.03, 'guard', { f: 'relax', dp: [-0.006, -0.012, -0.004] }],
+          [0.075, 'latch'], [0.09, 'latch'], [0.11, 'latch', { dp: [0, 0.05, 0.008] }], [0.13, 'latch', { dp: [0, 0.101, 0.032] }], [0.155, 'latch', { f: 'relax', dp: [-0.04, 0.07, 0] }],
+          [0.19, 'box'], [0.205, 'box'], [0.25, 'box', { dp: [0, -0.11, -0.01] }], [0.31, 'box', { dp: [-0.12, -0.36, -0.12], rot: [0.3, 0, 0.4] }],
+          [0.4, 'box', { dp: [-0.09, -0.32, -0.1], rot: [0.2, 0, 0.3] }], [0.46, 'box', { dp: [0, -0.1, -0.012] }], [0.49, 'box'], [0.51, 'box', { dp: [0, 0.004, 0] }], [0.535, 'box', { f: 'relax', dp: [-0.03, -0.02, 0] }],
+          [0.59, 'belt', { dp: [-0.03, 0.03, 0] }], [0.62, 'belt'], [0.645, 'belt', { dp: [0.004, -0.004, 0] }], [0.665, 'belt', { f: 'relax', dp: [-0.03, 0.04, -0.02] }],
+          [0.7, 'latch', { dp: [-0.012, 0.16, 0.1], f: 'relax' }], [0.71, 'latch', { dp: [0, 0.157, 0.099] }], [0.735, 'latch', { dp: [0, 0.101, 0.032] }], [0.757, 'latch', { dp: [0, 0.008, 0] }],
+          [0.776, 'shut', { dp: [0, 0.04, 0] }], [0.79, 'shut'], [0.806, 'shut', { f: 'relax', dp: [-0.03, 0.03, 0] }],
+          [0.84, 'charge'], [0.87, 'charge', { dp: [0, 0, -LMG_DIM.handleTravel] }], [0.88, 'charge', { dp: [0, 0, -LMG_DIM.handleTravel] }], [0.905, 'charge'], [0.92, 'charge', { f: 'relax', dp: [-0.012, 0.004, 0] }],
+          [0.965, 'guard'], [1, 'guard']],
+        parts: {
+          cover: [[0, 0], [0.09, 0], [0.11, 0.26], [0.13, 0.55], [0.16, 1], [0.71, 1], [0.735, 0.55], [0.757, 0.04], [0.79, 0], [1, 0]],
+          hang: [[0, 0], [0.205, 0], [0.245, 1], [0.59, 1], [0.625, 0], [1, 0]],
+          bolt: [[0, 0], [0.84, 0], [0.87, 1], [0.88, 1], [0.905, 0], [1, 0]],
+          release: [[0, 1], [0.33, 1], [0.34, 0], [1, 0]],
+        },
+        mag: { hand: 'L', grab: 0.205, seat: 0.49 },
+        kicks: [[0.09, { y: 0.3, pitch: 0.5 }], [0.16, { pitch: -0.6 }], [0.205, { y: -0.3, pitch: -0.8 }], [0.25, { y: 0.4, pitch: 0.9, roll: 0.6 }], [0.49, { y: 1.0, pitch: 1.7, roll: -1.2 }], [0.51, { y: 0.4, pitch: 0.6 }],
+          [0.625, { y: -0.3, pitch: -0.4 }], [0.79, { y: -1.2, pitch: -2.0 }], [0.87, { z: 0.6, pitch: 0.7 }], [0.905, { z: -1.4, pitch: -2.2, roll: 0.8 }]],
+        cues: [[0.09, 'coverup'], [0.2, 'boxoff'], [0.485, 'boxon'], [0.51, 'tap'], [0.612, 'beltlay'], [0.788, 'covershut'], [0.848, 'boltback'], [0.903, 'boltfwd']],
+      },
     },
   },
   shotgun: {
@@ -189,7 +246,8 @@ const DEFS = {
   },
 };
 
-const MODELLED = { carbine: buildCarbine, smg: buildSmg, shotgun: buildShotgun, marksman: buildSniper, pistol: buildPistol };
+const MODELLED = { carbine: buildCarbine, lmg: buildLmg, shotgun: buildShotgun, marksman: buildSniper, pistol: buildPistol };
+export const SHELVED = { smg: buildSmg };      // put aside (D-89): its definition above stays, nothing builds it until a choice of weapons brings it back
 
 // ------------------------------------------------------------------------------------------- clip machinery
 const HAND_DIM = 27;       // pos(3) quat(4) fingers(20)

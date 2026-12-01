@@ -109,7 +109,7 @@ export function botThink(sim, e, dt, now) {
       best = t; bd = d; peek = !chest && (lx !== 0 || lz !== 0);
     }
     if (best) {
-      if (!ai.visible || ai.target !== best.id) { ai.reactAt = now + sk.react * rnd(0.7, 1.3); ai.engageAt = now; }
+      if (!ai.visible || ai.target !== best.id) { ai.reactAt = now + sk.react * rnd(0.7, 1.3) + (w.slow || 0); ai.engageAt = now; }      // a heavy weapon comes up later (w.slow)
       ai.target = best.id; ai.visible = true; ai.seenAt = now; ai.lastSeen = { x: best.x, z: best.z }; ai.peek = peek;
     } else {
       ai.visible = false;
@@ -132,7 +132,7 @@ export function botThink(sim, e, dt, now) {
   if (tgt && ai.visible && !press) {
     const dx = tgt.x - e.x, dz = tgt.z - e.z, d = Math.hypot(dx, dz) || 1;
     const nx = dx / d, nz = dz / d;
-    const pref = { marksman: 30, pistol: 8, shotgun: 6, smg: 10 }[e.weapon] || 15;
+    const pref = { marksman: 30, pistol: 8, shotgun: 6, smg: 10, lmg: 20 }[e.weapon] || 15;
     if (now > ai.strafeUntil) { ai.strafe = Math.random() < 0.2 ? 0 : Math.random() < 0.5 ? -1 : 1; ai.strafeUntil = now + rnd(0.5, 1.6); }
     const fwd = d > pref * 1.4 ? 1 : d < pref * 0.45 ? -0.8 : 0;
     wx = nx * fwd + -nz * ai.strafe; wz = nz * fwd + nx * ai.strafe;
