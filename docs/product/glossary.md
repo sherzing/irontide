@@ -16,7 +16,11 @@ _Domain terms, one line each._
 - **Skill** — how good the bots are: `easy`, `normal`, `hard` (`SKILLS` in `shared/bots.js`).
 - **BLUE, RED** — the two sides of a team mode.
 - **Crew** — what a soldier wears; four for each side; looks only.
-- **Callsign** — a player's name in a match.
+- **Callsign** — a player's name in a match. A setting of a profile, not its name: two profiles may use the same.
+- **Profile**, in the game **player** — what the game keeps for one person in one browser, under a name that
+  person gives it: settings, controls, crew, the menu's last choices, the coach's record.
+- **Active profile** — the one a browser tab plays as. **Machine settings** — what the browser keeps once,
+  whoever plays: graphics, the readouts, the volume, the server's address.
 - **Action** — one thing a player does in a match that a key or a mouse button triggers: Reload, Lean left.
   **Input** — a key, told by its place on the keyboard, or one of the five mouse buttons a browser reports.
   **Slot** — an action has two, each empty or holding one input; an input is in one slot of one action at most.

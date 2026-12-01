@@ -56,7 +56,8 @@ status: accepted 2026-12-01 (D-99), both rounds of the grill worked in (D-80 to 
     every text is shown as text, never as HTML.
 11. **Stored.** `irontide` keeps the machine settings, the list of players and who played last. Every profile has
     two entries of its own, its settings (`irontide.p.<id>`) and its coach record (`irontide.coach.<id>`). A tab
-    writes only its own profile's entries, so two tabs with two players do not overwrite each other.
+    writes only its own profile's entries, so two tabs with two players do not overwrite each other. Which
+    player a tab plays as is kept with the tab (`irontide.tab` in session storage).
 12. **What is there today becomes the first player**, named by the stored callsign. On the first load the profile
     fields of `irontide` and the entry `irontide.coach` move into it. A load that finds the move half done (the
     page was closed in the middle) finishes it: never two copies, never a lost record. A second load changes
@@ -95,8 +96,8 @@ and writing); `client/src/main.js` (settings through it, the list of players); `
    - *Names.* An empty name, one of 17 characters, and "one" while "One" exists are refused with a line; the
      list is unchanged. Renaming Two leaves its callsign. Two profiles with the same callsign are accepted.
    - *Many.* Twenty players with 30 recorded matches each load and store with 0 errors, and the script prints
-     how much of the browser's room one takes. With storing made to fail, "Add player" says so and the list is
-     as before.
+     how much of the browser's room one takes (measured: 310 KB with a full coach record, 6.2 MB for twenty,
+     which Chromium holds). With storing made to fail, "Add player" says so and the list is as before.
    - *Remove.* "Keep" changes nothing. "Remove" deletes Two's two entries and nothing of One's, and One is
      active. The last player has no Remove. Removing a player a second tab has already removed gives no error.
    - *Two tabs.* Tab A as One, tab B as Two. B changes its sensitivity: A's is the same, in the game and in the

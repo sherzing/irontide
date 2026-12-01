@@ -38,7 +38,7 @@ try {
   const href = () => page.evaluate(() => location.href);
   const ready = () => page.waitForFunction(() => window.__irontide && !document.querySelector('#menu.hidden'), null, { timeout: 180000 });
   const openMenu = async () => { await page.goto(`${base}/`); await ready(); };
-  const stored = () => page.evaluate(() => localStorage.getItem('irontide'));
+  const stored = () => page.evaluate(() => localStorage.getItem('irontide.p.' + window.__irontide.profiles.id));      // the active player's entry (profiles.js): the controls are theirs
   const keys = async () => JSON.parse((await stored()) || '{}').keys;
   const slot = (a, s) => `#binds .slot[data-action="${a}"][data-slot="${s}"]`;
   const panelOpen = () => page.evaluate(() => document.querySelector('#drawer-controls').classList.contains('open'));
@@ -276,17 +276,18 @@ try {
     ['a key once given to the submachine gun', { smg: ['KeyG', 'Mouse3'] }, (b) => b.lmg.join() === 'KeyG,Mouse3'],      // the machine gun took its place, and its key
   ]) {
     errors.length = 0;
-    await page.evaluate((k) => { Storage.prototype.setItem.call(localStorage, 'irontide', JSON.stringify({ v: 2, sens: 22, keys: k })); }, bad).catch(() => {});
+    // the store of before there were players, with the broken controls in it: the first load makes the first player of it
+    await page.evaluate((k) => { Storage.prototype.clear.call(localStorage); Storage.prototype.setItem.call(localStorage, 'irontide', JSON.stringify({ v: 2, sens: 22, keys: k })); }, bad).catch(() => {});
     await page.goto(`${base}/?x=${encodeURIComponent(what)}`); await ready();
-    if ((await page.evaluate(() => JSON.parse(localStorage.getItem('irontide') || '{}').sens)) !== 22) {      // the page before had storing switched off: write again on this fresh one
-      await page.evaluate((k) => localStorage.setItem('irontide', JSON.stringify({ v: 2, sens: 22, keys: k })), bad); await page.goto(`${base}/?y=${encodeURIComponent(what)}`); await ready(); }
+    if ((await page.evaluate(() => window.__irontide.settings.sens)) !== 22) {      // the page before had storing switched off: write again on this fresh one
+      await page.evaluate((k) => { localStorage.clear(); localStorage.setItem('irontide', JSON.stringify({ v: 2, sens: 22, keys: k })); }, bad); await page.goto(`${base}/?y=${encodeURIComponent(what)}`); await ready(); }
     const b = await page.evaluate((ids) => Object.fromEntries(ids.map((a) => [a, window.__irontide.binds.inputs(a)])), Object.keys(TABLE));
     const all = Object.values(b).flat().filter(Boolean);
     need(errors.length === 0, `${what}: the page loads without an error, found ${errors.slice(0, 2).join(' | ')}`);
     need(new Set(all).size === all.length, `${what}: no input is on two actions`);
     need(check(b), `${what}: what could not be read has its defaults, found ${JSON.stringify({ reload: b.reload, aim: b.aim, use: b.use, jump: b.jump })}`);
   }
-  await page.evaluate(() => localStorage.removeItem('irontide'));
+  await page.evaluate(() => localStorage.clear());
 
   // ------------------------------------------------------------ chat
   say('Chat');

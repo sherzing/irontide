@@ -20,6 +20,9 @@ import { RoomList, count } from './rooms.js';
 import { setupCoach } from './coachui.js';
 import { Binds } from './binds.js';
 import { setupControls } from './bindui.js';
+import { Profiles } from './profiles.js';
+import { setupPlayers } from './profileui.js';
+import { coachStore } from './coach.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../../shared/levels/index.js';
 import { CREWS, crewsOf } from '../../shared/crews.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
@@ -29,37 +32,27 @@ const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 
 // ---------------------------------------------------------------- settings
+// The game works with one settings object. Part of it is the machine's (graphics, the readouts, the volume, the
+// server's address) and part the active player's: profiles.js says which, and stores each where it belongs.
 // quality: 'auto', or a preset chosen by name (QUALITY in engine.js), which the game then never changes. auto: under
-// 'auto', the preset in use and the chip it was picked for. v: 2 since there is an 'auto'.
-const defaults = { v: 2, mode: 'quick', quality: 'auto', auto: null, dynres: 'on', perf: 'off', trace: 'off', sens: 14, invertY: 'off', aim: 'toggle', fov: 78, volume: 80, name: 'Player' + ((Math.random() * 900 + 100) | 0),
-  q: { mode: 'dm', level: DEFAULT_LEVEL, bots: 9, skill: 'normal' }, c: { skill: 'normal' }, m: { server: '', room: 'public', mode: 'tdm', level: DEFAULT_LEVEL, fill: 12 },
-  look: { b: crewsOf(1)[0], r: crewsOf(2)[0], d: 'b' } };      // look: the crew worn on BLUE, on RED, and which of the two in a deathmatch
-let settings = structuredClone(defaults);
-try {
-  const s = JSON.parse(localStorage.getItem('irontide') || '{}'); settings = { ...defaults, ...s, v: defaults.v, q: { ...defaults.q, ...s.q }, c: { ...defaults.c, ...s.c }, m: { ...defaults.m, ...s.m }, look: { ...defaults.look, ...s.look } };
-  // "high" kept from before there was an "Auto" was the default, and nothing recorded whether it was chosen: it counts as Auto
-  if (!s.v && s.quality === 'high') settings.quality = 'auto';
-} catch { /* storage unavailable */ }
+// 'auto', the preset in use and the chip it was picked for.
+const profiles = new Profiles();
+const settings = profiles.open();
+coachStore(() => profiles.coachKey(), () => profiles.listed());      // the coach's record is the active player's
 if (params.get('q')) settings.quality = params.get('q');
 if (settings.quality !== 'auto' && !QUALITY[settings.quality]) settings.quality = 'auto';
 if (params.get('perf')) settings.perf = params.get('perf') === '0' ? 'off' : 'on';
 if (params.get('trace')) settings.trace = params.get('trace') === '0' ? 'off' : 'on';
-if (LEVELS[params.get('level')]) settings.q.level = settings.m.level = params.get('level');
-if (!LEVELS[settings.q.level] || LEVELS[settings.q.level].training) settings.q.level = DEFAULT_LEVEL;
-if (!LEVELS[settings.m.level] || LEVELS[settings.m.level].training) settings.m.level = DEFAULT_LEVEL;
-if (!['range', 'quick', 'campaign', 'multi', 'coach'].includes(settings.mode)) settings.mode = 'quick';
-if (!crewsOf(1).includes(settings.look.b)) settings.look.b = defaults.look.b;
-if (!crewsOf(2).includes(settings.look.r)) settings.look.r = defaults.look.r;
+if (LEVELS[params.get('level')] && !LEVELS[params.get('level')].training) settings.q.level = settings.m.level = params.get('level');
 /** The player's crew choices as the sim takes them when they join: "blue,red,deathmatch". */
 const lookString = () => [settings.look.b, settings.look.r, settings.look[settings.look.d === 'r' ? 'r' : 'b']].join(',');
-settings.q.bots = Math.max(1, Math.min(MAX_PLAYERS - 1, +settings.q.bots || defaults.q.bots)); settings.m.fill = Math.max(0, Math.min(MAX_PLAYERS, +settings.m.fill || 0));
 // The controls (binds.js): settings.keys holds only the actions the player changed, and what cannot be read in it gives defaults.
 const binds = new Binds(settings.keys);
 const keepKeys = () => { const k = binds.stored(); if (k) settings.keys = k; else delete settings.keys; };
 keepKeys();
-const save = () => { try { localStorage.setItem('irontide', JSON.stringify(settings)); } catch { /* ignore */ } };
+const save = () => { profiles.save(settings); };
 const getOpt = (path) => path.split('.').reduce((o, k) => o[k], settings);
-const setOpt = (path, v) => { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], settings)[last] = v; if (path === 'quality' && v === 'auto') settings.auto = null; /* Auto, chosen again, picks for the chip anew */ save(); applySettings(path); if (path === 'm.server') rooms.moved(); else if (path === 'mode' && v === 'multi') rooms.ask(); refreshUI(); if (path.startsWith('look.')) showCrew(path === 'look.d' ? settings.look[v] : v); if (inMenu && ['mode', 'q.level', 'm.level', 'm.mode'].includes(path)) showLevel(menuLevel()); };
+const setOpt = (path, v) => { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], settings)[last] = v; if (path === 'quality' && v === 'auto') settings.auto = null; /* Auto, chosen again, picks for the chip anew */ save(); applySettings(path); if (path === 'm.server') rooms.moved(); else if (path === 'mode' && v === 'multi') rooms.ask(); refreshUI(); if (path === 'name') players.render(); /* the list of players shows each one's callsign */ if (path.startsWith('look.')) showCrew(path === 'look.d' ? settings.look[v] : v); if (inMenu && ['mode', 'q.level', 'm.level', 'm.mode'].includes(path)) showLevel(menuLevel()); };
 
 // ---------------------------------------------------------------- engine + world
 const QNAME = { uhd770: 'UHD 770', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };
@@ -201,6 +194,7 @@ function refreshUI() {
     : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
     : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag' }[q.mode] || 'Deathmatch')} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}`;
   rooms.mark(m.room || 'public'); $('#multiOpts').classList.toggle('joining', !!open); $('#roomsHost').textContent = serverAddr().host;
+  $('#whoName').textContent = profiles.name();
   $('#playing').textContent = rooms.playing || ''; $('#playing').title = rooms.playing ? `${count(rooms.playing, 'player')} in open rooms` : '';
   if (crowded) $('#summary').insertAdjacentHTML('beforeend', `<span class="warn">Crowded · ${lvl.name} plays best with ${rec.min}–${rec.max} players</span>`);
 }
@@ -227,8 +221,15 @@ showKeys();
 // To a browser a side button means "back" and the wheel's click a scroll mode. Neither in a match, and not while the Controls panel is there to take them.
 { const kept = (e) => { if ((e.button === 1 || e.button > 2) && (game.active || $('#drawer-controls').classList.contains('open'))) e.preventDefault(); };
   for (const t of ['mousedown', 'mouseup', 'auxclick']) addEventListener(t, kept, true); }
+// The players of this browser (profiles.js, profileui.js). Another player picked: every panel shows theirs at once.
+function playAs() {
+  profiles.into(settings); binds.load(settings.keys); keepKeys();
+  crewShown = null; controls.refresh(); showKeys(); refreshUI(); showLevel(menuLevel());
+}
+const players = setupPlayers({ profiles, root: $('#drawer-players'), onPlayer: playAs, onList: () => { $('#whoName').textContent = profiles.name(); }, inMenu: () => inMenu, tell: (text) => menuMsg(text, true) });
 function openDrawer(id) {
-  controls.cancel();
+  controls.cancel(); players.cancel();
+  if (id === 'players') players.render();
   for (const d of document.querySelectorAll('.drawer')) d.classList.toggle('open', d.id === 'drawer-' + id && !d.classList.contains('open'));
   if ($('#drawer-crew').classList.contains('open') && !crewShown) showCrew(settings.look[settings.look.d === 'r' ? 'r' : 'b']);
   $('#menu').classList.toggle('drawer-open', !!document.querySelector('.drawer.open'));
@@ -238,12 +239,12 @@ for (const el of document.querySelectorAll('.crews')) el.innerHTML = crewsOf(+el
 $('#rangeBrief').innerHTML = `<b>${course.title}</b>${course.stages.length - 1} steps, then free practice · ${LEVELS[RANGE_LEVEL].name}`;
 $('#brief').innerHTML = `<b>${camp.title}</b>${camp.stages.length} objectives · ${LEVELS[CAMPAIGN_LEVEL].name}`;
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b) { if (!e.target.closest('.drawer')) openDrawer(null); return; }
+  const b = e.target.closest('button'), inDrawer = e.composedPath().some((n) => n.classList?.contains('drawer'));      // the path as it was at the click: a panel may have redrawn the button away since
+  if (!b) { if (!inDrawer) openDrawer(null); return; }
   audio.start(); audio.ui('click');
   const seg = b.closest('.seg[data-opt]'); if (seg) setOpt(seg.dataset.opt, b.dataset.v);
   if (b.dataset.drawer) openDrawer(b.dataset.drawer);
-  else if ('close' in b.dataset || !b.closest('.drawer')) openDrawer(null);
+  else if ('close' in b.dataset || !inDrawer) openDrawer(null);
 });
 document.addEventListener('input', (e) => { const i = e.target; if (i.dataset?.opt) setOpt(i.dataset.opt, i.type === 'range' ? +i.value : i.value); });
 
@@ -251,6 +252,7 @@ function toMenu(msg) {
   game.stop(); inMenu = true; $('#menu').classList.remove('hidden'); $('#pause').classList.add('hidden');
   engine.camera.fov = 55; engine.camera.updateProjectionMatrix();
   menuMsg(msg || '');
+  players.back();                               // this tab's player may have been removed in another one meanwhile
   showLevel(menuLevel());
   rooms.ask();
   coachUi.left(); refreshUI();
@@ -347,7 +349,7 @@ fetch('/version').then((r) => (r.ok ? r.json() : null)).then((b) => {
   const id = String(b?.commit || b?.version || '').slice(0, 16), at = Date.parse(b?.built);
   if (id) $('#buildTag').textContent = `Build ${id}${Number.isFinite(at) ? ` · ${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC` : ''}`;
 }).catch(() => {});
-window.__irontide = { game, engine, settings, binds, controls, playLocal, toMenu, vm, chars, fx, rain, G, perf, trace, crews: CREWS, coach: coachUi, THREE };
+window.__irontide = { game, engine, settings, binds, controls, profiles, players, playLocal, toMenu, vm, chars, fx, rain, G, perf, trace, crews: CREWS, coach: coachUi, THREE };
 if (params.get('auto')) {
   const a = params.get('auto');
   if (a === 'campaign') startCampaign();

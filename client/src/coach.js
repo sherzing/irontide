@@ -10,7 +10,11 @@ import { LEVEL } from '../../shared/bots.js';
 // below the last session's end the next one starts · step, shrink, least: a kill or a death moves the level by
 // `step`, which shrinks by this factor with every change, down to `least`
 export const SESSION = { bots: 5, time: 480, start: 3, back: 0.5, step: 0.5, shrink: 0.93, least: 0.2 };
-const KEY = 'irontide.coach', KEEP = 30;      // the record in the browser's storage, and how many matches it holds
+const KEEP = 30;                              // matches the record holds
+// The record in the browser's storage. main.js points it at the active player's entry and says whether that player
+// is still there to be written for (profiles.js): one removed in another tab is not brought back by a match's end.
+let keyOf = () => 'irontide.coach', mayWrite = () => true;
+export function coachStore(key, may) { keyOf = key; mayWrite = may; }
 const EVERY = 0.1;                            // s between two looks at the match
 const NEAR = 15;                              // degrees: a shot is meant for the enemy in sight within this of the crosshair
 const HOT = 1.5;                              // s after sight or fire for which a contact is a fight
@@ -21,7 +25,7 @@ const r3 = (v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v);
 
 /** The stored record: { v: 1, level: where the last coach session ended, sessions: [...] }. Anything else in its place is ignored. */
 export function loadStore() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1 && Array.isArray(s.sessions)) return s; } catch { /* unreadable: start anew */ }
+  try { const s = JSON.parse(localStorage.getItem(keyOf())); if (s && s.v === 1 && Array.isArray(s.sessions)) return s; } catch { /* unreadable: start anew */ }
   return { v: 1, level: null, sessions: [] };
 }
 
@@ -166,7 +170,7 @@ export class Coach {
     const st = this.store = loadStore();                     // another tab may have written since
     st.sessions.push(out); if (st.sessions.length > KEEP) st.sessions.splice(0, st.sessions.length - KEEP);
     if (r.live) st.level = r.lv;
-    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* storage full or off: the report still shows */ }
+    try { if (mayWrite()) localStorage.setItem(keyOf(), JSON.stringify(st)); } catch { /* storage full or off: the report still shows */ }
     this.last = out;
     return out;
   }

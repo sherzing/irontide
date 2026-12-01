@@ -5,6 +5,8 @@ dates are UTC.
 
 _Every decision, newest first. Format: `D-<n> <date> [me|data:src|assumed|inferred] <decision> — <why> (bead <id>)`_
 
+- D-102 2026-12-01 [assumed] Player profiles are built on top of the machine gun's branch, not beside it, and the preview port serves one build with everything in it — one address for the owner to test, and each build names itself in the menu; if the gun were stopped, the submachine gun comes back by one small commit (bead irontide-ime)
+- D-101 2026-12-01 [data: scripts/profiles-test.mjs] A player with a full coach record (30 long matches) takes 310 KB of a browser's room, of which the record is all but 1 KB; twenty such players took 6.2 MB, which Chromium, and so Brave, holds. Firefox and Safari were not measured and may hold fewer; a full browser refuses the next player with a line. D-84 stands: the game sets no number (bead irontide-ime.2)
 - D-100 2026-12-01 [assumed] The menu's corner shows which build is running (the commit and when it was built, from the server's `/version`), and a trace's first line in the server's log names the build — the owner asked for the list of commits "to decide which one I tested": four builds had been on the preview port that day and nothing on the screen said which (bead irontide-oik)
 - D-99 2026-12-01 [me] The intent and the spec of player profiles are accepted as written — "profiles was accepted as a spec" (bead irontide-ime)
 - D-98 2026-12-01 [assumed] A readout of more than 60 rounds shows one mark for several rounds: the machine gun's 200 are 40 marks of five, and a mark is lit while one of its rounds is left — 200 marks do not fit the row, and the spec asked only that the row keeps its place and still shows how full the belt is (bead irontide-3ej.5)
