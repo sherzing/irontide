@@ -1,6 +1,6 @@
 # Assignable controls: intent
 
-status: draft 2026-12-01, from the first round of the grill (D-73 to D-75); frozen once the owner accepts it · bead
+status: draft 2026-12-01, from the two rounds of the grill (D-73 to D-78); frozen once the owner accepts it · bead
 irontide-8u2
 
 ## Problem
@@ -25,7 +25,8 @@ sends it as a keyboard key.
 ## Outcome
 
 A player can put any action of a match on any key, or on any mouse button the browser reports, in the Controls
-panel, and finds it so the next time they open the game in that browser. A side button never makes the browser
+panel before a match, and finds it so the next time they open the game in that browser. One button puts every
+control back as it was. A side button never makes the browser
 leave the match, assigned or not. Where the game names a key (the panel, the weapon bar, a prompt, the training
 course) it names the player's own.
 
@@ -50,5 +51,8 @@ pretended buttons.
 
 ## What would make us stop
 
-Nothing found so far. If the mouse page shows that the owner's browser gets nothing from the side buttons, the
-outcome is still reached through keys that the mouse's software sends, and the owner says whether that is enough.
+Nothing found. What is known: out of the box, the owner's kind of mouse gives a browser two side signals from its
+four side buttons, "back" and "forward" from either side (Logitech's setup guide for the PRO Wireless; the mouse
+page says it for the owner's own). Two buttons can be assigned with no software at all, on any system. Four
+different actions need the mouse set once, in its maker's software, to send keys from one pair; the mouse keeps
+that. The game takes whatever arrives (D-78).

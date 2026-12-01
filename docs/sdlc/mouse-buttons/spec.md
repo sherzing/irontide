@@ -1,7 +1,7 @@
 # Assignable controls: spec
 
-status: draft 2026-12-01 · decided: D-73 to D-75 · still open in the grill's second round and marked *(open)*:
-2 (may the first slot be changed), 5 (the pause screen), 8 (a button the browser does not report) · bead irontide-8u2
+status: draft 2026-12-01, both rounds of the grill worked in (D-73 to D-78); waits for the owner's acceptance · bead
+irontide-8u2
 
 ## Words
 
@@ -33,7 +33,7 @@ status: draft 2026-12-01 · decided: D-73 to D-75 · still open in the grill's s
    A click on a slot makes it wait ("press a key or a button"); the next key or mouse button lands in it. Esc, a
    left click anywhere else, closing the panel or leaving the window end the wait and change nothing; a left click
    on the waiting slot itself assigns the left button. A filled slot has a × that empties it. "Reset to defaults"
-   brings back the table. Both slots can be changed *(open)*.
+   brings back the whole table, for when the settings are in a mess. Both slots can be changed (D-76).
 3. **One input, one action.** An input assigned while another slot holds it leaves that slot, and a line says
    what was lost: "Mouse 4 was Aim's. Aim keeps the right button." or "… Aim has no key now." An action with two
    empty slots is marked in the list, and the menu's Controls button is marked while there is one.
@@ -42,7 +42,7 @@ status: draft 2026-12-01 · decided: D-73 to D-75 · still open in the grill's s
    never reach the browser, assigned or not: no going back, no scroll mode. Where the browser allows it, a bound
    key loses its browser meaning during a match. While a chat line is typed, keys type. Opening the pause ends
    every held action.
-5. **The pause screen** gets a Controls button that opens the same panel *(open)*.
+5. **Before a match only.** Controls are assigned in the menu. The pause screen does not open the panel (D-77).
 6. **Stored** with the other settings of this browser (`keys` in the `irontide` entry of localStorage), and only
    the actions the player changed, so a default changed later reaches everybody else. What cannot be read (not a
    list of two, an unknown input, an unknown action) gives that action its defaults. An input found on two
@@ -51,8 +51,11 @@ status: draft 2026-12-01 · decided: D-73 to D-75 · still open in the grill's s
 7. **The game names the player's keys.** The weapon bar's numbers, the interact prompt, the training officer's
    lines and the coach's advice name the first filled slot of their action; the texts carry a mark such as
    `{reload}` that the client fills. An action without an input reads "no key".
-8. **A button the browser does not report** cannot be assigned. The panel says in one line that such a button has
-   to be set, in the mouse's own software, to send a key, and that any key will do *(open)*.
+8. **What a browser cannot tell apart.** A button that sends the browser nothing, or the same as another button,
+   cannot get an action of its own. Logitech's PRO Wireless, out of the box, sends "back" and "forward" from the
+   side pair on the left and again from the pair on the right: two signals from four buttons (its setup guide).
+   The panel says in one line that such a button has to be set, in the mouse's own software, to send a key, and
+   that any key will do. The game does nothing more (D-78).
 9. **Scripts.** `game.debugInput.keys` keeps its meaning: the codes of the default keys, whatever is stored.
 
 Nothing goes to a server and `server/` does not change. Code: a new `client/src/binds.js` (the table, the stored
@@ -64,7 +67,7 @@ in `client/index.html`, `client/src/main.js` and `ui.css`; `client/src/hud.js`; 
 
 1. **By hand, the owner, on the Mac** (D-75). In Controls, Reload gets a side button; in a match it reloads; the
    browser never goes back; after reloading the page it is still set. Every button that the mouse page showed
-   can be assigned.
+   as one of its own can be assigned.
 2. **`node scripts/keys-test.mjs [port]` prints `keys ok`.** It starts a server and a headless browser that has a
    page to go back to, and presses real keys and buttons, side buttons too, through the browser's debugging
    interface:
