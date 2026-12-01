@@ -63,9 +63,10 @@ Menu → Settings. Stored in the browser's local storage under the key `irontide
 | Trace pauses and shots (`trace`), also on the pause screen: a frame that comes late, the pause screen opening without Esc, a wait for the server's snapshots and a shot that passed an enemy (with the reason) are shown in a corner; these and every shot, with where the shooter and the target stood, are written to the log of the server that served the page (`client/src/trace.js`, `client/src/shotlog.js`) | `off`, `on` | `off` |
 | Mouse sensitivity (`sens`) | 2–40 | 14 |
 | Invert mouse up / down (`invertY`) | `off`, `on` | `off` |
-| Aim with the right mouse button (`aim`) | `toggle` (click on, click off), `hold` | `toggle` |
+| Aim (`aim`): how the key or button for Aim works | `toggle` (click on, click off), `hold` | `toggle` |
 | Field of view (`fov`) | 60–100 | 78 |
 | Volume (`volume`) | 0–100 | 80 |
+| Controls (`keys`), in the menu's Controls drawer | every action of a match on up to two keys or mouse buttons (left, right, wheel click and the two side buttons); only the actions the player changed are stored; "Restore defaults" removes them | the table `ACTIONS` in `client/src/binds.js`: W A S D, left Shift, Space, left Ctrl or C, Q and E, the mouse buttons, R, 1–5, F, Tab, Enter |
 | Crew (`look`), in the menu's Crew drawer | one crew for BLUE (`b`), one for RED (`r`), and which of the two is worn in a deathmatch (`d`) | Harbour Watch, Wreckers, the BLUE one |
 | Quick match (`q`) | game type, level, bots 1–63, bot skill | deathmatch, 9 bots, Regular |
 | Campaign (`c`) | difficulty | Regular |
@@ -138,6 +139,7 @@ restart the server.
 | What a house, a warehouse or a boarded shed shows the street | `B.facade` in `client/src/dressing-town.js` |
 | Which level is the default | `DEFAULT_LEVEL` in `shared/levels/index.js` |
 | Graphics quality presets | `QUALITY` in `client/src/engine.js` |
+| The default key of a control, or a new control | `ACTIONS` in `client/src/binds.js`; a key that can never be assigned: `refused` there |
 | Which setting a graphics chip starts on under Auto | `pickQuality` in `client/src/engine.js` |
 | The order Auto steps down in | `QUALITY_ORDER` in `client/src/engine.js` |
 | The frame rate the governor holds, the size of its steps | `BEAT` and `STEP` in `client/src/engine.js`; the rest of its timing in `Engine.adapt` |

@@ -29,7 +29,6 @@ gave every action its own row and "Restore defaults" a point of its own · bead 
    | Fire | left button | empty |
    | Aim | right button | empty |
    | Reload | R | empty |
-   | Interact | F | empty |
    | Weapon 1, VK-7 Carbine | 1 | empty |
    | Weapon 2, Halyard 45 | 2 | empty |
    | Weapon 3, Marlin 12 | 3 | empty |
@@ -37,6 +36,7 @@ gave every action its own row and "Restore defaults" a point of its own · bead 
    | Weapon 5, P-9 Silenced | 5 | empty |
    | Next weapon | empty | empty |
    | Previous weapon | empty | empty |
+   | Interact | F | empty |
    | Scoreboard | Tab | empty |
    | Chat | Enter | empty |
 
@@ -52,8 +52,9 @@ gave every action its own row and "Restore defaults" a point of its own · bead 
    because the player's own assignments are gone after it. It touches nothing but the controls: mouse
    sensitivity and the other settings stay (D-76).
 4. **One input, one action.** An input assigned while another slot holds it leaves that slot, and a line says
-   what was lost: "Mouse 4 was Aim's. Aim keeps the right button." or "… Aim has no key now." An action with two
-   empty slots is marked in the list, and the menu's Controls button is marked while there is one.
+   what was lost: "Mouse 4 was on Aim. Aim keeps the right button." or "… Aim has no key now." An action that
+   has lost every input is marked in the list, and the menu's Controls button is marked while there is one.
+   Next and Previous weapon have none by default and are not marked: the wheel does their work (D-90).
 5. **In a match.** An action is on while any of its inputs is held. Aim follows the setting "click on, click off"
    or "hold" with whatever input it has (the setting's label no longer says "right mouse"). In a match and in the
    Controls panel the side buttons and the wheel click never reach the browser, assigned or not: no going back,

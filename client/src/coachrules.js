@@ -126,7 +126,7 @@ export const RULES = [
   { id: 'hip', cat: 'Weapon', key: 'hip', good: 0.2, bad: 0.6, min: 15, w: 0.7,
     title: 'You fire from the hip at range',
     saw: (m, n) => `${pct(m.hip)} of your ${n.hip} shots beyond ${FAR} m were not aimed down the sight.`,
-    todo: 'Beyond 20 m, raise the sight (right mouse button) before you fire: from the hip the shots spread too wide to hit.',
+    todo: 'Beyond 20 m, raise the sight ({aim}) before you fire: from the hip the shots spread too wide to hit.',
     well: 'Sight up at range' },
 ];
 

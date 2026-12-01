@@ -17,7 +17,11 @@ _Domain terms, one line each._
 - **BLUE, RED** — the two sides of a team mode.
 - **Crew** — what a soldier wears; four for each side; looks only.
 - **Callsign** — a player's name in a match.
-- **Lean** — Q or E held: the view moves to the side to look round a corner.
+- **Action** — one thing a player does in a match that a key or a mouse button triggers: Reload, Lean left.
+  **Input** — a key, told by its place on the keyboard, or one of the five mouse buttons a browser reports.
+  **Slot** — an action has two, each empty or holding one input; an input is in one slot of one action at most.
+- **Lean** — the key held (Q and E unless the player changed them): the view moves to the side to look round a
+  corner.
 - **Slide** — a crouch pressed in a sprint.
 - **Stand** — where a side's flag is at home in capture the flag. **Carrier** — the soldier who has a flag.
 - **Recommended size** — the player range a level suits, shown in the menu.

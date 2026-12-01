@@ -54,7 +54,7 @@ export class Hud {
       d.ticks.innerHTML = '<i></i>'.repeat(size); am.tick = [...d.ticks.children];
       d.wname.textContent = name; d.wmode.textContent = W.auto ? 'Auto' : W.bolt ? 'Bolt' : 'Semi';
       am.other = WEAPON_ORDER.filter((k) => k !== key).map((k) => {
-        const s = document.createElement('span'); s.innerHTML = `<kbd>${WEAPONS[k].slot + 1}</kbd>${esc(WEAPONS[k].name.split(' ')[0])} <b></b>`;
+        const s = document.createElement('span'); s.innerHTML = `<kbd>${esc(this.binds ? (this.binds.first(k) ? this.binds.name(k, true) : '–') : WEAPONS[k].slot + 1)}</kbd>${esc(WEAPONS[k].name.split(' ')[0])} <b></b>`;      // the key that selects it
         return { k, el: s, b: s.querySelector('b'), txt: null };
       });
       d.others.replaceChildren(...am.other.map((o) => o.el));
@@ -125,7 +125,7 @@ export class Hud {
   }
   subtitle(who, text) { const s = this.d.sub; s.innerHTML = `<b>${esc(who)}</b><span>${esc(text)}</span>`; s.style.opacity = 1; this.subT = 3.2 + text.length * 0.055; }
   prompt(text, p = 0) {
-    const d = this.d; if (this.set('prT', text || null)) { d.prompt.classList.toggle('hidden', !text); if (text) d.promptT.innerHTML = esc(text).replace(/\b(F)\b/, '<kbd>$1</kbd>'); }
+    const d = this.d; if (this.set('prT', text || null)) { d.prompt.classList.toggle('hidden', !text); if (text) d.promptT.innerHTML = this.binds ? this.binds.fill(esc(text), (k) => `<kbd>${esc(k)}</kbd>`) : esc(text); }      // "Hold {use} to ..." names the player's own key
     if (text && this.set('prP', Math.round(p * 100))) d.promptP.style.width = Math.round(p * 100) + '%';
   }
   death(text) { if (!this.set('death', text ?? null)) return; this.d.death.classList.toggle('hidden', text == null); if (text != null) this.d.deathP.textContent = text; }

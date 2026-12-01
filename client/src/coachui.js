@@ -66,7 +66,7 @@ export function setupCoach({ game, onTrain }) {
     frag.append(el('h3', '', 'Work on these'));
     if (s.find.length) {
       const ol = el('ol', 'find');
-      for (const f of s.find) { const li = el('li'); li.append(el('b', '', f.title), el('em', '', f.cat), el('p', '', f.saw), el('p', 'do', f.todo)); ol.append(li); }
+      for (const f of s.find) { const li = el('li'); li.append(el('b', '', f.title), el('em', '', f.cat), el('p', '', f.saw), el('p', 'do', game.binds.fill(f.todo))); ol.append(li); }
       frag.append(ol);
     } else frag.append(el('p', 'none', s.n.acc + s.n.deaths < 8 ? 'Too little happened in this match to say anything.' : 'Nothing stood out in this match.'));
     if (s.well) frag.append(el('p', 'well', `Went well: ${s.well.charAt(0).toLowerCase() + s.well.slice(1)}.`));

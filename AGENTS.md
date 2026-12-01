@@ -30,6 +30,7 @@ A change is finished when every check its files touch is **green**.
 | A boat on a level, or `B.boat` in `client/src/dressing-town.js` | `node scripts/scenery-fit.mjs` | Exit code 0: walked at from 16 sides, no player ends with his eye inside a boat's hull |
 | `client/src/trace.js`, a `trace.lap` in `main.js` or `game.js`, or `POST /trace` in `server/index.js` | `npm run build`, restart the server, then `node scripts/trace-test.mjs http://localhost:<port>` | It prints `trace ok` |
 | `client/src/shotlog.js`, the shot it reads in `Game.tryFire`, `Character.hit` or `pass`, `GameSim.odd`, or the server's line for a refused hit | `npm run build`, then `node scripts/shot-test.mjs <free port>` (it starts its own server) | It prints `shots ok` |
+| The controls: `client/src/binds.js`, `client/src/bindui.js`, the input code of `client/src/game.js` (`bindInput`, `down`, `act`), or a text with a key's mark in it (`{reload}`) | `npm run build`, then `node scripts/keys-test.mjs <free port>` (it starts its own server) | It prints `keys ok` |
 | Loading a level or a sky (`loadLevel` in `client/src/main.js`, `client/src/levelbuild.js`, `loadEnvironment` in `client/src/engine.js`), or anything that keeps textures or render targets | `npm run build`, then `node scripts/vram-test.mjs http://localhost:<port>` (four minutes) | It prints `vram ok` |
 | A graphics setting (`QUALITY`, `pickQuality` or the governor in `client/src/engine.js`), the weathering or lamp code in `client/src/materials.js`, a level's lamps or its lamp map (`client/src/levelbuild.js`), the Graphics choice in `client/src/main.js` | `npm run build`, restart the server, then `node scripts/look-test.mjs http://localhost:<port>`, the same with `from=high`, and `node scripts/pick-test.mjs http://localhost:<port>` (about four minutes each) | They print `look ok` and `pick ok` |
 | What the UHD 770 setting costs: a surface's shader, a pass of the frame, the preset itself | On a machine with an Intel UHD Graphics 770: `node scripts/cost.mjs <url> level=all runs=uhd770,uhd770-floor bar=1`, then `node scripts/rate-test.mjs <url> level=all bar=1` (ten minutes each) | Exit code 0, and `rate ok` |
@@ -74,7 +75,14 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   (`scripts/browser.mjs`). On a machine without a GPU set `SWIFT=1`: the pictures are right, the frame rates mean
   nothing.
 - **Scripting a match.** `?auto=dm|tdm|ctf|campaign|range|multi` skips the menu. `window.__irontide` exposes `game`, `engine`,
-  `settings` and `chars`. `game.debugInput = { yaw, pitch, keys: ['KeyW'], fire, ads }` plays for you.
+  `settings` and `chars`. `game.debugInput = { yaw, pitch, keys: ['KeyW'], fire, ads }` plays for you; its `keys` are
+  the codes of the default keys, whatever the player has bound.
+- **Controls.** What a key or a mouse button does is the player's choice: `client/src/binds.js` holds the actions
+  and their defaults, the Controls panel (`client/src/bindui.js`) changes them. The game asks for an action
+  (`game.act('reload')`), never for a key, and a text that names a key carries a mark (`{reload}`, `{use}`, a weapon's
+  id) that the client fills with the player's own. A new action is one line in `ACTIONS`. A browser reports five
+  mouse buttons; the side buttons mean "back" and "forward" to it, and `main.js` keeps them from it in a match and
+  while the Controls panel is open.
 - **Frame rates.** Measure with `&dr=0`, because dynamic resolution hides the cost, and report the GPU and the
   quality preset with the number. `&perf=1` (in play: P) shows all of it on screen: frames a second, the slowest of
   the last 240 frames, the resolution drawn, the preset and the GPU (`client/src/perf.js`).

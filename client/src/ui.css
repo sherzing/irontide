@@ -173,6 +173,33 @@ button.room:disabled .join { color: var(--dim); } button.room:disabled .join::af
 .keys .d { font: 500 calc(var(--px) * 17) var(--f-ui); letter-spacing: 0.06em; color: var(--ink); }
 .keys h3 { grid-column: 1 / -1; margin: calc(var(--px) * 10) 0 0; font: 500 calc(var(--px) * 11.5) var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; color: var(--acc-hi); }
 .keys h3:first-child { margin-top: 0; }
+/* the Controls panel: one row for an action, with its two slots (bindui.js) */
+.binds { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: calc(var(--px) * 6) calc(var(--px) * 8); align-items: center; }
+.binds h3 { grid-column: 1 / -1; margin: calc(var(--px) * 14) 0 calc(var(--px) * 2); font: 500 calc(var(--px) * 11.5) var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; color: var(--acc-hi); }
+.binds h3:first-child { margin-top: 0; }
+.binds .a { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--px) * 1); min-width: 0; font: 500 calc(var(--px) * 17) / 1.15 var(--f-ui); letter-spacing: 0.06em; color: var(--ink); }
+.binds .a span { white-space: nowrap; }
+.binds .a em { font: 500 calc(var(--px) * 10) / 1.2 var(--f-mono); font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute); }
+.binds .a.warn span { color: var(--warn); }
+.binds .a.warn span::after { content: " · no key"; font: 500 calc(var(--px) * 10.5) var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.binds .c { display: flex; align-items: stretch; }
+.binds .slot { width: calc(var(--px) * 104); padding: calc(var(--px) * 6) calc(var(--px) * 6); font: 700 calc(var(--px) * 11.5) var(--f-mono); letter-spacing: 0.04em; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(6, 9, 11, 0.55); border: 1px solid var(--line2); border-bottom: 2px solid var(--acc-lo); border-radius: calc(var(--px) * 3) 0 0 calc(var(--px) * 3); }
+.binds .slot:hover { border-color: var(--acc); }
+.binds .slot.none { color: var(--mute); border-bottom-color: var(--line2); }
+.binds .slot.wait { color: var(--acc-ink); background: var(--acc); border-color: var(--acc-hi); animation: bindwait 0.9s ease-in-out infinite alternate; }
+@keyframes bindwait { from { background: var(--acc); } to { background: var(--acc-hi); } }
+.binds .clr { width: calc(var(--px) * 22); padding: 0; font: 500 calc(var(--px) * 14) var(--f-mono); letter-spacing: 0; color: var(--dim); border-left: 0; border-radius: 0 calc(var(--px) * 3) calc(var(--px) * 3) 0; }
+.binds .clr:hover { color: var(--danger); }
+.binds .clr.off { visibility: hidden; }
+.binds .said { grid-column: 1 / -1; padding: calc(var(--px) * 7) calc(var(--px) * 10); font: 500 calc(var(--px) * 14.5) / 1.35 var(--f-ui); letter-spacing: 0.04em; color: var(--ink); background: rgba(79, 216, 196, 0.12); border-left: 2px solid var(--acc); }
+.binds .said.took { background: rgba(255, 179, 71, 0.13); border-left-color: var(--warn); }
+.binds .said.no { background: rgba(255, 90, 60, 0.13); border-left-color: var(--danger); }
+.bindfoot { display: flex; align-items: center; flex-wrap: wrap; gap: calc(var(--px) * 12); min-height: calc(var(--px) * 48); margin: calc(var(--px) * 20) 0 calc(var(--px) * 22); padding-top: calc(var(--px) * 16); border-top: 1px solid var(--line); }
+.bindfoot .ask { display: inline-flex; align-items: center; flex-wrap: wrap; gap: calc(var(--px) * 10); }
+.bindfoot .ask b { font: 600 calc(var(--px) * 17) var(--f-ui); letter-spacing: 0.06em; color: var(--warn); }
+.bindfoot #bindDone:empty { display: none; }
+#controlsBtn.warn { border-color: var(--warn); }
+#controlsBtn.warn::after { content: ""; display: inline-block; width: calc(var(--px) * 7); height: calc(var(--px) * 7); margin-left: calc(var(--px) * 9); vertical-align: middle; border-radius: 50%; background: var(--warn); }
 
 /* =========================================================== pause / loading */
 #pause { display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(4, 7, 9, 0.55), rgba(4, 7, 9, 0.86)); backdrop-filter: blur(5px); }

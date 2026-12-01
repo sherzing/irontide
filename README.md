@@ -14,7 +14,8 @@ Browser first-person shooter (three.js / WebGL2). Four levels, a training range 
 - **Campaign** – "Low Tide", a six-objective mission on Drydock (also playable co-op via multiplayer)
 - **Multiplayer** – dedicated WebSocket server, rooms of up to **64 players**, bots fill empty slots; the first player picks the level
 
-Five weapons, all carried at once and picked with the number keys:
+Five weapons, all carried at once and picked with the number keys. Every key and mouse button named here is the
+default: the menu's Controls panel puts any action on any key, or on a mouse's side buttons.
 
 | Key | Weapon | Kind |
 | --- | --- | --- |
