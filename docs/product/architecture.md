@@ -40,6 +40,15 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
 - **Pauses** are traced in the client when the player turns it on (`trace.js`): it times each part of a frame and
   posts what came late to the server, which writes it to its log (`POST /trace`), with the frame rate every 10 s,
   each match start and a lost WebGL context.
+- **Graphics settings** are presets (`QUALITY` in `client/src/engine.js`): `uhd770`, `low`, `medium`, `high`,
+  `ultra`. The default is **Auto**: a preset picked by the graphics chip's name (`pickQuality`), stepped down by the
+  frame-rate governor when the smallest picture does not hold the frame rate, never stepped up; a preset chosen by
+  name is left alone. `uhd770` is for the graphics built into office PCs: lamps are read from a map of the level's
+  ground (the lamp map) instead of kept as lights, the picture is at most 1536x864 pixels, edges are smoothed in the
+  last pass. Slice: `docs/sdlc/office-graphics/`.
+- **The frame-rate governor** (`Engine.adapt`) counts the frames that missed the screen's beat and asks whether the
+  drawing is what is late before it draws smaller; what holds a frame back elsewhere changes nothing.
+- **Weathering** (stains, streaks, puddle shapes) is read from two noise textures the game draws once at start.
 - **Video memory.** A page keeps every level it has built, but only the one on screen holds the graphics card: a
   level left behind frees what only it draws, and a new sky frees the old (`built.free()`, `loadEnvironment`). One
   level at High holds 2.2–3.1 GB. A lost WebGL context ends the match with a request to reload.
@@ -58,18 +67,3 @@ headless browser; benches produce pictures to judge by eye. Which one a change h
 The live game is a release packed from `main` and installed with the project's own installer, run by a per-user
 systemd service that starts at boot; unmerged work runs from a staging build on a second port:
 [AGENTS.md, Run & reach](../../AGENTS.md#run--reach). The beads data is pushed with git to the same public repo.
-
-## Not on `main` yet
-
-On branch `office-graphics`, on the preview port until the owner has looked at it (D-63; slice
-`docs/sdlc/office-graphics/`):
-
-- **Graphics "Auto"**, the default: a preset picked by the graphics chip's name (`pickQuality`), stepped down by
-  the frame-rate governor when the smallest picture does not hold the frame rate, never stepped up; a preset
-  chosen by name is left alone.
-- **The preset `uhd770`**, for the graphics built into office PCs: lamps read from a map of the level's ground
-  instead of kept as lights, at most 1536x864 pixels, edges smoothed in the last pass.
-- **The frame-rate governor** (`Engine.adapt`) counts the frames that missed the screen's beat and asks whether
-  the drawing is what is late before it draws smaller.
-- **Weathering from textures** on every preset: the noise the surfaces computed per pixel is drawn once into
-  two textures.

@@ -1,6 +1,6 @@
 # Office PCs: spec
 
-status: accepted 2026-12-01 (D-60), then changed by D-61 (a setting of its own) and by what the build found (D-64 to D-69; D-69 waits for the owner) · bead irontide-qha · intent: [intent.md](intent.md) · numbers: [analysis.md](analysis.md), [built.md](built.md)
+status: accepted 2026-12-01 (D-60), then changed by D-61 (a setting of its own) and by what the build found (D-64 to D-69; D-69 waits for the owner); merged into `main` on the owner's word before the look on the UHD 770 PC (D-70) · bead irontide-qha · intent: [intent.md](intent.md) · numbers: [analysis.md](analysis.md), [built.md](built.md)
 
 The bar is a UHD Graphics 770 under Linux at a 1920x1080 screen (D-56, D-59). Low, Medium, High and Ultra keep
 their look.

@@ -30,8 +30,18 @@ _Domain terms, one line each._
 - **Solid** — anything a player or a shot can touch. **Dressing** — scenery that is looks only.
 - **Viewmodel** — the first-person gun, arms and hands.
 - **Ragdoll** — how a killed soldier falls.
-- **Preset** — a graphics quality: `low`, `medium`, `high`, `ultra`.
+- **Preset** — a graphics quality: `uhd770`, `low`, `medium`, `high`, `ultra`. In the menu: UHD 770, Low, Medium,
+  High, Ultra.
+- **Auto** — the default graphics setting: the game picks a preset by the graphics chip's name and steps it down,
+  never up, when the frame rate does not hold.
+- **UHD 770 setting** — the preset `uhd770`, made for the graphics built into Intel processors of office PCs.
 - **Dynamic resolution** — lowering the render resolution when frames get slow.
+- **Governor** — the part of the engine that does that: it counts frames that missed their beat and, when the
+  drawing is what is late, draws smaller, down to the preset's floor.
+- **Beat** — the screen's rhythm, 60 a second on most: a frame that misses its beat is shown one beat later.
+- **Floor** — the smallest size the governor may draw a preset at.
+- **Lamp map** — a map of a level's ground that says, for each spot, where its lamps are and how much light they
+  give; the UHD 770 setting lights surfaces from it instead of from single lamps.
 - **Odd line** — a line in the server's log about a client whose shots or sound look wrong.
 
 ## The work

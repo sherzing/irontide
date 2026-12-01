@@ -91,7 +91,11 @@ glow 0.5 (0.2 since its blur went), a 2048 shadow map instead of 1024 0.8.
 - **A real screen.** Everything here is a headless browser on a 60 Hz frame clock. A window on that machine's
   own screen may do better or worse; the trace (`?trace=1`) of one match played there says.
 - **Windows**, and a PC with one memory module (D-59, analysis).
-- **The Mac.** On this chip with its name hidden, as Brave does, Auto started on High at 16 frames a second and
+- **A Mac, by hand.** The owner chose the UHD 770 setting on a MacBook (Brave, chip name hidden, a 1710x991
+  screen at 2x) and found it good: 5 minutes on Drydock and 10 on Crosswind at 60 frames a second, drawn at
+  1513x876 all the way, the governor never stepped (`data/mac-uhd770-by-hand-trace.txt`). That is the look at
+  full size on a fast chip; it says nothing about the smallest size or about Auto.
+- **The Mac under Auto.** On this chip with its name hidden, as Brave does, Auto started on High at 16 frames a second and
   was on the UHD 770 setting at 56 to 60 after 35 s (`uhd770-built-rate-auto-hidden-name.txt`). On the Mac
   itself it is bead irontide-qha.11.
 
