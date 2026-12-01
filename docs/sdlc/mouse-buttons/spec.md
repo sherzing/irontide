@@ -1,7 +1,7 @@
 # Assignable controls: spec
 
-status: draft 2026-12-01, both rounds of the grill worked in (D-73 to D-78), then one row per action and "Restore
-defaults" as a point of its own after the owner's read; waits for the owner's acceptance · bead irontide-8u2
+status: accepted 2026-12-01 (D-86), after the two rounds of the grill (D-73 to D-78) and the owner's read, which
+gave every action its own row and "Restore defaults" a point of its own · bead irontide-8u2
 
 ## Words
 

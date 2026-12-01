@@ -1,7 +1,6 @@
 # Assignable controls: intent
 
-status: draft 2026-12-01, from the two rounds of the grill (D-73 to D-78); frozen once the owner accepts it · bead
-irontide-8u2
+status: accepted 2026-12-01 (D-86), after the two rounds of the grill (D-73 to D-78); frozen · bead irontide-8u2
 
 ## Problem
 
