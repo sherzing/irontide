@@ -5,6 +5,7 @@ dates are UTC.
 
 _Every decision, newest first. Format: `D-<n> <date> [me|data:src|assumed|inferred] <decision> — <why> (bead <id>)`_
 
+- D-89 2026-12-01 [me] A squad machine gun of the M249's class takes the submachine gun's place for now, as a slice of its own (`squad-machine-gun`) — "Create a squad machine gun like the US M249 [...] make this replace the submachine gun for now" (bead irontide-3ej)
 - D-88 2026-12-01 [me] When a file's player already exists in the browser, the game asks whether the file should replace that profile; if not, the file's player is added as a new one — "if a player exists, as if the profile should be edited, and if not, create a new one" (bead irontide-ime)
 - D-87 2026-12-01 [me] A profile can be saved to a file and added from a file, as part of the profiles slice — "yes, it would be good to save it to files to export a profile" (bead irontide-ime)
 - D-86 2026-12-01 [me] The intent and the spec of assignable controls are accepted, with one row per action and "Restore defaults" as a point of its own — "control spec and intent are accepted" (bead irontide-8u2)
