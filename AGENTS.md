@@ -64,6 +64,11 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   `sh release/install.sh --from release/irontide.tar.gz --dir ~/irontide --port 5185 --service user`: it keeps the
   settings, replaces the release and restarts the service. Then check `/version`, run the net-test against 5185 and
   play a short scripted match against it.
+- **A release names `HEAD`.** `scripts/package.mjs` labels the build with `HEAD`'s commit, and adds `+changes` when
+  the tree is not clean. Where the worktree cannot be put on `main`, pack from a second checkout:
+  `git worktree add --detach <folder> origin/main`, link `node_modules` into it, make `<folder>/public` and copy
+  `public/assets` into it (a link there would be packed as a link), `npm --prefix <folder> run package`, install
+  from `<folder>/release/`, then `git worktree remove --force <folder>`.
 
 ## Gotchas
 
