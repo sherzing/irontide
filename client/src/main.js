@@ -18,9 +18,12 @@ import { Game } from './game.js';
 import { LocalTransport, WsTransport } from './net.js';
 import { RoomList, count } from './rooms.js';
 import { setupCoach } from './coachui.js';
+import { Binds } from './binds.js';
+import { setupControls } from './bindui.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../../shared/levels/index.js';
 import { CREWS, crewsOf } from '../../shared/crews.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
+import { WEAPON_ORDER } from '../../shared/weapons.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -50,6 +53,10 @@ if (!crewsOf(2).includes(settings.look.r)) settings.look.r = defaults.look.r;
 /** The player's crew choices as the sim takes them when they join: "blue,red,deathmatch". */
 const lookString = () => [settings.look.b, settings.look.r, settings.look[settings.look.d === 'r' ? 'r' : 'b']].join(',');
 settings.q.bots = Math.max(1, Math.min(MAX_PLAYERS - 1, +settings.q.bots || defaults.q.bots)); settings.m.fill = Math.max(0, Math.min(MAX_PLAYERS, +settings.m.fill || 0));
+// The controls (binds.js): settings.keys holds only the actions the player changed, and what cannot be read in it gives defaults.
+const binds = new Binds(settings.keys);
+const keepKeys = () => { const k = binds.stored(); if (k) settings.keys = k; else delete settings.keys; };
+keepKeys();
 const save = () => { try { localStorage.setItem('irontide', JSON.stringify(settings)); } catch { /* ignore */ } };
 const getOpt = (path) => path.split('.').reduce((o, k) => o[k], settings);
 const setOpt = (path, v) => { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], settings)[last] = v; if (path === 'quality' && v === 'auto') settings.auto = null; /* Auto, chosen again, picks for the chip anew */ save(); applySettings(path); if (path === 'm.server') rooms.moved(); else if (path === 'mode' && v === 'multi') rooms.ask(); refreshUI(); if (path.startsWith('look.')) showCrew(path === 'look.d' ? settings.look[v] : v); if (inMenu && ['mode', 'q.level', 'm.level', 'm.mode'].includes(path)) showLevel(menuLevel()); };
@@ -71,7 +78,7 @@ const rain = new Rain(engine);
 engine.dynamic = settings.dynres !== 'off' && params.get('dr') !== '0';
 const vm = new ViewModel(engine, fx);
 const chars = new Characters(engine);
-const hud = new Hud();
+const hud = new Hud(); hud.binds = binds;
 const flags = new FlagViews(engine);
 const perf = new Perf($('#perf'), engine); perf.show(settings.perf === 'on');
 const loaded = new Map();
@@ -105,7 +112,7 @@ async function loadLevel(id) {
   return current;
 }
 
-const game = new Game({ engine, fx, audio, vm, hud, chars, flags, settings, ensureLevel });
+const game = new Game({ engine, fx, audio, vm, hud, chars, flags, settings, binds, ensureLevel });
 // The pause trace (trace.js): laps through each frame, and what it caught goes to the server's log.
 const trace = game.trace = new Trace(engine, () => ({ level: game.level?.id, mode: game.mode, online: !!(game.net && !game.net.local), ping: game.net?.ping, kept: loaded.size, match: game.net, at: game.active ? game.shots.place() : '' })); trace.show(settings.trace === 'on');
 game.shots = new ShotLog(game, trace); trace.onRate = () => game.shots.tally();      // the trace's record of the player's shots (shotlog.js)
@@ -204,7 +211,24 @@ function showCrew(id) {
   crewShown = id; crewView ||= chars.preview($('#crewCanvas')); crewView.show(id);
   const c = CREWS[id]; $('#crewName').textContent = c.name; $('#crewSide').textContent = c.side === 1 ? 'BLUE side' : 'RED side'; $('#crewBlurb').textContent = c.blurb;
 }
+// The Controls panel (bindui.js), and the places of the menu that name a key.
+const kbd = (a) => `<kbd>${(binds.first(a) ? binds.name(a, true) : '–').replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`)}</kbd>`;
+function showKeys() {
+  const one = (keys, what) => `<span>${keys}<em>${what}</em></span>`, plain = WEAPON_ORDER.every((k, i) => binds.first(k) === `Digit${i + 1}`);
+  $('#legend').innerHTML = [
+    [one(['forward', 'left', 'back', 'right'].map(kbd).join(''), 'Move'), one('<kbd>Mouse</kbd>', 'Look'), one(kbd('fire'), 'Fire'), one(kbd('aim'), 'Aim'), one(kbd('reload'), 'Reload')],
+    [one(plain ? `<kbd>1</kbd>–<kbd>${WEAPON_ORDER.length}</kbd>` : WEAPON_ORDER.map(kbd).join(''), 'Weapons'), one(kbd('use'), 'Interact'), one(kbd('jump'), 'Jump'), one(kbd('sprint'), 'Sprint'), one(kbd('crouch'), 'Crouch')],
+    [one(kbd('leanL') + kbd('leanR'), 'Lean'), one(`${kbd('sprint')}+${kbd('crouch')}`, 'Slide'), one(kbd('scores'), 'Scores'), one(kbd('chat'), 'Chat'), one('<kbd>Esc</kbd>', 'Pause')],
+  ].map((r) => `<div>${r.join('')}</div>`).join('');
+  $('#controlsBtn').classList.toggle('warn', binds.empty().length > 0);      // an action has lost every key
+}
+const controls = setupControls({ binds, root: $('#drawer-controls'), onChange: () => { keepKeys(); save(); showKeys(); } });
+showKeys();
+// To a browser a side button means "back" and the wheel's click a scroll mode. Neither in a match, and not while the Controls panel is there to take them.
+{ const kept = (e) => { if ((e.button === 1 || e.button > 2) && (game.active || $('#drawer-controls').classList.contains('open'))) e.preventDefault(); };
+  for (const t of ['mousedown', 'mouseup', 'auxclick']) addEventListener(t, kept, true); }
 function openDrawer(id) {
+  controls.cancel();
   for (const d of document.querySelectorAll('.drawer')) d.classList.toggle('open', d.id === 'drawer-' + id && !d.classList.contains('open'));
   if ($('#drawer-crew').classList.contains('open') && !crewShown) showCrew(settings.look[settings.look.d === 'r' ? 'r' : 'b']);
   $('#menu').classList.toggle('drawer-open', !!document.querySelector('.drawer.open'));
@@ -317,7 +341,7 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // debugging / automated tests
-window.__irontide = { game, engine, settings, playLocal, toMenu, vm, chars, fx, rain, G, perf, trace, crews: CREWS, coach: coachUi, THREE };
+window.__irontide = { game, engine, settings, binds, controls, playLocal, toMenu, vm, chars, fx, rain, G, perf, trace, crews: CREWS, coach: coachUi, THREE };
 if (params.get('auto')) {
   const a = params.get('auto');
   if (a === 'campaign') startCampaign();

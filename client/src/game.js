@@ -6,6 +6,7 @@ import { WEAPONS, WEAPON_ORDER, spreadOf, newRecoil, kick, recoilStep, recoilPul
 import { MAX_PLAYERS } from '../../shared/sim.js';
 import { HELD, DOWN } from '../../shared/ctf.js';
 import { Health } from './health.js';
+import { DEFAULTS } from './binds.js';
 
 const V = () => new THREE.Vector3();
 const _a = V(), _b = V(), _c = V(), _d = V(), _n = V();
@@ -15,8 +16,8 @@ const FLAG_AT = ['home', 'held', 'down'];      // HOME, HELD, DOWN as the match 
 
 export class Game {
   constructor(ctx) {
-    Object.assign(this, ctx);        // engine, fx, audio, vm, hud, chars, flags, settings, ensureLevel(id) -> {level, built}
-    this.active = false; this.keys = new Set(); this.mouse = { l: false, r: false }; this.look = { x: 0, y: 0 };
+    Object.assign(this, ctx);        // engine, fx, audio, vm, hud, chars, flags, settings, binds, ensureLevel(id) -> {level, built}
+    this.active = false; this.held = new Set(); this.aimOn = false; this.look = { x: 0, y: 0 };      // held: the keys and buttons that are down · aimOn: click-to-aim is on
     this.firePressed = false; this.roster = new Map(); this.debugInput = null;
     this.bindInput();
   }
@@ -37,7 +38,7 @@ export class Game {
     this.engine.hurt = 0; this.engine.scope = 0; this.me = null; this.vm.root.visible = false;
     if (document.pointerLockElement) document.exitPointerLock();
   }
-  setPaused(p) { this.paused = p; if (this.net?.local) this.net.paused = p && !this.ended; if (p) { this.keys.clear(); this.mouse.l = this.mouse.r = false; } }
+  setPaused(p) { this.paused = p; if (this.net?.local) this.net.paused = p && !this.ended; if (p) this.letGo(); }
 
   initPlayer(id) {
     this.me = {
@@ -53,6 +54,7 @@ export class Game {
   refill() { for (const k of WEAPON_ORDER) this.me.ammo[k] = { mag: WEAPONS[k].mag, res: WEAPONS[k].reserve }; }
 
   // ------------------------------------------------------------------ input
+  // What a key or a button does is the player's choice (binds.js, the Controls panel): the game asks for actions.
   bindInput() {
     const canvas = this.engine.canvas;
     addEventListener('keydown', (e) => {
@@ -60,23 +62,18 @@ export class Game {
       if (this.chatting) { if (e.code === 'Enter') this.endChat(true); else if (e.code === 'Escape') this.endChat(false); return; }
       if (e.code === 'Tab') e.preventDefault();
       if (this.paused) return;
+      if (this.binds.action(e.code)) e.preventDefault();      // a bound key is the game's during a match, where the browser lets a page have it
       if (e.repeat) return;
-      this.keys.add(e.code);
-      if (e.code === 'KeyR') this.startReload();
-      if (e.code === 'ShiftLeft') this.dropAim();
-      { const n = /^Digit([1-9])$/.exec(e.code); if (n && WEAPON_ORDER[n[1] - 1]) this.switchWeapon(WEAPON_ORDER[n[1] - 1]); }      // 1-5: the weapons in WEAPON_ORDER
-      if (e.code === 'Enter' && !this.net.local) this.beginChat();
-      if (['Space', 'ControlLeft', 'KeyC'].includes(e.code)) e.preventDefault();
+      this.down(e.code);
     });
-    addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => { this.keys.clear(); this.mouse.l = this.mouse.r = false; });
+    addEventListener('keyup', (e) => this.held.delete(e.code));
+    addEventListener('blur', () => this.letGo());
     canvas.addEventListener('mousedown', (e) => {
       if (!this.active || this.paused) return;
       if (document.pointerLockElement !== canvas) { canvas.requestPointerLock?.()?.catch?.(() => {}); return; }
-      if (e.button === 0) { this.mouse.l = true; this.firePressed = true; }
-      if (e.button === 2) this.mouse.r = this.settings.aim === 'hold' ? true : !this.mouse.r;      // click to aim and click again to stop, or hold (Settings)
+      this.down('Mouse' + e.button);
     });
-    addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.l = false; if (e.button === 2 && this.settings.aim === 'hold') this.mouse.r = false; });
+    addEventListener('mouseup', (e) => this.held.delete('Mouse' + e.button));
     addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => {
       if (!this.active || this.paused || document.pointerLockElement !== canvas || !this.me) return;
@@ -86,14 +83,30 @@ export class Game {
       recoilPulled(this.me.rec, -dy * s, -e.movementX * s);
       this.look.x += e.movementX; this.look.y += dy;
     });
-    addEventListener('wheel', (e) => {
-      if (!this.active || this.paused || !this.me) return;
-      const i = WEAPON_ORDER.indexOf(this.me.weapon); this.switchWeapon(WEAPON_ORDER[(i + (e.deltaY > 0 ? 1 : WEAPON_ORDER.length - 1)) % WEAPON_ORDER.length]);
-    }, { passive: true });
+    addEventListener('wheel', (e) => { if (this.active && !this.paused) this.cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });      // always, whatever is bound
   }
-  beginChat() { this.chatting = true; const i = document.getElementById('chatin'); i.classList.remove('hidden'); i.value = ''; document.exitPointerLock(); setTimeout(() => i.focus(), 0); this.keys.clear(); }
+  /** A key or a button went down in a match: it is held from now, and what its action does at once happens. */
+  down(input) {
+    this.held.add(input);
+    const a = this.binds.action(input); if (!a) return;
+    if (a === 'fire') this.firePressed = true;
+    else if (a === 'aim') { if (this.settings.aim !== 'hold') this.aimOn = !this.aimOn; }      // click to aim and click again to stop, or hold (Settings)
+    else if (a === 'reload') this.startReload();
+    else if (a === 'sprint') this.dropAim();
+    else if (a === 'next' || a === 'prev') this.cycleWeapon(a === 'next' ? 1 : -1);
+    else if (a === 'chat') { if (!this.net.local) this.beginChat(); }
+    else if (WEAPON_ORDER.includes(a)) this.switchWeapon(a);
+  }
+  /** Is this action's key or button down? A scripted match (debugInput.keys) names the default keys, whatever the player has bound. */
+  act(a) {
+    const b = this.binds.inputs(a); if (this.held.has(b[0]) || this.held.has(b[1])) return true;
+    const dk = this.debugInput?.keys; return dk ? DEFAULTS[a].some((c) => c && dk.includes(c)) : false;
+  }
+  /** Nothing is held any more: the pause opened, or the window lost the keyboard. */
+  letGo() { this.held.clear(); this.aimOn = false; }
+  cycleWeapon(dir) { const me = this.me; if (!me) return; const n = WEAPON_ORDER.length; this.switchWeapon(WEAPON_ORDER[(WEAPON_ORDER.indexOf(me.weapon) + dir + n) % n]); }
+  beginChat() { this.chatting = true; const i = document.getElementById('chatin'); i.classList.remove('hidden'); i.value = ''; document.exitPointerLock(); setTimeout(() => i.focus(), 0); this.held.clear(); }
   endChat(send) { const i = document.getElementById('chatin'); if (send && i.value.trim()) this.net.send({ t: 'chat', s: i.value.trim() }); i.classList.add('hidden'); i.blur(); this.chatting = false; this.engine.canvas.requestPointerLock?.()?.catch?.(() => {}); }
-  key(c) { return this.keys.has(c) || (this.debugInput?.keys?.includes(c) ?? false); }
 
   // ------------------------------------------------------------------ protocol
   onMessage(m) {
@@ -138,7 +151,7 @@ export class Game {
         this.hud.killfeed(k?.name || '?', v?.name || '?', m.w, m.hs, mine, m.by === m.id);
         this.chars.get(m.id)?.die(m.by === m.id ? null : me && m.by === me.id ? me.pos : this.chars.get(m.by)?.pos, m.w, m.hs);
         if (me && m.id === me.id) {
-          me.alive = false; me.deadT = 0; me.lean = 0; me.slide = 0; me.killer = m.by === m.id ? '' : k?.name || ''; me.reload = null; this.audio.ui('death'); this.mouse.l = this.mouse.r = false;
+          me.alive = false; me.deadT = 0; me.lean = 0; me.slide = 0; me.killer = m.by === m.id ? '' : k?.name || ''; me.reload = null; this.audio.ui('death'); this.aimOn = false; for (const a of ['fire', 'aim']) for (const i of this.binds.inputs(a)) this.held.delete(i);      // a held trigger does not fire for the next life
           // which way the player goes down: away from the shot, as far as there is room, onto either side
           const from = m.by === m.id ? null : this.chars.get(m.by)?.pos, dx = from ? me.pos.x - from.x : 0, dz = from ? me.pos.z - from.z : 0, l = Math.hypot(dx, dz) || 1;
           const wall = from && this.world.raycast(me.pos.x, me.pos.y + 0.3, me.pos.z, dx / l, 0, dz / l, 1, 'solid'), room = from ? clamp((wall ? wall.t : 1) - 0.35, 0, 0.5) : 0;
@@ -161,7 +174,7 @@ export class Game {
       }
       case 'obj': this.obj = m; this.objP = { p: 0, left: m.time, en: 0 }; this.hud.setObjective(m); this.audio.ui('objective'); break;
       case 'objp': if (this.obj) { this.objP = m; this.hud.objProgress(this.obj.kind, m.p, m.left, m.en); } break;
-      case 'say': this.hud.subtitle(m.who, m.s); this.audio.ui('radio'); break;
+      case 'say': this.hud.subtitle(m.who, this.binds.fill(m.s)); this.audio.ui('radio'); break;
       case 'mission': this.ended = true; this.hud.setObjective(null); this.hud.banner(m.win ? 'Mission complete' : 'Mission failed', `Time ${(m.time / 60) | 0}:${String(m.time % 60).padStart(2, '0')}`, 'Press Esc to return to the menu'); this.audio.ui('objective'); break;
       case 'chat': this.hud.chat(this.roster.get(m.id)?.name || '?', m.s); break;
       case 'full': this.onKicked?.(`Server is full (${MAX_PLAYERS} players)`); break;
@@ -244,7 +257,7 @@ export class Game {
 
   // ------------------------------------------------------------------ weapons
   /** With click-to-aim the sights stay up until something ends it: a second click, a reload, a weapon change, a sprint, dying. */
-  dropAim() { if (this.settings.aim !== 'hold') this.mouse.r = false; }
+  dropAim() { this.aimOn = false; }
   switchWeapon(name) {
     const me = this.me; if (!me || !me.alive || me.weapon === name) return;
     this.dropAim();
@@ -329,15 +342,15 @@ export class Game {
     const frozen = this.paused || this.chatting;
     const di = this.debugInput;
     if (di) { if (di.yaw != null) me.yaw = di.yaw; if (di.pitch != null) me.pitch = di.pitch; }
-    const fireHeld = !frozen && (this.mouse.l || di?.fire), adsHeld = !frozen && (this.mouse.r || di?.ads);
+    const fireHeld = !frozen && (this.act('fire') || di?.fire), adsHeld = !frozen && ((this.settings.aim === 'hold' ? this.act('aim') : this.aimOn) || di?.ads);
     if (di?.fire && !this._dbgFire) this.firePressed = true; this._dbgFire = di?.fire;
 
     if (me.alive) {
       // ---- movement
-      const f = frozen ? 0 : (this.key('KeyW') ? 1 : 0) - (this.key('KeyS') ? 1 : 0), s = frozen ? 0 : (this.key('KeyD') ? 1 : 0) - (this.key('KeyA') ? 1 : 0);
+      const f = frozen ? 0 : (this.act('forward') ? 1 : 0) - (this.act('back') ? 1 : 0), s = frozen ? 0 : (this.act('right') ? 1 : 0) - (this.act('left') ? 1 : 0);
       const sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
       let wx = -sy * f + cy * s, wz = -cy * f - sy * s; const wl = Math.hypot(wx, wz); if (wl > 0) { wx /= wl; wz /= wl; }
-      const wantCrouch = !frozen && (this.key('ControlLeft') || this.key('KeyC')), v = me.vel;
+      const wantCrouch = !frozen && this.act('crouch'), v = me.vel;
       // slide (SLIDE): a crouch pressed in a sprint carries the player on the way they were running
       if (wantCrouch && !this.crouchHeld && me.sprinting && me.grounded && now - me.slideAt > SLIDE.rest) {
         const sp = Math.hypot(v.x, v.z);
@@ -348,12 +361,12 @@ export class Game {
       if (wantCrouch || sliding) me.crouch = true; else if (me.crouch && !this.world.blocked(me.pos.x, me.pos.y, me.pos.z, PLAYER.height)) me.crouch = false;
       const w = WEAPONS[me.weapon];
       this.adsWanted = adsHeld && !me.reload && this.vm.drawT > 0.6;
-      const sprint = !frozen && this.key('ShiftLeft') && f > 0 && !this.adsWanted && !me.crouch && !me.reload && now - me.lastShot > 0.25;
+      const sprint = !frozen && this.act('sprint') && f > 0 && !this.adsWanted && !me.crouch && !me.reload && now - me.lastShot > 0.25;
       me.sprinting = sprint;
       // leaning (Q, E): not in a sprint, a slide or the air, and at a walk
-      const leanTo = frozen || sprint || sliding || me.airT > 0.15 ? 0 : (this.key('KeyE') ? 1 : 0) - (this.key('KeyQ') ? 1 : 0);
+      const leanTo = frozen || sprint || sliding || me.airT > 0.15 ? 0 : (this.act('leanR') ? 1 : 0) - (this.act('leanL') ? 1 : 0);
       const max = me.crouch ? 2.3 : this.adsWanted || leanTo ? 2.9 : sprint ? 6.7 : 4.6;
-      const jump = !frozen && this.key('Space') && !this.jumpHeld;
+      const jump = !frozen && this.act('jump') && !this.jumpHeld;
       let slideSpeed = 0;
       if (sliding && me.grounded) {                          // the keys do not steer it; a jump ends it and keeps its speed
         slideSpeed = SLIDE.end + (SLIDE.speed - SLIDE.end) * me.slide / SLIDE.time; v.x = me.slideX * slideSpeed; v.z = me.slideZ * slideSpeed;
@@ -367,7 +380,7 @@ export class Game {
       } else {
         const cur = v.x * wx + v.z * wz, add = clamp(max * 0.55 - cur, 0, 14 * dt); v.x += wx * add; v.z += wz * add;
       }
-      this.jumpHeld = this.key('Space');
+      this.jumpHeld = this.act('jump');
       v.y -= 20 * dt;
       const wasG = me.grounded, vyBefore = v.y, yBefore = me.pos.y;
       const res = this.world.moveCharacter(me.pos, v, dt, me.crouch ? PLAYER.crouchHeight : PLAYER.height, wasG);
@@ -418,7 +431,7 @@ export class Game {
       this.look.x = this.look.y = 0;
 
       // ---- net
-      const use = !frozen && this.key('KeyF'); if (use !== me.use) { me.use = use; this.net.send({ t: 'use', on: use }); }
+      const use = !frozen && this.act('use'); if (use !== me.use) { me.use = use; this.net.send({ t: 'use', on: use }); }
       this.sendT += dt;
       if (this.sendT >= 0.05) {
         this.sendT = 0;
@@ -480,7 +493,7 @@ export class Game {
       const fs = this.flagState;
       this.hud.setMatch(this.teams ? { left: this.match.left, tdm: true, a: this.match.ts[1], al: 'Blue', b: this.match.ts[2], bl: 'Red', fa: fs && FLAG_AT[fs[0].at], fb: fs && FLAG_AT[fs[1].at] } : this.match.limit >= 999 ? { left: this.match.left, a: mine?.k ?? 0, al: 'Kills', b: mine?.d ?? 0, bl: 'Deaths' } : { left: this.match.left, a: mine?.k ?? 0, al: 'Kills', b: this.match.limit, bl: 'To win' });      // a match without a kill limit (the coach's) shows deaths instead
     }
-    const showScores = (this.key('Tab') || (this.ended && this.mode !== 'campaign')) && !this.paused;
+    const showScores = (this.act('scores') || (this.ended && this.mode !== 'campaign')) && !this.paused;
     if (showScores) this.hud.scoreboard(true, { title: `${this.level.name} · ${this.level.training ? 'Training' : MODES[this.mode]}`, teams: this.teams, flags: this.mode === 'ctf', rows: [...this.roster.values()].filter((r) => r.crew !== 'target').map((r) => ({ ...r, me: r.id === me.id })) });
     else this.hud.scoreboard(false);
     this.hud.update(dt, me.yaw);

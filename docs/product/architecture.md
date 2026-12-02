@@ -43,6 +43,11 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   shot with where the shooter and the target stood and, for one that passed an enemy, the reason. A hit the sim
   takes back is reported through `GameSim.odd` to its host: the page's trace in a solo mode, the server's log in
   multiplayer.
+- **Controls** are the player's own (`client/src/binds.js`): every action of a match has two slots for a key or a
+  mouse button, changed in the menu's Controls panel (`bindui.js`) and stored with the settings, only where they
+  differ from the defaults. The game asks for actions (`Game.act`), and a text that names a key carries a mark
+  that the client fills. A browser reports five mouse buttons; the two side buttons, a browser's "back" and
+  "forward", are kept from it in a match and while the panel is open. Rolling the wheel always cycles the weapons.
 - **Graphics settings** are presets (`QUALITY` in `client/src/engine.js`): `uhd770`, `low`, `medium`, `high`,
   `ultra`. The default is **Auto**: a preset picked by the graphics chip's name (`pickQuality`), stepped down by the
   frame-rate governor when the smallest picture does not hold the frame rate, never stepped up; a preset chosen by
