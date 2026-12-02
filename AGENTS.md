@@ -150,8 +150,13 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   m (he at <feet x,y,z>, ...)` or `| missed <name> at <m> m (...): <reason> | <stance>, spread <°>`. The reasons:
   the aim was on him and the spread took the bullet past (by how many cm); something stopped the bullet in front
   of him (what, how far in front: cover right at him that is not drawn is a level bug); the aim was beside him
-  (by how many cm and drawn pixels: under one pixel, the picture could not show it). A miss near an enemy also
-  shows in the corner. Every 10 s a line sums the shots up. A hit the rules take back (`GameSim.odd`) is a line of
+  (by how many cm and drawn pixels: under one pixel, the picture could not show it). Where he walks across the
+  line of the aim at 1 m/s or more, a hit or a miss also says `aim <cm> behind his middle (<ms> at <m/s> across)`,
+  or `ahead of`: measured from his chest, and as the time he takes to walk that far. A player whose shots are
+  all behind by the same few tens of ms is late, not wide (a screen shows a frame some 30 to 50 ms after it is
+  drawn; the game itself tests a shot in the frame the press is handled, against the soldiers as last drawn).
+  The first round of a pull ends with `| button pressed <ms> ms before`. A miss near an enemy also shows in the
+  corner. Every 10 s a line sums the shots up. A hit the rules take back (`GameSim.odd`) is a line of
   its own with where both sides had the two players: `the game took back a hit ...` in a solo mode, and
   `[room <name>] ! <id> <name>: a hit on ... refused: out of sight | ...` written by a multiplayer server itself
   (the first 5 a player between two looks, then counted). For a party: every player opens the game with
