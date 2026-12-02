@@ -85,6 +85,24 @@ function targetThink(e, dt) {
   e.yaw = Math.atan2(-dx, -dz); e.flags = low | 2 | (sp > 3.8 ? 4 : 0);
 }
 
+/**
+ * For a bot that stands beside the grid: the middle of the nearest grid cell its body can reach in a straight line at
+ * the height it stands at. The nearest cell of all will not always do: from the top of a crate under an aircraft's wing
+ * the cell beside it is under the wing, where a soldier fits on the ground and not from 0.4 m up.
+ */
+function backOnGrid(world, nav, e) {
+  const i0 = nav.ci(e.x), j0 = nav.cj(e.z); let best = null, bd = 1e9;
+  for (let j = j0 - 3; j <= j0 + 3; j++) for (let i = i0 - 3; i <= i0 + 3; i++) {
+    if (i < 0 || j < 0 || i >= nav.w || j >= nav.h || !nav.ok[j * nav.w + i]) continue;
+    const c = nav.center(j * nav.w + i), dx = c.x - e.x, dz = c.z - e.z, d = Math.hypot(dx, dz);
+    if (d >= bd) continue;
+    let free = true;
+    for (let s = 1, n = Math.ceil(d / 0.25); s <= n && free; s++) free = !world.blocked(e.x + dx * s / n, e.y, e.z + dz * s / n, PLAYER.height, PLAYER.radius, PLAYER.step + 0.02);
+    if (free) { best = c; bd = d; }
+  }
+  return best;
+}
+
 export function botThink(sim, e, dt, now) {
   if (e.ai.mode === 'target') return targetThink(e, dt);
   const ai = e.ai, sk = ai.skill, world = sim.world, nav = sim.nav;
@@ -141,6 +159,13 @@ export function botThink(sim, e, dt, now) {
       wx /= l; wz /= l; speed = 3.1;
       if (!nav.walkable(e.x + wx * 0.7, e.z + wz * 0.7)) { ai.strafe = -ai.strafe; wx = wz = 0; speed = 0; }
     } else { wx = wz = 0; }
+    // Beside the grid (the bend of a route took it past the grid's edge along a wall, or a step took it onto a low
+    // crate, and there it saw someone): back onto the grid first. From where it stands every step it tries is judged
+    // off the grid, so it would stand there for as long as it sees its target.
+    if (!hold && !nav.walkable(e.x, e.z)) {
+      const c = backOnGrid(world, nav, e);
+      if (c) { const bx = c.x - e.x, bz = c.z - e.z, bl = Math.hypot(bx, bz); if (bl > 0.01) { wx = bx / bl; wz = bz / bl; speed = Math.min(3.1, bl * 8); } }
+    }
     ai.path = null;
     const ty = tgt.y + (tgt.flags & 1 ? 0.85 : 1.25);
     faceYaw = Math.atan2(-dx, -dz);

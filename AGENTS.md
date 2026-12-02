@@ -23,6 +23,7 @@ A change is finished when every check its files touch is **green**.
 | Touched | Check | Green |
 | --- | --- | --- |
 | `shared/` | `node scripts/sim-test.mjs` | Exit code 0 |
+| `shared/bots.js`, `shared/nav.js`, or where a level's solids stand | `node scripts/floor-test.mjs` (three minutes) | It ends with `floor ok` |
 | `server/`, or a message between client and server | Restart the server, then `node scripts/net-test.mjs ws://localhost:<port>` | It reports the cap connected and one more player rejected, at 20 snapshots a second |
 | `shared/weapons.js`, a hit volume, or `humanFire` in `shared/sim.js` | `node scripts/ballistics.mjs` | Exit code 0 |
 | `install.sh`, `scripts/package.mjs` | `npm run package`, then `sh release/install.sh --from release/irontide.tar.gz --dir <new folder> --port <free port> --service none` | The first prints `started and joined OK`; the second exits 0 and prints `is installed in <new folder>` |
@@ -227,6 +228,12 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   glance aside (`GAIT`). The soldier model has only forward strides, so the client turns his legs the way he
   travels and his waist to where he looks (`TWIST` in `client/src/characters.js`, players included); without that
   he walks like a crab. `node scripts/sim-test.mjs` checks the paces and that the view turns without a jolt.
+- **Bots and the grid.** Bots walk on a grid of half-metre cells (`shared/nav.js`) that keeps a margin from every
+  solid, so a bot whose route brushes a wall is beside the grid for a moment, and that is no fault. A fault is a bot
+  that stays there or is far from it: `scripts/floor.mjs` says what counts (5 s, 1.5 m), sim-test judges one seeded
+  match a level by it, and `node scripts/floor-test.mjs` plays a hundred. A failure names its seed, and
+  `seeds=1 from=<seed> level=<id>` plays that match again. A bot that judges a step by the grid must also know what
+  to do when it stands beside it: one that only refused steps stood still at a window for as long as it saw someone.
 - **Flags.** Capture the flag is `shared/ctf.js`: the rules (`Flags.tick`) and where each bot of a side is wanted
   (`Flags.order`, which `botThink` follows). The client only draws what the `flag` messages say (`client/src/flags.js`,
   `Game.onFlag`). A level takes part by naming two stands (`flags`); without them a `ctf` room plays team deathmatch.
