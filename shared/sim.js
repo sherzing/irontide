@@ -183,23 +183,28 @@ export class GameSim {
     }
   }
   /**
+   * One more of `kind` in e.odd, and word to the host (out.odd), which may log it: m is the shot's message, t the target of a
+   * refused hit, end where the client says the bullet landed.
+   */
+  odd(e, kind, m, t, end) { e.odd[kind]++; this.out.odd?.(kind, e, m, t, end); }
+  /**
    * A human's shot. Their own client decided what it hit; this only refuses what cannot be: a weapon firing faster than it
    * can, a target out of range, a target behind a wall. What it refuses or delays it counts in e.odd.
    */
   humanFire(e, m) {
     const w = WEAPONS[m.w];
     if (!w || this.phase !== 'play') return;
-    if (!e.alive) { e.odd.dead++; return; }                // on its way when the shooter was killed
+    if (!e.alive) { this.odd(e, 'dead', m); return; }                // on its way when the shooter was killed
     // Rate. A link that stalls delivers a second of honest fire in one bunch, and this clock moves in 50 ms ticks, so the
     // time between two shots says little. Two accounts instead. `credit` fills at the weapon's rate and holds a second's
     // worth: a shot it cannot pay is refused. `shots` (pace) sets how fast what was accepted goes out, up to twice the
     // weapon's rate: a shot it cannot pay yet waits its turn in e.fireQ, so a bunch is heard and felt as fire, not as one blow.
     const rate = (w.rpm / 60) * 1.1;
     e.credit = Math.min(1 + rate, e.credit + (this.time - e.creditAt) * rate); e.creditAt = this.time;
-    if (e.credit < 1) { e.odd.dropped++; return; }
+    if (e.credit < 1) { this.odd(e, 'dropped', m); return; }
     e.credit -= 1;
     const shot = this.judge(e, m, w, rate);                // judged now: this is as near as this side gets to what the shooter saw
-    if (e.fireQ.length || !this.pace(e, rate)) { e.odd.late++; e.fireQ.push(shot); } else this.fireShot(e, shot);
+    if (e.fireQ.length || !this.pace(e, rate)) { this.odd(e, 'late', m); e.fireQ.push(shot); } else this.fireShot(e, shot);
   }
   /** Takes one shot from the account that paces e's fire; false while it holds none. */
   pace(e, rate) {
@@ -219,14 +224,14 @@ export class GameSim {
     for (const h of Array.isArray(m.hits) ? m.hits : []) {
       if (++n > pellets) break;
       const t = this.ents.get(h[0]);
-      if (!t || !t.alive || !this.hostile(e, t)) { e.odd.gone++; continue; }      // mostly a target that fell to an earlier shot
+      if (!t || !t.alive || !this.hostile(e, t)) { this.odd(e, 'gone', m, t); continue; }      // mostly a target that fell to an earlier shot
       const d = Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z);
-      if (d > w.range + 5) { e.odd.range++; continue; }
+      if (d > w.range + 5) { this.odd(e, 'range', m, t); continue; }
       const k = t.flags & 1 ? CROUCH_SCALE : 1, end = ends[h[2]];
       const seen = (p) => { for (const y of [1.2 * k, 1.58 * k, 0.45]) if (this.world.los(p[0], p[1], p[2], t.x, t.y + y, t.z, 'bullet')) return true; return false; };
       const landed = Array.isArray(end) && end.every(Number.isFinite) && Math.hypot(end[0] - t.x, end[2] - t.z) < 2.5 && end[1] > t.y - 0.5 && end[1] < t.y + 2.5
         && this.world.los(from[0], from[1], from[2], end[0], end[1], end[2], 'bullet');
-      if (!landed && !seen(from)) { e.odd.sight++; continue; }
+      if (!landed && !seen(from)) { this.odd(e, 'sight', m, t, end); continue; }
       const zone = h[1] === 'head' ? 'head' : h[1] === 'legs' ? 'legs' : 'body';
       hurt.push([t, t.deaths, damageAt(w, d, zone), zone]);
     }

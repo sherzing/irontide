@@ -29,6 +29,7 @@ A change is finished when every check its files touch is **green**.
 | `client/` | `npm run build`, then `node scripts/play-test.mjs <out prefix> "http://localhost:<port>/?auto=dm&bots=9&level=<id>"` for each level the change can reach (the training range: `?auto=range`) | It prints `errors: 0`, and you have opened every screenshot it saved |
 | A boat on a level, or `B.boat` in `client/src/dressing-town.js` | `node scripts/scenery-fit.mjs` | Exit code 0: walked at from 16 sides, no player ends with his eye inside a boat's hull |
 | `client/src/trace.js`, a `trace.lap` in `main.js` or `game.js`, or `POST /trace` in `server/index.js` | `npm run build`, restart the server, then `node scripts/trace-test.mjs http://localhost:<port>` | It prints `trace ok` |
+| `client/src/shotlog.js`, the shot it reads in `Game.tryFire`, `Character.hit` or `pass`, `GameSim.odd`, or the server's line for a refused hit | `npm run build`, then `node scripts/shot-test.mjs <free port>` (it starts its own server) | It prints `shots ok` |
 | Loading a level or a sky (`loadLevel` in `client/src/main.js`, `client/src/levelbuild.js`, `loadEnvironment` in `client/src/engine.js`), or anything that keeps textures or render targets | `npm run build`, then `node scripts/vram-test.mjs http://localhost:<port>` (four minutes) | It prints `vram ok` |
 | A graphics setting (`QUALITY`, `pickQuality` or the governor in `client/src/engine.js`), the weathering or lamp code in `client/src/materials.js`, a level's lamps or its lamp map (`client/src/levelbuild.js`), the Graphics choice in `client/src/main.js` | `npm run build`, restart the server, then `node scripts/look-test.mjs http://localhost:<port>`, the same with `from=high`, and `node scripts/pick-test.mjs http://localhost:<port>` (about four minutes each) | They print `look ok` and `pick ok` |
 | What the UHD 770 setting costs: a surface's shader, a pass of the frame, the preset itself | On a machine with an Intel UHD Graphics 770: `node scripts/cost.mjs <url> level=all runs=uhd770,uhd770-floor bar=1`, then `node scripts/rate-test.mjs <url> level=all bar=1` (ten minutes each) | Exit code 0, and `rate ok` |
@@ -109,13 +110,25 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   level's clock and loads the game's dice, since a blinking lamp or a swinging sign moved a field by 20 %; two
   runs then agree within 1 %. `ref=write` makes the current pictures the reference: only once the owner has
   looked at the sheets. `before=<other build's url>` compares two builds instead.
-- **Pauses.** The option Trace pauses (`&trace=1`) times each part of every frame (`trace.lap(...)` in the loop in
+- **Pauses.** The option Trace pauses and shots (`&trace=1`) times each part of every frame (`trace.lap(...)` in the loop in
   `main.js` and in `Game.frame`). A frame more than 80 ms late, the pause screen opening without Esc, and in
   multiplayer a snapshot more than 250 ms late show in a corner and go to the log of the server that served the page,
   as `[trace <id>] <seconds into the match> <level> <mode>: frame <ms> | <part> <ms> ... | outside the game <ms> | <what
   changed>`. "Outside the game" is time no lap covers: the browser, the driver, garbage collection. Read the live
   game's with `journalctl --user -u irontide | grep trace`. Quietly it also logs each match start (levels kept,
-  textures) and the frame rate every 10 s, and loudly a lost WebGL context.
+  textures) and the frame rate every 10 s, and loudly a lost WebGL context. A line about a moment in a match ends
+  with where the player stood and looked.
+- **"That should have hit."** The same option logs every shot of the player (`client/src/shotlog.js`):
+  `[trace <id>] <s> <level> <mode>: <weapon> from <eye x,y,z> looking <yaw>°/<pitch>° | hit <name>'s <part> at <m>
+  m (he at <feet x,y,z>, ...)` or `| missed <name> at <m> m (...): <reason> | <stance>, spread <°>`. The reasons:
+  the aim was on him and the spread took the bullet past (by how many cm); something stopped the bullet in front
+  of him (what, how far in front: cover right at him that is not drawn is a level bug); the aim was beside him
+  (by how many cm and drawn pixels: under one pixel, the picture could not show it). A miss near an enemy also
+  shows in the corner. Every 10 s a line sums the shots up. A hit the rules take back (`GameSim.odd`) is a line of
+  its own with where both sides had the two players: `the game took back a hit ...` in a solo mode, and
+  `[room <name>] ! <id> <name>: a hit on ... refused: out of sight | ...` written by a multiplayer server itself
+  (the first 5 a player between two looks, then counted). For a party: every player opens the game with
+  `?trace=1`, and the server's log holds all of it. Places are metres as `node scripts/level-map.mjs` draws them.
 - **Video memory.** three.js frees what it put on the graphics card only on `dispose()`. A sky is disposed when the
   next replaces it (with it go the cubes three.js makes of it, 0.6 GB at High), and a level left behind stays built
   in the page but frees what only it draws (`built.free()`): three.js uploads it again on the way back. One level
