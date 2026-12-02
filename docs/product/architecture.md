@@ -27,7 +27,8 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   bots together (`MAX_PLAYERS`); each level recommends a smaller range.
 - **Who decides a hit.** The shooter's client tests its shot against capsules on the target's bones and claims the
   hit. The server refuses only what cannot be (`humanFire`) and logs a client that looks odd. Bots' shots are
-  decided in the sim against three upright volumes.
+  decided in the sim against three upright volumes. A bullet is instant and straight: it hits in the frame it is
+  fired, with no flight time and no drop (D-113 keeps it so for now).
 - **Levels are data** (`shared/levels/`). What a player can touch is a solid; `dressing` is looks only, built by the
   client.
 - **The client** renders and plays sound; it holds no rules. Sound is synthesised, weapons are modelled in code,

@@ -1,6 +1,7 @@
 # Bullet flight: intent
 
-status: draft 2026-12-02, an analysis for the owner's decision; nothing is built in this slice · bead irontide-9p3
+status: done 2026-12-02 (D-113: the owner keeps bullets instant for now and wants flight time later, the date left
+open; that is [flight-time](../flight-time/intent.md)) · an analysis, nothing was built · bead irontide-9p3
 
 ## Problem
 
