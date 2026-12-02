@@ -4,7 +4,10 @@
 //     frame before took (laps: the sim, the soldiers, drawing ...), what changed in it (shaders compiled, textures
 //     uploaded, the resolution stepped, memory freed) and the browser's long tasks (Chrome only). What the laps do not
 //     cover went outside the game's code: the browser, the graphics driver, the system.
-//   - The pause screen opening without Esc: the browser let go of the mouse.
+//   - The pause screen opening because the mouse was let go. A page is not told why a browser lets go, so the line says
+//     what the page saw around that moment: the keys and buttons of the AROUND ms before and the AFTER ms after, what
+//     was held, whether the window lost focus or the tab was hidden. Esc pressed on purpose leaves a line too: next to
+//     it, the one nobody asked for shows what is different.
 //   - In multiplayer, a wait of more than DRY ms for a snapshot: the frames go on but the others stand still.
 //   - The graphics driver taking the game's drawing away (WebGL context lost) and giving it back.
 //   - Quietly, without a note on screen: at each match start how many levels the page keeps built and how many
@@ -14,7 +17,13 @@
 // server that served the page (POST /trace, server/index.js), which writes them to its log. A line about a moment in
 // a match ends with where the player stood and looked.
 import { gpuName } from './perf.js';
+import { inputName } from './binds.js';
 
+const AROUND = 1500;    // ms before the mouse is let go from which a key, a button or a change of the window is named
+const AFTER = 700;      // ms the line waits for what follows: a key coming up, the window losing focus
+const SEEN = 40;        // keys, buttons and changes of the window kept to look back on
+const NAMED = [6, 3];   // of those, how many a line names before and after: the server keeps 400 characters of a line
+const ESC = inputName('Escape'), UNFOCUS = 'the window lost focus', HID = 'the tab was hidden';
 const LATE = 80;        // ms between two frames from which a frame is a pause (at 60 a second a frame is 16.7)
 const DRY = 250;        // ms without a snapshot from which multiplayer counts as stalled
 const WARM = 4;         // s after a match starts that are marked: a level's first frames compile shaders
@@ -48,9 +57,30 @@ export class Trace {
     try {
       new PerformanceObserver((l) => { for (const e of l.getEntries()) this.tasks.push([e.startTime, e.duration]); if (this.tasks.length > 40) this.tasks.splice(0, this.tasks.length - 40); }).observe({ type: 'longtask' });
     } catch { /* Safari and Firefox have no long tasks: the laps still tell */ }
-    addEventListener('visibilitychange', () => { if (document.hidden) this.hidden = true; });
-    addEventListener('keydown', (e) => { if (e.code === 'Escape') this.escAt = performance.now(); }, true);
-    addEventListener('pagehide', () => this.send(true));
+    // What the page sees of keys, buttons and its window, to look back on when the mouse is let go. Kept in the page;
+    // only what lies around such a moment goes into its line. What is typed into a field is never kept.
+    this.seen = []; this.down = new Set(); this.wasDown = []; this.lockAt = 0; this.pend = null;
+    const see = (what) => {
+      const now = performance.now(), l = this.seen[this.seen.length - 1];
+      if (l && l[1] === what && now - l[0] < 500) { l[0] = now; return; }      // a window dragged larger says so a hundred times
+      this.seen.push([now, what]); if (this.seen.length > SEEN) this.seen.shift();
+    };
+    const input = (name, up) => { if (up) this.down.delete(name); else this.down.add(name); see(`${name} ${up ? 'up' : 'down'}`); };
+    const key = (e, up) => {
+      if (e.repeat || e.target?.matches?.('input, textarea')) return;
+      if (!up && e.code === 'Escape') this.escAt = performance.now();
+      input(inputName(e.code || e.key || 'a key'), up);
+    };
+    addEventListener('keydown', (e) => key(e, false), true); addEventListener('keyup', (e) => key(e, true), true);
+    addEventListener('mousedown', (e) => input(inputName('Mouse' + e.button), false), true); addEventListener('mouseup', (e) => input(inputName('Mouse' + e.button), true), true);
+    addEventListener('blur', () => { this.wasDown = [...this.down]; this.down.clear(); see(UNFOCUS); });      // their release goes to another window
+    addEventListener('focus', () => see('the window has focus again'));
+    addEventListener('visibilitychange', () => { if (document.hidden) this.hidden = true; see(document.hidden ? HID : 'the tab is shown again'); });
+    addEventListener('resize', () => see('the window changed its size'));
+    document.addEventListener('fullscreenchange', () => see(document.fullscreenElement ? 'full screen began' : 'full screen ended'));
+    document.addEventListener('pointerlockerror', () => see('the browser refused to hold the mouse'));
+    document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) this.lockAt = performance.now(); });
+    addEventListener('pagehide', () => { this.pend?.(); this.send(true); });
     this.el = document.createElement('div'); this.el.id = 'trace'; this.el.className = 'hidden'; document.body.appendChild(this.el);
   }
   show(on) { this.on = on; if (!on) this.el.classList.add('hidden'); }
@@ -82,11 +112,29 @@ export class Trace {
     const wait = this.snapAt ? now - this.snapAt : 0; this.snapAt = now;
     if (this.on && this.playing && this.where().online && wait > DRY && !this.hidden && !document.hidden) this.add('net', `no snapshot for ${Math.round(wait)} ms (ping ${this.where().ping ?? '?'} ms)`, { wait: Math.round(wait) });
   }
-  /** The game showed its pause screen because the mouse was let go. */
+  /** The game showed its pause screen because the mouse was let go. Its line waits AFTER ms: what follows tells as much as what came before. */
   paused() {
     if (!this.on || !this.playing) return;
-    const esc = performance.now() - this.escAt < 400;
-    this.add('pause', esc ? 'pause screen: Esc' : `pause screen without Esc: the browser let go of the mouse${document.hasFocus() ? '' : ', the window lost focus'}${document.hidden ? ', the tab was hidden' : ''}`, { esc });
+    const at = performance.now(), t = (at - this.t0) / 1000;
+    const unfocused = this.seen.some(([ts, w]) => w === UNFOCUS && at - ts < AROUND);
+    const held = this.down.size ? [...this.down] : unfocused ? this.wasDown : [];
+    const was = { focus: document.hasFocus(), hidden: document.hidden, locked: this.lockAt ? Math.round((at - this.lockAt) / 1000) : null };
+    this.pend?.();                                                          // two in a row: the first is written now
+    const write = () => { this.pend = null; this.cause(at, t, held, was); }, timer = setTimeout(write, AFTER);
+    this.pend = () => { clearTimeout(timer); write(); };
+  }
+  /** The line for a mouse let go at `at`: what the page saw around it, and the one reading it can be sure of. */
+  cause(at, t, held, was) {
+    const secs = (ms) => `${(Math.abs(ms) / 1000).toFixed(2)} s`, near = this.seen.filter(([ts]) => ts >= at - AROUND && ts <= at + AFTER);
+    const before = near.filter(([ts]) => ts <= at).slice(-NAMED[0]).map(([ts, w]) => `${w} ${secs(at - ts)}`);
+    const after = near.filter(([ts]) => ts > at).slice(0, NAMED[1]).map(([ts, w]) => `${w} ${secs(ts - at)}`);
+    const has = (w, later) => near.some(([ts, x]) => x === w && (!later || ts > at));
+    const esc = at >= this.escAt && at - this.escAt < 400, hidden = was.hidden || has(HID), unfocused = !was.focus || has(UNFOCUS);
+    const why = esc ? 'Esc was pressed' : has(`${ESC} up`, true) ? 'Esc came up right after, and its press never reached the page'
+      : hidden ? HID : unfocused ? UNFOCUS : 'the page saw no cause';
+    const text = [`pause screen: the mouse was let go: ${why}`, `before: ${before.join(', ') || `nothing in ${AROUND / 1000} s`}`, `after: ${after.join(', ') || `nothing in ${AFTER / 1000} s`}`,
+      held.length ? `held: ${held.join(', ')}` : '', was.locked != null ? `the mouse had been held for ${was.locked} s` : ''].filter(Boolean).join(' | ');
+    this.add('pause', text, { esc, why, before, after, held, focus: was.focus && !has(UNFOCUS), hidden, note: `the mouse was let go: ${why}` }, t);
   }
 
   measure() {

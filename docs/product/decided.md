@@ -5,6 +5,7 @@ dates are UTC.
 
 _Every decision, newest first. Format: `D-<n> <date> [me|data:src|assumed|inferred] <decision> — <why> (bead <id>)`_
 
+- D-107 2026-12-02 [me] The pause screen that opens by itself is the old bug, not a key: the owner did not press Esc at the lines the trace had as "without Esc". The trace now names the keys, the buttons and a loss of focus in the 1.5 s before and the 0.7 s after the mouse is let go, because a page is not told why a browser lets go; one Esc pressed on purpose in the same match is the line to compare with — "no, I didn't pause the game (hit esc). it was the thing I mentioned that it happens without actions. can this be traced?" (bead irontide-zve.4)
 - D-106 2026-12-02 [me] The shot record, assignable controls, the machine gun with the build label, and players are pushed and merged into `main` (pull requests #10 to #13; the lying-down drafts as #14), and `main` is on the live port as release `7edfa72` — "push the local commits and put it 5185, merge to main" (bead irontide-s2z.6)
 - D-105 2026-12-02 [me] Player profiles are found good in use and the slice is closed — "user profiles work super well, also commit this" (bead irontide-ime)
 - D-104 2026-12-02 [me] The Capstan 556 machine gun is found good in a match and the slice is closed; the submachine gun stays put aside — "the machine gun works too, also commit that" (bead irontide-3ej)

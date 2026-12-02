@@ -126,13 +126,18 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   runs then agree within 1 %. `ref=write` makes the current pictures the reference: only once the owner has
   looked at the sheets. `before=<other build's url>` compares two builds instead.
 - **Pauses.** The option Trace pauses and shots (`&trace=1`) times each part of every frame (`trace.lap(...)` in the loop in
-  `main.js` and in `Game.frame`). A frame more than 80 ms late, the pause screen opening without Esc, and in
+  `main.js` and in `Game.frame`). A frame more than 80 ms late, the mouse let go (the pause screen), and in
   multiplayer a snapshot more than 250 ms late show in a corner and go to the log of the server that served the page,
   as `[trace <id>] <seconds into the match> <level> <mode>: frame <ms> | <part> <ms> ... | outside the game <ms> | <what
   changed>`. "Outside the game" is time no lap covers: the browser, the driver, garbage collection. Read the live
   game's with `journalctl --user -u irontide | grep trace`. Quietly it also logs each match start (levels kept,
   textures) and the frame rate every 10 s, and loudly a lost WebGL context. A line about a moment in a match ends
   with where the player stood and looked.
+- **The mouse let go.** A page is not told why a browser ends the mouse lock, and a browser may keep the press of
+  Esc to itself. So the line for it says only what the page saw: `pause screen: the mouse was let go: <the one
+  reading it is sure of> | before: <keys, buttons, changes of the window in the 1.5 s before> | after: <the same in
+  the 0.7 s after> | held: <...> | the mouse had been held for <s>`. To find what lets go without being asked,
+  compare such a line with one where Esc was pressed on purpose. `trace-test.mjs` lets go by script.
 - **"That should have hit."** The same option logs every shot of the player (`client/src/shotlog.js`):
   `[trace <id>] <s> <level> <mode>: <weapon> from <eye x,y,z> looking <yaw>°/<pitch>° | hit <name>'s <part> at <m>
   m (he at <feet x,y,z>, ...)` or `| missed <name> at <m> m (...): <reason> | <stance>, spread <°>`. The reasons:
