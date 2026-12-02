@@ -5,6 +5,7 @@ dates are UTC.
 
 _Every decision, newest first. Format: `D-<n> <date> [me|data:src|assumed|inferred] <decision> — <why> (bead <id>)`_
 
+- D-105 2026-12-02 [me] Player profiles are found good in use and the slice is closed — "user profiles work super well, also commit this" (bead irontide-ime)
 - D-104 2026-12-02 [me] The Capstan 556 machine gun is found good in a match and the slice is closed; the submachine gun stays put aside — "the machine gun works too, also commit that" (bead irontide-3ej)
 - D-103 2026-12-02 [me] Assignable controls are found good in play and the slice is closed. The owner tried the mouse's buttons on the Mac; keyboard keys were not tried by hand and rest on the script (`keys ok`) — "configurable controls seems to work. I only tested the mouse, but that works. commit that please" (bead irontide-8u2)
 - D-102 2026-12-01 [assumed] Player profiles are built on top of the machine gun's branch, not beside it, and the preview port serves one build with everything in it — one address for the owner to test, and each build names itself in the menu; if the gun were stopped, the submachine gun comes back by one small commit (bead irontide-ime)

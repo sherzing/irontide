@@ -1,6 +1,7 @@
 # Player profiles: intent
 
-status: accepted 2026-12-01 (D-99), both rounds of the grill worked in (D-80 to D-88); frozen · bead irontide-ime
+status: done 2026-12-02 (D-105: the owner found it good in use) · accepted 2026-12-01 (D-99), both rounds of the
+grill worked in (D-80 to D-88); frozen · bead irontide-ime
 
 ## Problem
 
