@@ -34,6 +34,7 @@ A change is finished when every check its files touch is **green**.
 | What the browser stores and for whom: `client/src/profiles.js`, `client/src/profileui.js`, the settings code at the top of `client/src/main.js`, the record's place in `client/src/coach.js`, a new setting (say in `FIELDS` whether it is a player's or the machine's) | `npm run build`, then `node scripts/profiles-test.mjs <free port>` (it starts its own server; five minutes) | It prints `profiles ok` |
 | The controls: `client/src/binds.js`, `client/src/bindui.js`, the input code of `client/src/game.js` (`bindInput`, `down`, `act`), or a text with a key's mark in it (`{reload}`) | `npm run build`, then `node scripts/keys-test.mjs <free port>` (it starts its own server) | It prints `keys ok` |
 | Loading a level or a sky (`loadLevel` in `client/src/main.js`, `client/src/levelbuild.js`, `loadEnvironment` in `client/src/engine.js`), or anything that keeps textures or render targets | `npm run build`, then `node scripts/vram-test.mjs http://localhost:<port>` (four minutes) | It prints `vram ok` |
+| The frame-rate governor (`Engine.adapt`, `steady`, `undrawn` or `newGov` in `client/src/engine.js`) | `node scripts/governor-test.mjs` (no browser, a second), then the row below; and on a machine that holds a setting at 60 frames a second, `npm run build`, restart the server and `node scripts/rate-test.mjs http://localhost:<port> q=auto gpu="<a chip Auto gives that setting>" secs=75 cap=2@30` | It prints `governor ok`, and the rate test `rate ok` |
 | A graphics setting (`QUALITY`, `pickQuality` or the governor in `client/src/engine.js`), the weathering or lamp code in `client/src/materials.js`, a level's lamps or its lamp map (`client/src/levelbuild.js`), the Graphics choice in `client/src/main.js` | `npm run build`, restart the server, then `node scripts/look-test.mjs http://localhost:<port>`, the same with `from=high`, and `node scripts/pick-test.mjs http://localhost:<port>` (about four minutes each) | They print `look ok` and `pick ok` |
 | What the UHD 770 setting costs: a surface's shader, a pass of the frame, the preset itself | On a machine with an Intel UHD Graphics 770: `node scripts/cost.mjs <url> level=all runs=uhd770,uhd770-floor bar=1`, then `node scripts/rate-test.mjs <url> level=all bar=1` (ten minutes each) | Exit code 0, and `rate ok` |
 | `client/src/audio.js`, or a new sound | `npm run build`, then `node scripts/sound-test.mjs http://localhost:<port>` (a minute) | Exit code 0 |
@@ -110,8 +111,14 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   `ssh -R <port>:localhost:<port> <machine> 'node scripts/cost.mjs http://localhost:<port> …'`.
 - **Graphics settings.** Graphics is `auto` by default: `pickQuality` (`client/src/engine.js`) picks a preset by
   the chip's name, `?gpu=<name>` pretends another chip, and the governor (`Engine.adapt`) steps the setting down
-  when the smallest size does not hold the frame rate. It lowers nothing before it has timed two frames to their
-  end and found the drawing late: a slow game, or a browser capped at 30 a second, is left alone. `uhd770` keeps
+  when the smallest size does not hold the frame rate. It lowers nothing before it knows that the drawing is what
+  is late: where that is in doubt, it leaves four frames undrawn and looks whether the next comes sooner. (Do
+  not time a frame by reading a pixel back: that waits for the screen, and read 30 ms for a frame the chip drew
+  in 12. And time such things by the wall clock: the time `requestAnimationFrame` hands over jumps from beat to
+  beat, so frames that come every 26 ms read 33, 17, 33.) A slow game is left alone; a browser that shows 30 a
+  second sets the beat held, and the picture stays as it was. What the governor does it says in the trace
+  (`drawn smaller: 81% -> 66% of its size | …`), and `rate-test`'s `cap=2@30` is a browser that begins to show
+  every second frame only. `uhd770` keeps
   no lamp as a light: a level draws its lamps into a map of its ground (`lampMap` in `client/src/levelbuild.js`)
   and every lit material reads it (`lampLight` in `client/src/materials.js`, put in through three.js's
   `onBeforeCompile` for materials that have no shader code of their own). A built level follows a change of

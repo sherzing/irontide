@@ -132,6 +132,8 @@ engine.onStruggle = () => {
   settings.auto = { gpu: chip.name, q: to }; save(); applySettings('quality'); refreshUI(); notice(said(to));
   if (trace.on) trace.add('setting', `Auto: ${from} did not hold the frame rate at its smallest size, now ${to}`, { from, to }, undefined, true);
 };
+// Each change of the drawn size, and of the beat the governor holds, goes to the trace: a log then says when a picture went softer, and why.
+engine.onGovern = (text, data) => { if (trace.on) trace.add('size', text, data, undefined, true); };
 
 function applySettings(path) {
   if (!path || path === 'quality') { const q = quality(); if (engine.qualityName !== q) { engine.setQuality(q); setAnisotropy(engine.q.aniso); rain.build(); current?.built.quality(); } }

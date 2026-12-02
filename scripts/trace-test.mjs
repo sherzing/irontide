@@ -66,6 +66,11 @@ if (pauses.length !== 7) fails.push(`seven times the mouse was let go, ${pauses.
 if (pauses.some((e) => e.text.length > 400)) fails.push(`a line is longer than the 400 characters a server keeps: ${Math.max(...pauses.map((e) => e.text.length))}`);
 for (const e of pauses.slice(0, 5)) console.log('caught:', e.text);
 await resume();
+// What the frame-rate governor says of a change of the drawn size is a line too (what it says when, `node scripts/governor-test.mjs` checks).
+await page.evaluate(() => window.__irontide.engine.onGovern?.('drawn smaller: 100% -> 81% of its size | said by the test', { from: 1, to: 0.81 }));
+const sized = await page.evaluate(() => window.__irontide.trace.log.filter((e) => e.kind === 'size'));
+if (!sized.some((e) => /said by the test$/.test(e.text))) fails.push(`the governor's line did not reach the trace (${sized.length} lines of its kind)`);
+for (const e of sized) console.log('caught:', e.text);
 const errorsBefore = errors.length;                                                    // the lost context below may make the browser complain
 await page.evaluate(() => window.__irontide.engine.renderer.getContext().getExtension('WEBGL_lose_context').loseContext());
 await page.waitForTimeout(1500);
@@ -73,6 +78,7 @@ sent = posts.filter((p) => p.status === 204).flatMap((p) => JSON.parse(p.body).e
 const lost = sent.find((e) => e.kind === 'gpu');
 if (!lost) fails.push('the lost WebGL context was not posted');
 if (!sent.some((e) => e.kind === 'pause' && Array.isArray(e.before))) fails.push('the lines for the mouse let go were not posted');
+if (!sent.some((e) => e.kind === 'size')) fails.push('the governor\'s line was not posted');
 const told = await page.evaluate(() => !document.getElementById('menu').classList.contains('hidden') && document.getElementById('menuMsg').textContent);
 if (!/lost the graphics card/.test(told || '')) fails.push(`the player was not told of the lost context (menu: ${told === false ? 'not shown' : JSON.stringify(told)})`);
 for (const e of [...log, ...quiet.slice(0, 2), ...(lost ? [lost] : [])]) console.log('caught:', e.text);
