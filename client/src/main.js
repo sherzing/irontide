@@ -341,6 +341,12 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // debugging / automated tests
+// Which build this is, in the menu's corner: the server that served the page says (GET /version). A bench without a
+// server says nothing, and the corner stays empty.
+fetch('/version').then((r) => (r.ok ? r.json() : null)).then((b) => {
+  const id = String(b?.commit || b?.version || '').slice(0, 16), at = Date.parse(b?.built);
+  if (id) $('#buildTag').textContent = `Build ${id}${Number.isFinite(at) ? ` · ${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC` : ''}`;
+}).catch(() => {});
 window.__irontide = { game, engine, settings, binds, controls, playLocal, toMenu, vm, chars, fx, rain, G, perf, trace, crews: CREWS, coach: coachUi, THREE };
 if (params.get('auto')) {
   const a = params.get('auto');

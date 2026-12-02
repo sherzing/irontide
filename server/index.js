@@ -81,7 +81,7 @@ function traceIn(req, res) {
     if (size > TRACE_MAX) return;
     let m; try { m = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { res.writeHead(400); return res.end(); }
     const sid = clean(m?.sid, 12).replace(/[^a-z0-9]/gi, '') || '?';
-    if (m?.who) console.log(`[trace ${sid}] ${clean(m.who.browser, 160)} · ${clean(m.who.gpu, 80)} · ${clean(m.who.screen, 40)} · ${clean(m.who.quality, 12)}`);
+    if (m?.who) console.log(`[trace ${sid}] ${clean(m.who.browser, 160)} · ${clean(m.who.gpu, 80)} · ${clean(m.who.screen, 40)} · ${clean(m.who.quality, 12)} · build ${clean(BUILD.commit || BUILD.version, 16)}`);      // which build they played: this server's
     for (const e of (Array.isArray(m?.events) ? m.events : []).slice(0, 40)) console.log(`[trace ${sid}] ${clean(e?.t, 8)} s ${clean(e?.level, 20)} ${clean(e?.mode, 12)}${e?.online ? ' online' : ''}: ${clean(e?.text, 400)}`);
     res.writeHead(204); res.end();
   });

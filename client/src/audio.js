@@ -131,6 +131,11 @@ export class GameAudio {
       this.tone(d, t, 0.3, { f: 120, f2: 30, gain: 1.7 });
       if (near) this.noise(d, t, 0.05, { type: 'highpass', f: 2200, gain: 0.8 });
       if (near) this.noise(d, t + 0.05, 0.08, { type: 'bandpass', f: 1500, q: 5, gain: 0.3 });     // action cycling
+    } else if (weapon === 'lmg') {                           // the machine gun: deeper than the carbine, with a longer tail, and the belt's links and cases
+      this.noise(d, t, 0.3, { type: 'lowpass', f: 5000, f2: 300, gain: 1.1 });
+      this.tone(d, t, 0.22, { f: 150, f2: 42, gain: 1.25 });
+      if (near) this.noise(d, t, 0.035, { type: 'highpass', f: 2800, gain: 0.7 });
+      if (near) this.noise(d, t + 0.03, 0.08, { type: 'bandpass', f: 1700, q: 5, gain: 0.3 });
     } else if (weapon === 'smg') {
       this.noise(d, t, 0.17, { type: 'lowpass', f: 5200, f2: 520, gain: 0.95 });
       this.tone(d, t, 0.12, { f: 180, f2: 60, gain: 0.95 });
@@ -174,6 +179,16 @@ export class GameAudio {
       // pistol slide
       slideback: [['n', 0, 0.08, { f: 1700, f2: 950, q: 2.5, gain: 0.7, attack: 0.012 }], ['n', 0.075, 0.025, { f: 3200, q: 7, gain: 0.7 }]],
       slidefwd: [['n', 0, 0.025, { f: 2200, f2: 3000, q: 3, gain: 0.45, attack: 0.006 }], ['n', 0.022, 0.05, { type: 'lowpass', f: 5000, f2: 900, gain: 1.1 }], ['t', 0.022, 0.06, { f: 330, f2: 150, gain: 0.55 }], ['n', 0.028, 0.018, { type: 'highpass', f: 5200, gain: 0.45 }]],
+      // the machine gun's reload: the feed cover's latch and its swing up to the stop
+      coverup: [['n', 0, 0.03, { f: 2800, q: 7, gain: 0.85 }], ['t', 0, 0.02, { f: 1400, f2: 900, gain: 0.25, type: 'square' }], ['n', 0.04, 0.22, { f: 700, f2: 1300, q: 1.5, gain: 0.4, attack: 0.05 }], ['n', 0.3, 0.04, { f: 1900, q: 5, gain: 0.5 }]],
+      // the box unhooked and drawn off its rail, loose rounds rattling in it
+      boxoff: [['n', 0, 0.03, { f: 2600, q: 6, gain: 0.9 }], ['n', 0.03, 0.2, { f: 800, f2: 380, q: 1.2, gain: 0.6, attack: 0.04 }], ['n', 0.1, 0.12, { f: 3800, q: 3, gain: 0.25 }]],
+      // a full box slid on: heavy seat, catch
+      boxon: [['n', 0, 0.12, { f: 480, f2: 1000, q: 1.2, gain: 0.5, attack: 0.05 }], ['n', 0.11, 0.07, { type: 'lowpass', f: 2000, f2: 400, gain: 1.2 }], ['t', 0.11, 0.1, { f: 140, f2: 70, gain: 0.85 }], ['n', 0.13, 0.03, { f: 3000, q: 8, gain: 0.8 }], ['n', 0.15, 0.1, { f: 4200, q: 3, gain: 0.2 }]],
+      // the belt laid in the feed: links on steel, then pressed home
+      beltlay: [['n', 0, 0.02, { f: 4200, q: 9, gain: 0.6 }], ['t', 0, 0.05, { f: 3100, f2: 2700, gain: 0.12 }], ['n', 0.05, 0.02, { f: 3700, q: 9, gain: 0.55 }], ['n', 0.11, 0.025, { f: 4600, q: 9, gain: 0.5 }], ['n', 0.17, 0.05, { f: 1200, f2: 700, q: 2, gain: 0.4 }]],
+      // the cover slapped shut and its latch
+      covershut: [['n', 0, 0.07, { type: 'lowpass', f: 3600, f2: 600, gain: 1.3 }], ['t', 0, 0.1, { f: 210, f2: 95, gain: 0.85 }], ['n', 0.012, 0.025, { f: 3200, q: 8, gain: 0.85 }], ['t', 0.012, 0.06, { f: 2200, f2: 2000, gain: 0.1 }]],
       // cloth + sling rustle when a weapon comes up
       draw: [['n', 0, 0.16, { f: 700, f2: 1500, q: 0.8, gain: 0.35, attack: 0.06 }], ['n', 0.12, 0.03, { f: 2000, q: 5, gain: 0.4 }]],
     });

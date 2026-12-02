@@ -105,7 +105,7 @@ export class GameSim {
     const team = o.team ?? this.pickTeam(), e = this.newEnt(this.nextBotId++, name, true, team, o.crew || crewFor(team));
     e.ai = makeAI(o.skill || this.opts.skill, o.mode || 'roam', o.post || null);
     const r = Math.random();
-    e.weapon = o.weapon || (r < 0.42 ? 'carbine' : r < 0.64 ? 'smg' : r < 0.76 ? 'shotgun' : r < 0.9 ? 'marksman' : 'pistol');
+    e.weapon = o.weapon || (r < 0.42 ? 'carbine' : r < 0.64 ? 'lmg' : r < 0.76 ? 'shotgun' : r < 0.9 ? 'marksman' : 'pistol');
     e.ai.ammo = WEAPONS[e.weapon].mag;
     e.temp = !!o.temp;
     this.out.broadcast({ t: 'join', e: this.info(e) });

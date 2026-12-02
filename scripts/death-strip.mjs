@@ -93,7 +93,7 @@ const report = await page.evaluate(async (a) => {
     Object.assign(sheet.style, { position: 'fixed', left: 0, top: 0, zIndex: 99999 }); document.body.append(sheet);
     return { at: [r2(x), r2(z)], ...res };
   }
-  const weapons = ['carbine', 'smg', 'pistol', 'shotgun', 'marksman'], rows_ = [];
+  const weapons = ['carbine', 'lmg', 'pistol', 'shotgun', 'marksman'], rows_ = [];
   for (let n = 0; n < +a.trials; n++) {
     const o = { weapon: a.weapon ?? weapons[n % 5], from: a.from ?? (n * 47) % 360, head: a.head ?? (n % 4 === 3 ? 1 : 0), move: a.move ?? [0, 0, 1.6, 5][n % 4], crouch: a.crouch ?? (n % 7 === 6 ? 1 : 0), face: a.face ?? (n * 73) % 360 };      // a key given on the command line holds for every trial
     rows_.push({ ...o, ...(await kill(o, false)) });

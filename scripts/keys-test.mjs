@@ -18,7 +18,7 @@ const say = (name) => { section = name; console.log(name); };
 // The spec's table, written out again here so that a slip in binds.js shows: what each slot reads, and the default input.
 const TABLE = { forward: ['W', '—', 'KeyW'], back: ['S', '—', 'KeyS'], left: ['A', '—', 'KeyA'], right: ['D', '—', 'KeyD'], sprint: ['Left Shift', '—', 'ShiftLeft'],
   jump: ['Space', '—', 'Space'], crouch: ['Left Ctrl', 'C', 'ControlLeft'], leanL: ['Q', '—', 'KeyQ'], leanR: ['E', '—', 'KeyE'], fire: ['Left button', '—', 'Mouse0'],
-  aim: ['Right button', '—', 'Mouse2'], reload: ['R', '—', 'KeyR'], carbine: ['1', '—', 'Digit1'], smg: ['2', '—', 'Digit2'], shotgun: ['3', '—', 'Digit3'],
+  aim: ['Right button', '—', 'Mouse2'], reload: ['R', '—', 'KeyR'], carbine: ['1', '—', 'Digit1'], lmg: ['2', '—', 'Digit2'], shotgun: ['3', '—', 'Digit3'],
   marksman: ['4', '—', 'Digit4'], pistol: ['5', '—', 'Digit5'], next: ['—', '—', null], prev: ['—', '—', null], use: ['F', '—', 'KeyF'], scores: ['Tab', '—', 'Tab'], chat: ['Enter', '—', 'Enter'] };
 const HELD = ['forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'leanL', 'leanR', 'fire', 'use', 'scores'];      // on for as long as the input is down
 const BTN = { Mouse0: ['left', 1], Mouse1: ['middle', 4], Mouse2: ['right', 2], Mouse3: ['back', 8], Mouse4: ['forward', 16] };
@@ -116,7 +116,7 @@ try {
   { const m0 = (await st()).mag; await down('Mouse0'); await page.waitForTimeout(450); await up('Mouse0'); need((await st()).mag < m0, 'the left button fires'); }
   { await tap('Mouse2'); const on = (await st()).aim; await tap('Mouse2'); need(on && !(await st()).aim, 'the right button raises the sights, and lowers them again'); }
   need(await reloads('KeyR'), 'R reloads');
-  for (const w of ['pistol', 'marksman', 'shotgun', 'smg', 'carbine']) { await tap(TABLE[w][2]); need((await st()).weapon === w, `${TABLE[w][2]} takes the ${w}`); }
+  for (const w of ['pistol', 'marksman', 'shotgun', 'lmg', 'carbine']) { await tap(TABLE[w][2]); need((await st()).weapon === w, `${TABLE[w][2]} takes the ${w}`); }
   await tap('Enter'); need(!(await page.evaluate(() => window.__irontide.game.chatting)), 'Enter opens no chat in a match without a server');
   { await low(); const a = await st(); for (const i of ['Mouse1', 'Mouse3', 'Mouse4']) await tap(i); await page.waitForTimeout(700);
     const b = await st(), ev = await seen();
@@ -273,6 +273,7 @@ try {
     ['an unknown input', { reload: ['Escape', null], jump: [12, null], use: ['<img>', null] }, (b) => b.reload.join() === 'KeyR,' && b.jump.join() === 'Space,' && b.use.join() === 'KeyF,'],
     ['one input on two actions', { reload: ['KeyG', null], use: ['KeyG', 'KeyT'] }, (b) => b.reload.join() === 'KeyG,' && b.use.join() === ',KeyT'],
     ['an unknown action', { fly: ['KeyG', null], reload: ['KeyR', 'KeyT'] }, (b) => b.reload.join() === 'KeyR,KeyT' && !('fly' in b)],
+    ['a key once given to the submachine gun', { smg: ['KeyG', 'Mouse3'] }, (b) => b.lmg.join() === 'KeyG,Mouse3'],      // the machine gun took its place, and its key
   ]) {
     errors.length = 0;
     await page.evaluate((k) => { Storage.prototype.setItem.call(localStorage, 'irontide', JSON.stringify({ v: 2, sens: 22, keys: k })); }, bad).catch(() => {});

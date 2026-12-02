@@ -63,6 +63,10 @@ _Domain terms, one line each._
 - **Contact** — one enemy from coming into sight until one of the two is down or 3 s pass: what the coach measures in.
 - **Silenced** — a weapon with `quiet` (the pistol): bots notice its shot only close by, players hear it only
   close by, and it leaves no mark on the compass.
+- **Machine gun** — the Capstan 556: belt-fed, 200 rounds, on key 2. **Belt** — its rounds before a reload.
+  **Braced** — crouched with it: a crouch stands in for its bipod. **Burst** — a few rounds, then the trigger
+  rests; with the sight up a burst lands like the carbine's, a held trigger opens up.
+- **Put aside** — a weapon that is in the code and in nobody's hands and on no key (the submachine gun).
 - **Play-test** — a scripted match in a headless browser that must end with `errors: 0`.
 - **Live port** — where friends play the build of `main`. **Preview port** — where unmerged work is shown.
 - **Deploy** — `main` built and the live server restarted, on the owner's word.

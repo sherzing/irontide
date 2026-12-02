@@ -22,6 +22,7 @@ export const ACTIONS = [
   ['use', 'Interact', ['KeyF', null], 'hold'], ['scores', 'Scoreboard', ['Tab', null]], ['chat', 'Chat', ['Enter', null], 'multiplayer'],
 ];
 const LIST = ACTIONS.filter(Array.isArray);
+const MOVED = [['smg', 'lmg']];      // an action that took another's place: what a player had stored for the old one is the new one's
 export const DEFAULTS = Object.fromEntries(LIST.map(([id, , d]) => [id, d]));
 export const LABEL = Object.fromEntries(LIST.map(([id, name]) => [id, name]));
 
@@ -56,7 +57,8 @@ export class Binds {
   /** stored: what settings.keys held. Anything that cannot be read gives that action its defaults. */
   constructor(stored) { this.load(stored); }
   load(stored) {
-    const s = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+    let s = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+    for (const [old, now] of MOVED) if (Object.hasOwn(s, old) && !Object.hasOwn(s, now)) s = { ...s, [now]: s[old] };
     this.map = new Map(); this.by = new Map();
     for (const [id, , def] of LIST) {      // in the list's order: an input found on two actions stays with the first
       const mine = (Object.hasOwn(s, id) && slots(s[id]) ? s[id] : def).map((x) => (x && !this.by.has(x) ? x : null));

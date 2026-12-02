@@ -18,7 +18,7 @@ scene.environment = env; scene.background = env; scene.backgroundIntensity = 0.5
 const sun = new THREE.DirectionalLight(0xffc48a, 4); sun.position.set(-3, 2.2, -4).add(camera.position); scene.add(sun);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x3a3a3c, roughness: 0.9 })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
 const dot = document.createElement('canvas'); dot.width = dot.height = 64; { const g = dot.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
-const engine = { camera, scene, renderer, canvas, time: 0 };
+const engine = { camera, scene, renderer, canvas, time: 0, flashes: [] };      // flashes: the weapon view registers its muzzle light there (engine.js)
 const vm = new ViewModel(engine, { flashTex: new THREE.CanvasTexture(dot) });
 await vm.load();
 const icam = new THREE.PerspectiveCamera(24, 1, 0.02, 50);

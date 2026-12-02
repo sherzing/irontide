@@ -30,6 +30,7 @@ A change is finished when every check its files touch is **green**.
 | A boat on a level, or `B.boat` in `client/src/dressing-town.js` | `node scripts/scenery-fit.mjs` | Exit code 0: walked at from 16 sides, no player ends with his eye inside a boat's hull |
 | `client/src/trace.js`, a `trace.lap` in `main.js` or `game.js`, or `POST /trace` in `server/index.js` | `npm run build`, restart the server, then `node scripts/trace-test.mjs http://localhost:<port>` | It prints `trace ok` |
 | `client/src/shotlog.js`, the shot it reads in `Game.tryFire`, `Character.hit` or `pass`, `GameSim.odd`, or the server's line for a refused hit | `npm run build`, then `node scripts/shot-test.mjs <free port>` (it starts its own server) | It prints `shots ok` |
+| A weapon's `reload` or `drawTime` in `shared/weapons.js`, its reload clip or its `cues` in `client/src/viewmodel.js`, a reload sound in `client/src/audio.js`, `startReload` or `switchWeapon` in `client/src/game.js` | `npm run build`, restart the server, then `node scripts/reload-test.mjs http://localhost:<port> <weapon>` | It prints `reload ok` |
 | The controls: `client/src/binds.js`, `client/src/bindui.js`, the input code of `client/src/game.js` (`bindInput`, `down`, `act`), or a text with a key's mark in it (`{reload}`) | `npm run build`, then `node scripts/keys-test.mjs <free port>` (it starts its own server) | It prints `keys ok` |
 | Loading a level or a sky (`loadLevel` in `client/src/main.js`, `client/src/levelbuild.js`, `loadEnvironment` in `client/src/engine.js`), or anything that keeps textures or render targets | `npm run build`, then `node scripts/vram-test.mjs http://localhost:<port>` (four minutes) | It prints `vram ok` |
 | A graphics setting (`QUALITY`, `pickQuality` or the governor in `client/src/engine.js`), the weathering or lamp code in `client/src/materials.js`, a level's lamps or its lamp map (`client/src/levelbuild.js`), the Graphics choice in `client/src/main.js` | `npm run build`, restart the server, then `node scripts/look-test.mjs http://localhost:<port>`, the same with `from=high`, and `node scripts/pick-test.mjs http://localhost:<port>` (about four minutes each) | They print `look ok` and `pick ok` |
@@ -45,7 +46,7 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
 | What | Port | Serves |
 | --- | --- | --- |
 | **Live** | 5185 | A release packed from `main`, installed in `~/irontide` and run by the per-user systemd service `irontide` (`systemctl --user status\|restart irontide`, log `journalctl --user -u irontide -f`). It starts at boot; `curl -s localhost:5185/version` names the commit it runs |
-| **Preview** | 5186 | Unmerged work, from a staging build, run by hand: at the start of a session it may be gone |
+| **Preview** | 5186 | Unmerged work, from a staging build, run by hand: at the start of a session it may be gone. Put a `build.json` with the commit beside its `server/` (`{"name":"irontide","version":"preview","commit":"<short hash>","built":"<ISO time>"}`): the menu's corner, `GET /version` and the first line of every trace in the log then say which build was played |
 
 - **Public.** The GitHub repo is public, and so is the beads data: the pre-push hook sends it to
   `refs/dolt/data` with every git push. No address, host name, e-mail address or private plan goes into a tracked
@@ -164,6 +165,14 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   fore-end where the skeleton puts them and the hand poses in `client/src/viewmodel.js` fit it. Judge them on the
   bench: `npx vite --port 5177`, then `node scripts/vm-lab.mjs out.jpg views <weapon>` (also `strip <weapon> reload`).
   A single-shot weapon fires once per trigger press, so a scripted match must release `fire` between shots.
+  A weapon is all of these: its entry in `WEAPONS` and its place in `WEAPON_ORDER` (`shared/weapons.js`; one that is
+  in no place is put aside, as the submachine gun is), a model (`client/src/vm<name>.js`), its `DEFS` entry in
+  `viewmodel.js` (grips, the reload clip, whose `cues` are sounds of `click` in `client/src/audio.js`), a shot sound
+  in `audio.js`, `SHOVE` in `client/src/ragdoll.js`, a bot's distance in `shared/bots.js`, and the weapon lists of
+  `scripts/vm-lab.mjs`, `vm-shot.mjs` and `death-strip.mjs`. The machine gun's feed cover, box, belt and cocking
+  handle move through `applyParts`; its sight and lens ride on the cover.
+  The bench has a stand-in for the engine (`client/src/vmlab.js`): what `ViewModel` asks of the engine must be in it,
+  or the bench page never becomes ready and `vm-lab.mjs` times out without a word.
   The pistol is silenced: `quiet` in its entry in `shared/weapons.js` decides who notices a shot (bots within that
   many metres, players within `CARRY` times as far, nobody's compass). `node scripts/quiet-test.mjs <url>` puts two
   players into a room on a server and checks what a shot of each kind gives away.

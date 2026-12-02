@@ -2,7 +2,7 @@
 // same pistol grip in the same place, the trigger and magazine well where a hand expects them — so one set of hand
 // poses fits every long gun.
 import * as THREE from 'three';
-import { FIN, rbox, sideExtrude, axisExtrude, cyl } from './vmkit.js';
+import { FIN, rbox, sideExtrude, axisExtrude, cyl, roundRect } from './vmkit.js';
 
 export const H = Math.PI / 2;
 export const oct = (R, cy = 0) => Array.from({ length: 8 }, (_, k) => { const a = (22.5 + k * 45) * Math.PI / 180, r = R / Math.cos(Math.PI / 8); return [Math.cos(a) * r, cy + Math.sin(a) * r]; });
@@ -48,6 +48,31 @@ export function foldedSight(B, f, y, fin = FIN.anod) {
   B.add(fin, rbox(0.0212, 0.007, 0.03, 0.0012), 0, y + 0.0035, f);
   B.add(fin, rbox(0.0115, 0.0052, 0.036, 0.0014), 0, y + 0.0093, f - 0.004);
   B.add(FIN.phos, cyl(0.0024, 0.0225, 8, 0.0004), 0, y + 0.006, f + 0.012, 0, H, 0);
+}
+/**
+ * The holographic sight the carbine carries (its own copy is in vmcarbine.js), on a rail whose teeth end 31 mm under the
+ * sight's axis S; `of` is its middle along the barrel. The lens for it is windowLens().
+ */
+export function holoSight(B, S, of, fin = FIN.anod) {
+  B.add(fin, rbox(0.03, 0.0085, 0.066, 0.0015), 0, S - 0.02675, of);                                         // clamp base
+  B.add(fin, rbox(0.0055, 0.0105, 0.05, 0.0015), -0.0168, S - 0.031, of);
+  B.add(FIN.phos, rbox(0.0032, 0.0072, 0.034, 0.0014), -0.0208, S - 0.031, of + 0.004);                      // lever
+  B.add(FIN.steel, cyl(0.0042, 0.0042, 10, 0.0006), -0.0205, S - 0.031, of - 0.014, 0, H, 0);
+  B.add(fin, rbox(0.039, 0.0125, 0.058, 0.003, 2), 0, S - 0.0195, of);                                       // electronics housing
+  B.add(fin, axisExtrude(roundRect(0, S + 0.001, 0.0475, 0.0345, 0.0065), of - 0.025, of + 0.025, 0.0012, { holes: [roundRect(0, S, 0.0375, 0.0255, 0.0032)] }));   // window hood
+  B.add(fin, axisExtrude([[-0.0245, S - 0.012], [-0.0275, S - 0.008], [-0.0275, S + 0.012], [-0.0245, S + 0.0165], [-0.0235, S + 0.0165], [-0.0235, S - 0.012]], of - 0.02, of + 0.02, 0.0008));   // guard wings
+  B.add(fin, axisExtrude([[0.0245, S - 0.012], [0.0235, S - 0.012], [0.0235, S + 0.0165], [0.0245, S + 0.0165], [0.0275, S + 0.012], [0.0275, S - 0.008]], of - 0.02, of + 0.02, 0.0008));
+  B.add(fin, cyl(0.0076, 0.011, 14, 0.001), 0.0225, S - 0.0195, of - 0.014, 0, H, 0);                        // battery cap
+  B.add(FIN.hole, rbox(0.0125, 0.0012, 0.0016, 0.0004), 0.0282, S - 0.0195, of - 0.014, 0, H, 0);
+  for (const x of [-0.009, 0.009]) B.add(FIN.rubber, rbox(0.0075, 0.0048, 0.0024, 0.001), x, S - 0.0195, of - 0.0296);   // brightness buttons
+  B.add(FIN.steel, cyl(0.0036, 0.0026, 10, 0.0005), 0, S + 0.0193, of, H, 0, 0);                             // elevation
+  B.add(FIN.steel, cyl(0.0036, 0.0026, 10, 0.0005), 0.0288, S, of, 0, H, 0);                                 // windage
+}
+/** The window of holoSight() for the collimated-reticle material. */
+export function windowLens(S, of) {
+  const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.0375, 0.0255), null);
+  lens.position.set(0, S, -(of + 0.016)); lens.renderOrder = 8; lens.frustumCulled = false;
+  return lens;
 }
 /** A round lens for the collimated-reticle material (see lensMaterial in viewmodel.js). */
 export function roundLens(y, f, r) {
