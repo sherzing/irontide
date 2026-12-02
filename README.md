@@ -17,6 +17,10 @@ Browser first-person shooter (three.js / WebGL2). Four levels, a training range 
 Five weapons, all carried at once and picked with the number keys. Every key and mouse button named here is the
 default: the menu's Controls panel puts any action on any key, or on a mouse's side buttons.
 
+Several people can take turns in one browser. The menu's **Playing as** lists the players: each has a name, and
+their own callsign, mouse settings, controls, crew and coach record. A player can be saved to a file and added from
+one, on this or another computer. There is no password; graphics and volume are the machine's, the same for all.
+
 | Key | Weapon | Kind |
 | --- | --- | --- |
 | 1 | VK-7 Carbine | automatic rifle, 30 rounds |

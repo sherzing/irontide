@@ -31,6 +31,7 @@ A change is finished when every check its files touch is **green**.
 | `client/src/trace.js`, a `trace.lap` in `main.js` or `game.js`, or `POST /trace` in `server/index.js` | `npm run build`, restart the server, then `node scripts/trace-test.mjs http://localhost:<port>` | It prints `trace ok` |
 | `client/src/shotlog.js`, the shot it reads in `Game.tryFire`, `Character.hit` or `pass`, `GameSim.odd`, or the server's line for a refused hit | `npm run build`, then `node scripts/shot-test.mjs <free port>` (it starts its own server) | It prints `shots ok` |
 | A weapon's `reload` or `drawTime` in `shared/weapons.js`, its reload clip or its `cues` in `client/src/viewmodel.js`, a reload sound in `client/src/audio.js`, `startReload` or `switchWeapon` in `client/src/game.js` | `npm run build`, restart the server, then `node scripts/reload-test.mjs http://localhost:<port> <weapon>` | It prints `reload ok` |
+| What the browser stores and for whom: `client/src/profiles.js`, `client/src/profileui.js`, the settings code at the top of `client/src/main.js`, the record's place in `client/src/coach.js`, a new setting (say in `FIELDS` whether it is a player's or the machine's) | `npm run build`, then `node scripts/profiles-test.mjs <free port>` (it starts its own server; five minutes) | It prints `profiles ok` |
 | The controls: `client/src/binds.js`, `client/src/bindui.js`, the input code of `client/src/game.js` (`bindInput`, `down`, `act`), or a text with a key's mark in it (`{reload}`) | `npm run build`, then `node scripts/keys-test.mjs <free port>` (it starts its own server) | It prints `keys ok` |
 | Loading a level or a sky (`loadLevel` in `client/src/main.js`, `client/src/levelbuild.js`, `loadEnvironment` in `client/src/engine.js`), or anything that keeps textures or render targets | `npm run build`, then `node scripts/vram-test.mjs http://localhost:<port>` (four minutes) | It prints `vram ok` |
 | A graphics setting (`QUALITY`, `pickQuality` or the governor in `client/src/engine.js`), the weathering or lamp code in `client/src/materials.js`, a level's lamps or its lamp map (`client/src/levelbuild.js`), the Graphics choice in `client/src/main.js` | `npm run build`, restart the server, then `node scripts/look-test.mjs http://localhost:<port>`, the same with `from=high`, and `node scripts/pick-test.mjs http://localhost:<port>` (about four minutes each) | They print `look ok` and `pick ok` |
@@ -176,6 +177,11 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   The pistol is silenced: `quiet` in its entry in `shared/weapons.js` decides who notices a shot (bots within that
   many metres, players within `CARRY` times as far, nobody's compass). `node scripts/quiet-test.mjs <url>` puts two
   players into a room on a server and checks what a shot of each kind gives away.
+- **Players.** A setting is either the machine's or a player's (`FIELDS` and `cleanMachine` in
+  `client/src/profiles.js`); a new one that is in neither is not stored at all. Every stored value is read through
+  `cleanProfile`, which gives the default for what it cannot read: add the new setting there, with its range.
+  Entries are written in one fixed order of keys, so the same settings always give the same stored text; the test
+  compares texts. `window.__irontide.profiles` is the store in a page.
 - **Aim.** A shot leaves the screen's centre along the view of the frame it is fired in. Spread, recoil and its way
   back are functions in `shared/weapons.js`, used by the client and by `node scripts/ballistics.mjs`, which prints
   what a weapon table does to a target and fails when a held trigger stops hitting or the view stops coming back.

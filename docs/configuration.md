@@ -52,7 +52,20 @@ it asks (every 3 s, every 15 s while the server does not answer) is `EVERY` and 
 
 ## 3. Player
 
-Menu → Settings. Stored in the browser's local storage under the key `irontide`.
+Menu → Settings, Controls, Crew and Players. Kept in the browser's local storage, in three kinds of entry
+(`client/src/profiles.js`):
+
+| Entry | Holds |
+| --- | --- |
+| `irontide` | The machine's settings, whoever plays: Graphics, Dynamic resolution, Frame rate readout, Trace, Volume, and the multiplayer server's address. The list of players (`players`: an id and a name each) and who played last (`last`) |
+| `irontide.p.<id>` | One player's settings: everything else in the table below |
+| `irontide.coach.<id>` | One player's coach record, up to 30 matches |
+
+A browser tab plays as one player and keeps that through a reload (session storage, `irontide.tab`); a new tab opens
+as whoever played last. Menu → "Playing as" lists the players: pick, add, rename, save to a file
+(`irontide-<name>.json`), remove, add from a file. There is no password. A name has 1 to 16 characters and no two
+players have the same, capitals aside. What a browser held before there were players (everything in `irontide`,
+the record in `irontide.coach`) becomes the first player on the first load.
 
 | Setting | Values | Default |
 | --- | --- | --- |

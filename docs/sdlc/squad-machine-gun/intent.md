@@ -1,7 +1,7 @@
 # Squad machine gun: intent
 
-status: accepted 2026-12-01 (D-92), with the owner's two changes worked in (D-91: a belt of 200, a sight like the
-carbine's); frozen · bead irontide-3ej
+status: done 2026-12-02 (D-104: the owner found it good in a match) · accepted 2026-12-01 (D-92), with the owner's
+two changes worked in (D-91: a belt of 200, a sight like the carbine's); frozen · bead irontide-3ej
 
 ## Problem
 

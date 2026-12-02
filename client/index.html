@@ -64,6 +64,7 @@
       <button class="ghost" data-drawer="crew">Crew</button>
       <button class="ghost" data-drawer="settings">Settings</button>
       <button class="ghost" data-drawer="controls" id="controlsBtn">Controls</button>
+      <button class="who" data-drawer="players" id="who" title="The players of this browser"><span class="lbl">Playing as</span><b id="whoName"></b></button>
     </div>
     <div class="msg" id="menuMsg"></div>
     <div class="opts">
@@ -107,6 +108,18 @@
 
   <aside class="legend" id="legend"></aside>
   <p class="buildtag" id="buildTag"></p>
+
+  <aside class="drawer" id="drawer-players">
+    <button class="x" data-close aria-label="Close">×</button>
+    <h2>PLAYERS</h2>
+    <div class="sub lbl">Each has their own settings, controls and coach record · kept in this browser</div>
+    <div class="players" id="players"></div>
+    <div class="said hidden" id="playerSaid" role="status"></div>
+    <div class="ask hidden" id="playerAsk"></div>
+    <div class="row padd"><input type="text" maxlength="16" id="playerNew" placeholder="Name of a new player" spellcheck="false" aria-label="Name of a new player"><button class="ghost" id="playerAdd">Add player</button></div>
+    <div class="row"><label>A player saved to a file</label><button class="ghost" id="playerFile">Add from a file</button><input type="file" id="playerPick" accept=".json,application/json" hidden></div>
+    <p class="note">There is no password: anyone at this computer can pick, rename and remove any player. Graphics, volume and the server's address are the machine's and the same for everybody.</p>
+  </aside>
 
   <aside class="drawer" id="drawer-settings">
     <button class="x" data-close aria-label="Close">×</button>

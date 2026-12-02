@@ -1,6 +1,7 @@
 # Assignable controls: intent
 
-status: accepted 2026-12-01 (D-86), after the two rounds of the grill (D-73 to D-78); frozen · bead irontide-8u2
+status: done 2026-12-02 (D-103: the owner found it good in play, with the mouse) · accepted 2026-12-01 (D-86), after
+the two rounds of the grill (D-73 to D-78); frozen · bead irontide-8u2
 
 ## Problem
 

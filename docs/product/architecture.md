@@ -48,6 +48,13 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   shot with where the shooter and the target stood and, for one that passed an enemy, the reason. A hit the sim
   takes back is reported through `GameSim.odd` to its host: the page's trace in a solo mode, the server's log in
   multiplayer.
+- **Players** (`client/src/profiles.js`, the panel in `profileui.js`): several people take turns in one browser,
+  each under a name with their own settings, controls, crew and coach record. The game works with one settings
+  object; `profiles.js` says which part is the machine's (graphics, readouts, volume, the server's address) and
+  which the active player's, and stores each in its own entry. A tab plays as one player, writes only that
+  player's entries, and reads the list again before it writes it, so two tabs do not undo each other. A player
+  can be saved to a file and added from one; a file is read as untrusted, field by field. Nothing of this reaches
+  a server but the callsign.
 - **Controls** are the player's own (`client/src/binds.js`): every action of a match has two slots for a key or a
   mouse button, changed in the menu's Controls panel (`bindui.js`) and stored with the settings, only where they
   differ from the defaults. The game asks for actions (`Game.act`), and a text that names a key carries a mark
