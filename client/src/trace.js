@@ -13,6 +13,8 @@
 //   - Quietly, without a note on screen: at each match start how many levels the page keeps built and how many
 //     textures and meshes are on the graphics card, and every RATE s the frame rate and the slowest frame (sluggish).
 //   - Every shot: where from, what it did, where the soldier nearest the aim stood, and why it passed him (shotlog.js).
+//   - Quietly: what each load of a level cost (loadcost.js): the seconds and where they went, the megabytes downloaded,
+//     the files taken from the browser's cache.
 // Each event (but the quiet ones) shows for a few seconds under the frame-rate readout's place, and all go to the
 // server that served the page (POST /trace, server/index.js), which writes them to its log. A line about a moment in
 // a match ends with where the player stood and looked.
@@ -135,6 +137,15 @@ export class Trace {
     const text = [`pause screen: the mouse was let go: ${why}`, `before: ${before.join(', ') || `nothing in ${AROUND / 1000} s`}`, `after: ${after.join(', ') || `nothing in ${AFTER / 1000} s`}`,
       held.length ? `held: ${held.join(', ')}` : '', was.locked != null ? `the mouse had been held for ${was.locked} s` : ''].filter(Boolean).join(' | ');
     this.add('pause', text, { esc, why, before, after, held, focus: was.focus && !has(UNFOCUS), hidden, note: `the mouse was let go: ${why}` }, t);
+  }
+
+  /** A level was loaded (loadLevel in main.js): what it cost (loadcost.js) and where its seconds went. */
+  load(l) {
+    if (!this.on) return;
+    const s = (v) => `${v.toFixed(1)} s`, p = l.parts;
+    const parts = p ? [p.code ? `the page and its code ${s(p.code)}` : '', `the level's files and build ${s(p.level)}`, `shaders and textures to the graphics card ${s(p.card)}`, `first frames ${s(p.frames)}`].filter(Boolean).join(', ') : '';
+    this.add('load', [`load: ${l.text}`, parts, `preset ${l.quality}`].filter(Boolean).join(' | '),
+      { level: l.level, how: l.kind, seconds: r1(l.seconds), mb: r1(l.bytes / 1e6), files: l.files, cache: l.cache, same: l.same, untold: l.untold, failed: !!l.failed }, 0, true);
   }
 
   measure() {

@@ -49,9 +49,13 @@ Ropewalk, the heaviest level. Seconds until the level is on screen; megabytes ov
 
 | Machine, setting | First visit | Repeat visit | Return |
 | --- | --- | --- | --- |
-| This project's machine (Intel Raptor Lake-P), Auto | 7.5 s, 56.8 MB | 4.3 to 4.8 s, 0 MB | not measured yet |
+| This project's machine (Intel Raptor Lake-P), Auto | 7.1 s, 56.8 MB | 4.3 s, under 0.1 MB | 1.1 s, 0 MB |
 | PC with the UHD Graphics 770 | not measured yet | not measured yet | not measured yet |
 | The owner's Mac (M5), in their browser | not measured yet | not measured yet | not measured yet |
+
+Stage 1 also showed, on this project's machine: a second level in the same page (Drydock after Ropewalk) takes
+2.1 s and 18.9 MB, because the levels share textures; and a browser that keeps no profile on disk, as a private
+window does, downloads 13.5 MB of Ropewalk again on a repeat visit and the 8 MB sky on every return.
 
 Bars, until the table says otherwise: a repeat visit in half of today's seconds; a return within one second;
 a first visit to the heaviest level under 40 MB on High and under 25 MB on the UHD 770 setting and on Low.

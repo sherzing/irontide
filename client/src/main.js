@@ -23,6 +23,7 @@ import { setupControls } from './bindui.js';
 import { Profiles } from './profiles.js';
 import { setupPlayers } from './profileui.js';
 import { coachStore } from './coach.js';
+import { LoadCost, costLine } from './loadcost.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../../shared/levels/index.js';
 import { CREWS, crewsOf } from '../../shared/crews.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
@@ -81,27 +82,49 @@ const progress = (p, msg) => { $('#loading .bar i').style.width = Math.round(p *
 
 let inMenu = true, menuT = 0;
 let loading = Promise.resolve();
+const cost = new LoadCost(), loads = [];        // what each load cost (loadcost.js); the last one is shown in the menu's corner and on the pause screen
+let opened = false;                             // the page has loaded its first level: that load counts from when the page was asked for
+/** A load ended: its cost is kept, shown, and with the trace on written to the server's log. began, builtAt: the page's clock when the load began and when the level stood. */
+function tellLoad(level, kind, began, builtAt, failed) {
+  const end = performance.now(), from = kind === 'page' ? 0 : began;
+  const frames = failed ? 0 : performance.getEntriesByType('measure').filter((m) => m.name === 'first frames' && m.startTime >= began).pop()?.duration || 0;
+  const load = { level: level.id, name: level.name, kind, failed, seconds: (end - from) / 1000, at: end, quality: engine.qualityName, ...cost.between(from, end, kind === 'page'),
+    parts: failed ? null : { code: kind === 'page' ? began / 1000 : 0, level: (builtAt - began) / 1000, card: Math.max(0, end - builtAt - frames) / 1000, frames: frames / 1000 } };
+  load.text = costLine(load);
+  loads.push(load); if (loads.length > 40) loads.shift();
+  for (const el of document.querySelectorAll('[data-load]')) el.textContent = load.text;
+  trace.load(load);
+}
 /** Loads a level (one at a time) and makes it the one on screen. */
 const ensureLevel = (id) => (loading = loading.catch(() => {}).then(() => loadLevel(id)));
 async function loadLevel(id) {
   const level = LEVELS[id] || LEVELS[DEFAULT_LEVEL];
   if (current?.level === level) return current;
+  const began = performance.now(), kind = !opened ? 'page' : loaded.has(level.id) ? 'return' : 'level';
+  let builtAt = began; opened = true;
   $('#loading').classList.remove('hidden'); progress(0.05, 'Loading ' + level.name);
-  const left = current?.built;
-  if (current) { engine.scene.remove(current.built.root); current.built.deactivate(); }
-  let built = loaded.get(level.id);
-  const sky = engine.loadEnvironment(level.env, level.bounds);          // the sky downloads while the level is built
-  if (built) { engine.scene.add(built.root); built.activate(); }
-  else [built] = await Promise.all([buildLevel(level, engine, (p) => progress(0.05 + p * 0.85)), sky]);
-  await sky; await kit; progress(0.92);                                  // the weapons and soldiers are in the scene before its shaders are compiled
-  left?.free();                                                          // what only the level left behind drew leaves the graphics card
-  loaded.set(level.id, built);
-  current = { level, built };
-  audio.setWeather(level.env.weather?.rain || 0);
-  const b = level.bounds, s0 = level.shots?.[0];                                         // warm up behind the loading screen
-  await engine.precompile(s0 ? s0.from : [(b.minX + b.maxX) / 2, 30, b.maxZ], s0 ? s0.look : [(b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2]);
-  engine.settle(1.5);                                                    // the governor does not count the first frames of a level
+  try {
+    const left = current?.built;
+    if (current) { engine.scene.remove(current.built.root); current.built.deactivate(); }
+    let built = loaded.get(level.id);
+    const sky = engine.loadEnvironment(level.env, level.bounds);        // the sky downloads while the level is built
+    if (built) { engine.scene.add(built.root); built.activate(); }
+    else [built] = await Promise.all([buildLevel(level, engine, (p) => progress(0.05 + p * 0.85)), sky]);
+    await sky; await kit; progress(0.92);                                // the weapons and soldiers are in the scene before its shaders are compiled
+    builtAt = performance.now();
+    left?.free();                                                        // what only the level left behind drew leaves the graphics card
+    loaded.set(level.id, built);
+    current = { level, built };
+    audio.setWeather(level.env.weather?.rain || 0);
+    const b = level.bounds, s0 = level.shots?.[0];                                       // warm up behind the loading screen
+    await engine.precompile(s0 ? s0.from : [(b.minX + b.maxX) / 2, 30, b.maxZ], s0 ? s0.look : [(b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2]);
+    engine.settle(1.5);                                                  // the governor does not count the first frames of a level
+  } catch (err) {
+    current?.built.free(); current = null;                               // no level is on screen now: the next one asked for is loaded, the one before too
+    tellLoad(level, kind, began, builtAt, true); throw err;
+  }
   $('#loading').classList.add('hidden');
+  tellLoad(level, kind, began, builtAt, false);
   return current;
 }
 
@@ -351,7 +374,7 @@ fetch('/version').then((r) => (r.ok ? r.json() : null)).then((b) => {
   const id = String(b?.commit || b?.version || '').slice(0, 16), at = Date.parse(b?.built);
   if (id) $('#buildTag').textContent = `Build ${id}${Number.isFinite(at) ? ` · ${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC` : ''}`;
 }).catch(() => {});
-window.__irontide = { game, engine, settings, binds, controls, profiles, players, playLocal, toMenu, vm, chars, fx, rain, G, perf, trace, crews: CREWS, coach: coachUi, THREE };
+window.__irontide = { game, engine, settings, binds, controls, profiles, players, playLocal, toMenu, ensureLevel, loads, vm, chars, fx, rain, G, perf, trace, crews: CREWS, coach: coachUi, THREE };
 if (params.get('auto')) {
   const a = params.get('auto');
   if (a === 'campaign') startCampaign();

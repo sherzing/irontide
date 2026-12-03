@@ -3,7 +3,8 @@
 // and checks that each is caught with the right part, shown on screen, and posted to the server (answered 204); that
 // the match start and a frame-rate summary are logged; that a mouse let go leaves a line with the keys, the buttons and
 // the loss of focus around it (nothing, keys and a side button, Esc, focus lost after, Esc coming up after, twice in a
-// row); and, last, that a lost WebGL context is caught and posted.
+// row); that each load of a level is a line with what it cost (client/src/loadcost.js); and, last, that a lost WebGL
+// context is caught and posted.
 import { launch } from './browser.mjs';
 const base = process.argv[2] || 'http://localhost:5178';
 const { browser, page, errors } = await launch();
@@ -79,6 +80,10 @@ const lost = sent.find((e) => e.kind === 'gpu');
 if (!lost) fails.push('the lost WebGL context was not posted');
 if (!sent.some((e) => e.kind === 'pause' && Array.isArray(e.before))) fails.push('the lines for the mouse let go were not posted');
 if (!sent.some((e) => e.kind === 'size')) fails.push('the governor\'s line was not posted');
+const loadsSent = sent.filter((e) => e.kind === 'load');
+if (!loadsSent.some((e) => e.level === 'drydock' && e.seconds > 0 && /^load: Drydock loaded in [\d.]+ s.* MB downloaded · \d+ of \d+ files from this browser's cache.* \| .*shaders and textures to the graphics card [\d.]+ s.* \| preset /.test(e.text))) fails.push(`no line for the load of the level was posted (${loadsSent.map((e) => e.text).join(' // ') || 'none'})`);
+if (loadsSent.some((e) => e.text.length > 400)) fails.push('a load\'s line is longer than the 400 characters a server keeps');
+for (const e of loadsSent) console.log('caught:', e.text);
 const told = await page.evaluate(() => !document.getElementById('menu').classList.contains('hidden') && document.getElementById('menuMsg').textContent);
 if (!/lost the graphics card/.test(told || '')) fails.push(`the player was not told of the lost context (menu: ${told === false ? 'not shown' : JSON.stringify(told)})`);
 for (const e of [...log, ...quiet.slice(0, 2), ...(lost ? [lost] : [])]) console.log('caught:', e.text);

@@ -39,7 +39,7 @@ A change is finished when every check its files touch is **green**.
 | A graphics setting (`QUALITY`, `pickQuality` or the governor in `client/src/engine.js`), the weathering or lamp code in `client/src/materials.js`, a level's lamps or its lamp map (`client/src/levelbuild.js`), the Graphics choice in `client/src/main.js` | `npm run build`, restart the server, then `node scripts/look-test.mjs http://localhost:<port>`, the same with `from=high`, and `node scripts/pick-test.mjs http://localhost:<port>` (about four minutes each) | They print `look ok` and `pick ok` |
 | What the UHD 770 setting costs: a surface's shader, a pass of the frame, the preset itself | On a machine with an Intel UHD Graphics 770: `node scripts/cost.mjs <url> level=all runs=uhd770,uhd770-floor bar=1`, then `node scripts/rate-test.mjs <url> level=all bar=1` (ten minutes each) | Exit code 0, and `rate ok` |
 | `client/src/audio.js`, or a new sound | `npm run build`, then `node scripts/sound-test.mjs http://localhost:<port>` (a minute) | Exit code 0 |
-| What a first visit downloads or compiles: `scripts/optimize-assets.mjs`, an asset, a loader, a material or shader, a render pass | `npm run build`, restart the server, then `node scripts/load-test.mjs http://localhost:<port>` | Exit code 0 |
+| What a load costs, or what the game says it cost: `scripts/optimize-assets.mjs`, an asset, a loader, a material or shader, a render pass, `client/src/loadcost.js`, the order of `loadLevel` in `client/src/main.js`, the cache lines the server sends with a file (`server/index.js`) | `npm run build`, restart the server, then `node scripts/load-test.mjs http://localhost:<port> ropewalk` (a minute). It prints a first visit, a repeat visit and a return; put the three lines into the hand-back | Exit code 0 |
 
 ## Run & reach
 
@@ -92,6 +92,10 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   id) that the client fills with the player's own. A new action is one line in `ACTIONS`. A browser reports five
   mouse buttons; the side buttons mean "back" and "forward" to it, and `main.js` keeps them from it in a match and
   while the Controls panel is open.
+- **A browser's cache.** A browser script's browser keeps its cache in memory, as a private window does, and such a
+  cache takes no large file: a repeat visit fetches the sky and the heaviest textures again (13 MB of Ropewalk's 57).
+  To measure what an installed browser does, give it a profile on disk: `launch({ profile: <folder> })` in
+  `scripts/browser.mjs`, as `load-test` does.
 - **Frame rates.** Measure with `&dr=0`, because dynamic resolution hides the cost, and report the GPU and the
   quality preset with the number. `&perf=1` (in play: P) shows all of it on screen: frames a second, the slowest of
   the last 240 frames, the resolution drawn, the preset and the GPU (`client/src/perf.js`).
