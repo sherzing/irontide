@@ -1,7 +1,7 @@
 # Topside: intent
 
-status: draft 2026-12-03, after the grill's first round: the place and its size are the owner's (D-117); when it
-is built is open (the high-rise's **Q3**) · bead irontide-ctv
+status: draft 2026-12-03, after the grill's first round: the place and its size are the owner's (D-117); it is
+built after the high-rise, or dropped if that level gives the owner what they wanted (D-126) · bead irontide-ctv
 
 ## Problem
 

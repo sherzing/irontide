@@ -1,7 +1,7 @@
 # Floors: spec
 
-status: draft 2026-12-03, after the grill's first round (D-117 to D-120). The points marked **Q1** and **Q2** are
-my recommendations and wait for the second round · bead irontide-7r5
+status: accepted 2026-12-03: the owner answered both rounds of the grill (D-117 to D-120, D-125) · bead
+irontide-7r5
 
 ## Words
 
@@ -23,14 +23,15 @@ my recommendations and wait for the second round · bead irontide-7r5
    floor it lands on. Gunfire is heard by the distance through the air, not on the plan.
 3. **Placing.** A spawn point, a pick-up and a flag stand may be on any floor and are placed and checked on it.
    A dropped flag lies on the floor its carrier fell on.
-4. **Sides on floors of their own** (**Q1**, D-119). A level may put each side's base on a floor of its own.
+4. **Sides on floors of their own** (D-119, D-125). A level may put each side's base, and with it its flag, on a
+   floor of its own: one flag a floor.
    Such a level says that its sides swap bases with every new match, because the upper base has the high
    ground. Deathmatch uses the spawn points of every floor.
 5. **The levels there are** (D-117). Their raised floors that a stair reaches become part of the grid: the
    catwalk on Drydock (2.7 m up), the gallery in Breakers' hold (2.8 m), the gallery in Crosswind's hangar
    (3.2 m) and the roof of its operations block (4.3 m), the net loft on Ropewalk (2.8 m). Bots go there on
    their rounds and after a soldier they saw there.
-6. **The perch list** (**Q2**). A check lists, for each level, every place of 1 m² or more that a soldier can
+6. **The perch list.** A check lists, for each level, every place of 1 m² or more that a soldier can
    stand on, that is not on the bots' grid, and that a jump (1.1 m up) reaches from the grid. This slice does
    not close them; each becomes a bead: close it off, or give it a way up.
 7. **The fall.** The height below which a fall kills becomes the level's own; it is one number for every level

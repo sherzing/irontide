@@ -1,7 +1,7 @@
 # Floors: intent
 
-status: draft 2026-12-03, after the grill's first round (D-117 to D-120). The points marked **Q1** and **Q2** are
-my recommendations and wait for the second round · bead irontide-7r5
+status: accepted 2026-12-03: the owner answered both rounds of the grill (D-117 to D-120, D-125) · bead
+irontide-7r5
 
 ## Problem
 
@@ -23,9 +23,9 @@ This slice makes the game able to have floors. The levels built on it are slices
 1. **Bots walk every floor and every stair between them.** They follow a soldier up and down, in a quick match,
    in a room and in a coach session.
 2. **No safe perches.** On the levels there are, a bot comes to every place a stair leads to. What a player can
-   reach only by a jump is listed by a check, level by level (**Q2**).
+   reach only by a jump is listed by a check, level by level.
 3. **A level can put anything on any floor**: where soldiers start, pick-ups, flag stands. In capture the flag
-   each side can start on a floor of its own; in deathmatch soldiers start on all of them (**Q1**).
+   each side starts on a floor of its own, one flag a floor; in deathmatch soldiers start on all of them.
 4. **A player can tell above from below**: what the screen points at says whether it is up or down.
 5. **The owner sees it on a level there is**, before a level with floors exists: bots come up the stairs.
 
@@ -41,7 +41,7 @@ This slice makes the game able to have floors. The levels built on it are slices
 
 - The levels with floors themselves.
 - Ladders, lifts, ropes and sloping floors. A ramp is drawn smooth and walked as fine steps.
-- Bots that jump onto things (**Q2**). Damage from a fall. Hearing other soldiers' footsteps.
+- Bots that jump onto things. Damage from a fall. Hearing other soldiers' footsteps.
 
 ## What would make us stop
 

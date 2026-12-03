@@ -1,7 +1,6 @@
 # The high-rise: intent
 
-status: draft 2026-12-03, written before this slice's first grill round: the points marked **Q1** to **Q3** are
-my recommendations and wait for the owner's answer · bead irontide-r6g
+status: accepted 2026-12-03: the owner answered the grill's three points (D-126) · bead irontide-r6g
 
 ## Problem
 
@@ -15,12 +14,12 @@ a high rise in construction, maybe a bigger map for 16 to 20 people".
 
 The reference measures play, as every reference does (`docs/product/overview.md`): floors that all matter, the
 stairs between them as fights of their own, an edge to fall from. A tower's frame under construction is a
-setting many games share. The plan, the name and the look of this one are the game's own (**Q1**).
+setting many games share. The plan, the name and the look of this one are the game's own.
 
 ## Outcome
 
 1. **A new level of three floors in a tower's bare frame**, on which a fight is as often between floors as on
-   one (**Q1**, **Q2**).
+   one.
 2. **It suits 16 to 20 players**, bots or friends, and holds its frame rate with all of them in sight.
 3. **Its stairs are places to fight for**: some open to every side, some with rails, each with a head that
    overlooks its foot.

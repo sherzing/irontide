@@ -1,23 +1,23 @@
 # The high-rise: spec
 
-status: draft 2026-12-03, written before this slice's first grill round: the points marked **Q1** to **Q3** are
-my recommendations and wait for the owner's answer · bead irontide-r6g · needs [floors](../floors/spec.md)
+status: accepted 2026-12-03: the owner answered the grill's three points (D-126) · bead irontide-r6g ·
+needs [floors](../floors/spec.md)
 
 ## Words
 
-- **Slipform** — the level's working name (**Q1**): the moving mould a tower's concrete core is cast in.
+- **Slipform** — the level's working name: the moving mould a tower's concrete core is cast in.
 - **Floor**, **way** — as in the floors slice. **Opening** — a place where one floor sees another: a hole in a
   slab, a stair's well, an edge.
 - **Blockout** — the level in plain blocks, with everything that can be touched and nothing that is only looks.
 
 ## What changes
 
-1. **The place** (**Q1**). The port authority's new tower on the quay, built up to its twelfth floor: a concrete
+1. **The place.** The port authority's new tower on the quay, built up to its twelfth floor: a concrete
    frame of slabs and columns with no outer walls yet, a core with two stair shafts, a tower crane's mast
    through a hole in every slab, a builder's hoist that stands still, scaffolding on two faces. The level is
    three floors high up in it, and the working deck above them where the next slab is being made. The harbour
    and the other levels' yards lie far below.
-2. **The size** (**Q2**). Each floor about 44 by 30 m, 4 m above the one below. The working deck covers a third
+2. **The size.** Each floor about 44 by 30 m, 4 m above the one below. The working deck covers a third
    of the plan and is the high ground: formwork, bundles of steel, the slipform itself. It suits 12 to 20
    players and is made for 16 to 20.
 3. **The floors differ.** The lowest is furthest along: partition walls, rooms, long corridors, short lines.
@@ -36,7 +36,7 @@ my recommendations and wait for the owner's answer · bead irontide-r6g · needs
 6. **The edge.** Two faces are open: off them is a fall to the ground and counts as a fall does today, down and
    nobody's point. On the two scaffolded faces a soldier lands on the scaffold one floor down. Inside, a drop
    from one floor to the next costs nothing.
-7. **Capture the flag** (floors' **Q1**). BLUE's base is on the lowest floor, RED's on the upper one, at
+7. **Capture the flag** (D-125). BLUE's base is on the lowest floor, RED's on the upper one, at
    opposite ends of the plan; the middle floor is where they meet. The sides swap bases with every new match.
 8. **Deathmatch and team deathmatch.** Soldiers start on all three floors; in team deathmatch each side has
    places on every floor, apart from the other's.

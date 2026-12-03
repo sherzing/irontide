@@ -1,7 +1,8 @@
 # Topside: spec
 
-status: draft 2026-12-03, after the grill's first round: the place and its size are the owner's (D-117); when it
-is built is open (the high-rise's **Q3**) · bead irontide-ctv · needs [floors](../floors/spec.md)
+status: draft 2026-12-03, after the grill's first round: the place and its size are the owner's (D-117); it is
+built after the high-rise, or dropped if that level gives the owner what they wanted (D-126) · bead irontide-ctv ·
+needs [floors](../floors/spec.md)
 
 ## Words
 
@@ -21,7 +22,7 @@ is built is open (the high-rise's **Q3**) · bead irontide-ctv · needs [floors]
    soldier and stops neither a look nor a bullet (as the railings do today), the hatch, and the edges.
 5. **Falling.** Off the platform is into the water and counts as a fall does today: down, and nobody's point.
    From one floor to the next costs nothing.
-6. **Capture the flag** (floors' **Q1**). One base on the cellar floor, one on the main floor, at opposite ends;
+6. **Capture the flag** (D-125). One base on the cellar floor, one on the main floor, at opposite ends;
    the sides swap bases with every new match. Deathmatch and team deathmatch start soldiers on both large
    floors.
 
