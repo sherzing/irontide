@@ -1,8 +1,7 @@
 # Player feedback: intent
 
-status: draft 2026-12-03, written after the research and before the grill's first round: the points marked
-**Q1** to **Q7** are my recommendations and wait for the owner's answer · bead irontide-blf · the research:
-[analysis](analysis.md)
+status: accepted 2026-12-03: the owner answered the grill's seven points (D-128) · bead irontide-blf · the
+research: [analysis](analysis.md) · the [spec](spec.md)
 
 ## Problem
 
@@ -26,27 +25,27 @@ What the research found ([analysis](analysis.md)):
 ## Outcome
 
 1. **A player says it where they are**: from the menu or the pause screen, in a few words, within a minute,
-   without an account and without leaving the game (**Q1**, **Q2**).
+   without an account and without leaving the game.
 2. **The game adds what it knows**: the build, the level, the mode, where the player stood, the setting and the
-   graphics chip. The player sees what goes along (**Q3**).
+   graphics chip. The player sees what goes along. The owner: "this makes it easy to find out what is going on".
 3. **Whoever runs the server reads every entry before anything else happens to it**, on a page only they can
-   open (**Q4**).
-4. **What the owner takes up becomes work**, in cleaned words, with what the game added (**Q4**).
-5. **A player learns what became of their entry**, without an account (**Q5**).
+   open.
+4. **What the owner takes up becomes work**, in cleaned words, with what the game added.
+5. **A player learns what became of their entry**, without an account: each player of a browser for their own.
 
 ## Guardrails
 
 - Nothing a player writes becomes public, or reaches the tracker or an agent, before a person has read it. To an
   agent an entry is something to read, never something to do.
 - No account, e-mail address, age or real name is asked for.
-- An entry stays on the server it was given on. No server sends entries anywhere by itself (**Q1**).
+- An entry stays on the server it was given on. No server sends entries anywhere by itself.
 - A player's text is shown as text wherever it is shown, and never run.
 - Entries are small and few per address: a flood fills no disk. Sending never holds up a match.
 - An update keeps the entries. A server still needs nothing but Node, and a release installs without a build.
 
 ## Out of scope
 
-- A board where players read each other's ideas and vote (**Q6**). Accounts.
+- A board where players read each other's ideas and vote: "no votes". Accounts.
 - A server passing entries on by itself: to GitHub, a chat server, e-mail or a phone.
 - Reports about other players. Crash reports sent without the player's doing.
 

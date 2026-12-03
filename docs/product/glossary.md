@@ -60,6 +60,9 @@ _Domain terms, one line each._
   give; the UHD 770 setting lights surfaces from it instead of from single lamps.
 - **Trace** — an option, off by default: what held a frame up, and every shot of the player, shown in a corner and
   written to the log of the server that served the page.
+- **Feedback** — what a player sends from inside the game: a kind, a text, and what the game adds by itself.
+- **Entry** — one piece of feedback as a server keeps it, with its **state**: sent, read, taken up, not now, done.
+- **Server owner** — whoever runs a server; on the owner's own server, the owner.
 - **Load cost** — what one load of a level took: the seconds, the megabytes downloaded, and how many of its files
   the browser took from its cache. Shown in the menu and on the pause screen.
 - **First visit**, **repeat visit**, **return** — a level opened by a browser that holds none of its files; the page
