@@ -45,17 +45,20 @@ shows; `scripts/load-test.mjs`, `scripts/trace-test.mjs`.
 
 ## The numbers
 
-Ropewalk, the heaviest level. Seconds until the level is on screen; megabytes over the wire.
+Ropewalk, the heaviest level. Seconds until the level is on screen; megabytes over the wire. Measured on
+2026-12-03 by `load-test` in a headless browser with a profile on disk, build `0d210fe`.
 
 | Machine, setting | First visit | Repeat visit | Return |
 | --- | --- | --- | --- |
-| This project's machine (Intel Raptor Lake-P), Auto | 7.1 s, 56.8 MB | 4.3 s, under 0.1 MB | 1.1 s, 0 MB |
-| PC with the UHD Graphics 770 | not measured yet | not measured yet | not measured yet |
+| This project's machine (Intel Raptor Lake-P), Auto | 6.9 s, 56.8 MB | 4.2 s, under 0.1 MB | 1.2 s, 0 MB |
+| PC with the UHD Graphics 770, Auto, over the local network | 6.3 s, 57.3 MB | 4.0 s, under 0.1 MB | 1.1 s, 0 MB |
 | The owner's Mac (M5), in their browser | not measured yet | not measured yet | not measured yet |
 
 Stage 1 also showed, on this project's machine: a second level in the same page (Drydock after Ropewalk) takes
 2.1 s and 18.9 MB, because the levels share textures; and a browser that keeps no profile on disk, as a private
 window does, downloads 13.5 MB of Ropewalk again on a repeat visit and the 8 MB sky on every return.
+
+Drydock on the same two machines: 6.1 and 5.4 s, 3.5 and 3.3 s, 0.9 and 1.0 s.
 
 Bars, until the table says otherwise: a repeat visit in half of today's seconds; a return within one second;
 a first visit to the heaviest level under 40 MB on High and under 25 MB on the UHD 770 setting and on Low.

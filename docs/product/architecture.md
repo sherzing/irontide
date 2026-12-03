@@ -49,6 +49,10 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   shot with where the shooter and the target stood and, for one that passed an enemy, the reason. A hit the sim
   takes back is reported through `GameSim.odd` to its host: the page's trace in a solo mode, the server's log in
   multiplayer.
+- **A load's cost** (`client/src/loadcost.js`): when `loadLevel` ends, the page counts the seconds and reads from
+  the browser's record of each file (Resource Timing) what came over the wire and what came from its cache. The
+  line shows in the menu and on the pause screen, and with the trace on goes to the server's log with where the
+  seconds went. `node scripts/load-test.mjs` holds it against the browser's network record.
 - **Players** (`client/src/profiles.js`, the panel in `profileui.js`): several people take turns in one browser,
   each under a name with their own settings, controls, crew and coach record. The game works with one settings
   object; `profiles.js` says which part is the machine's (graphics, readouts, volume, the server's address) and

@@ -60,6 +60,10 @@ _Domain terms, one line each._
   give; the UHD 770 setting lights surfaces from it instead of from single lamps.
 - **Trace** — an option, off by default: what held a frame up, and every shot of the player, shown in a corner and
   written to the log of the server that served the page.
+- **Load cost** — what one load of a level took: the seconds, the megabytes downloaded, and how many of its files
+  the browser took from its cache. Shown in the menu and on the pause screen.
+- **First visit**, **repeat visit**, **return** — a level opened by a browser that holds none of its files; the page
+  opened again by a browser that holds them; a level opened again by a page that built it before, in the same visit.
 - **Shot record** — the trace's lines about shots: where the shooter and the target stood, what the shot did, and why
   it passed an enemy (the spread, cover, or the aim).
 - **Odd line** — a line in the server's log about a client whose shots or sound look wrong.
