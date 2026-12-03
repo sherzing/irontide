@@ -1,7 +1,6 @@
 # Dangerous goods: intent
 
-status: draft 2026-12-02, written before the grill's first round: every point marked **Q1** to **Q7** is my
-recommendation and waits for the owner's answer · bead irontide-gii
+status: accepted 2026-12-03: the owner answered the grill's seven points (D-116) · bead irontide-gii
 
 ## Problem
 
@@ -15,12 +14,12 @@ settins I get asked when opening a game or drop in, call it "dangerous goods"".
 
 ## Outcome
 
-1. **A match can be opened with dangerous goods.** Whoever sets a match up, a quick match or a new room, chooses
-   it there, on or off. The game remembers the choice, and who drops into a room sees which it is (**Q6**).
+1. **A match can be opened with dangerous goods.** Whoever sets a match up, a quick match or a new room, ticks
+   it there. The game remembers the choice, and who drops into a room sees which it is.
 2. **With it on, the marked things go off when shot**: after a short warning, with a blast that hurts whoever is
-   near and not behind cover, and with neighbours that follow (**Q3**, **Q4**).
-3. **A player tells at a glance** which things those are and which are plain cover (**Q1**).
-4. **Every level has some**, and nobody starts a life beside one (**Q2**).
+   near and not behind cover, and with neighbours that follow.
+3. **A player tells at a glance** which things those are and which are plain cover.
+4. **Every level has some**, and nobody starts a life beside one.
 5. **Everyone in a match sees the same blast at the same moment**, alone against bots and in a room.
 6. **With it off, nothing goes off**, whatever is shot.
 
@@ -36,7 +35,7 @@ settins I get asked when opening a game or drop in, call it "dangerous goods"".
 - Grenades, and anything thrown or fired that explodes.
 - Fire that stays or spreads, and smoke that hides.
 - Walls, containers and vehicles that break; the fuel bowser and the tank farm on Crosswind.
-- Bots that set the goods off on purpose, or keep away from them (**Q7**).
+- Bots that set the goods off on purpose, or keep away from them.
 
 ## What would make us stop
 

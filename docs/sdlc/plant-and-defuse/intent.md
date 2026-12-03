@@ -34,7 +34,7 @@ The owner, on 2026-12-02: "I would like to have a bomb placement / defusal style
 
 - Money, buying, kits and armour: every soldier has every weapon, as in the other modes (**Q3**).
 - Extra rounds after a draw, ranks, a vote to give up.
-- A level made for the mode. The level with decks gets its sites when both exist.
+- A level made for the mode. The levels with floors get their sites when both exist.
 - Flying about freely while down.
 
 ## What would make us stop

@@ -1,7 +1,6 @@
 # Dangerous goods: spec
 
-status: draft 2026-12-02, written before the grill's first round: every point marked **Q1** to **Q7** is my
-recommendation and waits for the owner's answer · bead irontide-gii
+status: accepted 2026-12-03: the owner answered the grill's seven points (D-116) · bead irontide-gii
 
 ## Words
 
@@ -12,27 +11,27 @@ recommendation and waits for the owner's answer · bead irontide-gii
 
 ## What changes
 
-1. **The option** (**Q6**). The menu gets a row "Dangerous goods: Off | On" where a match is set up: with a quick
-   match's options and in multiplayer's "If new" row. It is off until chosen and is kept with the player's other
-   menu choices. In a room the first player decides, as with the level and the mode; the room list marks such a
-   room, and who joins gets the room's setting. `&goods=1` sets it for `?auto=`. Campaign, training and coach
-   sessions never have it.
-2. **What is a hazard** (**Q1**). Gas cylinders (`propane_tank`, `small_lpg_tank`), welding carts, fuel cans
+1. **The option.** The menu gets a checkbox "Dangerous goods" where a match is set up: with a quick match's
+   options, and in multiplayer with what a new room is opened with (the "If new" row). It is unticked until the
+   player ticks it and is kept with the player's other menu choices. In a room the first player decides, as with
+   the level and the mode; the room list marks such a room, and who joins gets the room's setting. `&goods=1`
+   sets it for `?auto=`. Campaign, training and coach sessions never have it.
+2. **What is a hazard.** Gas cylinders (`propane_tank`, `small_lpg_tank`), welding carts, fuel cans
    (`metal_jerrycan`, `metal_jerrycan_green`), and one new thing: a **fuel drum**, a barrel painted red with a
    white diamond. Plain barrels are cover and never go off: there are 12 to 34 of them a level.
-3. **Where** (**Q2**). Drydock has 5 hazards today, Breakers 21, Crosswind 4, Ropewalk 2. Each match level gets
+3. **Where.** Drydock has 5 hazards today, Breakers 21, Crosswind 4, Ropewalk 2. Each match level gets
    at least 10 in at least four places, by adding drums and cylinders; Breakers has them already and keeps its
    gas store of ten, the level's landmark and a chain. None stands within 6 m of a spawn point or a flag stand.
-4. **Setting one off** (**Q3**). A hazard has a strength of 40: two rounds of the carbine, the machine gun or the
+4. **Setting one off.** A hazard has a strength of 40: two rounds of the carbine, the machine gun or the
    pistol, one of the marksman's rifle, three pellets of the shotgun. Damage adds up and stays. When it is used
    up the hazard hisses for 0.7 s, then blasts. Nothing that happens during the hiss changes it.
-5. **The blast** (**Q4**). From the hazard's middle: 100 damage within 2.5 m, falling in a straight line to
+5. **The blast.** From the hazard's middle: 100 damage within 2.5 m, falling in a straight line to
    nothing at 7 m; a fuel can 1.5 m and 4 m. A solid between the middle and a soldier's chest and head stops it
    wholly. It hurts everyone it reaches: the other side, the own side, the one who shot. An enemy killed counts
    for whoever broke the hazard, shown as "blast" in the kill feed; a death of one's own side or oneself counts
    for nobody. A hazard the blast reaches takes its damage too, and one broken that way hisses 0.25 s: a row
    goes off as a ripple, all of it to the first shooter's account.
-6. **After** (**Q5**). The hazard is gone: not drawn, nothing to hit or to stand behind, a scorch mark on the
+6. **After.** The hazard is gone: not drawn, nothing to hit or to stand behind, a scorch mark on the
    ground. It stands there again 90 s later, or as soon after as nobody is within 12 m. A new match starts with
    all of them.
 7. **Who decides.** The sim. A player's browser names the hazard its shot hit, with the shot, as it names a
@@ -43,7 +42,7 @@ recommendation and waits for the owner's answer · bead irontide-gii
 8. **What one sees and hears.** The hiss: a flame from the valve and a whistle heard to 25 m. The blast: a flash,
    a ball of fire for under half a second, smoke for 3 s, a scorch mark, a shake within 12 m, and a bang louder
    than any gun, heard across the level. A soldier it kills is thrown away from it.
-9. **Bots** (**Q7**). Their bullets count like a player's. They do not aim at a hazard and do not keep away from
+9. **Bots.** Their bullets count like a player's. They do not aim at a hazard and do not keep away from
    one; a blast alerts them as a hit does. The grid they walk on is not rebuilt: where a hazard stood stays a
    place they walk round.
 10. **The trace.** A shot that lands on a hazard says so in the shot record, and a death by a blast names what
@@ -58,7 +57,7 @@ one). `shared/props.js` (which props are hazards), `shared/collision.js` (a box 
 ## Stages
 
 1. The rules in the sim with their checks, no looks. 2. The looks and the sound. 3. The hazards placed on the
-levels, the row in the menu, the room list.
+levels, the checkbox in the menu, the room list.
 
 ## Acceptance
 
@@ -83,7 +82,7 @@ levels, the row in the menu, the room list.
    3 m from it, is told of the blast and its damage; `/status` names the option; a third who asks for it off joins
    the room as it is.
 3. **The browser.** `play-test` with `&goods=1` on each level: `errors: 0`, and pictures of a hiss, a blast and a
-   scorch mark, opened. `ui-shot` shows the row in both places and the mark in the room list.
+   scorch mark, opened. `ui-shot` shows the checkbox in both places and the mark in the room list.
 4. **Frame rate.** On the PC with the UHD Graphics 770: a blast in view every 5 s, and each level holds its bar.
 5. **The owner plays** a match with it on, on Breakers and on one more level.
 
