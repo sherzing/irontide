@@ -60,6 +60,10 @@ _Domain terms, one line each._
   give; the UHD 770 setting lights surfaces from it instead of from single lamps.
 - **Trace** — an option, off by default: what held a frame up, and every shot of the player, shown in a corner and
   written to the log of the server that served the page.
+- **Play time** — the time a player spends inside a match; the menu and a paused match against bots do not count.
+  **Play day** — a day on which a player was in at least one match.
+- **Player number** — a random number made once in a browser for one of its players, by which a server counts them.
+- **Room play**, **own play** — a match in a room on a server; a match that runs in the browser.
 - **Feedback** — what a player sends from inside the game: a kind, a text, and what the game adds by itself.
 - **Entry** — one piece of feedback as a server keeps it, with its **state**: sent, read, taken up, not now, done.
 - **Server owner** — whoever runs a server; on the owner's own server, the owner.

@@ -1,7 +1,7 @@
 # Server statistics: intent
 
-status: draft 2026-12-03, written before the grill's first round: the points marked **Q1** to **Q7** are my
-recommendations and wait for the owner's answer · bead irontide-zmx
+status: accepted 2026-12-04: the owner answered the grill's seven points (D-130) · bead irontide-zmx · the
+[spec](spec.md)
 
 ## Problem
 
@@ -16,30 +16,31 @@ game, how often and how long they play and which maps are most used."
 Three things in that sentence the game cannot say yet:
 
 - **A unique player.** There are no accounts. A player is a name in one browser's list of players; a callsign
-  is free text that two players may share and that anyone may change (**Q3**).
-- **How often and how long.** Nothing says when playing starts and when it ends (**Q5**).
+  is free text that two players may share and that anyone may change.
+- **How often and how long.** Nothing says when playing starts and when it ends.
 - **Maps.** The game and its menu say level, so the statistics do.
 
 ## Outcome
 
-1. **How many players played on the owner's server**: last week, last month, since counting began (**Q1**, **Q3**).
+1. **How many players played on the owner's server**: last week, last month, since counting began.
 2. **How often and how long**: for all players together and for each one, the days they played on and the time
-   they spent in matches (**Q4**, **Q5**).
-3. **Levels and modes in the order of the time played on them** (**Q5**).
-4. **All play counts**: a match against bots in the browser as well as one in a room, shown apart (**Q2**).
-5. **The owner reads this without reading a log**: on a page only they can open, and from a command on the
-   server (**Q6**).
-6. **A player can know what is counted**: the game says so where they start a match (**Q7**).
+   they spent in matches.
+3. **Levels and modes in the order of the time played on them**.
+4. **All play counts**: a match against bots in the browser as well as one in a room, shown apart. The owner:
+   "it tells me what do develop more".
+5. **The owner reads this without reading a log**: "an easy way for me to get the numbers on my server". A
+   page only they can open, and a command on the server.
+6. **A player can know what is counted**: the game says so where they start a match.
 
 ## Guardrails
 
-- The numbers stay on the server that counted them. No server sends them to another machine (**Q1**).
+- The numbers stay on the server that counted them. No server sends them to another machine.
 - Never kept: an address, the browser or the machine, what happened in a match (kills, results), and no text
   of a player's but the callsign.
 - Counting costs a match nothing: no frame and no tick waits for it, and a server that cannot write plays on.
 - An update keeps the numbers. A server still needs nothing but Node, and a release installs without a build.
 - What checks do is not play: the installer's own test join, the test scripts and bots leave no mark.
-- Numbers about one player are shown to whoever runs the server, and to nobody else (**Q6**).
+- Numbers about one player are shown to whoever runs the server, and to nobody else.
 
 ## Out of scope
 

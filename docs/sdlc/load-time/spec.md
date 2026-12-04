@@ -52,7 +52,7 @@ Ropewalk, the heaviest level. Seconds until the level is on screen; megabytes ov
 | --- | --- | --- | --- |
 | This project's machine (Intel Raptor Lake-P), Auto | 6.9 s, 56.8 MB | 4.2 s, under 0.1 MB | 1.2 s, 0 MB |
 | PC with the UHD Graphics 770, Auto, over the local network | 6.3 s, 57.3 MB | 4.0 s, under 0.1 MB | 1.1 s, 0 MB |
-| The owner's Mac (M5), in their browser, Drydock | not measured: the browser held most files | 2.2 s with 15.0 MB, then 1.8 s with 4.1 MB | not measured yet |
+| The owner's Mac (M5), in their browser, Drydock, High | not measured: the browser held most files | 1.8 to 2.0 s, under 0.1 to 0.4 MB; two days after a visit 2.2 s with 15.0 MB | 0.4 s, 0 MB |
 
 Stage 1 also showed, on this project's machine: a second level in the same page (Drydock after Ropewalk) takes
 2.1 s and 18.9 MB, because the levels share textures; and a browser that keeps no profile on disk, as a private
@@ -63,7 +63,8 @@ Drydock on the same two machines: 6.1 and 5.4 s, 3.5 and 3.3 s, 0.9 and 1.0 s.
 **The Mac, 2026-12-04** (D-129). The page's own work is short there: 1.8 s from asking for the page to the menu,
 0.7 s of it shaders and textures. But the browser held 170 and then 173 of the level's files and still
 downloaded 15.0 MB and 4.1 MB. On that machine the wait is the download, and it is long when the Mac is away
-from home. Which files come again is not known yet: from the next build the trace names them.
+from home. What comes again are the largest files: opened right after a visit, nothing; another level, its
+8.1 MB sky though 37 smaller files of it were held; two days after a visit, 15.0 MB in ten files.
 
 Bars, until the table says otherwise: a repeat visit in half of today's seconds; a return within one second;
 a first visit to the heaviest level under 40 MB on High and under 25 MB on the UHD 770 setting and on Low.

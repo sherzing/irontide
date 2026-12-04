@@ -85,3 +85,30 @@ In the order of what they give for their work: measure on the owner's machine; s
 keep what a page has made (the soldiers' clothes, the noise, the sky) instead of making it again; smaller
 textures on the settings that cannot show them; a smaller sky; then packed textures, tried on a few before
 all.
+
+## Added 2026-12-04: why files come again on the owner's Mac
+
+Measured there (Brave, a normal window; the lines are in the preview's log, D-129):
+
+| Visit | Downloaded | From the browser's cache |
+| --- | --- | --- |
+| Two days after the last one | 15.0 MB in 10 files | 170 of 180 files |
+| Right after it | 4.1 MB in 8 files | 173 of 181 |
+| The next day, a new build | 0.4 MB: the new code | 177 of 179 |
+| Right after it | under 0.1 MB | 178 of 179 |
+| Another level in the same page | 8.1 MB: its sky | 37 of 70 |
+
+So the tags and the cache do their work, and what comes again are the largest files. That is how the browser's
+cache makes room. In Chromium's source (`net/disk_cache/simple/simple_index.cc`, read on 2026-12-04), when the
+cache is over 95% of its size, entries are dropped until it is at 90%, in the order of a score:
+`sort_value = time_since_last_used` and then `sort_value *= i->second.GetEntrySize() + kEstimatedEntryOverhead`.
+Old and large go first: an 8 MB sky leaves sixteen times sooner than a half-megabyte texture of the same age.
+The cache is shared by every site the browser visits; on a desktop that is not Windows it is 320 MB by default
+and 1.25 GB at most, less on a full disk (`net/disk_cache/cache_util.cc`). One level of this game is 48 to 57 MB.
+Brave is built on Chromium; that it keeps this rule was not checked.
+
+What follows: a tag cannot bring back a file the browser has dropped. Two things can. Smaller largest files:
+the skies are 6 to 8 MB each and the first to go. And a store of the game's own for a level's files, in the
+browser's storage for the site, which the browser does not empty to make room for other sites' files in this
+way. Over plain HTTP that store can only be IndexedDB: the cache a page may fill itself, and the right to ask
+the browser to keep it, need HTTPS *(from memory, not looked up)*.
