@@ -1,7 +1,8 @@
 # Lying down and resting a weapon: spec
 
-status: draft 2026-12-01, written before the grill's first round: every point marked **Q1** to **Q10** is my
-recommendation and waits for the owner's answer · bead irontide-016
+status: draft. The grill's first round is answered (2026-12-02, D-108 to D-110): the purpose, the turning, the
+room, resting, the key, the order, the looks and how it is judged stand. Open in the second round: the numbers
+(**Q11**) and the machine gun in a crouch (**Q12**) · bead irontide-016
 
 ## Words
 
@@ -12,7 +13,8 @@ recommendation and waits for the owner's answer · bead irontide-016
 
 ## What changes
 
-1. **The trade in numbers** (**Q2**). Standing and crouched are as today *(`shared/collision.js`, `game.js`)*.
+1. **The trade in numbers** (**Q11**; `numbers.md` says what they do in rounds that land). Standing and crouched
+   are as today *(`shared/collision.js`, `game.js`)*.
 
    | | Standing | Crouched | Lying | Rested |
    | --- | --- | --- | --- | --- |
@@ -27,33 +29,39 @@ recommendation and waits for the owner's answer · bead irontide-016
 
    Rested takes the place of the stance's two factors, it does not multiply them. These are where the tuning
    starts; a number that moves is noted in `decided.md`.
-2. **Lying down** (**Q7**) is an action of its own, "Lie down", keys Z and X by default. One press goes down,
-   the next gets up; it is not held. Lying, Crouch rises to a crouch and Jump stands up. No shot, no sights and
+2. **Lying down** is an action of its own, "Lie down". Z and X are its two keys by default: either does the
+   same, and Controls moves it to any key or mouse button. One press goes down, the next gets up; nothing is
+   held. Resting has no key at all (point 9). Lying, Crouch rises to a crouch and Jump stands up. No shot, no sights and
    no new reload during the 0.7 s down or the 1.0 s up; a reload already running goes on. It is refused in the
    air, in a slide and above walking speed: there is no dive.
-3. **Room** (**Q4**). A lying body is 1.8 m long and 0.6 m wide, along the view at the moment of the press. It
+3. **Room.** A lying body is 1.8 m long and 0.6 m wide, along the view at the moment of the press. It
    needs ground of one height under all of it, to within 15 cm: not stairs, not across a kerb. Where it does not
    fit, the player stays up and a line says "No room to lie down here". Under something lower than a crouch,
    getting up is refused, as standing up from a crouch is today.
 4. **Crawling** is 0.9 m/s in every direction. A crawl that would push any part of the body into a solid, or
    onto ground more than 15 cm higher or lower, stops there. No sprint, jump, lean or slide.
-5. **Turning** (**Q3**). The view moves freely up to 45° to either side of the body line. Pushed further, the
+5. **Turning.** The view moves freely up to 45° to either side of the body line. Pushed further, the
    body turns after it at 90° a second at most, and the view waits for it: a half turn takes 1.5 s. A turn that
    would swing the legs into a solid stops, and the view with it.
 6. **Hits.** What a shot hits follows the lying body: the head at the front, 0.3 m up, the trunk behind it, the
    legs along the body line. This holds for a player's shots and for a bot's. Cover 0.45 m high hides the body
    from the front.
-7. **What others see** (**Q9**): the soldier bent into a lying pose by code, the weapon forward, going down and
+7. **What others see**: the soldier bent into a lying pose by code, the weapon forward, going down and
    getting up in the times of point 1. A crawl moves the arms and legs a little; it is not a film. The name
    stands 0.8 m over him. A soldier killed lying falls from that pose.
 8. **Bots** see a lying player by the head and the trunk where they are, and aim there. They do not lie down.
-9. **Resting** (**Q5**), for the machine gun and the marksman's rifle. No key: the bipod sets itself when the
-   player has the sights up, has not moved for 0.3 s, and a rest is there. Lying, the ground is the rest.
+9. **Resting**, for the machine gun and the marksman's rifle. No key and nothing to hold: the bipod sets itself
+   when the player has the sights up, has not moved for 0.3 s, and a rest is there. The rifle is exact from any
+   stance, so a rest shows on it and changes nothing a script can measure. Lying, the ground is the rest.
    Crouched or standing, it is the top of a solid 5 to 35 cm below the eye and within 0.8 m in front. Rested
    shows: the bipod's legs stand on the surface, and a mark by the round count says so. A step, or turning past
    the arc, lifts the bipod at once; it sets again after 0.3 s of standing still.
-10. **The machine gun** (**Q6**). Its spec lets a crouch stand in for the bipod. That holds until lying is
-    built. From then a crouch gives it what it gives every weapon, and its steadiest fire needs a rest.
+10. **The machine gun** (**Q12**). The owner: "if it can be supported crouched then it would keep the bonus (that
+    is what the bipod is for)". So its steadiness belongs to the bipod standing on something. From stage 1,
+    crouched or standing behind cover with the bipod on it is rested: the steadiest it gets. A crouch in the
+    open keeps today's stand-in (spread and kick times 0.5 and 0.6) until lying is built, because only then
+    has the bipod a place to stand in the open: the ground. From then a crouch gives the gun what it gives
+    every weapon. If lying is never built, the stand-in stays.
 11. **Online.** The stance, the body line and "rested" travel with a player's state, as the lean does. The
     server takes them as it takes a position, and judges a hit on a lying player by the lying body.
 12. **Everything that lists the controls or the stances** names it: the Controls panel, the README, the shot
@@ -65,7 +73,7 @@ arc, the crawl, finding a rest); `client/src/characters.js` (the pose, the hit c
 `client/src/viewmodel.js` (the bipod's legs); `client/src/binds.js`; `client/src/hud.js`; a new
 `scripts/stance-test.mjs`; `scripts/ballistics.mjs`, `scripts/aim-lab.mjs`, `scripts/sim-test.mjs`.
 
-## Stages (**Q8**)
+## Stages
 
 - **Stage 1, resting on cover**: point 9 for a crouched or standing player, and the parts of 11 and 12 it
   needs. Then the owner judges it in a match and says whether stage 2 is built.

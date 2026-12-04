@@ -21,12 +21,17 @@ their look.
    - *Edges.* The last pass smooths edges and sharpens what is not an edge; the lens's colour fringe is left out.
    - *Smaller savings:* a 1024 shadow map redrawn every fourth frame (Low: 2048, every third), one layer of
      rain rings in a puddle (two), no blur pass for the lamps' glow.
-3. **The frame-rate governor counts missed beats.** It learns the screen's rhythm from the frames it gets. When a
-   tenth of a second's frames miss their beat, it first asks whether the drawing is what is late (two frames are
-   timed to their end). If so, the drawn size steps down, to the setting's floor at most; at the floor and still
-   late for 5 s, Auto steps the setting down (4). If not (a slow processor, a browser capped at 30 a second),
-   nothing changes. After 10 s without late frames the size tries one step up; a step that fails is undone and
-   not tried again for a minute, then two, up to eight.
+3. **The frame-rate governor counts missed beats.** It learns the screen's rhythm from the frames it gets, but
+   not from frames under the pause screen (D-131). When a
+   tenth of the frames miss their beat for two seconds running, it first asks whether the drawing is what is
+   late. Where some frames still come on the beat and little of a beat is gone before the drawing starts, it is.
+   Otherwise four frames are left undrawn: if the next frame then comes within a beat, or half a beat sooner
+   than the drawn ones, it is (D-112). If so, the drawn size steps down, to the setting's floor at most;
+   at the floor and still late for 5 s, Auto steps the setting down (4). If not (a slow processor, a browser
+   that shows 30 a second), nothing is drawn smaller; and where every frame comes on the same later beat, that
+   beat is the one held from then on, at the size that held the screen's own beat before, until faster frames
+   show again. After 10 s without late frames the size tries one step up; a step that fails is undone and not
+   tried again for a minute, then two, up to eight. Each change of the size is a line in the trace.
 4. **Graphics has "Auto", and Auto is the default.** It starts from the chip's name (`pickQuality`): Intel
    graphics built into the processor start on UHD 770 (the 96-unit kind on Low), an Apple M1 on Medium, everything
    else and every hidden name (Brave says "Brave") on High. The governor steps the setting down, one at a time,
