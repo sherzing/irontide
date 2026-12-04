@@ -200,6 +200,12 @@ needs neither a browser nor the assets goes into the workflow too.
   one the ground is meant, as before. sim-test prints each level's raised floors and their cells: a floor that is
   missing there has a stair no soldier climbs, or no room to stand. A spawn point, a flag stand and a pick-up take
   a height too and are placed on that floor.
+- **Sabotage** (`shared/sabotage.js`: rounds, one life a round, a charge and two sites; the name a player reads is
+  `NAME` there, in one place, because it may change). A level plays it when it has `sites`; where a pair of them is
+  good is a rule, not a taste: `node scripts/sites.mjs <level> x,z x,z` prints a pair's numbers before it is written
+  into the level, and sim-test holds every level to `RULES` there. Bots get their jobs from `Sabotage.order`
+  (`SAB_BOTS` tunes them); sim-test plays ten matches of bots alone on each level (`selfPlay`) and prints how often
+  the attackers won: after a change to a bot, a weapon or a site, read that line.
 - **Perches.** `node scripts/perch.mjs <level>` lists the places a player reaches by a jump and a bot cannot. The
   game is to have no safe perch (D-117): after adding a crate, a stack or a roof, run it, and close a new perch off
   or give it a way up that a soldier walks.

@@ -425,7 +425,7 @@ export class GameSim {
     }
     if (this.camp) this.tickCampaign(dt);
     if (this.ctf && this.phase === 'play') this.ctf.tick(now);
-    if (this.sab && this.phase === 'play' && this.humans() > 0) this.sab.tick(now, dt);
+    if (this.sab && this.phase === 'play' && (this.humans() > 0 || this.opts.selfPlay)) this.sab.tick(now, dt);
     // snapshot
     const s = [];
     for (const e of this.ents.values()) s.push([e.id, r2(e.x), r2(e.y), r2(e.z), r3(e.yaw), r3(e.pitch), e.flags, WEAPON_ORDER.indexOf(e.weapon), Math.ceil(e.hp), e.alive ? 1 : 0]);

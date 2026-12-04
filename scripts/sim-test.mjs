@@ -14,6 +14,7 @@ import { upDown, arrow, APART } from '../client/src/updown.js';
 import { SAB, HELD as C_HELD, DOWN as C_DOWN, SET as C_SET, GONE as C_GONE, FREEZE, LIVE, OVER, roundTime } from '../shared/sabotage.js';
 import { blast } from '../shared/blast.js';
 import { World } from '../shared/collision.js';
+import { siteFacts, siteFaults, siteShort } from './sites.mjs';
 
 const count = {};
 const tally = (m) => { count[m.t] = (count[m.t] || 0) + 1; };
@@ -694,5 +695,58 @@ console.log('\nSabotage: rounds, the charge and the two sites');
     } finally { back(); delete LEVELS.__sab; }
     for (const line of said) console.log('  ' + line);
   }
+}
+// ---- Sabotage on the levels: where the sites are, and how bots play it with nobody there
+console.log('\nSabotage: the sites of each level, and ten matches of bots on each');
+{
+  const bad = (m) => fail('Sabotage: ' + m), lines = [];
+  for (const level of Object.values(LEVELS)) {
+    if (!level.flags) continue;                               // a match level: it has the two bases the mode needs
+    if (!level.sites) { bad(level.name + ' has no sites'); continue; }
+    const facts = siteFacts(level);
+    for (const m of siteFaults(facts)) bad(level.name + ': ' + m);
+    lines.push(siteShort(level, facts));
+  }
+  console.log('  sites, with the attackers\' and the defenders\' run to each: ' + lines.join(' · '));
+
+  const ENDS = ['The charge went off.', 'The charge was disarmed.', 'Time ran out with no charge set.', 'Every attacker is down.', 'Every defender is down.', 'The last of both sides went down together, and no charge was set.'];
+  let blasts = 0; const said = [];
+  for (const level of Object.values(LEVELS)) {
+    if (!level.sites) continue;
+    const n = { rounds: 0, att: 0, sets: 0, disarms: 0, blasts: 0, open: 0 };
+    for (let i = 0; i < 10; i++) {
+      const back = seeded(20261207 + i * 7919), ev = [], where = level.name + ', match ' + (i + 1) + ': ';
+      const sim = new GameSim({ level: level.id, mode: 'sab', fill: 10, skill: 'normal', selfPlay: true }, { send() {}, broadcast: (m) => { if (m.t === 'sab' && m.ev !== 'clock') ev.push(m); } });
+      sim.sab.reset();
+      const sab = sim.sab; let ticks = 0, sets = 0, over = true;
+      while (sim.phase === 'play' && ticks++ < 30 * 60 * 45) {
+        sim.tick(TICK);
+        const a = sab.act; if (a.who && !sim.ents.get(a.who)?.alive) bad(where + 'a soldier who is down is ' + (a.kind === 'set' ? 'setting' : 'disarming'));
+        while (ev.length) {
+          const e = ev.shift(), by = sim.ents.get(e.by);
+          if (e.ev === 'round') { if (!over) bad(where + 'round ' + (e.round - 1) + ' had none of the endings'); over = false; sets = 0; n.open++; }
+          else if (e.ev === 'set') {
+            const [, , x, y, z, id] = e.charge, site = sab.sites.find((s) => s.id === id);
+            if (!site || Math.hypot(x - site.x, z - site.z) > SAB.site + 0.01 || Math.abs(y - site.y) > 0.3) bad(where + 'a charge was set outside a site, at ' + x + ', ' + z);
+            if (++sets > 1) bad(where + 'a second charge was set in round ' + e.round);
+            if (!by?.alive || by.team !== sab.attack) bad(where + 'the charge was set by ' + (by ? 'a soldier who is down or a defender' : 'nobody'));
+            n.sets++;
+          } else if (e.ev === 'disarm') { if (!by?.alive || by.team !== sab.defend()) bad(where + 'the charge was disarmed by ' + (by ? 'a soldier who is down or an attacker' : 'nobody')); n.disarms++; }
+          else if (e.ev === 'blast') n.blasts++;
+          else if (e.ev === 'over') { if (over || !ENDS.includes(e.why)) bad(where + 'round ' + e.round + ' ended ' + (over ? 'twice' : 'with "' + e.why + '"')); over = true; n.rounds++; if (e.winner === e.attack) n.att++; }
+        }
+      }
+      back();
+      if (sim.phase !== 'end' || Math.max(sab.won[1], sab.won[2]) !== SAB.win) bad(where + 'no side won six rounds in 45 minutes (' + sab.won.slice(1).join(':') + ')');
+    }
+    const share = n.att / n.rounds;
+    said.push(level.name + ' ' + n.rounds + ' rounds, attackers ' + Math.round(share * 100) + '%, ' + n.sets + ' set, ' + n.disarms + ' disarmed, ' + n.blasts + ' gone off');
+    if (share < 0.35 || share > 0.65) bad(level.name + ': the attackers won ' + Math.round(share * 100) + '% of ' + n.rounds + ' rounds: 35% to 65% is the mark');
+    if (n.sets < n.rounds / 4) bad(level.name + ': a charge was set in ' + n.sets + ' of ' + n.rounds + ' rounds: a quarter is the least');
+    if (n.disarms < 5) bad(level.name + ': ' + n.disarms + ' charges disarmed in ten matches: 5 is the least');
+    blasts += n.blasts;
+  }
+  if (blasts < 1) bad('no charge went off in forty matches');      // rare by the rules: with every defender down the round is over before the fuse is
+  console.log('  ' + said.join(' · '));
 }
 console.log(process.exitCode ? '\nFAILED' : '\nall checks passed');

@@ -64,7 +64,7 @@ export function makeAI(skill, mode = 'roam', post = null) {
     // on a route (GAIT): where this stretch of it began, the way and the speed it is going, its pace for this route and whether it sprints this stretch, when it last steered
     sx: 0, sz: 0, sy: 0, head: 0, v: 0, pace: GAIT.jog, dash: false, steered: -9, own: rnd(0.93, 1.07),
     yawV: 0, glance: 0, glanceAt: rnd(1, 4), glanceUntil: 0, restUntil: 0, lookYaw: 0, lookAt: 0,
-    order: null, orderAt: 0, gx: 0, gz: 0,      // capture the flag: where it is wanted (Flags.order) and when it asks again; gx, gz: where its route leads
+    order: null, orderAt: 0, gx: 0, gz: 0,      // capture the flag and Sabotage: where it is wanted (their order()) and when it asks again; gx, gz: where its route leads
   };
 }
 
@@ -145,15 +145,31 @@ export function botThink(sim, e, dt, now) {
   // ---------------- movement intent
   let wx = 0, wz = 0, speed = 0, faceYaw = e.yaw, facePitch = 0;
   const hold = ai.mode === 'hold';
-  // capture the flag: where this bot is wanted. With `press` it keeps going there while it shoots at whoever it sees.
-  if (sim.ctf && now >= ai.orderAt) { const o = sim.ctf.order(e); if (o.key !== ai.order?.key) { ai.path = null; ai.goal = null; } ai.order = o; ai.orderAt = now + rnd(0.3, 0.5); }
-  const order = sim.ctf ? ai.order : null, press = !!order?.press;
-  if (tgt && ai.visible && !press) {
+  // A mode with jobs (capture the flag, Sabotage) says where this bot is wanted. With `press` it keeps going there while
+  // it shoots at whoever it sees; with `keep` it does not leave its way to look where it last saw someone.
+  const game = sim.ctf || sim.sab;
+  if (game && now >= ai.orderAt) { const o = game.order(e); if (o.key !== ai.order?.key) { ai.path = null; ai.goal = null; } ai.order = o; ai.orderAt = now + rnd(0.3, 0.5); }
+  const order = game ? ai.order : null, press = !!order?.press;
+  // `use`: a spot to stand on and hold Interact (to set a charge, to disarm one), as a player does. It holds while no
+  // enemy within `calm` m is in its sight and nothing has hit it for a moment, or, with `rush`, whatever happens. It
+  // does not fire while it holds.
+  const u = order?.use, ud = u ? Math.hypot(e.x - u.x, e.z - u.z) : 1e9;
+  const free = !!u && (u.rush || !((tgt && ai.visible && Math.hypot(tgt.x - e.x, tgt.z - e.z) < u.calm) || now - (e.lastHurt ?? -99) < 1.5));
+  const work = !!u && free && e.grounded && ud <= u.r;
+  e.use = work;
+  if (work) {                                               // over the charge: it stands and looks about
+    ai.path = null; ai.goal = null;
+    if (now > ai.lookAt) { ai.lookYaw = e.yaw + rnd(-1.6, 1.6); ai.lookAt = now + rnd(0.6, 1.3); }
+    faceYaw = ai.lookYaw;
+  } else if (u && free && ud < 2.5 && nav.clear(e.x, e.z, u.x, u.z, e.y)) {      // the last steps: straight for the spot, which a route's end, the middle of a cell, may miss
+    wx = (u.x - e.x) / ud; wz = (u.z - e.z) / ud; speed = Math.min(2.6, ud * 4 + 0.5); faceYaw = Math.atan2(-wx, -wz); ai.path = null;
+  } else if (tgt && ai.visible && !press) {
     const dx = tgt.x - e.x, dz = tgt.z - e.z, d = Math.hypot(dx, dz) || 1;
     const nx = dx / d, nz = dz / d;
     const pref = { marksman: 30, pistol: 8, shotgun: 6, smg: 10, lmg: 20 }[e.weapon] || 15;
     if (now > ai.strafeUntil) { ai.strafe = Math.random() < 0.2 ? 0 : Math.random() < 0.5 ? -1 : 1; ai.strafeUntil = now + rnd(0.5, 1.6); }
-    const fwd = d > pref * 1.4 ? 1 : d < pref * 0.45 ? -0.8 : 0;
+    let fwd = d > pref * 1.4 ? 1 : d < pref * 0.45 ? -0.8 : 0;
+    if (fwd > 0 && order?.stay && Math.hypot(e.x - order.patrol.x, e.z - order.patrol.z) > order.r) fwd = 0;      // it holds a place: it does not go after someone far off
     wx = nx * fwd + -nz * ai.strafe; wz = nz * fwd + nx * ai.strafe;
     const l = Math.hypot(wx, wz);
     if (l > 0.01 && !hold) {
@@ -174,10 +190,10 @@ export function botThink(sim, e, dt, now) {
   } else if (!hold) {
     let goal = null, moving = false;                          // moving: after someone it saw or heard, not just on its round
     if (press) { goal = order; moving = true; }
-    else if (ai.lastSeen && (now - ai.seenAt < 8 || ai.mode === 'hunt')) { goal = ai.lastSeen; moving = true; }
+    else if (ai.lastSeen && !order?.keep && (now - ai.seenAt < 8 || ai.mode === 'hunt')) { goal = ai.lastSeen; moving = true; }
     else if (order && !order.patrol) { goal = order; moving = true; }
     else if (ai.mode === 'guard' && ai.post) { if (Math.hypot(e.x - ai.post.x, e.z - ai.post.z) > 2.5) goal = ai.post; }
-    else if (ai.mode !== 'guard' && now >= ai.restUntil) { if (!ai.goal) ai.goal = order ? sim.ctf.near(order.patrol, order.r) : nav.randomPoint(); goal = ai.goal; }
+    else if (ai.mode !== 'guard' && now >= ai.restUntil) { if (!ai.goal) ai.goal = order ? game.near(order.patrol, order.r) : nav.randomPoint(); goal = ai.goal; }
     if (goal) {
       if (!ai.path || (moving && now > ai.repathAt && (goal !== order || Math.hypot(goal.x - ai.gx, goal.z - ai.gz) > 1.5))) {      // an order that has not moved needs no new route
         const fresh = !ai.path;
@@ -268,7 +284,7 @@ export function botThink(sim, e, dt, now) {
   e.pitch += Math.max(-turn, Math.min(turn, facePitch - e.pitch));
 
   // ---------------- fire
-  if (tgt && ai.visible && now >= ai.reactAt && now >= ai.reloadUntil && now >= ai.nextShot && Math.abs(dy) < 0.14) {
+  if (!work && tgt && ai.visible && now >= ai.reactAt && now >= ai.reloadUntil && now >= ai.nextShot && Math.abs(dy) < 0.14) {
     if (ai.burst <= 0) {
       if (now < ai.pauseUntil) return;
       ai.burst = Math.round(rnd(sk.burst[0], sk.burst[1]));

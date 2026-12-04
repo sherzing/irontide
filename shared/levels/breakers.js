@@ -204,6 +204,7 @@ export default {
     { from: [1.5, 1.6, -15], to: [1.8, 1.7, -4], look: [2.6, 3.2, 14], fov: 62, dur: 15 },
   ],
   flags: { 1: [-47, -7.5], 2: [47, -8.5] },      // capture the flag: where BLUE's and RED's flag stand, [x, z], on open floor in front of their spawn points
+  sites: [{ id: 'A', x: 12, z: -15 }, { id: 'B', x: 21, z: 14 }],      // Sabotage: where the charge may be set, on the half of RED's base (node scripts/sites.mjs breakers)
   spawns: {
     dm: [
       spawn(-56, -50, 120), spawn(-56, -28, 90), spawn(-50, -3, 90), spawn(-56, 14, 90), spawn(-54, 33, 60), spawn(-38, -48, 150),

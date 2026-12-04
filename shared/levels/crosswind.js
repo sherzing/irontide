@@ -292,6 +292,7 @@ export default {
     { from: [-64, 2.2, -72], to: [-64, 2.0, -80], look: [-64, 2.4, -96], fov: 60, dur: 15 },
   ],
   flags: { 1: [-105, -3], 2: [105, -3] },      // capture the flag: where BLUE's and RED's flag stand, [x, z], on open floor in front of their spawn points
+  sites: [{ id: 'A', x: 15, z: -45 }, { id: 'B', x: 18, z: 6 }],      // Sabotage: where the charge may be set, on the half of RED's base (node scripts/sites.mjs crosswind)
   spawns: {
     dm: [
       spawn(-112, -112, 120), spawn(-96, -100, 150), spawn(-112, -66, 90), spawn(-106, -16, 90), spawn(-112, 4, 90), spawn(-108, 34, 90), spawn(-112, 78, 60), spawn(-108, 104, 45),

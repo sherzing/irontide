@@ -24,6 +24,11 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
  * the grid, where its carrier last stood on the grid (`stood`), or else on the nearest cell of that height. With
  * `fell` (it went off the level) only where the carrier last stood will do. null: nowhere.
  */
+/** A walkable spot within r m of p, on p's floor: p itself when twelve tries find none. */
+export function spotNear(nav, p, r) {
+  for (let i = 0; i < 12; i++) { const a = Math.random() * 6.2832, d = Math.sqrt(Math.random()) * r, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (nav.walkable(x, z, p.y)) return { x, z, y: p.y }; }
+  return { x: p.x, z: p.z, y: p.y };
+}
 export function restOn(nav, x, y, z, stood, fell = false) {
   const k = fell ? -1 : nav.cellAt(x, z, y, 0.6);
   if (k >= 0) return { x, y: nav.yOf(k), z };
@@ -101,12 +106,7 @@ export class Flags {
   }
 
   // ------------------------------------------------------------------ bots
-  /** A walkable spot within r m of p. */
-  near(p, r) {
-    const nav = this.sim.nav;
-    for (let i = 0; i < 12; i++) { const a = Math.random() * 6.2832, d = Math.sqrt(Math.random()) * r, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (nav.walkable(x, z, p.y)) return { x, z, y: p.y }; }
-    return { x: p.x, z: p.z, y: p.y };
-  }
+  near(p, r) { return spotNear(this.sim.nav, p, r); }
   /**
    * Where bot e is wanted now: { key, x, z, press, run } to go there (press: also with an enemy in sight; run: at a
    * sprint all the way), or { key, patrol: {x, z}, r } to walk about near a spot. `key` names the job; when it changes
