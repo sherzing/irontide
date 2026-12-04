@@ -74,8 +74,9 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
 - **The frame-rate governor** (`Engine.adapt`) counts the frames that missed the screen's beat and asks whether the
   drawing is what is late before it draws smaller: where that is in doubt it leaves four frames undrawn and
   looks, by the wall clock, whether the next comes sooner. What holds a frame back elsewhere changes nothing,
-  and a browser or screen that shows only every second beat sets the beat held. Each change of the size is a
-  line in the trace. `node scripts/governor-test.mjs` runs it against machines made of numbers.
+  and a browser or screen that shows only every second beat sets the beat held. Under the pause screen it
+  does not judge: the browser blurs the picture there, and the size stays what the match left. Each change of
+  the size is a line in the trace. `node scripts/governor-test.mjs` runs it against machines made of numbers.
 - **Weathering** (stains, streaks, puddle shapes) is read from two noise textures the game draws once at start.
 - **Video memory.** A page keeps every level it has built, but only the one on screen holds the graphics card: a
   level left behind frees what only it draws, and a new sky frees the old (`built.free()`, `loadEnvironment`). One

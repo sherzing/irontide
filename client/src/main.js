@@ -360,6 +360,7 @@ function loop(now) {
   rain.update(dt, engine.camera);
   if (current) { const c = engine.camera.position, sh = current.built.cover.at(c.x, c.z) > c.y + 0.5 ? 1 : 0; audio.setShelter(sh, dt); engine.shelter += (sh - engine.shelter) * Math.min(1, dt * 2); }
   trace.lap('effects');
+  engine.watching = !(game.active && game.paused);      // under the pause screen the governor learns nothing: those frames are not the match's
   engine.render(dt, now);
   trace.lap('drawing');
   window.__frames = (window.__frames || 0) + 1;

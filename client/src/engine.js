@@ -586,11 +586,17 @@ export class Engine {
    *    and the chip taking turns, and both clocked down while idle, that was 9.5 ms on the chip the UHD 770 setting
    *    is made for), or on trial where the browser does not tell. A step that brings late frames back is undone and
    *    not tried again for a minute, then two, up to eight.
+   * While the pause screen is up (`watching` false) it does not judge: the size stays what the match left it at.
    * `onGovern(text, data)` is told each change of the size and of the beat held (main.js writes it to the trace).
    * now: the time requestAnimationFrame hands over, ms.
    */
   adapt(dt, now = performance.now()) {
-    const g = this.gov, gap = g.last ? (now - g.last) / 1000 : 0; g.last = now;
+    const g = this.gov;
+    // The pause screen lies over the match (main.js sets `watching`): the browser blurs the picture under it, frames come
+    // late for that, and a smaller picture would be kept when the match goes on. Nothing is learnt from these frames.
+    if (this.watching === false) { g.away = true; return; }
+    if (g.away) { g.away = false; this.settle(1); }                          // the match goes on: count anew, and look away while the mouse is taken again
+    const gap = g.last ? (now - g.last) / 1000 : 0; g.last = now;
     const wall = this.wallNow(), took = g.wall ? (wall - g.wall) / 1000 : gap; g.wall = wall;      // what the frame before took by the wall clock
     if (!this.dynamic || gap <= 0 || gap > 0.25) return;                    // off, the first frame, or a pause: nothing to learn
     if (g.hold > 0) { g.hold -= gap; return; }

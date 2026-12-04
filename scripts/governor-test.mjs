@@ -17,8 +17,10 @@ const ok = (cond, msg) => { console.log(`  ${cond ? 'ok  ' : 'FAIL'} ${msg}`); i
  * cost: ms a frame takes to draw at full size, by setting · fixed: the share of it that does not grow with the picture
  * shows(t): at second t the browser shows a frame on every n-th beat of the screen · before: ms gone before the drawing
  * timer: the browser tells the chip's own time · start: the setting Auto begins on · hz: the screen
+ * clear(t): at second t nothing lies over the match; false while the pause screen is up (main.js tells the engine: Engine.watching)
+ * over: ms that the pause screen, lying over the picture, adds to one frame in four, drawn or not
  */
-function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, timer = false, start = 'high', secs = 120, hz = 60 }) {
+function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, timer = false, start = 'high', secs = 120, hz = 60, clear = () => true, over = 0 }) {
   const e = Object.create(Engine.prototype), beat = 1000 / hz;
   Object.assign(e, { gov: newGov(), dyn: 1, dynMin: 0.55, dynamic: true, time: 0, said: [] });
   let setting = start, asks = 0, seed = 7, drawn = 0, sec = 0, late = 0, frames = 0, wasEmpty = false;
@@ -37,13 +39,15 @@ function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, time
     const period = shows(e.time) * beat, was = ts;
     T = Math.max(T + before + drawn, (Math.floor(was / period + 1e-6) + 1) * period) + rnd() * 0.2;
     ts = Math.floor(T / beat + 1e-6) * beat;
-    const gap = ts - was;
+    const gap = ts - was, playing = clear(e.time);
+    e.watching = playing;
     e.adapt(gap / 1000, ts);
     const g = e.gov;
     const empty = e.undrawn();                                                // the governor asks: nothing is drawn this frame
     if (empty && !wasEmpty) { asks++; askedAt.push(e.time); }
     wasEmpty = empty;
     drawn = empty ? 0 : cost[setting] * (fixed + (1 - fixed) * e.dyn * e.dyn);      // this frame, at the size the governor has just set
+    if (over && !playing && rnd() < 0.25) drawn += over;                      // the screen over the picture: the browser's work, whatever the game draws
     if (!empty) { g.before += (before - g.before) * 0.1; if (timer) g.gpu = g.gpuN++ ? g.gpu + (drawn - g.gpu) * 0.1 : drawn; }
     e.time += gap / 1000;
     frames++; if (gap > beat * 1.4) late++;
@@ -106,6 +110,15 @@ console.log('\nThe cap comes twice');
 { const r = run('twice', { shows: (t) => (t >= 40 && t < 80) || (t >= 120 && t < 160) ? 2 : 1, secs: 200 });
   ok(r.went.length === 0 && r.setting === 'high', `the setting is High all along (went ${r.went.join(', ') || 'nowhere'})`);
   ok(r.late(180, 200) < 0.1, `and 60 a second is held at the end (${Math.round(r.late(180, 200) * 100)} % late in the last 20 s)`); }
+
+console.log('\nThe pause screen lies over the picture and costs frames of its own');
+{ const r = run('paused', { cost: { ...COST, high: 12 }, clear: (t) => t < 40 || t >= 50, over: 8, secs: 90 });
+  ok(r.at(50).dyn === 1 && r.dyn === 1, `ten seconds of the pause screen leave the size as it was: ${pc(r.at(50).dyn)} at its end, ${pc(r.dyn)} after the match went on`);
+  ok(r.asksIn(40, 52) === 0, `and no frame is left undrawn to ask why (${r.asksIn(40, 52)})`); }
+{ const r = run('paused while too slow', { clear: (t) => t < 40 || t >= 50, over: 8, secs: 120 });      // the machine that holds High at 81 %
+  const before = r.at(40).dyn;
+  ok(before < 0.9 && r.at(50).dyn === before && !r.said.some((s) => /^4\d\.\d s drawn/.test(s)), `a size the match had come down to stays through the pause: ${pc(before)} before, ${pc(r.at(50).dyn)} at its end`);
+  ok(r.late(100, 120) < 0.1 && r.setting === 'high', `and the match holds 60 a second on High afterwards (${Math.round(r.late(100, 120) * 100)} % late in the last 20 s, ${pc(r.dyn)})`); }
 
 console.log('\nEvery change of the picture\'s size is said, for the trace');
 { const r = run('said', { shows: (t) => t < 40 ? 1 : 2, secs: 120 });

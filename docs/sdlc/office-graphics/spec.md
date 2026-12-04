@@ -21,7 +21,8 @@ their look.
    - *Edges.* The last pass smooths edges and sharpens what is not an edge; the lens's colour fringe is left out.
    - *Smaller savings:* a 1024 shadow map redrawn every fourth frame (Low: 2048, every third), one layer of
      rain rings in a puddle (two), no blur pass for the lamps' glow.
-3. **The frame-rate governor counts missed beats.** It learns the screen's rhythm from the frames it gets. When a
+3. **The frame-rate governor counts missed beats.** It learns the screen's rhythm from the frames it gets, but
+   not from frames under the pause screen (D-131). When a
    tenth of the frames miss their beat for two seconds running, it first asks whether the drawing is what is
    late. Where some frames still come on the beat and little of a beat is gone before the drawing starts, it is.
    Otherwise four frames are left undrawn: if the next frame then comes within a beat, or half a beat sooner
