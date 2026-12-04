@@ -26,7 +26,7 @@ export class GameSim {
     this.opts.level = this.level.id;
     this.opts.scoreLimit ??= this.mode === 'ctf' ? CTF.caps : this.mode === 'tdm' ? 50 : 25;
     this.out = out;
-    this.world = new World(levelColliders(this.level));
+    this.world = new World(levelColliders(this.level), this.level.killY);      // below its killY a fall kills: the level's own, or the world's (-1.2 m)
     this.nav = new NavGrid(this.world, this.level.bounds, this.level.navCell);
     this.ents = new Map();
     this.time = 0; this.tickN = 0; this.nextBotId = 1000;
@@ -114,11 +114,16 @@ export class GameSim {
   }
 
   // ------------------------------------------------------------------ spawning
+  /**
+   * Whose base a side has in this match: its own, 1 or 2, or the other's. A level whose bases lie on floors of their
+   * own says `swapSides`, and its sides change bases with every new match: the upper base has the high ground.
+   */
+  base(team) { return this.swapped ? 3 - team : team; }
   /** Where e comes back in: the points farthest from enemies and least crowded (campaign uses the checkpoint). */
   spawnPoint(e) {
     if (this.camp) return this.camp.checkpoint;
     const S = this.level.spawns;
-    const list = this.teams ? (e.team === 1 ? S.team1 : S.team2) : S.dm;
+    const list = this.teams ? (this.base(e.team) === 1 ? S.team1 : S.team2) : S.dm;
     const scored = list.map((s) => {
       let md = 60, near = 0;
       for (const o of this.ents.values()) if (o.alive && o !== e) {
@@ -135,14 +140,14 @@ export class GameSim {
   }
   /** s itself while nobody stands on it, otherwise a free spot next to it (null if there is none) — a full match has more players than spawn points. */
   freeSpot(s, e) {
-    const y = (s.y || 0) + 0.02;
-    const taken = (x, z) => { for (const o of this.ents.values()) if (o.alive && o !== e && Math.hypot(o.x - x, o.z - z) < 1.3) return true; return false; };
+    const y = (s.y || 0) + 0.02;      // s.y: the floor the point is on; without one, the ground
+    const taken = (x, z) => { for (const o of this.ents.values()) if (o.alive && o !== e && Math.hypot(o.x - x, o.z - z) < 1.3 && Math.abs(o.y - y) < 1.5) return true; return false; };      // someone on the floor above is not in the way
     if (!taken(s.x, s.z)) return s;
     for (let ring = 1; ring <= 5; ring++) {
       const r = ring * 1.4, n = ring * 6, a0 = Math.random() * 6.2832;
       for (let k = 0; k < n; k++) {
         const a = a0 + (k / n) * 6.2832, x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r;
-        if (this.nav.walkable(x, z) && this.nav.clear(s.x, s.z, x, z) && !this.world.blocked(x, y, z, PLAYER.height) && !taken(x, z)) return { ...s, x, z };
+        if (this.nav.walkable(x, z, s.y) && this.nav.clear(s.x, s.z, x, z, s.y) && !this.world.blocked(x, y, z, PLAYER.height) && !taken(x, z)) return { ...s, x, z };
       }
     }
     return null;
@@ -152,7 +157,7 @@ export class GameSim {
     e.x = s.x; e.z = s.z; e.y = (s.y || 0) + 0.02;
     if (!at) {                                             // a little scatter, as long as it stays on open floor
       const x = s.x + (Math.random() - 0.5) * 0.6, z = s.z + (Math.random() - 0.5) * 0.6;
-      if (this.nav.walkable(x, z) && !this.world.blocked(x, e.y, z, PLAYER.height)) { e.x = x; e.z = z; }
+      if (this.nav.walkable(x, z, s.y) && !this.world.blocked(x, e.y, z, PLAYER.height)) { e.x = x; e.z = z; }
     }
     e.yaw = s.yaw || 0; e.pitch = 0; e.vx = e.vy = e.vz = 0;
     e.hp = 100; e.alive = true; e.lastHurt = -99; e.flags = 0; e.grounded = true; e.fireQ.length = 0;
@@ -301,6 +306,7 @@ export class GameSim {
   }
   restart() {
     this.phase = 'play'; this.timeLeft = this.opts.timeLimit; this.teamScore = [0, 0, 0];
+    if (this.level.swapSides) { this.swapped = !this.swapped; this.ctf?.place(); }
     for (const e of this.ents.values()) { e.kills = 0; e.deaths = 0; e.caps = 0; e.alive = false; }      // everyone leaves the floor first, then is placed again
     for (const e of this.ents.values()) this.spawn(e);
     for (const p of this.pickups) p.on = true;

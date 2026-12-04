@@ -198,7 +198,11 @@ needs neither a browser nor the assets goes into the workflow too.
   are ones a soldier takes (0.5 m at most), and a ledge of 0.6 m is none. From an edge without a rail the grid
   leads down only. A place takes a height: `nav.walkable(x, z, y)`, `nav.path(ax, az, bx, bz, ay, by)`; without
   one the ground is meant, as before. sim-test prints each level's raised floors and their cells: a floor that is
-  missing there has a stair no soldier climbs, or no room to stand.
+  missing there has a stair no soldier climbs, or no room to stand. A spawn point, a flag stand and a pick-up take
+  a height too and are placed on that floor.
+- **Perches.** `node scripts/perch.mjs <level>` lists the places a player reaches by a jump and a bot cannot. The
+  game is to have no safe perch (D-117): after adding a crate, a stack or a roof, run it, and close a new perch off
+  or give it a way up that a soldier walks.
 - **`dress(type, {...})`** overwrites `type` with an option of that name; scenery options use `kind`.
 - **Looking at a level.** `client/dev.html?level=<id>&p=x,y,z&yaw=&pitch=` is a free camera;
   `node scripts/level-map.mjs out.png <id>` draws the plan.

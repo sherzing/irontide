@@ -110,7 +110,8 @@ travels with it. A dry level (`weather: { rain: 0, wet: 0 }`) skips the reflecti
 
 1. Copy one of the files in `shared/levels/` and change the geometry. A level is data: `solids` (boxes with a material),
    `containers`, `props` (models from `shared/props.js`), `lights`, `decals`, `pickups`, `spawns`, `flags` (where each side's
-   flag stands in capture the flag), `dressing`, `env`, `shots`,
+   flag stands in capture the flag: `[x, z]`, or `[x, z, y]` on a floor of its own; with `swapSides: true` the sides
+   change bases with every new match), `killY` (below it a fall kills; -1.2 m when left out), `dressing`, `env`, `shots`,
    `players` (the match size it suits), `pitch` (the menu's line about it) and optionally a `campaign` (stages of type
    `reach`, `eliminate`, `interact`, `defend`; a training level also uses `score`, which counts practice targets dropped,
    and `free`, which never ends). `training: true` makes it the level behind the menu's Training mode and keeps it out of
@@ -121,7 +122,8 @@ travels with it. A dry level (`weather: { rain: 0, wet: 0 }`) skips the reflecti
    the longest clear line, and how far each side walks to every pickup.
 
 The kit (`shared/levels/kit.js`) has `box`, `rbox`, `wall` (with door and window openings), `stairs`, `container`, `prop`,
-`decal`, `light`, `pickup`, `spawn(x, z, facing)` — facing is a compass bearing, 90 = east — and `frame(x, z, yaw)`,
+`decal`, `light`, `pickup`, `spawn(x, z, facing, y)` — facing is a compass bearing, 90 = east; `y` is the floor the
+point is on, the ground when left out — and `frame(x, z, yaw)`,
 which gives the same helpers in a turned coordinate system (Breakers' hull, Crosswind's aircraft).
 Bots walk the ground and every raised floor a stair leads to; a floor only a jump reaches is a place for players alone.
 Lay ground materials as tiles that meet edge to edge; two overlapping floors flicker at a distance.

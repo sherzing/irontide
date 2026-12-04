@@ -188,8 +188,10 @@ export class Game {
     const { level, built } = await this.ensureLevel(m.level);
     this.level = level; this.built = built; this.mode = m.mode; this.card = {};
     this.teams = m.mode === 'tdm' || m.mode === 'ctf';
-    this.flagState = m.flags ? m.flags.map(([at, by, x, y, z]) => ({ at, by, x, y, z })) : null; this.flagJob = '';
-    this.flags.show(this.flagState ? level.flags : null, level.bounds.groundY || 0); this.flags.set(this.flagState);
+    // each flag with its stand: the sim says where that is in this match (a server from before floors does not: then the level's own, on the ground)
+    const stand = (i) => { const s = level.flags[i + 1]; return { x: s[0], y: s[2] ?? (level.bounds.groundY || 0), z: s[1] }; };
+    this.flagState = m.flags ? m.flags.map(([at, by, x, y, z, hx, hy, hz], i) => ({ at, by, x, y, z, home: hx === undefined ? stand(i) : { x: hx, y: hy, z: hz } })) : null; this.flagJob = '';
+    this.flags.show(this.flagState ? this.flagState.map((f) => f.home) : null); this.flags.set(this.flagState);
     this.world = this.chars.world = new World(levelColliders(level));
     this.initPlayer(m.id);
     for (const e of m.ents) { this.addEnt(e); if (e.id === m.id) this.me.team = e.team; }
@@ -204,6 +206,7 @@ export class Game {
   onFlag(m) {
     const f = this.flagState?.[m.f - 1], me = this.me; if (!f) return;
     f.at = m.at; f.by = m.at === HELD ? m.by : 0; [f.x, f.y, f.z] = m.p;
+    if (m.ev === 'reset') { f.home = { x: m.p[0], y: m.p[1], z: m.p[2] }; this.flags.show(this.flagState.map((s) => s.home)); }      // a new match: the flag is on its stand, which may be the other base now
     if (m.ev === 'reset' || !me) return;
     const who = this.roster.get(m.by), name = who?.name || 'Someone', ours = m.f === me.team, mine = m.by === me.id;
     if (m.ev === 'cap') { if (who) who.c = m.c; if (this.match) this.match.ts = m.ts; }
@@ -215,8 +218,8 @@ export class Game {
   }
   /** Capture the flag, once a frame: the flags in the scene, a marker on each, and the order of the moment. mk: the compass markers to add to. */
   flagFrame(mk, brg) {
-    const me = this.me, cam = this.engine.camera, st = this.flagState, mine = me.team - 1, own = st[mine], their = st[1 - mine], y0 = this.level.bounds.groundY || 0;
-    const stand = (i) => { const s = this.level.flags[i + 1]; return { x: s[0], y: y0, z: s[1] }; };
+    const me = this.me, cam = this.engine.camera, st = this.flagState, mine = me.team - 1, own = st[mine], their = st[1 - mine];
+    const stand = (i) => st[i].home;
     this.flags.update(this.engine.time, (id) => { const c = this.chars.get(id); return c && c.alive && c.placed ? c : null; }, me.alive ? me.id : -1);
     const carry = their.at === HELD && their.by === me.id, mate = their.at === HELD && !carry;
     // the order of the moment, most pressing first

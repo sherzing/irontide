@@ -35,8 +35,9 @@ irontide-7r5
    (3.2 m) and the roof of its operations block (4.3 m), the net loft on Ropewalk (2.8 m). Bots go there on
    their rounds and after a soldier they saw there.
 6. **The perch list.** A check lists, for each level, every place of 1 m² or more that a soldier can
-   stand on, that is not on the bots' grid, and that a jump (1.1 m up) reaches from the grid. This slice does
-   not close them; each becomes a bead: close it off, or give it a way up.
+   stand on, that is not on the bots' grid, and that a jump (1.1 m up) reaches from the grid, also over other
+   such places. This slice does not close them. A level's perches become one bead, with the command that
+   lists them (D-138: there are 157, most the top of a crate): close it off, or give it a way up.
 7. **The fall.** The height below which a fall kills becomes the level's own; it is one number for every level
    today.
 8. **The screen.** A marker or a compass pin for something more than 2 m above or below shows an arrow up or

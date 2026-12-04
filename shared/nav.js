@@ -20,7 +20,8 @@ const DROP = 15;          // m: the longest way down off an edge that counts as 
 const UP = 40;            // m above or below the ground beyond which no solid's top is looked at
 
 export class NavGrid {
-  constructor(world, bounds, cell = 0.5) {
+  /** keepOff: also keep, as `off`, every place a soldier could stand that is not part of the grid (scripts/perch.mjs lists the perches among them). */
+  constructor(world, bounds, cell = 0.5, { keepOff = false } = {}) {
     this.world = world; this.cell = cell;
     this.minX = bounds.minX; this.minZ = bounds.minZ;
     const w = this.w = Math.ceil((bounds.maxX - bounds.minX) / cell), h = this.h = Math.ceil((bounds.maxZ - bounds.minZ) / cell);
@@ -156,10 +157,15 @@ export class NavGrid {
       if (n > bestN) { bestN = n; bestC = c; }
       c++;
     }
-    this.open = [];
-    for (let s = 0; s < N0; s++) { if (comp[s] !== bestC) this.ok[s] = 0; else this.open.push(s); }
+    this.open = []; const off = keepOff ? { i: [], j: [], y: [] } : null;
+    for (let s = 0; s < N0; s++) {
+      if (comp[s] === bestC) { this.open.push(s); continue; }
+      if (off && this.ok[s]) { off.i.push(s % w); off.j.push((s / w) | 0); off.y.push(this.fy[s]); }      // ground that nothing joins to the rest
+      this.ok[s] = 0;
+    }
     const id = new Int32Array(T).fill(-1); let E = 0;         // a cell off the ground gets its number once it is known to stay
-    for (let n = 0; n < T; n++) if (comp[N0 + n] === bestC) id[n] = N0 + E++;
+    for (let n = 0; n < T; n++) { if (comp[N0 + n] === bestC) id[n] = N0 + E++; else if (off && n < real) { off.i.push(tI[n]); off.j.push(tJ[n]); off.y.push(tY[n]); } }
+    if (off) this.off = off;
     this.ei = new Int32Array(E); this.ej = new Int32Array(E); this.ey = new Float32Array(E);
     this.up = new Int32Array(N0).fill(-1); this.upNext = new Int32Array(E).fill(-1);      // a column's cells off the ground, as a chain
     for (let n = 0; n < T; n++) {

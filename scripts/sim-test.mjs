@@ -9,6 +9,7 @@ import { GAIT, SKILLS, skillAt } from '../shared/bots.js';
 import { CTF, HOME, HELD, DOWN } from '../shared/ctf.js';
 import { seeded, watchFloor } from './floor.mjs';
 import { NavGrid } from '../shared/nav.js';
+import { perches } from './perch.mjs';
 
 const count = {};
 const tally = (m) => { count[m.t] = (count[m.t] || 0) + 1; };
@@ -56,7 +57,7 @@ for (const level of Object.values(LEVELS)) {
     let worst = 1e9, misplaced = 0, names = 0;
     const check = () => {
       const es = [...full.ents.values()];
-      for (const a of es) { if (!full.nav.walkable(a.x, a.z) || full.world.blocked(a.x, a.y, a.z, 1.8)) misplaced++; for (const b of es) if (a.id < b.id) worst = Math.min(worst, Math.hypot(a.x - b.x, a.z - b.z)); }
+      for (const a of es) { if (!full.nav.walkable(a.x, a.z, a.y) || full.world.blocked(a.x, a.y, a.z, 1.8)) misplaced++; for (const b of es) if (a.id < b.id) worst = Math.min(worst, Math.hypot(a.x - b.x, a.z - b.z)); }
       names = new Set(es.map((e) => e.name)).size - es.length;
     };
     check(); for (let i = 0; i < 12; i++) { full.restart(); check(); }
@@ -452,6 +453,70 @@ console.log('\nFloors: every floor a stair reaches is in the grid, and bots walk
   // the largest level's grid, built once more now that the code is warm: a match starts with it
   { const s0 = mk({ level: 'crosswind', mode: 'dm', fill: 0 }), t0 = performance.now(); new NavGrid(s0.world, LEVELS.crosswind.bounds, LEVELS.crosswind.navCell); const ms = performance.now() - t0;
     console.log('  Crosswind: the grid is built in ' + ms.toFixed(0) + ' ms'); if (ms >= 500) fail('the grid of Crosswind takes ' + ms.toFixed(0) + ' ms to build: 500 ms is the most'); }
+
+  // ---- placing, flags, sides that swap and the fall, on Drydock with a base on its catwalk (2.67 m up)
+  {
+    const UP = 2.67, at = (x, z, y = 0, yaw = 0) => ({ x, y, z, yaw }), D = LEVELS.drydock;
+    const high = [at(25.5, -18.75, UP), at(27, -18.75, UP), at(28.5, -18.75, UP)];
+    LEVELS.__floors = { ...D, id: '__floors', name: 'Drydock with a base upstairs', swapSides: true, killY: -6,
+      spawns: { dm: high, team1: high, team2: D.spawns.team2 }, flags: { 1: [27, -18.75, UP], 2: D.flags[2] } };
+    const back = seeded(20261205), said = [];
+    try {
+      // placing: three soldiers on three points of the catwalk stand on it, on the grid, apart. (It is 1.7 m wide with a rail:
+      // a fourth finds no free spot beside them and stands in one of them, as on a ground base that is packed.)
+      const dm = new GameSim({ level: '__floors', mode: 'dm', fill: 3, scoreLimit: 1e9, timeLimit: 1e9 }, quiet); dm.addPlayer(1, 'T');
+      const es = [...dm.ents.values()];
+      if (es.length !== 3) fail('three soldiers were asked for on the catwalk, ' + es.length + ' are in the match');
+      let low = 0, off = 0, close = 1e9;
+      for (const a of es) { if (a.y < UP - 0.3) low++; if (!dm.nav.walkable(a.x, a.z, a.y) || dm.world.blocked(a.x, a.y, a.z, 1.8)) off++; for (const b of es) if (a.id < b.id) close = Math.min(close, Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)); }
+      if (low || off || close < 0.6) fail('soldiers who start on the catwalk: ' + low + ' of ' + es.length + ' stand below it, ' + off + ' off the grid or in a solid, the closest pair ' + close.toFixed(2) + ' m apart');
+      else said.push(es.length + ' soldiers start on the catwalk, none below it, the closest pair ' + close.toFixed(2) + ' m apart');
+
+      // flags: a stand with a height is on that floor; a flag falls on the floor its carrier stood on; in the air, where they last stood
+      const s = new GameSim({ level: '__floors', mode: 'ctf', fill: 0, scoreLimit: 1e9, timeLimit: 1e9 }, quiet);
+      s.addPlayer(1, 'Blue'); s.addPlayer(2, 'Red'); s.tick(TICK);
+      const red = [...s.ents.values()].find((e) => e.team === 2), mate = [...s.ents.values()].find((e) => e.team === 1), F = s.ctf.list, stand = F[1].home;
+      const hold = (e, x, y, z) => { e.x = x; e.y = y; e.z = z; e.alive = true; e.hp = 100; mate.x = -60; mate.z = -60; };      // BLUE's own soldier is kept far off: near the flag they would carry it home
+      if (Math.abs(stand.y - UP) > 0.01 || Math.abs(F[2].home.y) > 0.01) fail('a stand given a height is not on that floor: BLUE\'s at ' + stand.y + ' m, RED\'s at ' + F[2].home.y + ' m');
+      hold(red, stand.x, 0.02, stand.z); s.tick(TICK);
+      if (F[1].at !== HOME) fail('a soldier on the ground under the catwalk took the flag that stands on it');
+      hold(red, stand.x, UP + 0.02, stand.z); s.tick(TICK);
+      if (F[1].at !== HELD) fail('a soldier at the stand on the catwalk did not take the flag');
+      hold(red, 29, UP + 0.02, -18.75); s.tick(TICK); s.kill(red, null, 'test', false); s.tick(TICK);
+      const lies = { ...F[1] };
+      if (F[1].at !== DOWN || Math.abs(lies.y - UP) > 0.05 || Math.hypot(lies.x - 29, lies.z + 18.75) > 0.1) fail('a flag dropped on the catwalk lies at ' + lies.x.toFixed(1) + ', ' + lies.y.toFixed(2) + ', ' + lies.z.toFixed(1) + ', not where its carrier stood');
+      s.ctf.home(F[1]); hold(red, stand.x, UP + 0.02, stand.z); s.tick(TICK);            // again: taken, carried along the catwalk, then out over its edge
+      hold(red, 25, UP + 0.02, -18.75); s.tick(TICK);
+      hold(red, 25, UP - 1.2, -16.5); s.tick(TICK); s.kill(red, null, 'test', false); s.tick(TICK);
+      if (F[1].at !== DOWN || Math.abs(F[1].y - UP) > 0.05 || Math.hypot(F[1].x - 25, F[1].z + 18.75) > 0.1) fail('a flag dropped in the air lies at ' + F[1].x.toFixed(1) + ', ' + F[1].y.toFixed(2) + ', ' + F[1].z.toFixed(1) + ', not where its carrier last stood (25, 2.67, -18.75)');
+      else said.push('a flag stands on the catwalk, is not taken from under it, and falls where its carrier stood or last stood');
+
+      // sides that swap: after a match each side starts at the other's base and its flag stands there; after the next they are back
+      const blue = [...s.ents.values()].find((e) => e.team === 1), up = (e) => e.y > UP - 0.3;
+      const where = () => (up(blue) ? 'BLUE up' : 'BLUE down') + ', its stand at ' + s.ctf.list[1].home.y.toFixed(2) + ' m';
+      s.restart(); const w0 = where(); s.restart(); const w1 = where(); s.restart(); const w2 = where();
+      if (!(w0 !== w1 && w0 === w2 && s.ctf.state()[0].length === 8)) fail('sides that swap: after three new matches ' + [w0, w1, w2].join(' | '));
+      else said.push('the sides swap bases with every new match (' + w0 + ', then ' + w1 + ')');
+      const plain = new GameSim({ level: 'drydock', mode: 'ctf', fill: 0 }, quiet), h0 = plain.ctf.list[1].home.x; plain.restart();
+      if (plain.ctf.list[1].home.x !== h0 || plain.swapped) fail('a level that does not say so swapped its sides');
+
+      // the fall: the level's own height
+      const me = s.ents.get(1); hold(me, 0, -3, 0); s.tick(TICK); const lives = me.alive; hold(me, 0, -7, 0); s.tick(TICK); const dead = !me.alive;
+      const d = new GameSim({ level: 'drydock', mode: 'dm', fill: 0 }, quiet); d.addPlayer(1, 'T'); d.tick(TICK); const dm1 = d.ents.get(1); hold(dm1, 0, -3, 0); d.tick(TICK);
+      if (!lives || !dead || dm1.alive) fail('the fall: on a level that kills below -6 m a soldier at -3 m ' + (lives ? 'lives' : 'dies') + ' and one at -7 m ' + (dead ? 'dies' : 'lives') + '; on Drydock one at -3 m ' + (dm1.alive ? 'lives' : 'dies'));
+      else said.push('a level\'s own height decides which fall kills');
+    } finally { back(); delete LEVELS.__floors; }
+    for (const line of said) console.log('  ' + line);
+  }
+
+  // the perch list: printed for every level, and the same on a second run (node scripts/perch.mjs lists each one)
+  { const said = [];
+    for (const level of Object.values(LEVELS)) {
+      const a = perches(level), b = perches(level);
+      if (JSON.stringify(a) !== JSON.stringify(b)) fail(level.name + ': the perch list differs on a second run');
+      said.push(level.name + ' ' + a.length + ' (' + a.reduce((n, p) => n + p.area, 0).toFixed(0) + ' m2)');
+    }
+    console.log('  perches, the same on a second run: ' + said.join(', ')); }
 
   // The old numbers. One seeded match swings by a sixth either way, so it is the mean of five that is held against the
   // mean the same five gave on the grid as it was, before floors (commit e1bf263).
