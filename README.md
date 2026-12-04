@@ -123,7 +123,7 @@ travels with it. A dry level (`weather: { rain: 0, wet: 0 }`) skips the reflecti
 The kit (`shared/levels/kit.js`) has `box`, `rbox`, `wall` (with door and window openings), `stairs`, `container`, `prop`,
 `decal`, `light`, `pickup`, `spawn(x, z, facing)` — facing is a compass bearing, 90 = east — and `frame(x, z, yaw)`,
 which gives the same helpers in a turned coordinate system (Breakers' hull, Crosswind's aircraft).
-Ground is flat: bots walk only at the level's `groundY`, so a raised floor is a place for players, not bots.
+Bots walk the ground and every raised floor a stair leads to; a floor only a jump reaches is a place for players alone.
 Lay ground materials as tiles that meet edge to edge; two overlapping floors flicker at a distance.
 
 `dressing` is visual-only scenery placed with `dress(type, {...})` from the kit and built by `client/src/dressing.js`:

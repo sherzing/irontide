@@ -184,8 +184,13 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   so) and how far each side walks to the middle of each lane (equal is right).
 - **Timber.** A tint multiplies a texture, and the planks of `wood` are dark: tinted, or in shade on a dry level,
   they go black. Use `timber` (the same planks, lighter) with a pale tint, and `matte` for painted joinery.
-- **Ground** is flat tiles that meet edge to edge. Overlapping floors flicker at a distance, and bots walk only at
-  `groundY`.
+- **Ground** is flat tiles that meet edge to edge. Overlapping floors flicker at a distance.
+- **Floors.** Bots walk the ground and every floor a stair leads to (`shared/nav.js`). Two cells are joined when a
+  soldier walks from one to the other and back, asked of `World.moveCharacter`, so a stair is a way when its steps
+  are ones a soldier takes (0.5 m at most), and a ledge of 0.6 m is none. From an edge without a rail the grid
+  leads down only. A place takes a height: `nav.walkable(x, z, y)`, `nav.path(ax, az, bx, bz, ay, by)`; without
+  one the ground is meant, as before. sim-test prints each level's raised floors and their cells: a floor that is
+  missing there has a stair no soldier climbs, or no room to stand.
 - **`dress(type, {...})`** overwrites `type` with an option of that name; scenery options use `kind`.
 - **Looking at a level.** `client/dev.html?level=<id>&p=x,y,z&yaw=&pitch=` is a free camera;
   `node scripts/level-map.mjs out.png <id>` draws the plan.

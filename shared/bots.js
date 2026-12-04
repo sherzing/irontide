@@ -62,7 +62,7 @@ export function makeAI(skill, mode = 'roam', post = null) {
     strafe: 0, strafeUntil: 0, burst: 0, pauseUntil: 0, nextShot: 0, ammo: 30, reloadUntil: 0,
     stuckT: 0, stuckX: 0, stuckZ: 0,
     // on a route (GAIT): where this stretch of it began, the way and the speed it is going, its pace for this route and whether it sprints this stretch, when it last steered
-    sx: 0, sz: 0, head: 0, v: 0, pace: GAIT.jog, dash: false, steered: -9, own: rnd(0.93, 1.07),
+    sx: 0, sz: 0, sy: 0, head: 0, v: 0, pace: GAIT.jog, dash: false, steered: -9, own: rnd(0.93, 1.07),
     yawV: 0, glance: 0, glanceAt: rnd(1, 4), glanceUntil: 0, restUntil: 0, lookYaw: 0, lookAt: 0,
     order: null, orderAt: 0, gx: 0, gz: 0,      // capture the flag: where it is wanted (Flags.order) and when it asks again; gx, gz: where its route leads
   };
@@ -71,7 +71,7 @@ export function makeAI(skill, mode = 'roam', post = null) {
 export function botAlert(e, from, now) {
   const ai = e.ai; if (!ai) return;
   ai.alertUntil = now + 4;
-  if (!ai.visible) { ai.lastSeen = { x: from.x, z: from.z }; ai.seenAt = now; ai.path = null; }
+  if (!ai.visible) { ai.lastSeen = { x: from.x, z: from.z, y: from.y }; ai.seenAt = now; ai.path = null; }
 }
 
 /** A practice target (mode 'target'): stands on its post, or walks between the post and post.to. It never looks for anyone. */
@@ -93,8 +93,9 @@ function targetThink(e, dt) {
 function backOnGrid(world, nav, e) {
   const i0 = nav.ci(e.x), j0 = nav.cj(e.z); let best = null, bd = 1e9;
   for (let j = j0 - 3; j <= j0 + 3; j++) for (let i = i0 - 3; i <= i0 + 3; i++) {
-    if (i < 0 || j < 0 || i >= nav.w || j >= nav.h || !nav.ok[j * nav.w + i]) continue;
-    const c = nav.center(j * nav.w + i), dx = c.x - e.x, dz = c.z - e.z, d = Math.hypot(dx, dz);
+    const k = nav.cellIn(i, j, e.y);                          // of the floor it stands on, not of one above or below
+    if (k < 0) continue;
+    const c = nav.center(k), dx = c.x - e.x, dz = c.z - e.z, d = Math.hypot(dx, dz);
     if (d >= bd) continue;
     let free = true;
     for (let s = 1, n = Math.ceil(d / 0.25); s <= n && free; s++) free = !world.blocked(e.x + dx * s / n, e.y, e.z + dz * s / n, PLAYER.height, PLAYER.radius, PLAYER.step + 0.02);
@@ -128,13 +129,13 @@ export function botThink(sim, e, dt, now) {
     }
     if (best) {
       if (!ai.visible || ai.target !== best.id) { ai.reactAt = now + sk.react * rnd(0.7, 1.3) + (w.slow || 0); ai.engageAt = now; }      // a heavy weapon comes up later (w.slow)
-      ai.target = best.id; ai.visible = true; ai.seenAt = now; ai.lastSeen = { x: best.x, z: best.z }; ai.peek = peek;
+      ai.target = best.id; ai.visible = true; ai.seenAt = now; ai.lastSeen = { x: best.x, z: best.z, y: best.y }; ai.peek = peek;
     } else {
       ai.visible = false;
       if (ai.mode === 'hunt' && now - ai.seenAt > 2.5) {
         let near = null, nd = 1e9;
         for (const t of sim.ents.values()) if (t.alive && sim.hostile(e, t)) { const d = Math.hypot(t.x - e.x, t.z - e.z); if (d < nd) { nd = d; near = t; } }
-        if (near) { ai.lastSeen = { x: near.x, z: near.z }; ai.seenAt = now - 1; }
+        if (near) { ai.lastSeen = { x: near.x, z: near.z, y: near.y }; ai.seenAt = now - 1; }
       }
     }
   }
@@ -157,12 +158,12 @@ export function botThink(sim, e, dt, now) {
     const l = Math.hypot(wx, wz);
     if (l > 0.01 && !hold) {
       wx /= l; wz /= l; speed = 3.1;
-      if (!nav.walkable(e.x + wx * 0.7, e.z + wz * 0.7)) { ai.strafe = -ai.strafe; wx = wz = 0; speed = 0; }
+      if (!nav.walkable(e.x + wx * 0.7, e.z + wz * 0.7, e.y)) { ai.strafe = -ai.strafe; wx = wz = 0; speed = 0; }
     } else { wx = wz = 0; }
     // Beside the grid (the bend of a route took it past the grid's edge along a wall, or a step took it onto a low
     // crate, and there it saw someone): back onto the grid first. From where it stands every step it tries is judged
     // off the grid, so it would stand there for as long as it sees its target.
-    if (!hold && !nav.walkable(e.x, e.z)) {
+    if (!hold && !nav.walkable(e.x, e.z, e.y)) {
       const c = backOnGrid(world, nav, e);
       if (c) { const bx = c.x - e.x, bz = c.z - e.z, bl = Math.hypot(bx, bz); if (bl > 0.01) { wx = bx / bl; wz = bz / bl; speed = Math.min(3.1, bl * 8); } }
     }
@@ -180,7 +181,7 @@ export function botThink(sim, e, dt, now) {
     if (goal) {
       if (!ai.path || (moving && now > ai.repathAt && (goal !== order || Math.hypot(goal.x - ai.gx, goal.z - ai.gz) > 1.5))) {      // an order that has not moved needs no new route
         const fresh = !ai.path;
-        ai.path = nav.path(e.x, e.z, goal.x, goal.z); ai.pi = 0; ai.sx = e.x; ai.sz = e.z; ai.gx = goal.x; ai.gz = goal.z; ai.repathAt = now + rnd(1.2, 2.2);
+        ai.path = nav.path(e.x, e.z, goal.x, goal.z, e.y, goal.y); ai.pi = 0; ai.sx = e.x; ai.sz = e.z; ai.sy = e.y; ai.gx = goal.x; ai.gz = goal.z; ai.repathAt = now + rnd(1.2, 2.2);
         if (!ai.path) { ai.goal = null; ai.lastSeen = null; }
         else if (fresh) { ai.pace = (Math.random() < 0.25 ? GAIT.walk : GAIT.jog) * ai.own; ai.dash = Math.random() < 0.4; }
       }
@@ -189,8 +190,13 @@ export function botThink(sim, e, dt, now) {
         // ahead of itself on the route, round the next corner if the way there is open, and has its eyes further ahead.
         const P = ai.path; let wp = P[ai.pi], lx = wp.x - ai.sx, lz = wp.z - ai.sz, len = Math.hypot(lx, lz) || 1e-6;
         let t = clamp(((e.x - ai.sx) * lx + (e.z - ai.sz) * lz) / (len * len), 0, 1), rem = (1 - t) * len;
-        if (rem < 0.35 || Math.hypot(wp.x - e.x, wp.z - e.z) < 0.5) {
-          ai.sx = wp.x; ai.sz = wp.z; ai.pi++; ai.dash = Math.random() < 0.4;
+        // Floors lie above each other: a point of the route is reached on its own floor, not on the spot under or over it.
+        // And a bot that has left the heights this stretch runs between (it fell off an edge, or was pushed) is on another
+        // floor: its route is no longer its way, and it finds a new one from where it stands.
+        const lo = Math.min(ai.sy, wp.y) - 1.2, hi = Math.max(ai.sy, wp.y) + 1.2;
+        if (e.grounded && (e.y < lo || e.y > hi)) { ai.path = null; ai.repathAt = 0; wp = null; }
+        else if ((rem < 0.35 || Math.hypot(wp.x - e.x, wp.z - e.z) < 0.5) && Math.abs(e.y - wp.y) < 1.2) {
+          ai.sx = wp.x; ai.sz = wp.z; ai.sy = wp.y; ai.pi++; ai.dash = Math.random() < 0.4;
           if (ai.pi >= P.length) {                            // there
             ai.path = null; ai.goal = null; wp = null;
             if (goal === ai.lastSeen && ai.mode !== 'hunt') ai.lastSeen = null;
@@ -202,7 +208,7 @@ export function botThink(sim, e, dt, now) {
           ai.steered = now;
           const next = P[ai.pi + 1], on = { x: ai.sx + lx * t, z: ai.sz + lz * t }, far = GAIT.reach + ai.v * GAIT.lead;
           let spot = rem >= far || !next ? toward(on, wp, far) : toward(wp, next, far - rem);
-          if (spot !== wp && rem < far && !nav.clear(e.x, e.z, spot.x, spot.z)) spot = wp;      // something in the corner: by way of the corner itself
+          if (spot !== wp && rem < far && !nav.clear(e.x, e.z, spot.x, spot.z, e.y)) spot = wp;      // something in the corner: by way of the corner itself
           const dx = spot.x - e.x, dz = spot.z - e.z, d = Math.hypot(dx, dz) || 1e-6, off = wrap(Math.atan2(-dx, -dz) - ai.head);
           // pace: this route's, a sprint on a long stretch or after someone far off, slower into a corner and when what it steers for is to its side
           const hurry = goal !== order || order.run || (ai.dash && rem > 9);      // on an order that is not urgent it sprints some stretches, like on its round
@@ -243,7 +249,7 @@ export function botThink(sim, e, dt, now) {
   e.x = pos.x; e.y = pos.y; e.z = pos.z; e.vx = vel.x; e.vy = vel.y; e.vz = vel.z; e.grounded = res.grounded;
   const sp = Math.hypot(e.vx, e.vz);
   e.flags = (sp > 0.6 ? 2 : 0) | (sp > 3.8 ? 4 : 0);
-  if (e.y < world.killY) { const n = nav.center(nav.nearest(e.x, e.z)); e.x = n.x; e.z = n.z; e.y = 0.05; e.vy = 0; }
+  if (e.y < world.killY) { const n = nav.center(nav.nearest(e.x, e.z)); e.x = n.x; e.z = n.z; e.y = n.y + 0.05; e.vy = 0; }
 
   // stuck detection
   ai.stuckT += dt;

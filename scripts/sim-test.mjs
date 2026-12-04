@@ -8,6 +8,7 @@ import { WEAPONS, WEAPON_ORDER, HEARD, CARRY, heard, carries } from '../shared/w
 import { GAIT, SKILLS, skillAt } from '../shared/bots.js';
 import { CTF, HOME, HELD, DOWN } from '../shared/ctf.js';
 import { seeded, watchFloor } from './floor.mjs';
+import { NavGrid } from '../shared/nav.js';
 
 const count = {};
 const tally = (m) => { count[m.t] = (count[m.t] || 0) + 1; };
@@ -355,5 +356,118 @@ console.log('\nCoach level');
   if (!all || !joined) fail(`setSkill(8.5): ${all ? '' : 'a bot of the match kept its skill'} ${joined ? '' : 'a bot that joined later did not get it'}`);
   Math.random = rnd;
   console.log(`  level 7 against level 3, ten minutes each: ${wins.map(([n, x, y]) => `${n} ${y} : ${x}`).join(', ')}; setSkill reaches every bot`, process.exitCode ? '' : 'OK');
+}
+// ---- floors: the grid in layers, and bots on it (docs/sdlc/floors/spec.md)
+console.log('\nFloors: every floor a stair reaches is in the grid, and bots walk them');
+{
+  const quiet = { send() {}, broadcast() {} }, was = process.exitCode;
+  // the raised floors of the levels there are: [name, height in m, the fewest cells it must have]
+  const RAISED = { drydock: [['the catwalk', 2.67, 10]], breakers: [['the gallery in the hold', 2.8, 50]], crosswind: [['the gallery in the hangar', 3.2, 200], ['the roof of the operations block', 4.3, 500]], ropewalk: [['the net loft', 2.8, 40]] };
+  for (const level of Object.values(LEVELS)) {
+    const a = mk({ level: level.id, mode: 'dm', fill: 0 }).nav, b = mk({ level: level.id, mode: 'dm', fill: 0 }).nav;
+    const same = a.n === b.n && a.ok.every((v, k) => v === b.ok[k]) && a.ey.every((v, k) => v === b.ey[k]) && a.wayTo.every((v, k) => v === b.wayTo[k]);
+    if (!same) fail(level.name + ': the grid built twice is not the same grid');
+    const start = level.spawns.dm[0], said = [];
+    for (const [name, height, least] of RAISED[level.id] || []) {
+      const cells = []; for (let e = 0; e < a.ey.length; e++) if (Math.abs(a.ey[e] - height) < 0.2) cells.push(a.n0 + e);
+      const c = cells.length ? a.center(cells[cells.length >> 1]) : null;
+      const up = c && a.path(start.x, start.z, c.x, c.z, a.groundY, c.y), down = c && a.path(c.x, c.z, start.x, start.z, c.y, a.groundY);
+      const there = !!up && Math.abs(up[up.length - 1].y - c.y) < 0.1 && !!down && Math.abs(down[down.length - 1].y - a.groundY) < 0.31;
+      said.push(name + ' ' + cells.length + ' cells');
+      if (cells.length < least || !there) fail(level.name + ': ' + name + ' (' + height + ' m) has ' + cells.length + ' cells in the grid (' + least + ' wanted)' + (there ? '' : ', and no route leads there from the ground and back'));
+    }
+    console.log('  ' + level.name + ': built twice the same, ' + (a.n - a.n0) + ' cells off the ground, ' + a.wayTo.length + ' ways' + (said.length ? '; ' + said.join(', ') + ', a route there and back' : ''));
+  }
+
+  const put = (e, c) => { e.x = c.x; e.y = c.y + 0.02; e.z = c.z; e.vx = e.vy = e.vz = 0; e.grounded = true; e.alive = true; e.hp = 100; };
+  const pair = (id) => {
+    const s = new GameSim({ level: id, mode: 'dm', fill: 0, scoreLimit: 1e9, timeLimit: 1e9, skill: 'normal' }, quiet);
+    s.addPlayer(1, 'Seen'); s.tick(TICK);
+    return { s, me: s.ents.get(1), bot: s.addBot(), nav: s.nav, w: s.world };
+  };
+  /**
+   * A bot sees a soldier on another floor, who is then gone: where does its way after him end? up: he stands on the
+   * raised floor and the bot on the ground; else the other way round. Returns what happened.
+   */
+  const after = (id, height, up) => {
+    const { s, me, bot, nav, w } = pair(id);
+    let him = null, it = null;
+    for (let e = 0; e < nav.ey.length && !him; e += 2) {
+      if (Math.abs(nav.ey[e] - height) > 0.2) continue;
+      const g = nav.center(nav.n0 + e);
+      for (let k = 0; k < nav.open.length && !him; k += 5) {
+        const q = nav.open[k]; if (q >= nav.n0) break;
+        const c = nav.center(q), d = Math.hypot(c.x - g.x, c.z - g.z), [a, b] = up ? [c, g] : [g, c];      // a: where the bot stands, b: where the soldier does
+        const sees = (h) => w.los(a.x, a.y + 0.02 + PLAYER.eye, a.z, b.x, b.y + 0.02 + h, b.z);      // as put() stands them, his chest and his head: a line that grazes an edge is no test
+        if (d > 8 && d < 24 && sees(1.2) && sees(1.6) && sees(0.9)) { him = b; it = a; }
+      }
+    }
+    if (!him) return { why: 'no place on that floor is seen from the other' };
+    put(bot, it); bot.yaw = Math.atan2(-(him.x - it.x), -(him.z - it.z)); bot.ai.nextSee = 0;
+    for (let k = 0; k < 40 && !bot.ai.visible; k++) { put(me, him); bot.hp = 100; s.tick(TICK); }
+    if (!bot.ai.visible) return { why: 'the bot did not see him' };
+    const away = { x: it.x + 500, y: 0, z: it.z }; let secs = 0, under = 0, nearest = 1e9;
+    while (secs < 20) {
+      put(me, away); bot.hp = 100; s.tick(TICK); secs += TICK;
+      const plan = Math.hypot(bot.x - him.x, bot.z - him.z), dy = Math.abs(bot.y - him.y);
+      nearest = Math.min(nearest, Math.hypot(plan, dy));
+      if (plan < 0.6 && dy > 1.5 && Math.hypot(bot.vx, bot.vz) < 0.3) under += TICK;      // standing on the spot under or over him
+      if (plan < 1.5 && dy < 0.5) return { secs, under, on: nav.walkable(bot.x, bot.z, bot.y) };
+    }
+    return { why: 'after 20 s it had come no nearer than ' + nearest.toFixed(1) + ' m and stood at ' + bot.x.toFixed(1) + ', ' + bot.y.toFixed(1) + ', ' + bot.z.toFixed(1), under };
+  };
+  for (const [id, height] of [['drydock', 2.67], ['breakers', 2.8], ['ropewalk', 2.8]]) for (const up of [true, false]) {
+    const back = seeded(20261204), r = after(id, height, up), what = LEVELS[id].name + ': a bot that saw a soldier ' + (up ? 'on the raised floor from the ground' : 'on the ground from the raised floor');
+    if (r.why) fail(what + ': ' + r.why);
+    else if (r.under > 0.5 || !r.on) fail(what + (r.under > 0.5 ? ' stood ' + r.under.toFixed(1) + ' s on the spot under or over him' : ' does not stand on the grid there'));
+    else console.log('  ' + what + ' stands where he stood after ' + r.secs.toFixed(1) + ' s');
+    back();
+  }
+
+  // pushed off an edge: down within 2 s, and within 6 s more on the grid of the floor it landed on and walking on (it may
+  // come down on a crate beside the edge, which is no cell: it steps off it)
+  {
+    let done = false; const back = seeded(20261204);
+    for (const id of Object.keys(RAISED)) {
+      if (done) break;
+      const { s, me, bot, nav } = pair(id);
+      let from = -1, to = -1;
+      for (let k = nav.n0; k < nav.n && from < 0; k++) for (let l = nav.wayAt[k]; l < nav.wayAt[k + 1]; l++) if (nav.yOf(k) - nav.yOf(nav.wayTo[l]) > 2) { from = k; to = nav.wayTo[l]; break; }
+      if (from < 0) continue;
+      done = true;
+      const low = nav.center(to), away = { x: low.x + 500, y: 0, z: low.z };
+      put(bot, { x: low.x, y: nav.yOf(from), z: low.z }); bot.grounded = false;      // in the air beside the edge
+      for (let k = 0; k < 40; k++) { put(me, away); bot.hp = 100; s.tick(TICK); }
+      const high = nav.yOf(from), landed = bot.grounded && bot.y < high - 1.5, at = [bot.x, bot.z];
+      let moved = 0, on = false, secs = 0;
+      for (let k = 0; k < 20 * 6 && !(on && moved >= 2); k++) { put(me, away); bot.hp = 100; s.tick(TICK); secs += TICK; moved = Math.hypot(bot.x - at[0], bot.z - at[1]); on = bot.y < high - 1.5 && nav.walkable(bot.x, bot.z, bot.y); }
+      const where = ' (' + bot.x.toFixed(1) + ', ' + bot.y.toFixed(1) + ', ' + bot.z.toFixed(1) + ')';
+      if (!landed || !on || moved < 2) fail(LEVELS[id].name + ': a bot pushed off an edge ' + (high - low.y).toFixed(1) + ' m up ' + (!landed ? 'is not down 2 s later' : !on ? 'is not on the grid of the floor below 6 s after it landed' : 'stays where it landed') + where);
+      else console.log('  ' + LEVELS[id].name + ': a bot pushed off an edge ' + (high - low.y).toFixed(1) + ' m up is down within 2 s, and ' + secs.toFixed(1) + ' s later on the grid below and walking on');
+    }
+    back();
+    if (!done) fail('no level has an edge that leads down: nothing to push a bot off');
+  }
+
+  // the largest level's grid, built once more now that the code is warm: a match starts with it
+  { const s0 = mk({ level: 'crosswind', mode: 'dm', fill: 0 }), t0 = performance.now(); new NavGrid(s0.world, LEVELS.crosswind.bounds, LEVELS.crosswind.navCell); const ms = performance.now() - t0;
+    console.log('  Crosswind: the grid is built in ' + ms.toFixed(0) + ' ms'); if (ms >= 500) fail('the grid of Crosswind takes ' + ms.toFixed(0) + ' ms to build: 500 ms is the most'); }
+
+  // The old numbers. One seeded match swings by a sixth either way, so it is the mean of five that is held against the
+  // mean the same five gave on the grid as it was, before floors (commit e1bf263).
+  const BEFORE = { drydock: 189.0, breakers: 189.8, crosswind: 299.2, ropewalk: 112.4, range: 32.4 }, lines = [];
+  for (const level of Object.values(LEVELS)) {
+    const rec = recommendedPlayers(level); let sum = 0, ms = 0;
+    for (let i = 0; i < 5; i++) {
+      const back = seeded(20261202 + i * 7919), m = mk({ level: level.id, mode: 'dm', fill: rec.max, skill: 'normal', scoreLimit: 1e9 }); m.addPlayer(1, 'T');
+      ms = Math.max(ms, run(m, 180).ms); back();
+      sum += [...m.ents.values()].reduce((n, e) => n + e.kills, 0);
+    }
+    const mean = sum / 5, was5 = BEFORE[level.id];
+    lines.push(level.name + ' ' + mean.toFixed(0) + ' (' + was5.toFixed(0) + ')');
+    if (was5 && Math.abs(mean - was5) > was5 * 0.1) fail(level.name + ': ' + mean.toFixed(1) + ' kills a match on average, ' + was5 + ' before floors: more than a tenth apart');
+    if (level.id === 'crosswind' && ms >= 1) fail('a tick with 64 bots on Crosswind takes ' + ms.toFixed(2) + ' ms: 1 ms is the most');
+  }
+  console.log('  kills a match, the mean of five seeds, and before floors in brackets: ' + lines.join(', '), process.exitCode && !was ? '' : 'OK');
 }
 console.log(process.exitCode ? '\nFAILED' : '\nall checks passed');

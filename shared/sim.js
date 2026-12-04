@@ -242,7 +242,7 @@ export class GameSim {
     if (shot.msg) this.out.broadcast(shot.msg, e.id);
     for (const [t, life, amt, zone] of shot.hurt) if (t.deaths === life) this.damage(t, e, amt, zone, shot.w);      // not the next life of a target that fell meanwhile
     const near = heard(WEAPONS[shot.w]);                  // a silenced weapon is noticed only close by; whoever it hits notices anyway (damage)
-    for (const b of this.ents.values()) if (b.ai && b.alive && this.hostile(b, e) && Math.hypot(b.x - e.x, b.z - e.z) < near) botAlert(b, e, this.time);
+    for (const b of this.ents.values()) if (b.ai && b.alive && this.hostile(b, e) && Math.hypot(b.x - e.x, b.y - e.y, b.z - e.z) < near) botAlert(b, e, this.time);      // by the way through the air: a floor up is further than it is on the plan
   }
   botFire(e, o, aim, dmgScale) {
     const w = WEAPONS[e.weapon], n = w.pellets || 1, ends = [], hurt = [];
