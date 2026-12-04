@@ -55,7 +55,8 @@ Code: `shared/nav.js` (layers), `shared/bots.js` and `shared/ctf.js` (heights wh
 ## Stages
 
 1. The grid in layers and bots on it, on the levels there are. 2. Placing, sides that swap, the fall, the perch
-list. 3. The screen, the looks, the tools.
+list. 3. The screen, and a casing's floor. 4. The tools, with the blockout of the first level that has floors
+above each other; the lamp maps and the wet ground with its looks (D-139). Steps 1 to 3 are built.
 
 ## Acceptance
 

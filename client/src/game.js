@@ -7,6 +7,7 @@ import { MAX_PLAYERS } from '../../shared/sim.js';
 import { HELD, DOWN } from '../../shared/ctf.js';
 import { Health } from './health.js';
 import { DEFAULTS } from './binds.js';
+import { upDown, arrow } from './updown.js';
 
 const V = () => new THREE.Vector3();
 const _a = V(), _b = V(), _c = V(), _d = V(), _n = V();
@@ -232,9 +233,9 @@ export class Game {
       const at = !isOwn && carry ? stand(mine) : f.at === HELD ? this.chars.get(f.by)?.pos : f.at === DOWN ? f : stand(i);
       const word = isOwn ? (f.at === HELD ? 'Stop' : f.at === DOWN ? 'Return' : 'Defend') : carry ? (own.at ? 'Hold' : 'Capture') : mate ? 'Cover' : 'Take';
       if (!at || this.ended || (isOwn && carry && !own.at)) { this.hud.flagMark(i, 0, 0, '', false); continue; }      // carrying to their own stand: one marker there is enough
-      const dist = Math.hypot(at.x - me.pos.x, at.z - me.pos.z), p = _b.set(at.x, at.y + (f.at === HELD && !(!isOwn && carry) ? 3.1 : 2.8), at.z), v = _c.copy(p).applyMatrix4(cam.matrixWorldInverse); p.project(cam);
-      this.hud.flagMark(i, (p.x * 0.5 + 0.5) * innerWidth, (-p.y * 0.5 + 0.5) * innerHeight, `${word} ${Math.round(dist)} m`, dist > 3 && v.z < 0 && Math.abs(p.x) < 0.94 && p.y > -0.8 && p.y < 0.8);
-      mk.push({ kind: 'obj', team: i + 1, bearing: brg(at.x, at.z), dist });      // the colour says whose flag; the word is on the marker in the world
+      const dist = Math.hypot(at.x - me.pos.x, at.z - me.pos.z), up = upDown(at.y - me.pos.y), p = _b.set(at.x, at.y + (f.at === HELD && !(!isOwn && carry) ? 3.1 : 2.8), at.z), v = _c.copy(p).applyMatrix4(cam.matrixWorldInverse); p.project(cam);
+      this.hud.flagMark(i, (p.x * 0.5 + 0.5) * innerWidth, (-p.y * 0.5 + 0.5) * innerHeight, `${word} ${Math.round(dist)} m${arrow(up)}`, dist > 3 && v.z < 0 && Math.abs(p.x) < 0.94 && p.y > -0.8 && p.y < 0.8);
+      mk.push({ kind: 'obj', team: i + 1, bearing: brg(at.x, at.z), dist, up });      // the colour says whose flag; the word is on the marker in the world; up: on a floor above or below
     }
   }
 
@@ -325,7 +326,7 @@ export class Game {
     }
     if (rec) this.shots.shot(me.weapon, o, cam, rec, hits, spread, this.stance(ads, speed), speed, this.firePressed && this.fireAt ? performance.now() - this.fireAt : null);      // before the shot is sent: what the rules refuse of it comes after its own line
     this.fireAt = 0;
-    if (!w.bolt) { const ej = this.vm.ejectWorld(_n); this.fx.shell(ej, V().set(1.6 + Math.random(), 1.6 + Math.random(), 0.3 * Math.random()).applyQuaternion(cam.quaternion).add(me.vel), me.pos.y); }
+    if (!w.bolt) { const ej = this.vm.ejectWorld(_n); this.fx.shell(ej, V().set(1.6 + Math.random(), 1.6 + Math.random(), 0.3 * Math.random()).applyQuaternion(cam.quaternion).add(me.vel), this.world.floorAt(ej.x, ej.y, ej.z, 12) ?? me.pos.y); }
     else me.bolt = 0;
     this.audio.shot(me.weapon);
     kick(w, me.rec, ads, me.crouch); me.shake = Math.min(1, me.shake + 0.12);
@@ -477,7 +478,7 @@ export class Game {
       const v = p.clone().applyMatrix4(cam.matrixWorldInverse); p.project(cam);
       const x = (p.x * 0.5 + 0.5) * innerWidth, y = (-p.y * 0.5 + 0.5) * innerHeight;
       // the diamond only shows while the objective is in view; the compass carries the direction otherwise
-      this.hud.marker(x, y, `${Math.round(dist)} m`, v.z < 0 && Math.abs(p.x) < 0.94 && p.y > -0.8 && p.y < 0.72);
+      this.hud.marker(x, y, `${Math.round(dist)} m${arrow(upDown(at[1] - me.pos.y))}`, v.z < 0 && Math.abs(p.x) < 0.94 && p.y > -0.8 && p.y < 0.72);
       const near = this.obj.kind === 'interact' && dist < 2.4 && me.alive;
       this.hud.prompt(near ? this.obj.prompt : null, this.objP?.p || 0);
     } else { this.hud.marker(0, 0, '', false); this.hud.prompt(null); }
@@ -486,10 +487,10 @@ export class Game {
     {
       const mk = this.compassMk || (this.compassMk = []); mk.length = 0;
       const brg = (x, z) => Math.atan2(x - me.pos.x, -(z - me.pos.z)) * 57.29578;
-      if (this.obj?.at && !this.ended) mk.push({ kind: 'obj', bearing: brg(this.obj.at[0], this.obj.at[2]), dist: Math.hypot(this.obj.at[0] - me.pos.x, this.obj.at[2] - me.pos.z) });
+      if (this.obj?.at && !this.ended) mk.push({ kind: 'obj', bearing: brg(this.obj.at[0], this.obj.at[2]), dist: Math.hypot(this.obj.at[0] - me.pos.x, this.obj.at[2] - me.pos.z), up: upDown(this.obj.at[1] - me.pos.y) });
       if (this.flagState) this.flagFrame(mk, brg);
       const pk = this.level.pickups;
-      for (let i = 0; i < pk.length; i++) { const d = Math.hypot(pk[i].x - me.pos.x, pk[i].z - me.pos.z); if (d < 30 && this.built?.pickups[i]?.group.visible) mk.push({ kind: 'ammo', bearing: brg(pk[i].x, pk[i].z), dist: d }); }
+      for (let i = 0; i < pk.length; i++) { const d = Math.hypot(pk[i].x - me.pos.x, pk[i].z - me.pos.z); if (d < 30 && this.built?.pickups[i]?.group.visible) mk.push({ kind: 'ammo', bearing: brg(pk[i].x, pk[i].z), dist: d, up: upDown(pk[i].y - 0.35 - me.pos.y) }); }      // a box floats 0.35 m over its floor
       this.hud.setCompass(((-me.yaw * 57.29578) % 360 + 360) % 360, mk, me.pos);
     }
     // ---- match header + scoreboard

@@ -1,6 +1,7 @@
 // DOM heads-up display. Every setter caches what it last wrote, so calling it each frame costs
 // nothing unless a value actually changed; the compass tape is drawn on a small 2D canvas.
 import { WEAPONS, WEAPON_ORDER } from '../../shared/weapons.js';
+import { arrow } from './updown.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -156,7 +157,7 @@ export class Hud {
   setCompass(headingDeg, markers = [], pos = null) {
     const c = this.cmp; c.heading = headingDeg; c.markers = markers;
     if (pos) { c.px = pos.x; c.pz = pos.z; c.hasPos = true; }
-    let sig = markers.length; for (const m of markers) sig = (sig * 31 + Math.round(m.bearing * 4) + Math.round(m.dist || 0) * 1009 + (m.kind === 'obj' ? 7 : 3) + (m.team || 0) * 131 + (m.label ? m.label.length * 17 : 0)) | 0;
+    let sig = markers.length; for (const m of markers) sig = (sig * 31 + Math.round(m.bearing * 4) + Math.round(m.dist || 0) * 1009 + (m.kind === 'obj' ? 7 : 3) + (m.team || 0) * 131 + (m.up || 0) * 257 + (m.label ? m.label.length * 17 : 0)) | 0;
     if (sig !== c.sig) { c.sig = sig; c.dirty = true; }
   }
   sizeCompass() {
@@ -222,7 +223,7 @@ export class Hud {
       if (m.dist != null && alone) {
         const left = (out && sg > 0) || crowded;          // keep the text inside the tape when pinned to the right edge
         g.font = `700 ${12.5 * u}px "JetBrains Mono", monospace`; g.fillStyle = m.team ? COL.team[m.team] : COL.accHi; g.textAlign = left ? 'right' : 'left';
-        g.fillText(`${m.label ? m.label + ' ' : ''}${Math.round(m.dist)}m`, x + (left ? -1 : 1) * (r + (out && !left ? 13 : 6) * u), y + 4.5 * u);
+        g.fillText(`${m.label ? m.label + ' ' : ''}${Math.round(m.dist)}m${arrow(m.up)}`, x + (left ? -1 : 1) * (r + (out && !left ? 13 : 6) * u), y + 4.5 * u);
         g.textAlign = 'center';
       }
     }

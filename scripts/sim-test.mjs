@@ -10,6 +10,7 @@ import { CTF, HOME, HELD, DOWN } from '../shared/ctf.js';
 import { seeded, watchFloor } from './floor.mjs';
 import { NavGrid } from '../shared/nav.js';
 import { perches } from './perch.mjs';
+import { upDown, arrow, APART } from '../client/src/updown.js';
 
 const count = {};
 const tally = (m) => { count[m.t] = (count[m.t] || 0) + 1; };
@@ -508,6 +509,11 @@ console.log('\nFloors: every floor a stair reaches is in the grid, and bots walk
     } finally { back(); delete LEVELS.__floors; }
     for (const line of said) console.log('  ' + line);
   }
+
+  // above or below on the screen: an arrow from more than APART m, none on the same floor
+  { const got = [3, 2.01, 2, 0, -2, -2.01, -8].map((dy) => '10 m' + arrow(upDown(dy))).join('|');
+    if (APART !== 2 || got !== '10 m ▲|10 m ▲|10 m|10 m|10 m|10 m ▼|10 m ▼') fail('the arrows for something 3, 2.01, 2, 0, -2, -2.01 and -8 m above: ' + got);
+    else console.log('  a marker for something more than ' + APART + ' m above or below shows ▲ or ▼ beside its distance'); }
 
   // the perch list: printed for every level, and the same on a second run (node scripts/perch.mjs lists each one)
   { const said = [];
