@@ -19,6 +19,20 @@ export const HOME = 0, HELD = 1, DOWN = 2;      // where a flag is: on its stand
 const r2 = (v) => Math.round(v * 100) / 100;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+/**
+ * Where something dropped at (x, y, z) comes to lie: there, on the floor of the grid under it; in the air or beside
+ * the grid, where its carrier last stood on the grid (`stood`), or else on the nearest cell of that height. With
+ * `fell` (it went off the level) only where the carrier last stood will do. null: nowhere.
+ */
+export function restOn(nav, x, y, z, stood, fell = false) {
+  const k = fell ? -1 : nav.cellAt(x, z, y, 0.6);
+  if (k >= 0) return { x, y: nav.yOf(k), z };
+  if (stood) return { x: stood.x, y: stood.y, z: stood.z };
+  if (fell) return null;
+  const n = nav.nearest(x, z, y);
+  return n < 0 ? null : nav.center(n);
+}
+
 export class Flags {
   constructor(sim) {
     this.sim = sim;
@@ -79,10 +93,9 @@ export class Flags {
     const sim = this.sim, nav = sim.nav, by = c ? c.id : f.by;
     if (c) { f.x = c.x; f.y = c.y; f.z = c.z; }
     if (c && c.y < sim.world.killY + 1) { this.home(f); this.tell(f, 'back', 0); return; }
-    let k = nav.cellAt(f.x, f.z, f.y, 0.6);
-    if (k >= 0) f.y = nav.yOf(k);
-    else if (f.stood) { f.x = f.stood.x; f.y = f.stood.y; f.z = f.stood.z; }
-    else { k = nav.nearest(f.x, f.z, f.y); if (k < 0) { this.home(f); this.tell(f, 'back', 0); return; } const p = nav.center(k); f.x = p.x; f.y = p.y; f.z = p.z; }
+    const p = restOn(nav, f.x, f.y, f.z, f.stood);
+    if (!p) { this.home(f); this.tell(f, 'back', 0); return; }
+    f.x = p.x; f.y = p.y; f.z = p.z;
     f.at = DOWN; f.by = 0; f.stood = null; f.until = now + CTF.back;
     this.tell(f, 'drop', by);
   }

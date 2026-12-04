@@ -11,6 +11,9 @@ import { seeded, watchFloor } from './floor.mjs';
 import { NavGrid } from '../shared/nav.js';
 import { perches } from './perch.mjs';
 import { upDown, arrow, APART } from '../client/src/updown.js';
+import { SAB, HELD as C_HELD, DOWN as C_DOWN, SET as C_SET, GONE as C_GONE, FREEZE, LIVE, OVER, roundTime } from '../shared/sabotage.js';
+import { blast } from '../shared/blast.js';
+import { World } from '../shared/collision.js';
 
 const count = {};
 const tally = (m) => { count[m.t] = (count[m.t] || 0) + 1; };
@@ -540,5 +543,156 @@ console.log('\nFloors: every floor a stair reaches is in the grid, and bots walk
     if (level.id === 'crosswind' && ms >= 1) fail('a tick with 64 bots on Crosswind takes ' + ms.toFixed(2) + ' ms: 1 ms is the most');
   }
   console.log('  kills a match, the mean of five seeds, and before floors in brackets: ' + lines.join(', '), process.exitCode && !was ? '' : 'OK');
+}
+// ---- Sabotage: rounds, the charge, set and disarm, how a round ends (docs/sdlc/plant-and-defuse/spec.md)
+console.log('\nSabotage: rounds, the charge and the two sites');
+{
+  const quiet = { send() {}, broadcast() {} }, D = LEVELS.drydock, probe = mk({ level: 'drydock', mode: 'dm', fill: 0 }).nav, said = [], bad = (m) => fail('Sabotage: ' + m);
+  // two sites on open ground of Drydock, 25 m apart or more: every cell within 3.5 m of the spot is ground
+  const open = (x, z) => { for (let dx = -3.5; dx <= 3.5; dx += 0.5) for (let dz = -3.5; dz <= 3.5; dz += 0.5) if (dx * dx + dz * dz <= 12.25 && !probe.walkable(x + dx, z + dz)) return false; return true; };
+  const spots = [];
+  for (let x = D.bounds.minX + 5; x < D.bounds.maxX - 5 && spots.length < 2; x += 1) for (let z = D.bounds.minZ + 5; z < D.bounds.maxZ - 5; z += 1) if (open(x, z) && spots.every((s) => Math.hypot(s.x - x, s.z - z) >= 25)) { spots.push({ x, z }); break; }
+  if (spots.length < 2) bad('no two open spots on Drydock to try the mode on');
+  else {
+    LEVELS.__sab = { ...D, id: '__sab', name: 'Drydock with two sites', sites: [{ id: 'A', ...spots[0] }, { id: 'B', ...spots[1] }] };
+    const back = seeded(20261206);
+    try {
+      const [A, B] = spots, far = { x: A.x + 12, z: A.z };      // far: off both sites
+      /** A match with players 1, 3, ... on BLUE (the attackers of rounds 1 to 5) and 2, 4, ... on RED. */
+      const game = (n = 2, opts = {}) => { const s = new GameSim({ level: '__sab', mode: 'sab', fill: 0, ...opts }, quiet); for (let i = 1; i <= n; i++) s.addPlayer(i, 'P' + i); return s; };
+      const P = (s, id) => s.ents.get(id), put = (s, id, x, z, y = 0) => { const e = P(s, id); e.x = x; e.y = y; e.z = z; }, use = (s, id, on) => s.handle(id, { t: 'use', on });
+      const go = (s, secs) => { for (let k = 0; k < Math.round(secs / TICK); k++) s.tick(TICK); };
+      const live = (s) => { let n = 0; while (s.sab.stage !== LIVE && n++ < 400) s.tick(TICK); return s.sab.stage === LIVE; };      // through what is left of a round's end and the next round's start
+      const down = (s, ...ids) => { for (const id of ids) s.kill(P(s, id), null, 'test', false); };
+      const won = (s) => s.sab.won.slice(1).join(':');
+
+      // the start: three seconds in which nobody moves, fires or sets; a player carries before a bot
+      { const s = new GameSim({ level: '__sab', mode: 'sab', fill: 6 }, quiet); s.addPlayer(1, 'P1');
+        const c = s.sab.charge, me = P(s, 1), x0 = me.x;
+        if (s.sab.stage !== FREEZE || s.sab.round !== 1 || s.sab.attack !== 1) bad('a match does not begin with round 1 at its start and BLUE attacking');
+        if (me.team !== 1) { const b = [...s.ents.values()].find((e) => e.bot && e.team === 1); b.team = 2; me.team = 1; }      // the player among the attackers
+        s.tick(TICK);
+        if (c.at !== C_HELD || c.by !== 1) bad('with a player among the attackers a bot has the charge');
+        s.handle(1, { t: 'st', p: [x0 + 2, me.y, me.z], yw: 1, pt: 0, f: 0, w: 'carbine' });
+        if (me.x !== x0 || me.yaw !== 1) bad('at a round\'s start a soldier ' + (me.x !== x0 ? 'moved' : 'could not look about'));
+        put(s, 1, A.x, A.z); use(s, 1, true); go(s, SAB.freeze - 0.1);
+        if (s.sab.act.who || c.at !== C_HELD) bad('the charge was being set during the start');
+        const teams = [1, 2].map((tm) => [...s.ents.values()].filter((e) => e.team === tm).length);
+        if (Math.abs(teams[0] - teams[1]) > 1 || s.ents.size !== 6) bad('a room filled to six has ' + teams.join(' against ')); }
+
+      // set: 3.4 s is not enough and the next try starts from nothing; 3.5 s is; not outside, not on a crate, not while firing, not by someone else
+      { const s = game(3); live(s); const c = s.sab.charge;
+        put(s, 1, A.x, A.z); use(s, 1, true); go(s, 3.4); use(s, 1, false); go(s, 0.1);
+        if (c.at !== C_HELD) bad('3.4 s of holding set the charge');
+        use(s, 1, true); go(s, 3.4);
+        if (c.at !== C_HELD) bad('a second try went on from where the first was let go');
+        go(s, 0.15);
+        if (c.at !== C_SET || c.site !== 'A' || Math.abs(s.sab.left - SAB.fuse) > 0.2 || P(s, 1).sets !== 1) bad('3.5 s of holding inside site A: the charge is ' + (c.at === C_SET ? 'set at ' + c.site + ' with ' + s.sab.left.toFixed(1) + ' s to go' : 'not set'));
+        use(s, 1, true); use(s, 3, true); go(s, 5);
+        if (c.at !== C_SET || P(s, 1).sets !== 1 || P(s, 3).sets) bad('holding Interact again after the charge was set changed something');
+        const tries = { 'outside the circle': (g) => put(g, 1, A.x + SAB.site + 0.2, A.z), 'standing 0.5 m up': (g) => put(g, 1, A.x, A.z, 0.5), 'someone who does not carry it': (g) => { put(g, 1, far.x, far.z); put(g, 3, A.x, A.z); use(g, 3, true); },
+          'while firing': (g) => { put(g, 1, A.x, A.z); g.fireAll = true; } };
+        for (const [what, arrange] of Object.entries(tries)) {
+          const g = game(3); live(g); arrange(g); use(g, 1, true);
+          for (let k = 0; k < 100; k++) { if (g.fireAll) P(g, 1).firedAt = g.time; g.tick(TICK); }
+          if (g.sab.charge.at !== C_HELD) bad('the charge was set ' + what);
+        }
+        said.push('set after 3.5 s inside a site and after nothing less; not outside, not 0.5 m up, not by another, not while firing, not twice'); }
+
+      // the fuse, the disarm, and which comes first
+      { const s = game(2); live(s); put(s, 1, A.x, A.z); use(s, 1, true); go(s, 3.6); use(s, 1, false); put(s, 1, far.x + 20, far.z);
+        const t0 = s.time; let n = 0; while (s.sab.stage === LIVE && n++ < 1000) s.tick(TICK);
+        if (Math.abs(s.time - t0 - SAB.fuse) > 0.2 || !/went off/.test(s.sab.why) || won(s) !== '1:0') bad('the charge went off ' + (s.time - t0).toFixed(2) + ' s after it was set, the round went ' + won(s) + ' (' + s.sab.why + ')');
+        const g = game(4); live(g); put(g, 1, A.x, A.z); use(g, 1, true); go(g, 3.6); use(g, 1, false); const ch = g.sab.charge;
+        put(g, 2, ch.x + 1, ch.z); use(g, 2, true); go(g, 5.9); use(g, 2, false); go(g, 0.1);
+        if (ch.at !== C_SET) bad('5.9 s of holding disarmed the charge');
+        put(g, 4, ch.x - 1, ch.z); use(g, 2, true); use(g, 4, true); go(g, 3.2);
+        if (ch.at !== C_SET) bad('two defenders disarmed the charge in half the time');
+        go(g, 2.9);
+        if (ch.at !== C_GONE || !/disarmed/.test(g.sab.why) || won(g) !== '0:1' || P(g, 2).disarms !== 1 || P(g, 4).disarms) bad('6 s of holding by the first of two defenders: ' + (ch.at === C_GONE ? 'the round went ' + won(g) : 'still armed'));
+        const h = game(2); live(h); put(h, 1, A.x, A.z); use(h, 1, true); go(h, 3.6); use(h, 1, false); put(h, 2, h.sab.charge.x + 1, h.sab.charge.z);
+        while (h.sab.left > SAB.disarm + TICK * 1.5) h.tick(TICK);                      // the disarm will end one tick before the fuse does
+        use(h, 2, true); n = 0; while (h.sab.stage === LIVE && n++ < 200) h.tick(TICK);
+        if (won(h) !== '0:1') bad('a disarm that ends a tick before the fuse lost the round (' + h.sab.why + ')');
+        said.push('the fuse is ' + SAB.fuse + ' s; a disarm takes ' + SAB.disarm + ' s of the first defender to start, and wins by a tick'); }
+
+      // how a round ends, line by line
+      { const ends = [];
+        const round = (what, want, play, n = 2, opts = {}) => { const s = game(n, opts); live(s); play(s); let k = 0; while (s.sab.stage === LIVE && k++ < 8000) s.tick(TICK); const got = won(s); ends.push(what); if (got !== want) bad(what + ': the round went ' + got + ', not ' + want + ' (' + s.sab.why + ')'); return s; };
+        round('time runs out with a half-filled bar', '0:1', (s) => { go(s, 58); put(s, 1, A.x, A.z); use(s, 1, true); }, 2, { round: 60 });
+        round('every attacker is down, no charge set', '0:1', (s) => down(s, 1, 3), 4);
+        round('every defender is down, no charge set', '1:0', (s) => down(s, 2, 4), 4);
+        round('every defender is down, the charge set', '1:0', (s) => { put(s, 1, A.x, A.z); use(s, 1, true); go(s, 3.6); down(s, 2); });
+        round('the last of both go down in one tick, no charge set', '0:1', (s) => down(s, 1, 2));
+        const s = round('every attacker is down, the charge set', '1:0', (s) => { put(s, 1, A.x, A.z); use(s, 1, true); go(s, 3.6); put(s, 2, far.x + 30, far.z); down(s, 1); go(s, 1); if (s.sab.stage !== LIVE) bad('with the charge set the round ended when the attackers were down'); });
+        if (!/went off/.test(s.sab.why)) bad('with the attackers down the set charge did not go off (' + s.sab.why + ')');
+        const tm = game(2, { round: 60 }); live(tm); const t0 = tm.time; let k = 0; while (tm.sab.stage === LIVE && k++ < 3000) tm.tick(TICK);
+        if (Math.abs(tm.time - t0 - 60) > 0.2) bad('a room opened with a round of 1:00 ended its round after ' + (tm.time - t0).toFixed(1) + ' s');
+        if ([null, 120, 30, 540, 'x'].map(roundTime).join() !== [SAB.round, 120, SAB.least, SAB.most, SAB.round].join() || SAB.round !== 240) bad('round times asked for as nothing, 2:00, 0:30, 9:00 and nonsense come out as ' + [null, 120, 30, 540, 'x'].map(roundTime).join());
+        said.push(ends.length + 2 + ' ways a round ends, each to the side the rules name; a round lasts 4:00, or what the room asked for between 1:00 and 6:00'); }
+
+      // one life a round; half; a match of six
+      { const s = game(4); live(s); down(s, 2); go(s, 10);
+        if (P(s, 2).alive) bad('a soldier who went down was back in the same round');
+        down(s, 4); go(s, 0.1);                                                            // BLUE takes round 1
+        live(s); if ([1, 2, 3, 4].some((id) => !P(s, id).alive || P(s, id).hp !== 100) || s.sab.round !== 2) bad('at the next round not everyone is back at full health');
+        const blueBase = () => { const b = P(s, 1), d = (list) => Math.min(...list.map((q) => Math.hypot(q.x - b.x, q.z - b.z))); return d(D.spawns.team1) < d(D.spawns.team2) ? 1 : 2; };
+        const first = blueBase();
+        for (const win of [2, 1, 2, 1]) { down(s, ...(win === 1 ? [2, 4] : [1, 3])); go(s, 0.1); live(s); }                   // rounds 2 to 5: 3 : 2 for BLUE
+        if (s.sab.round !== 6 || s.sab.attack !== 2 || blueBase() === first || won(s) !== '3:2') bad('after round 5: round ' + s.sab.round + ', ' + (s.sab.attack === 2 ? 'RED' : 'BLUE') + ' attacks, BLUE starts at base ' + blueBase() + ' (it began at ' + first + '), ' + won(s));
+        if (s.sab.charge.at !== C_HELD || P(s, s.sab.charge.by).team !== 2) bad('after the half the charge is not with the new attackers');
+        for (let r = 0; r < 3; r++) { down(s, 2, 4); go(s, 0.1); if (r < 2) live(s); }                                         // BLUE, defending now, takes three more: 6 : 2
+        if (s.phase !== 'end' || won(s) !== '6:2' || s.status().score.join(':') !== '6:2') bad('six rounds won do not end the match: phase ' + s.phase + ', ' + won(s));
+        go(s, 12.2);
+        if (s.phase !== 'play' || s.sab.round !== 1 || won(s) !== '0:0' || s.sab.attack !== 1) bad('after a match no new one begins at round 1 with BLUE attacking');
+        said.push('one life a round; after round 5 the sides swap jobs and bases; six rounds win, and a new match begins'); }
+
+      // the charge on the ground; coming and going
+      { const s = game(4); live(s); const c = s.sab.charge; put(s, 1, far.x, far.z); go(s, 0.1); down(s, 1); go(s, 0.1);
+        if (c.at !== C_DOWN || !s.nav.walkable(c.x, c.z, c.y)) bad('the charge of a carrier who went down does not lie on open floor');
+        put(s, 2, c.x, c.z); go(s, 0.2); if (c.at !== C_DOWN) bad('a defender who walked over the charge has it');
+        put(s, 2, far.x + 30, far.z); put(s, 3, c.x, c.z); go(s, 0.1); if (c.at !== C_HELD || c.by !== 3) bad('an attacker who walked over the charge does not have it');
+        put(s, 3, far.x + 2, far.z); go(s, 0.1); put(s, 3, far.x + 2, far.z, s.world.killY - 1); go(s, 0.1);                   // off the level, from where they stood
+        if (c.at !== C_DOWN || Math.hypot(c.x - far.x - 2, c.z - far.z) > 0.1 || c.y > 0.3) bad('the charge of a carrier who fell off the level lies at ' + c.x.toFixed(1) + ', ' + c.y.toFixed(1) + ', ' + c.z.toFixed(1) + ', not where they last stood');
+        const g = game(3); live(g); g.addPlayer(5, 'Late');
+        if (P(g, 5).alive) bad('a soldier who joined during a round is in it');
+        const cc = g.sab.charge, who = cc.by, at = [P(g, who).x, P(g, who).z]; g.removePlayer(who);
+        if (cc.at !== C_DOWN || Math.hypot(cc.x - at[0], cc.z - at[1]) > 0.1) bad('the charge of a carrier who left does not lie where they stood');
+        down(g, 2); go(g, 0.1); live(g);
+        if (!P(g, 5).alive) bad('a soldier who joined during a round is not in the next');
+        const b = new GameSim({ level: '__sab', mode: 'sab', fill: 2 }, quiet); b.addPlayer(1, 'P1'); b.addPlayer(2, 'P2'); live(b);      // two players, one a side, in a room filled to two
+        if (b.sab.charge.at !== C_HELD || P(b, b.sab.charge.by).bot !== false) bad('when a player took a bot\'s place before the round started, the charge did not go to the attackers\' player');
+        const lone = P(b, 1).team === b.sab.defend() ? 1 : 2; b.removePlayer(lone); const stand = [...b.ents.values()].filter((e) => e.bot);
+        if (stand.length !== 1 || stand[0].alive) bad('a bot that stands in for a player who left ' + (stand.length ? 'is in the round at once' : 'did not come'));
+        go(b, 0.1); live(b);
+        if (!stand[0].alive) bad('the bot that stands in is not in the next round');
+        // the sides are evened before a round, a bot before a player
+        const e = new GameSim({ level: '__sab', mode: 'sab', fill: 8 }, quiet); e.addPlayer(1, 'P1'); live(e);
+        const mine = P(e, 1).team, other = 3 - mine;
+        for (const x of [...e.ents.values()].filter((x) => x.bot && x.team === other).slice(0, 3)) x.team = mine;                // seven, the player among them, against one
+        down(e, ...[...e.ents.values()].filter((x) => x.team === other).map((x) => x.id)); go(e, 0.1); live(e);
+        const sides = [1, 2].map((tm) => [...e.ents.values()].filter((x) => x.team === tm).length);
+        if (Math.abs(sides[0] - sides[1]) > 1 || P(e, 1).team !== mine) bad('seven against one became ' + sides.join(' against ') + ' at the next round' + (P(e, 1).team !== mine ? ', and the player was moved, not a bot' : ''));
+        said.push('a dropped charge lies on open floor for attackers only; who joins during a round plays the next; a carrier who leaves or falls leaves the charge where they stood; the sides are evened by bots'); }
+
+      // the blast: 100 within 8 m, less to nothing at 14 m, nothing behind cover; a kill counts for whoever set it, their own side for nobody
+      { const world = new World([{ c: [3, 1.5, 0], h: [0.15, 1.5, 3] }]), hits = [], ents = new Map();
+        const soldier = (id, x, team) => ents.set(id, { id, x, y: 0, z: 0, team, alive: true, flags: 0 });
+        soldier(1, -5, 1); soldier(2, -11, 2); soldier(3, -15, 2); soldier(4, 6, 2); soldier(5, -2, 2);
+        const fake = { ents, world, hostile: (a, b) => a.id !== b.id && a.team !== b.team, damage: (t, by, amt) => hits.push([t.id, by ? by.id : 0, amt]) };
+        blast(fake, [0, 0.3, 0], SAB.kill, SAB.hurt, ents.get(1), 'charge');
+        const got = hits.map((h) => h.join('/')).join(' ');
+        if (got !== '1/0/100 2/1/49 5/1/100') bad('a blast with soldiers at 5 m (its setter), 11 m, 15 m, 6 m behind a wall and 2 m gives ' + got);
+        const s = game(4); live(s); put(s, 1, A.x, A.z); use(s, 1, true); go(s, 3.6); use(s, 1, false); const c = s.sab.charge;
+        put(s, 1, c.x + 30, c.z); put(s, 2, c.x + 2, c.z); put(s, 3, c.x - 2, c.z); put(s, 4, c.x + 40, c.z);
+        let n = 0; while (s.sab.stage === LIVE && n++ < 1000) { put(s, 2, c.x + 2, c.z); put(s, 3, c.x - 2, c.z); s.tick(TICK); }
+        if (P(s, 2).alive || P(s, 3).alive || !P(s, 4).alive || P(s, 1).kills !== 1) bad('the blast: the defender 2 m off ' + (P(s, 2).alive ? 'lives' : 'is down') + ', the attacker 2 m off ' + (P(s, 3).alive ? 'lives' : 'is down') + ', the one 40 m off ' + (P(s, 4).alive ? 'lives' : 'is down') + ', kills for whoever set it: ' + P(s, 1).kills);
+        said.push('the blast kills within ' + SAB.kill + ' m and hurts out to ' + SAB.hurt + ' m, not behind cover; an enemy counts for whoever set the charge, their own side for nobody'); }
+
+      // a level without sites plays team deathmatch in such a room
+      if (new GameSim({ level: 'breakers', mode: 'sab', fill: 0 }, quiet).mode !== (LEVELS.breakers.sites ? 'sab' : 'tdm')) bad('a level without sites does not play team deathmatch in a Sabotage room');
+    } finally { back(); delete LEVELS.__sab; }
+    for (const line of said) console.log('  ' + line);
+  }
 }
 console.log(process.exitCode ? '\nFAILED' : '\nall checks passed');
