@@ -1,7 +1,7 @@
 # Server statistics: spec
 
-status: draft 2026-12-04, written after the grill's one round (D-130). What the owner did not speak to is marked
-*(assumed)* · bead irontide-zmx · the [intent](intent.md) · shares the data folder, the key and the server
+status: accepted 2026-12-04: written after the grill's one round (D-130); the owner read it with the points I
+had assumed and said "server statistics ok" (D-133) · bead irontide-zmx · the [intent](intent.md) · shares the data folder, the key and the server
 owner's page with [player feedback](../player-feedback/spec.md)
 
 ## Words
@@ -25,8 +25,8 @@ owner's page with [player feedback](../player-feedback/spec.md)
 3. **Own play, told by the page.** When such a match ends, is quit or the page is closed, the page sends one
    report to the server that served it: the same fields, the kind of match, and the seconds played without the
    pauses. A report is small, limited per address, and carries a random number of its own so that sent twice it
-   counts once. Under 20 s of play it is not sent; over 4 h it is refused *(assumed)*. A report the server
-   could not take is kept in the browser, 20 at most, and sent with the next visit *(assumed)*. A page driven
+   counts once. Under 20 s of play it is not sent; over 4 h it is refused. A report the server
+   could not take is kept in the browser, 20 at most, and sent with the next visit. A page driven
    by a script sends none.
 4. **The store.** One line a record in the server's data folder. Records older than 12 months are dropped when
    the server starts, and once a day.
@@ -37,7 +37,7 @@ owner's page with [player feedback](../player-feedback/spec.md)
    - room play and own play apart, and together.
 6. **How the server owner reads them** (the owner: "an easy way for me to get the numbers on my server"). The
    server owner's page has a part "Statistics" beside "Feedback", behind the same key. A browser that has given
-   the key shows a link to that page in the menu *(assumed)*. `node server/stats.mjs [7|30|all]` prints the
+   the key shows a link to that page in the menu. `node server/stats.mjs [7|30|all]` prints the
    same table as text.
 7. **What a player is told.** While a server counts, the menu says in one line: "This server counts matches and
    play time." Opened, it says what is kept (a random number for this player, the callsign, the level, the mode,
@@ -65,7 +65,7 @@ with or after that page ([feedback](../player-feedback/spec.md), stage 2).
 2. **Own play.** A quick match of 40 s with 10 s on the pause screen gives one record of 28 to 32 s. Closing
    the page in the middle of a match gives a record of the seconds until then.
 3. **Once.** The same report sent twice is one record. Two tabs of one player at once are two records
-   *(assumed: their time counts twice)*.
+   (their time counts twice).
 4. **Refused, and nothing written**: more seconds than have passed since the match began, a level or mode the
    game does not have, a report over its size, a sixth in a minute from one address.
 5. **Not lost.** With the server down at a match's end, the next visit sends the report, and it counts once.

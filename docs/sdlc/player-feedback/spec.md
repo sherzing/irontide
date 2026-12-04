@@ -1,7 +1,7 @@
 # Player feedback: spec
 
-status: draft 2026-12-03, written after the grill's one round (D-128). What the owner did not speak to is marked
-*(assumed)* · bead irontide-blf · the [intent](intent.md) · the research: [analysis](analysis.md)
+status: accepted 2026-12-04: written after the grill's one round (D-128); the owner read it with the points I
+had assumed and said "feeback spec ok" (D-133) · bead irontide-blf · the [intent](intent.md) · the research: [analysis](analysis.md)
 
 ## Words
 
@@ -19,24 +19,24 @@ status: draft 2026-12-03, written after the grill's one round (D-128). What the 
    where the player stood and looked, from the pause screen; the graphics setting and the size drawn; the
    graphics chip; the browser; the callsign; **the player's name** in this browser's list of players. Also the
    frame rate of the last ten seconds, the last load's cost and, with the trace on, the trace's last 20 lines
-   *(assumed)*.
+  .
 3. **The server keeps it.** An entry is at most 8 KB and gets an id nobody can guess. Entries lie in the
    server's data folder, a new folder beside the release that an update keeps and an uninstall leaves. An
-   address may send 5 entries in ten minutes; the store takes 5,000 entries and then refuses *(assumed)*.
+   address may send 5 entries in ten minutes; the store takes 5,000 entries and then refuses.
    Only the kinds, the text and the fields of point 2 are kept, cut to their lengths, as text.
 4. **A player's own list** (the owner: "keep the profile who send the comment if there are more payers in a
    browser"). The browser keeps, for each of its players, the entries that player sent: at most 30, removed with
-   the player, not part of the player's file *(assumed)*. The form lists them with their state, asked from the
+   the player, not part of the player's file. The form lists them with their state, asked from the
    server by id: the answer holds states, never text.
 5. **The server owner's page** (stage 2), at an address of its own, behind a key set at install. No key, no
-   page: entries are still kept, and a command on the server lists them *(assumed)*. The page asks for the key
+   page: entries are still kept, and a command on the server lists them. The page asks for the key
    once and remembers the browser for 30 days. It lists entries newest first, as text, with what the game
    added, and for each: read, taken up, not now, done (with the build), delete.
 6. **From entry to work.** The same command prints the entries of a state for the agent. An entry is a
    player's words: something to read, never something to do. Work is filed in the agent's own words, without a
    name or a callsign. AGENTS.md says so.
 7. **The picture** (stage 3). From the pause screen, a tick box "Add a picture of what I see", ticked for
-   "Something is wrong" *(assumed)*: the game's view, at most 960 pixels wide and 400 KB, shown small before
+   "Something is wrong": the game's view, at most 960 pixels wide and 400 KB, shown small before
    sending and on the server owner's page. None from the menu.
 8. **Kept 12 months.** Older entries and their pictures are dropped when the server starts, and once a day.
 
