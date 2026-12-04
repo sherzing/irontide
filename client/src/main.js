@@ -11,6 +11,7 @@ import { ViewModel } from './viewmodel.js';
 import { Characters } from './characters.js';
 import { Hud } from './hud.js';
 import { FlagViews } from './flags.js';
+import { ChargeViews } from './charge.js';
 import { Perf, gpuName } from './perf.js';
 import { Trace } from './trace.js';
 import { ShotLog } from './shotlog.js';
@@ -74,6 +75,7 @@ const vm = new ViewModel(engine, fx);
 const chars = new Characters(engine);
 const hud = new Hud(); hud.binds = binds;
 const flags = new FlagViews(engine);
+const charge = new ChargeViews(engine);
 const perf = new Perf($('#perf'), engine); perf.show(settings.perf === 'on');
 const loaded = new Map();
 let current = null;
@@ -128,7 +130,7 @@ async function loadLevel(id) {
   return current;
 }
 
-const game = new Game({ engine, fx, audio, vm, hud, chars, flags, settings, binds, ensureLevel });
+const game = new Game({ engine, fx, audio, vm, hud, chars, flags, charge, settings, binds, ensureLevel });
 // The pause trace (trace.js): laps through each frame, and what it caught goes to the server's log.
 const trace = game.trace = new Trace(engine, () => ({ level: game.level?.id, mode: game.mode, online: !!(game.net && !game.net.local), ping: game.net?.ping, kept: loaded.size, match: game.net, at: game.active ? game.shots.place() : '' })); trace.show(settings.trace === 'on');
 game.shots = new ShotLog(game, trace); trace.onRate = () => game.shots.tally();      // the trace's record of the player's shots (shotlog.js)
@@ -382,5 +384,5 @@ if (params.get('auto')) {
   else if (a === 'range') startRange();
   else if (a === 'multi') startMulti();
   else if (a === 'coach') startCoach();
-  else playLocal({ mode: ['tdm', 'ctf'].includes(a) ? a : 'dm', level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal' });
+  else playLocal({ mode: ['tdm', 'ctf', 'sab'].includes(a) ? a : 'dm', round: +(params.get('round') || 0) || undefined, level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal' });
 }

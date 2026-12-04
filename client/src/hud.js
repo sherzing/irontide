@@ -24,7 +24,7 @@ export class Hud {
       obj: o, objPips: q(o, '.pips'), objIdx: q(o, '.idx'), objX: q(o, '.x'), objP: q(o, '.p'), objPi: q(o, '.p i'), objE: q(o, '.e'), objCard: q(o, '.tally'),
       match: m, mT: q(m, '.t'), mA: q(m, '.s1 b'), mAl: q(m, '.s1 span'), mB: q(m, '.s2 b'), mBl: q(m, '.s2 span'), mFa: q(m, '.s1 .flg'), mFb: q(m, '.s2 .flg'),
       prompt: p, promptT: q(p, 'span'), promptP: q(p, 'i'),
-      marker: $('#marker'), fmark: [$('#fmark1'), $('#fmark2')], sub: $('#subtitle'), death: $('#death'), deathP: $('#death p'), banner: $('#banner'), score: $('#scoreboard'),
+      marker: $('#marker'), fmark: [$('#fmark1'), $('#fmark2')], pin: { site0: $('#smark1'), site1: $('#smark2'), charge: $('#cmark') }, watch: $('#watch'), sub: $('#subtitle'), death: $('#death'), deathP: $('#death p'), banner: $('#banner'), score: $('#scoreboard'),
       kill: $('#killfeed'), chat: $('#chatlog'), net: $('#netstat'), dmg: $('#dmgdir'),
     };
     this.c = {};                           // last written values
@@ -87,12 +87,13 @@ export class Hud {
   netstat(t) { if (this.set('net', t)) this.d.net.textContent = t; }
 
   // ------------------------------------------------------------------ match / objective
-  /** m: null | { left, tdm, a, al, b, bl, fa, fb } — a/b are the two figures, al/bl their small labels; fa/fb: in capture the flag, where BLUE's and RED's flag is ('home', 'held', 'down') */
+  /** m: null | { left, tdm, a, al, b, bl, fa, fb, fuse } — a/b are the two figures, al/bl their small labels; fa/fb: in capture the flag, where BLUE's and RED's flag is ('home', 'held', 'down'); fuse: the clock is a set charge's */
   setMatch(m) {
     const d = this.d; if (this.set('matchOn', !!m)) d.match.classList.toggle('hidden', !m); if (!m) return;
     const t = Math.max(0, m.left | 0);
     if (this.set('mT', t)) { d.mT.textContent = `${(t / 60) | 0}:${String(t % 60).padStart(2, '0')}`; d.mT.classList.toggle('hot', t <= 30); }
     if (this.set('mTdm', !!m.tdm)) d.match.classList.toggle('tdm', !!m.tdm);
+    if (this.set('mFuse', !!m.fuse)) d.match.classList.toggle('fuse', !!m.fuse);
     if (this.set('mA', m.a)) d.mA.textContent = m.a; if (this.set('mAl', m.al)) d.mAl.textContent = m.al ?? '';
     if (this.set('mB', m.b)) d.mB.textContent = m.b; if (this.set('mBl', m.bl)) d.mBl.textContent = m.bl ?? '';
     if (this.set('mFa', m.fa || '')) d.mFa.className = 'flg ' + (m.fa || 'off'); if (this.set('mFb', m.fb || '')) d.mFb.className = 'flg ' + (m.fb || 'off');
@@ -125,6 +126,17 @@ export class Hud {
     m.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
     if (this.set('fmT' + i, text)) m.textContent = text;
   }
+  /** A marker of Sabotage over a spot in the world: key 'site0', 'site1' (a site, with its letter) or 'charge'. */
+  pin(key, x, y, text, visible) {
+    const m = this.d.pin[key]; if (this.set('pinV' + key, !!visible)) m.classList.toggle('hidden', !visible); if (!visible) return;
+    m.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+    if (this.set('pinT' + key, text)) m.textContent = text;
+  }
+  /** Sabotage, while down: whose view this is, or a line in its place (step: there is someone else to go to); null takes it away. */
+  watch(name, step = false) {
+    const t = name == null ? null : step ? `Watching <b>${esc(name)}</b><span>${esc(this.binds ? this.binds.fill('{fire} next · {aim} the one before') : '')}</span>` : `<b>${esc(name)}</b>`;
+    if (!this.set('watch', t)) return; this.d.watch.classList.toggle('hidden', t == null); if (t != null) this.d.watch.innerHTML = t;
+  }
   subtitle(who, text) { const s = this.d.sub; s.innerHTML = `<b>${esc(who)}</b><span>${esc(text)}</span>`; s.style.opacity = 1; this.subT = 3.2 + text.length * 0.055; }
   prompt(text, p = 0) {
     const d = this.d; if (this.set('prT', text || null)) { d.prompt.classList.toggle('hidden', !text); if (text) d.promptT.innerHTML = this.binds ? this.binds.fill(esc(text), (k) => `<kbd>${esc(k)}</kbd>`) : esc(text); }      // "Hold {use} to ..." names the player's own key
@@ -134,14 +146,15 @@ export class Hud {
   banner(title, sub = '', sub2 = '') { const b = this.d.banner; b.classList.toggle('hidden', !title); if (title) { b.querySelector('h1').textContent = title; b.querySelector('p').textContent = sub; b.querySelector('.s').textContent = sub2; } }
   scoreboard(show, data) {
     const el = this.d.score; if (this.set('sbOn', !!show)) el.classList.toggle('hidden', !show); if (!show || !data) return;
-    const rows = [...data.rows].sort((a, b) => (data.flags ? (b.c || 0) - (a.c || 0) : 0) || b.k - a.k || a.d - b.d || (a.name < b.name ? -1 : 1));      // data.flags: capture the flag, captures first
+    const extra = data.extra || [];                           // columns a mode adds, [heading, key of a row]: flags captured, charges set and disarmed
+    const rows = [...data.rows].sort((a, b) => (data.rank ? (b[data.rank] || 0) - (a[data.rank] || 0) : 0) || b.k - a.k || a.d - b.d || (a.name < b.name ? -1 : 1));      // data.rank: what counts before kills (captures)
     // one table per column, so that a full 64-player match fits on screen: the two teams side by side, or the
     // free-for-all ranking split into two or three columns. Row height shrinks with the longest column (--n in ui.css).
     let cols;
     if (data.teams) cols = [1, 2].map((t) => ({ cls: 't' + t, head: t === 1 ? 'Blue team' : 'Red team', rows: rows.filter((r) => r.team === t), from: 0 }));
     else { const n = rows.length > 40 ? 3 : rows.length > 16 ? 2 : 1, per = Math.ceil(rows.length / n); cols = Array.from({ length: n }, (_, c) => ({ cls: '', head: 'Player', rows: rows.slice(c * per, (c + 1) * per), from: c * per })); }
-    const table = (c) => `<table class="${c.cls}"><tr><th class="r">#</th><th>${c.head}</th>${data.flags ? '<th class="n">Flags</th>' : ''}<th class="n">Kills</th><th class="n">Deaths</th></tr>${c.rows.map((r, i) =>
-      `<tr class="${r.me ? 'me' : ''}"><td class="r">${c.from + i + 1}</td><td>${esc(r.name)}${r.bot ? '<span class="bot">BOT</span>' : ''}</td>${data.flags ? `<td class="n">${r.c || 0}</td>` : ''}<td class="n">${r.k}</td><td class="n">${r.d}</td></tr>`).join('')}</table>`;
+    const table = (c) => `<table class="${c.cls}"><tr><th class="r">#</th><th>${c.head}</th>${extra.map(([h]) => `<th class="n">${h}</th>`).join('')}<th class="n">Kills</th><th class="n">Deaths</th></tr>${c.rows.map((r, i) =>
+      `<tr class="${r.me ? 'me' : ''}"><td class="r">${c.from + i + 1}</td><td>${esc(r.name)}${r.bot ? '<span class="bot">BOT</span>' : ''}</td>${extra.map(([, k]) => `<td class="n">${r[k] || 0}</td>`).join('')}<td class="n">${r.k}</td><td class="n">${r.d}</td></tr>`).join('')}</table>`;
     const html = `<h3>${esc(data.title)}</h3><div class="sub lbl">${rows.length} players${data.teams ? ' · blue vs red' : ''}</div><div class="cols">${cols.map(table).join('')}</div>`;
     if (this.set('sbHtml', html)) { el.innerHTML = html; el.dataset.cols = cols.length; el.style.setProperty('--n', Math.max(8, ...cols.map((c) => c.rows.length))); }
   }
@@ -157,7 +170,7 @@ export class Hud {
   setCompass(headingDeg, markers = [], pos = null) {
     const c = this.cmp; c.heading = headingDeg; c.markers = markers;
     if (pos) { c.px = pos.x; c.pz = pos.z; c.hasPos = true; }
-    let sig = markers.length; for (const m of markers) sig = (sig * 31 + Math.round(m.bearing * 4) + Math.round(m.dist || 0) * 1009 + (m.kind === 'obj' ? 7 : 3) + (m.team || 0) * 131 + (m.up || 0) * 257 + (m.label ? m.label.length * 17 : 0)) | 0;
+    let sig = markers.length; for (const m of markers) sig = (sig * 31 + Math.round(m.bearing * 4) + Math.round(m.dist || 0) * 1009 + (m.kind === 'obj' ? 7 : 3) + (m.team || 0) * 131 + (m.up || 0) * 257 + (m.label ? m.label.charCodeAt(0) * 17 : 0) + (m.hot ? 41 : 0)) | 0;
     if (sig !== c.sig) { c.sig = sig; c.dirty = true; }
   }
   sizeCompass() {
@@ -218,11 +231,11 @@ export class Hud {
       if (pins.some((q) => Math.abs(q - x) < 15 * u)) { x += (x > mid ? -17 : 17) * u; alone = false; }      // two pins on one spot (both flags behind the player): side by side, one figure
       pins.push(x);
       const crowded = c.markers.some((o) => o !== m && o.kind === 'obj' && pinX(o) > x && pinX(o) - x < 64 * u);      // another pin just to the right: this one's figure goes to its left
-      g.fillStyle = m.team ? COL.team[m.team] : COL.acc; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.fill();
+      g.fillStyle = m.hot ? COL.danger : m.team ? COL.team[m.team] : COL.acc; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.fill();
       if (out) { g.beginPath(); g.moveTo(x + sg * (r + 8 * u), y); g.lineTo(x + sg * (r + 2.5 * u), y - 4.5 * u); g.lineTo(x + sg * (r + 2.5 * u), y + 4.5 * u); g.fill(); }
       if (m.dist != null && alone) {
         const left = (out && sg > 0) || crowded;          // keep the text inside the tape when pinned to the right edge
-        g.font = `700 ${12.5 * u}px "JetBrains Mono", monospace`; g.fillStyle = m.team ? COL.team[m.team] : COL.accHi; g.textAlign = left ? 'right' : 'left';
+        g.font = `700 ${12.5 * u}px "JetBrains Mono", monospace`; g.fillStyle = m.hot ? COL.danger : m.team ? COL.team[m.team] : COL.accHi; g.textAlign = left ? 'right' : 'left';
         g.fillText(`${m.label ? m.label + ' ' : ''}${Math.round(m.dist)}m${arrow(m.up)}`, x + (left ? -1 : 1) * (r + (out && !left ? 13 : 6) * u), y + 4.5 * u);
         g.textAlign = 'center';
       }
@@ -251,7 +264,7 @@ export class Hud {
   }
   reset() {
     const d = this.d; d.kill.innerHTML = ''; d.chat.innerHTML = '';
-    this.setObjective(null); this.rangeCard(null); this.setMatch(null); this.death(null); this.banner(null); this.prompt(null); this.marker(0, 0, '', false); this.flagMark(0, 0, 0, '', false); this.flagMark(1, 0, 0, '', false); this.scoreboard(false);
+    this.setObjective(null); this.rangeCard(null); this.setMatch(null); this.death(null); this.banner(null); this.prompt(null); this.marker(0, 0, '', false); this.flagMark(0, 0, 0, '', false); this.flagMark(1, 0, 0, '', false); for (const k in this.d.pin) this.pin(k, 0, 0, '', false); this.watch(null); this.scoreboard(false);
     d.sub.style.opacity = 0; for (const x of this.dmg) x.b.remove(); this.dmg = []; this.shots = [];
     this.cmp.markers = []; this.cmp.sig = -1; this.cmp.dirty = true; this.c = {}; this.am.key = null;
   }

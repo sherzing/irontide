@@ -266,6 +266,7 @@ button.who b { max-width: calc(var(--px) * 230); overflow: hidden; text-overflow
 #match { position: absolute; left: 50%; top: calc(var(--px) * 104); transform: translateX(-50%); display: flex; align-items: center; gap: calc(var(--px) * 14); white-space: nowrap; }
 #match .t { min-width: calc(var(--px) * 62); text-align: center; font: 700 calc(var(--px) * 16) var(--f-mono); letter-spacing: 0.06em; padding: calc(var(--px) * 3) calc(var(--px) * 9); background: rgba(6, 9, 11, 0.55); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 #match .t.hot { color: var(--warn); border-color: rgba(255, 179, 71, 0.5); }
+#match.fuse .t { color: var(--danger); border-color: rgba(255, 90, 60, 0.6); }
 #match .s { display: inline-flex; align-items: baseline; gap: calc(var(--px) * 7); min-width: calc(var(--px) * 120); }
 #match .s1 { justify-content: flex-end; } #match .s2 { justify-content: flex-start; }
 #match .s b { font: 700 calc(var(--px) * 26) / 1 var(--f-head); font-variant-numeric: tabular-nums; }
@@ -308,6 +309,12 @@ button.who b { max-width: calc(var(--px) * 230); overflow: hidden; text-overflow
 .fmark { position: absolute; left: 0; top: 0; text-align: center; font: 700 calc(var(--px) * 12.5) var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; will-change: transform; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 2px #000; }
 .fmark::before { content: ""; display: block; width: calc(var(--px) * 17); height: calc(var(--px) * 16); margin: 0 auto calc(var(--px) * 5); background: currentColor; clip-path: polygon(0 0, 14% 0, 14% 6%, 100% 30%, 14% 56%, 14% 100%, 0 100%); filter: drop-shadow(0 0 3px #000); }
 #fmark1 { color: var(--blue); } #fmark2 { color: var(--red); }
+/* Sabotage: a site is a diamond in the colour of its paint, the charge a square in red */
+.fmark.site { color: var(--warn); } .fmark.charge { color: var(--danger); }
+.fmark.site::before { width: calc(var(--px) * 15); height: calc(var(--px) * 15); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.fmark.charge::before { width: calc(var(--px) * 13); height: calc(var(--px) * 13); clip-path: none; }
+#watch { position: absolute; left: 50%; bottom: calc(var(--px) * 70); transform: translateX(-50%); padding: calc(var(--px) * 7) calc(var(--px) * 16); background: rgba(4, 7, 9, 0.62); border: 1px solid var(--line); font: 600 calc(var(--px) * 15) var(--f-ui); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; color: var(--dim); }
+#watch b { color: var(--ink); font-weight: 700; } #watch span { margin-left: calc(var(--px) * 14); font: 500 calc(var(--px) * 11.5) var(--f-mono); letter-spacing: 0.16em; color: var(--dim); }
 
 #subtitle { position: absolute; left: 50%; bottom: calc(var(--px) * 168); transform: translateX(-50%); width: max-content; max-width: min(calc(var(--px) * 860), 70vw); display: flex; align-items: baseline; gap: calc(var(--px) * 14); padding: calc(var(--px) * 9) calc(var(--px) * 18); background: rgba(4, 7, 9, 0.66); border-left: 2px solid var(--acc); font: 500 calc(var(--px) * 23) / 1.25 var(--f-ui); opacity: 0; transition: opacity 0.3s; }
 #subtitle b { flex: none; font: 700 calc(var(--px) * 11.5) var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; color: var(--acc-hi); }

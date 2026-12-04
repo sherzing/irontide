@@ -218,6 +218,25 @@ try {
     need(resumed && after.length === 0, 'and is off after Resume, though the button never came up'); }
   await toMenu();
 
+  // ------------------------------------------------------------ Sabotage: Interact sets the charge, from either slot
+  say('Sabotage: Interact sets the charge');
+  await match({ mode: 'sab', level: 'drydock', fill: 2, skill: 'easy' });
+  for (const input of ['KeyF', 'Mouse3']) {
+    // a new match with the player attacking and carrying, the one bot standing at its base, and the player inside site A
+    await page.evaluate(() => { const g = window.__irontide.game, sim = g.net.sim, sab = sim.sab; sab.reset(); sab.attack = sim.ents.get(g.me.id).team; sab.hand(); for (const b of sim.ents.values()) if (b.ai) b.ai.mode = 'hold'; g.net.paused = false; });
+    await page.waitForFunction(() => window.__irontide.game.sab.stage === 'live', null, { timeout: 10000 });
+    await page.evaluate(() => { const g = window.__irontide.game, a = g.sab.sites[0]; g.me.pos.set(a.x, a.y, a.z); g.me.vel.set(0, 0, 0); });
+    await page.waitForTimeout(300);
+    const asked = await page.evaluate(() => window.__irontide.game.sabAsk || '');
+    await down(input);
+    const set = await page.waitForFunction(() => window.__irontide.game.sab.charge.at === 3, null, { timeout: 8000 }).then(() => true, () => false);
+    await up(input);
+    need(/set the charge/.test(asked), `inside a site the carrier is asked to hold Interact, found "${asked}"`);
+    need(set, `${input === 'KeyF' ? 'F' : 'Mouse 4'}, held, sets the charge`);
+  }
+  need((await table()).use.join() === 'F,Mouse 4', `Interact still reads F and Mouse 4, found ${(await table()).use.join()}`);
+  await toMenu();
+
   // ------------------------------------------------------------ restore
   say('Restore');
   await assign('reload', 1, 'Mouse3'); await assign('pistol', 1, 'KeyG');

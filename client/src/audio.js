@@ -219,6 +219,20 @@ export class GameAudio {
     else if (surf === 'water') { this.noise(d, t, 0.25, { type: 'bandpass', f: 1600, f2: 500, q: 1, gain: 0.8 }); }
     else { this.noise(d, t, 0.08, { type: 'bandpass', f: 2600, f2: 900, q: 1, gain: 1 }); }
   }
+  /** A set charge's tick, from where it lies: higher and sharper as `left` s on its fuse run down. */
+  tick(pos, left) {
+    if (!this.ctx) return; const t = this.ctx.currentTime, d = this.out(pos, 1.5); if (!d) return;
+    const f = left > 10 ? 1900 : 2500;
+    this.tone(d, t, 0.07, { f, gain: 0.9, type: 'square' }); this.tone(d, t, 0.05, { f: f * 2, gain: 0.25, type: 'triangle' });
+  }
+  /** A charge goes off at pos: the crack, the body of it, and what rolls on after. */
+  blast(pos) {
+    if (!this.ctx) return; const t = this.ctx.currentTime, d = this.out(pos, 9, 0.5); if (!d) return;
+    this.noise(d, t, 0.12, { type: 'highpass', f: 1800, gain: 1.6 });
+    this.noise(d, t, 1.1, { type: 'lowpass', f: 900, f2: 90, gain: 2.2, attack: 0.004, buf: this.brown });
+    this.tone(d, t, 0.9, { f: 74, f2: 30, gain: 2.4 });
+    this.noise(d, t + 0.25, 2.6, { type: 'lowpass', f: 320, f2: 60, gain: 0.9, attack: 0.3, buf: this.brown });
+  }
   whiz(pos) { if (!this.ctx) return; const t = this.ctx.currentTime, d = this.out(pos, 0.7); if (!d) return; this.noise(d, t, 0.14, { type: 'bandpass', f: 4200, f2: 1200, q: 8, gain: 1, attack: 0.02 }); }
   ui(kind) {
     if (!this.ctx) return; const t = this.ctx.currentTime, d = this.out(null, 0.35); if (!d) return;
@@ -229,6 +243,8 @@ export class GameAudio {
     else if (kind === 'pickup') { this.tone(d, t, 0.07, { f: 660, gain: 0.5, type: 'triangle' }); this.tone(d, t + 0.06, 0.1, { f: 990, gain: 0.5, type: 'triangle' }); this.click('mag', 0.02); }
     else if (kind === 'objective') { this.tone(d, t, 0.14, { f: 523, gain: 0.5, type: 'triangle' }); this.tone(d, t + 0.12, 0.14, { f: 659, gain: 0.5, type: 'triangle' }); this.tone(d, t + 0.24, 0.3, { f: 784, gain: 0.5, type: 'triangle' }); }
     else if (kind === 'alarm') { for (const k of [0, 1]) { this.tone(d, t + k * 0.26, 0.12, { f: 740, gain: 0.5, type: 'square' }); this.tone(d, t + k * 0.26 + 0.12, 0.12, { f: 554, gain: 0.5, type: 'square' }); } }      // capture the flag: their side has ours
+    else if (kind === 'won') { for (const [k, f] of [[0, 523], [0.13, 659], [0.26, 784], [0.39, 1047]]) this.tone(d, t + k, 0.22, { f, gain: 0.5, type: 'triangle' }); }      // Sabotage: a round to this side
+    else if (kind === 'lost') { for (const [k, f] of [[0, 392], [0.2, 330], [0.4, 262]]) this.tone(d, t + k, 0.3, { f, gain: 0.5, type: 'triangle' }); }      // and one to the other
     else if (kind === 'radio') { this.noise(d, t, 0.09, { type: 'bandpass', f: 2200, q: 3, gain: 0.5 }); this.tone(d, t + 0.02, 0.05, { f: 1200, gain: 0.3, type: 'square' }); }
     else if (kind === 'death') { this.tone(d, t, 0.6, { f: 220, f2: 40, gain: 1.0, type: 'sawtooth' }); }
     else this.tone(d, t, 0.04, { f: 900, gain: 0.4, type: 'triangle' });

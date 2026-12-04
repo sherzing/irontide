@@ -1,5 +1,5 @@
 // Captures every menu / HUD state for visual review: node scripts/ui-shot.mjs <outPrefix> <baseUrl> [group ...]
-// groups: menu, rooms, campaign, states, dm, tdm, ctf (default: all). W/H env set the viewport.
+// groups: menu, rooms, campaign, states, dm, tdm, ctf, sab (default: all). W/H env set the viewport.
 // rooms needs a game server behind <baseUrl>: it puts players into two rooms and joins one from the menu's list.
 import WebSocket from 'ws';
 import { launch } from './browser.mjs';
@@ -85,6 +85,43 @@ for (const mode of ['dm', 'tdm', 'ctf']) {
   await G(() => { window.__irontide.game.debugInput = { keys: ['KeyW'], pitch: 0 }; });
   await page.waitForTimeout(5000); await shot(mode + '-hud');
   await G(() => { window.__irontide.game.debugInput = { keys: ['Tab'] }; }); await frames(4); await shot(mode + '-scores');
+}
+// Sabotage: a round played by the script from its start to the blast, then the next one watched from behind a mate.
+// The match runs in the page, so the script reaches into its sim to put the player where a picture needs them.
+if (want('sab')) {
+  await page.goto(base + '/?auto=sab&bots=9&q=medium&level=' + (process.env.LEVEL || 'drydock')); await alive();
+  const state = () => G(() => { const g = window.__irontide.game, s = g.sab; return { stage: s.stage, round: s.round, at: s.charge.at, left: Math.round(g.sabLeft()), job: g.sabJob, ask: g.sabAsk, p: g.sabP, won: s.won.join(':'), watch: document.querySelector('#watch').textContent, banner: document.querySelector('#banner h1').textContent + ' / ' + document.querySelector('#banner p').textContent }; });
+  // the player attacks and carries the charge; the bots stand where they start until the pictures of this round are taken
+  await G(() => {
+    const g = window.__irontide.game, sim = g.net.sim, sab = sim.sab, e = sim.ents.get(g.me.id);
+    if (e.team !== sab.attack) {                            // onto the attackers' side, for a bot of theirs, and the round begins again
+      const b = [...sim.ents.values()].find((x) => x.bot && x.team === sab.attack); b.team = e.team; e.team = sab.attack;
+      for (const x of [e, b]) sim.out.broadcast({ t: 'side', id: x.id, team: x.team, crew: x.crew });
+      sab.round--; sab.begin();
+    }
+    for (const b of sim.ents.values()) if (b.ai) b.ai.mode = 'hold';
+  });
+  await frames(6); console.log('start', JSON.stringify(await state())); await shot('sab-start');
+  await page.waitForFunction(() => window.__irontide.game.sab.stage === 'live');
+  await G(() => { const g = window.__irontide.game, a = g.sab.sites[0], b = g.sab.sites[1]; g.me.pos.set(a.x - 9, a.y, a.z + 1.5); g.me.vel.set(0, 0, 0); g.debugInput = { yaw: Math.atan2(-(a.x - g.me.pos.x), -(a.z - g.me.pos.z)), pitch: -0.12, keys: [] }; });
+  await frames(12); console.log('site', JSON.stringify(await state())); await shot('sab-site');
+  await G(() => { const g = window.__irontide.game, a = g.sab.sites[0]; g.me.pos.set(a.x - 1, a.y, a.z + 0.5); g.me.vel.set(0, 0, 0); g.debugInput = { yaw: g.me.yaw, pitch: -0.5, keys: ['KeyF'] }; });
+  await page.waitForFunction(() => window.__irontide.game.sabP > 0.45); console.log('bar', JSON.stringify(await state())); await shot('sab-bar');
+  await page.waitForFunction(() => window.__irontide.game.sab.charge.at === 3);
+  await G(() => { const g = window.__irontide.game, c = g.sab.charge; g.me.pos.set(c.x - 5, c.y, c.z + 2); g.me.vel.set(0, 0, 0); g.debugInput = { yaw: Math.atan2(-(c.x - g.me.pos.x), -(c.z - g.me.pos.z)), pitch: -0.2, keys: [] }; });
+  await frames(20); console.log('set', JSON.stringify(await state())); await shot('sab-set');
+  await G(() => { const g = window.__irontide.game, c = g.sab.charge; g.me.pos.set(c.x - 24, c.y, c.z + 3); g.debugInput = { yaw: Math.atan2(-(c.x - g.me.pos.x), -(c.z - g.me.pos.z)), pitch: 0, keys: [] }; g.net.sim.sab.left = 1.2; });
+  await page.waitForFunction(() => window.__irontide.game.sab.stage === 'over'); await frames(5); console.log('over', JSON.stringify(await state())); await shot('sab-over');
+  await G(() => { window.__irontide.game.debugInput = { keys: ['Tab'] }; }); await frames(4); await shot('sab-scores');
+  // the next round: the bots play, the player goes down and watches
+  await G(() => { const g = window.__irontide.game; g.debugInput = { keys: [] }; for (const b of g.net.sim.ents.values()) if (b.ai) b.ai.mode = 'roam'; });
+  await page.waitForFunction(() => { const s = window.__irontide.game.sab; return s.round === 2 && s.stage === 'live'; }, null, { timeout: 20000 });
+  await G(() => { const g = window.__irontide.game, sim = g.net.sim; sim.kill(sim.ents.get(g.me.id), null, 'fall', false); });
+  await page.waitForTimeout(700); await shot('sab-down');
+  await page.waitForFunction(() => window.__irontide.game.watchOn, null, { timeout: 8000 }); await page.waitForTimeout(1500);
+  console.log('watch', JSON.stringify(await state())); await shot('sab-watch');
+  const first = await G(() => window.__irontide.game.watchId); await G(() => { window.__irontide.game.down('Mouse0'); }); await frames(6);
+  console.log('watching another after fire:', first !== await G(() => window.__irontide.game.watchId)); await shot('sab-watch-next');
 }
 console.log('errors:', errors.length);
 await browser.close();
