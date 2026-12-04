@@ -72,6 +72,14 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   `public/assets` into it (a link there would be packed as a link), `npm --prefix <folder> run package`, install
   from `<folder>/release/`, then `git worktree remove --force <folder>`.
 
+## CI
+
+`.github/workflows/check.yml` runs on every pull request and on `main`: the checks of the Green table that need no
+browser and none of the downloaded assets (`sim-test`, `floor-test`, `ballistics`, `governor-test`, a server and
+`net-test`). Bots play there: seeded matches on every level and in every mode. It judges no frame rate and no
+picture, so the browser rows of the table are still run here before a hand-back. A check added to the table that
+needs neither a browser nor the assets goes into the workflow too.
+
 ## Gotchas
 
 - **Stale.** The server serves `dist/` and keeps `shared/` in memory. After a `client/` change, rebuild. After a
