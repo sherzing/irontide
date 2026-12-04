@@ -29,7 +29,7 @@ if (want('menu')) {
 
 if (want('rooms')) {
   const join = (name, room, mode, level) => new Promise((res, rej) => { const ws = new WebSocket(`${base.replace('http', 'ws')}/ws?${new URLSearchParams({ name, room, mode, level, fill: 8 })}`); ws.on('message', (d) => { if (JSON.parse(d).t === 'hi') res(ws); }); ws.on('error', rej); });
-  const there = await Promise.all([join('Alice', 'ui-shot quay', 'tdm', 'ropewalk'), join('Bob', 'ui-shot quay', 'tdm', 'ropewalk'), join('Kim', 'ui-shot pier', 'dm', 'breakers')]).catch(() => null);
+  const there = await Promise.all([join('Alice', 'ui-shot quay', 'tdm', 'ropewalk'), join('Bob', 'ui-shot quay', 'tdm', 'ropewalk'), join('Kim', 'ui-shot pier', 'dm', 'breakers'), join('Lou', 'ui-shot yard', 'sab', 'drydock')]).catch(() => null);
   if (!there) console.log('rooms: no game server behind', base, '- skipped');
   else {
     await page.goto(base + '/?q=medium'); await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
@@ -89,6 +89,14 @@ for (const mode of ['dm', 'tdm', 'ctf']) {
 // Sabotage: a round played by the script from its start to the blast, then the next one watched from behind a mate.
 // The match runs in the page, so the script reaches into its sim to put the player where a picture needs them.
 if (want('sab')) {
+  // the menu with the mode chosen: a quick match, and a new room
+  await page.goto(base + '/?q=medium'); await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
+  await G(() => { localStorage.removeItem('irontide'); }); await page.reload(); await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
+  await page.click('[data-opt="mode"] [data-v="quick"]'); await page.click('[data-opt="q.mode"] [data-v="sab"]'); await page.click('[data-opt="q.round"] [data-v="120"]'); await frames(6);
+  console.log('menu, quick match:', JSON.stringify(await G(() => ({ button: document.querySelector('[data-opt="q.mode"] [data-v="sab"]').textContent, round: !document.querySelector('[data-if="q.mode=sab"]').classList.contains('hidden'), summary: document.querySelector('#summary').textContent })))); await shot('sab-menu');
+  await page.click('[data-opt="q.mode"] [data-v="tdm"]'); await frames(3); console.log('the round row is gone with another game type:', await G(() => document.querySelector('[data-if="q.mode=sab"]').classList.contains('hidden')));
+  await page.click('[data-opt="mode"] [data-v="multi"]'); await page.click('[data-opt="m.mode"] [data-v="sab"]'); await frames(6);
+  console.log('menu, a new room:', JSON.stringify(await G(() => ({ button: document.querySelector('[data-opt="m.mode"] [data-v="sab"]').textContent, round: !document.querySelector('[data-if="m.mode=sab"]').classList.contains('hidden'), summary: document.querySelector('#summary').textContent })))); await shot('sab-menu-room');
   await page.goto(base + '/?auto=sab&bots=9&q=medium&level=' + (process.env.LEVEL || 'drydock')); await alive();
   const state = () => G(() => { const g = window.__irontide.game, s = g.sab; return { stage: s.stage, round: s.round, at: s.charge.at, left: Math.round(g.sabLeft()), job: g.sabJob, ask: g.sabAsk, p: g.sabP, won: s.won.join(':'), watch: document.querySelector('#watch').textContent, banner: document.querySelector('#banner h1').textContent + ' / ' + document.querySelector('#banner p').textContent }; });
   // the player attacks and carries the charge; the bots stand where they start until the pictures of this round are taken

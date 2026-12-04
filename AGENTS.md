@@ -91,7 +91,7 @@ needs neither a browser nor the assets goes into the workflow too.
 - **Headless.** The browser scripts drive Playwright's Linux Chromium on the machine's GPU
   (`scripts/browser.mjs`). On a machine without a GPU set `SWIFT=1`: the pictures are right, the frame rates mean
   nothing.
-- **Scripting a match.** `?auto=dm|tdm|ctf|campaign|range|multi` skips the menu. `window.__irontide` exposes `game`, `engine`,
+- **Scripting a match.** `?auto=dm|tdm|ctf|sab|campaign|range|multi` skips the menu. `window.__irontide` exposes `game`, `engine`,
   `settings` and `chars`. `game.debugInput = { yaw, pitch, keys: ['KeyW'], fire, ads }` plays for you; its `keys` are
   the codes of the default keys, whatever the player has bound.
 - **Controls.** What a key or a mouse button does is the player's choice: `client/src/binds.js` holds the actions
@@ -205,7 +205,9 @@ needs neither a browser nor the assets goes into the workflow too.
   good is a rule, not a taste: `node scripts/sites.mjs <level> x,z x,z` prints a pair's numbers before it is written
   into the level, and sim-test holds every level to `RULES` there. Bots get their jobs from `Sabotage.order`
   (`SAB_BOTS` tunes them); sim-test plays ten matches of bots alone on each level (`selfPlay`) and prints how often
-  the attackers won: after a change to a bot, a weapon or a site, read that line.
+  the attackers won: after a change to a bot, a weapon or a site, read that line. On screen: `node scripts/ui-shot.mjs
+  out http://localhost:<port> sab` plays a round from its start to the blast and watches the next. A match in the page
+  is `game.net.sim`: a script puts the player where a picture needs them (`sim.sab`).
 - **Perches.** `node scripts/perch.mjs <level>` lists the places a player reaches by a jump and a bot cannot. The
   game is to have no safe perch (D-117): after adding a crate, a stack or a roof, run it, and close a new perch off
   or give it a way up that a soldier walks.

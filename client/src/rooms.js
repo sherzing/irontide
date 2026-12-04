@@ -1,8 +1,9 @@
 // The Multiplayer menu's room list: asks a server which rooms are open (GET /status) and keeps a row for each.
 // What a server answers is drawn as text only: it may be someone else's server.
 import { LEVELS } from '../../shared/levels/index.js';
+import { NAME as SAB_NAME } from '../../shared/sabotage.js';
 
-const MODE = { dm: 'Deathmatch', tdm: 'Team deathmatch', ctf: 'Capture the flag', campaign: 'Co-op mission' };
+const MODE = { dm: 'Deathmatch', tdm: 'Team deathmatch', ctf: 'Capture the flag', sab: SAB_NAME, campaign: 'Co-op mission' };
 const EVERY = 3000, SLOW = 15000, PATIENCE = 2500, TYPING = 600;      // ms between questions, and to a server that does not answer; ms to wait for an answer; ms a typed address must rest
 const SHOWN = 12;                                                    // rows drawn at most
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -18,12 +19,13 @@ function entry(r) {
     room: str(r.room, 24), mode: Object.hasOwn(MODE, r.mode) ? r.mode : 'dm', level: str(r.level, 24),
     players: num(r.players), max: num(r.max) || 64, bots: num(r.bots), names: Array.isArray(r.names) ? r.names.slice(0, 64).map((n) => str(n, 16)).filter(Boolean) : [],
     phase: r.phase === 'end' ? 'end' : 'play', timed: typeof r.left === 'number', left: num(r.left), limit: num(r.limit),
-    score: Array.isArray(r.score) ? [num(r.score[0]), num(r.score[1])] : num(r.score), stage: num(r.stage), stages: num(r.stages),
+    score: Array.isArray(r.score) ? [num(r.score[0]), num(r.score[1])] : num(r.score), stage: num(r.stage), stages: num(r.stages), round: num(r.round),
   };
 }
 /** How far along a room's match is, in a few words. */
 function progress(r) {
   if (r.mode === 'campaign') return r.stages ? (r.phase === 'end' ? 'Mission complete' : `Objective ${r.stage} of ${r.stages}`) : '';
+  if (r.mode === 'sab') return Array.isArray(r.score) ? (r.phase === 'end' ? 'Match over · the next one starts' : `Blue ${r.score[0]} · Red ${r.score[1]} · round ${r.round}, first to ${r.limit}`) : '';      // rounds, and no match clock
   if (!r.timed) return '';
   if (r.phase === 'end') return 'Match over · the next one starts';
   return `${(r.mode === 'tdm' || r.mode === 'ctf') && Array.isArray(r.score) ? `Blue ${r.score[0]} · Red ${r.score[1]}` : `Lead ${num(r.score)} of ${r.limit}`} · ${clock(r.left)} left`;

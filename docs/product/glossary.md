@@ -27,7 +27,13 @@ _Domain terms, one line each._
 - **Lean** — the key held (Q and E unless the player changed them): the view moves to the side to look round a
   corner.
 - **Slide** — a crouch pressed in a sprint.
-- **Stand** — where a side's flag is at home in capture the flag. **Carrier** — the soldier who has a flag.
+- **Stand** — where a side's flag is at home in capture the flag. **Carrier** — the soldier who has a flag, or the
+  charge.
+- **Sabotage** — the mode in which one side sets a charge and the other stops it; the name may change. **Round** —
+  one attempt at it: everyone starts, nobody comes back, one side wins it. **Attackers**, **defenders** — the two
+  jobs; they swap at half. **Charge** — what the attackers carry, one a round. **Site** — one of two places, A and B,
+  where it may be set. **Set** — to arm the charge at a site. **Disarm** — to make a set charge safe. **Fuse** — the
+  time a set charge takes to go off. **Watching** — what a soldier who is down does until the round ends.
 - **Recommended size** — the player range a level suits, shown in the menu.
 - **Floor** — a storey of a level one can walk on, at its own height; the lowest is the ground floor. **Way** —
   what joins two floors: a stair, a ramp, a hole to drop through.

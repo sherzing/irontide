@@ -3,10 +3,11 @@
 import './coach.css';
 import { Coach, SESSION, loadStore } from './coach.js';
 import { rows } from './coachrules.js';
+import { NAME as SAB_NAME } from '../../shared/sabotage.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const WHERE = { coach: 'Coach session', solo: 'Quick match', multi: 'Multiplayer' };
-const MODE = { dm: 'deathmatch', tdm: 'team deathmatch', ctf: 'capture the flag' };
+const MODE = { dm: 'deathmatch', tdm: 'team deathmatch', ctf: 'capture the flag', sab: SAB_NAME.toLowerCase() };
 const clock = (s) => `${(s / 60) | 0}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 const BEFORE = 5;      // the report compares with the average of this many matches before it
 

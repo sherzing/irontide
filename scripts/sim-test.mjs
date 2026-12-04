@@ -633,7 +633,8 @@ console.log('\nSabotage: rounds, the charge and the two sites');
         said.push(ends.length + 2 + ' ways a round ends, each to the side the rules name; a round lasts 4:00, or what the room asked for between 1:00 and 6:00'); }
 
       // one life a round; half; a match of six
-      { const s = game(4); live(s); down(s, 2); go(s, 10);
+      { let ends = 0; quiet.broadcast = (m) => { if (m.t === 'match' && m.phase === 'end') ends++; };
+        const s = game(4); live(s); down(s, 2); go(s, 10);
         if (P(s, 2).alive) bad('a soldier who went down was back in the same round');
         down(s, 4); go(s, 0.1);                                                            // BLUE takes round 1
         live(s); if ([1, 2, 3, 4].some((id) => !P(s, id).alive || P(s, id).hp !== 100) || s.sab.round !== 2) bad('at the next round not everyone is back at full health');
@@ -644,6 +645,8 @@ console.log('\nSabotage: rounds, the charge and the two sites');
         if (s.sab.charge.at !== C_HELD || P(s, s.sab.charge.by).team !== 2) bad('after the half the charge is not with the new attackers');
         for (let r = 0; r < 3; r++) { down(s, 2, 4); go(s, 0.1); if (r < 2) live(s); }                                         // BLUE, defending now, takes three more: 6 : 2
         if (s.phase !== 'end' || won(s) !== '6:2' || s.status().score.join(':') !== '6:2') bad('six rounds won do not end the match: phase ' + s.phase + ', ' + won(s));
+        if (ends !== 1) bad('a match of eight rounds said "match over" ' + ends + ' times: once is right (the coach keeps one record a match)');
+        quiet.broadcast = () => {};
         go(s, 12.2);
         if (s.phase !== 'play' || s.sab.round !== 1 || won(s) !== '0:0' || s.sab.attack !== 1) bad('after a match no new one begins at round 1 with BLUE attacking');
         said.push('one life a round; after round 5 the sides swap jobs and bases; six rounds win, and a new match begins'); }

@@ -77,8 +77,9 @@
         <div class="row"><label>Course</label><div class="mission" id="rangeBrief"></div></div>
       </div>
       <div data-mode="quick">
-        <div class="row"><label>Game type</label><div class="seg" data-opt="q.mode"><button data-v="dm">Deathmatch</button><button data-v="tdm">Team deathmatch</button><button data-v="ctf">Capture the flag</button></div></div>
+        <div class="row"><label>Game type</label><div class="seg" data-opt="q.mode"><button data-v="dm">Deathmatch</button><button data-v="tdm">Team deathmatch</button><button data-v="ctf">Capture the flag</button><button data-v="sab" data-name="sab"></button></div></div>
         <div class="row"><label>Level</label><div class="seg levels" data-opt="q.level"></div></div>
+        <div class="row" data-if="q.mode=sab"><label>Round</label><div class="seg" data-opt="q.round"><button data-v="60">1:00</button><button data-v="120">2:00</button><button data-v="180">3:00</button><button data-v="240">4:00</button><button data-v="300">5:00</button><button data-v="360">6:00</button></div><span class="lbl">first to six rounds</span></div>
         <div class="two">
           <div class="row"><label>Bots</label><div class="rng"><input type="range" min="1" max="63" data-opt="q.bots"><span class="val" data-val="q.bots"></span></div></div>
           <div class="row"><label>Skill</label><div class="seg" data-opt="q.skill"><button data-v="easy">Recruit</button><button data-v="normal">Regular</button><button data-v="hard">Veteran</button></div></div>
@@ -95,9 +96,10 @@
         </div>
         <div class="two">
           <div class="row"><label>Server</label><input type="text" data-opt="m.server" placeholder="this host" spellcheck="false"></div>
-          <div class="row" data-new><label>If new</label><div class="seg" data-opt="m.mode"><button data-v="dm">DM</button><button data-v="tdm">TDM</button><button data-v="ctf">CTF</button><button data-v="campaign">Co-op</button></div></div>
+          <div class="row" data-new><label>If new</label><div class="seg" data-opt="m.mode"><button data-v="dm">DM</button><button data-v="tdm">TDM</button><button data-v="ctf">CTF</button><button data-v="sab" data-short="sab"></button><button data-v="campaign">Co-op</button></div></div>
         </div>
         <div class="row" data-new><label>Level</label><div class="seg levels" data-opt="m.level"></div><span class="lbl">if the room is new</span></div>
+        <div class="row" data-new data-if="m.mode=sab"><label>Round</label><div class="seg" data-opt="m.round"><button data-v="60">1:00</button><button data-v="120">2:00</button><button data-v="180">3:00</button><button data-v="240">4:00</button><button data-v="300">5:00</button><button data-v="360">6:00</button></div><span class="lbl">if the room is new</span></div>
         <div class="row" data-new><label>Fill to</label><div class="rng"><input type="range" min="0" max="64" data-opt="m.fill"><span class="val" data-val="m.fill"></span></div><span class="lbl">players, bots take empty slots</span></div>
       </div>
     </div>

@@ -9,7 +9,7 @@ Set when the server starts. A command-line flag wins over the environment variab
 | Flag | Environment | Default | Meaning |
 | --- | --- | --- | --- |
 | `--port` | `PORT` | `8787` | TCP port for the web page and the game traffic |
-| `--mode` | `MODE` | `tdm` | Mode of a new room when the first player does not ask for one: `dm`, `tdm`, `ctf` (capture the flag) or `campaign` |
+| `--mode` | `MODE` | `tdm` | Mode of a new room when the first player does not ask for one: `dm`, `tdm`, `ctf` (capture the flag), `sab` (Sabotage) or `campaign` |
 | `--fill` | `FILL` | `12` | Player count that bots fill a new room up to, 0–64, when the first player does not ask for one |
 | `--skill` | `SKILL` | `normal` | Bot skill in every multiplayer room: `easy`, `normal` or `hard`. Players cannot change it per room |
 | `--level` | `LEVEL` | `drydock` | Level of a new room when the first player does not ask for one: `drydock`, `breakers`, `crosswind` or `ropewalk` |
@@ -21,7 +21,8 @@ node server/index.js --port 9000 --mode dm --fill 24 --skill hard
 `GET /status` returns the open rooms as JSON, one object each: `room` (its name), `mode`, `level`, `players` (the
 humans in it), `names` (their callsigns), `bots`, `max` (the cap), `recommended` (the level's suggested size) and
 `phase` (`play` or `end`). A match adds `left` (seconds), `score` (`[BLUE, RED]`: kills, or captures in capture the flag; the leader's kills in a
-deathmatch) and `limit`; a co-op room adds `stage` and `stages` instead. Any web page may read it: the menu on
+deathmatch) and `limit`; a Sabotage room has no `left`, and adds `round` and the rounds won as `score`; a co-op room
+adds `stage` and `stages` instead. Any web page may read it: the menu on
 another host lists this server's rooms when a player names it under Server.
 `GET /version` returns the build: version, commit and build time for a packaged release, `{"version":"dev"}` in a
 source checkout.
@@ -46,7 +47,8 @@ it asks (every 3 s, every 15 s while the server does not answer) is `EVERY` and 
 | --- | --- | --- |
 | `room` | Room | Room name, up to 24 characters. Default `public` |
 | `name` | Callsign | Player name, up to 16 characters |
-| `mode` | If new | `dm`, `tdm`, `ctf` (capture the flag) or `campaign` (co-op) |
+| `mode` | If new | `dm`, `tdm`, `ctf` (capture the flag), `sab` (Sabotage) or `campaign` (co-op) |
+| `round` | Round | Sabotage: the seconds a round lasts, 60–360. Default 240 |
 | `fill` | Fill to | Players that bots fill the room up to, 0–64 |
 | `level` | Level | Level id: `drydock`, `breakers`, `crosswind` or `ropewalk`. A co-op room always plays Drydock, the level with the mission |
 
@@ -94,9 +96,10 @@ Address-bar parameters, mainly for testing:
 | `?dr=0` | Dynamic resolution off |
 | `?perf=1` | Frame rate readout on |
 | `?trace=1` | Trace pauses and shots on (kept, like the setting; `?trace=0` turns it off) |
-| `?auto=dm`, `tdm`, `ctf`, `campaign`, `range`, `multi` | Skip the menu and start that mode (`range` is Training, `ctf` capture the flag) |
-| `&bots=20` | Bots for `auto=dm`, `auto=tdm` or `auto=ctf` |
-| `&skill=easy` | Bot skill for `auto=dm`, `auto=tdm` or `auto=ctf` |
+| `?auto=dm`, `tdm`, `ctf`, `sab`, `campaign`, `range`, `multi` | Skip the menu and start that mode (`range` is Training, `ctf` capture the flag, `sab` Sabotage) |
+| `&bots=20` | Bots for `auto=dm`, `tdm`, `ctf` or `sab` |
+| `&skill=easy` | Bot skill for `auto=dm`, `tdm`, `ctf` or `sab` |
+| `&round=120` | The seconds a round lasts for `auto=sab` |
 | `&level=crosswind` | The level for quick match and for a new multiplayer room |
 | `?coach=1` | Opens the menu on the Coach mode (a training session whose bots follow the player). The mode is in the menu without it too. `?auto=coach` starts a session |
 
@@ -113,6 +116,12 @@ restart the server.
 | Capture the flag: the captures that win, how near a flag a soldier must come, how long a dropped flag lies, and what a side's bots do (how many guard, how many go for a flag on the ground, when an attacker stops for nobody) | `CTF` in `shared/ctf.js` |
 | Where each side's flag stands on a level | `flags` in the level's file under `shared/levels/`. `node scripts/sim-test.mjs` fails on a stand without open floor round it, within 4 m of a spawn point, or in sight of the other stand |
 | What a flag looks like: pole, cloth, colours, where it sits on a carrier's back | `FLAG` in `client/src/flags.js` |
+| Sabotage: the rounds that win, the round's time and its limits, the start, the site's size, the times to set and to disarm, the fuse, the blast | `SAB` in `shared/sabotage.js` |
+| Sabotage: the name a player reads | `NAME` in `shared/sabotage.js` |
+| Sabotage: what the bots do (how near an enemy stops a bot from setting or disarming, when the carrier runs, how many fetch a dropped charge, where defenders stand) | `SAB_BOTS` in `shared/sabotage.js` |
+| Where a level's two sites are | `sites` in the level's file under `shared/levels/`. `node scripts/sites.mjs <level> x,z x,z` prints what a pair is worth; `node scripts/sim-test.mjs` holds every level to `RULES` there |
+| What the sites and the charge look like, and how fast a set charge flashes and ticks | `CHARGE` in `client/src/charge.js` |
+| The view of a player who is down in Sabotage | `WATCH` in `client/src/game.js` |
 | Weapons: damage, fire rate, magazine, pellets, reload, recoil, spread | `WEAPONS` in `shared/weapons.js`. `node scripts/ballistics.mjs` prints what the table does to a target |
 | How spread adds up; how fast a kick lands, how much of it sights and crouching leave, how fast the view comes back | `spreadOf` and `RECOIL` in `shared/weapons.js` |
 | What a player's shot can hit on a soldier | `HIT`, `HEAD` and `HEAD_R` in `client/src/characters.js` |

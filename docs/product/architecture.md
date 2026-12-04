@@ -38,6 +38,14 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   is put aside. The machine gun differs from the rest in three numbers of its own: what a crouch leaves of its
   spread and kick (a crouch stands in for its bipod), how far a held trigger opens its cone, and how much later a
   bot brings it onto a target.
+- **A mode with jobs** is one class beside the sim: `Flags` (`shared/ctf.js`) for capture the flag, `Sabotage`
+  (`shared/sabotage.js`) for the mode of rounds. The sim holds one while its mode is that; the class keeps the
+  state, says what happened in messages of its own, and gives each bot its job through `order()`, which
+  `shared/bots.js` carries out without knowing the mode. Sabotage adds what no mode had: rounds inside a match, a
+  life that lasts one round, a start in which nobody moves, and a soldier who joins and waits. A blast is one function
+  (`shared/blast.js`), written for the charge and for anything else that goes off. The client draws what the class
+  says (`flags.js`, `charge.js`) and holds none of its rules; a player who is down in Sabotage is given the view from
+  behind a soldier of their side.
 - **The coach** is a menu mode and lives in the client: `coachui.js`
   (its menu mode and the report), `coach.js` (reads the player's view and shots and the match's messages through
   three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). It changes one

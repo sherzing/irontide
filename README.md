@@ -10,7 +10,7 @@ Browser first-person shooter (three.js / WebGL2). Four levels, a training range 
 | **Ropewalk** | medium, 116 × 82 m | 8–24 players | Harbour quarter on a clear afternoon: streets and lanes between the fish quay and the goods yard, an 84 m rope shed, a market square |
 
 - **Training** – "Firing Line", a range that teaches the weapons in six steps and then stays open: every weapon, endless ammunition, targets that get back up, steel plates that show where the rounds land
-- **Quick match** – deathmatch, team deathmatch or capture the flag against 1–63 bots (three skill levels) on any level
+- **Quick match** – deathmatch, team deathmatch, capture the flag or Sabotage against 1–63 bots (three skill levels) on any level
 - **Campaign** – "Low Tide", a six-objective mission on Drydock (also playable co-op via multiplayer)
 - **Multiplayer** – dedicated WebSocket server, rooms of up to **64 players**, bots fill empty slots; the first player picks the level
 
@@ -44,6 +44,14 @@ falls drops the flag; an enemy can pick it up, one of its own side sends it home
 home by itself. Three captures win, or the lead when the ten minutes are up. Kills count for the player, not for the side.
 Markers and the compass show where both flags are, also on an enemy's back. Bots guard, attack, carry and escort.
 
+**Sabotage** is played in rounds, BLUE attacking first; the first side to win six rounds wins, and after round 5 the
+sides swap jobs and bases. Everyone has one life a round: who goes down watches their own side from behind until the
+next. One attacker carries the charge. Inside one of the two sites, A or B, they hold Interact for 3.5 s to set it;
+from then it goes off after 40 s, unless a defender beside it holds Interact for 6 s. A round goes to the attackers
+when the charge goes off or every defender is down, and to the defenders when they disarm it, when the round's time
+runs out with no charge set (four minutes, or what the room was opened with), or when every attacker is down before
+one is set. Bots carry, set, disarm and cover.
+
 Eight crews decide what a soldier wears, four for each side: Harbour Watch, Cutter Crew, Clearance Divers and Bar Pilots on
 BLUE; Wreckers, Night Shift, Dead Freight and Low Tide Runners on RED. A player picks one for each side under **Crew** in
 the menu; bots are dealt crews of their side. A crew is looks only (`shared/crews.js`).
@@ -64,7 +72,7 @@ first visit downloads and where its time goes.
 
 Development: `npm run dev` (Vite with hot reload + game server; Vite proxies `/ws` to port 8787).
 
-Server options: `node server/index.js --port 8787 --mode tdm|dm|ctf|campaign --fill 12 --skill easy|normal|hard --level drydock|breakers|crosswind|ropewalk`.
+Server options: `node server/index.js --port 8787 --mode tdm|dm|ctf|sab|campaign --fill 12 --skill easy|normal|hard --level drydock|breakers|crosswind|ropewalk`.
 Other machines join by opening `http://<your-ip>:8787` (or entering `<your-ip>:8787` under Multiplayer → Server).
 The first player into a room decides its mode, level and bot fill. The menu's Multiplayer options list the open rooms: level, mode,
 who is in each and how far the match is; a click on one joins it. The list is `GET /status`, read every 3 seconds.

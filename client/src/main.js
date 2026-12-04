@@ -12,6 +12,7 @@ import { Characters } from './characters.js';
 import { Hud } from './hud.js';
 import { FlagViews } from './flags.js';
 import { ChargeViews } from './charge.js';
+import { NAME as SAB_NAME } from '../../shared/sabotage.js';
 import { Perf, gpuName } from './perf.js';
 import { Trace } from './trace.js';
 import { ShotLog } from './shotlog.js';
@@ -177,7 +178,10 @@ const menuLevel = () => (settings.mode === 'range' ? RANGE_LEVEL : settings.mode
 const showLevel = (id) => { if (current?.level.id !== id) { menuT = 0; ensureLevel(id).catch((e) => menuMsg(e.message || String(e))); } };
 const SKILL = { easy: 'Recruit', normal: 'Regular', hard: 'Veteran' };
 const GO = { range: 'To the range', quick: 'Drop in', campaign: 'Start mission', multi: 'Join room', coach: 'Start training' };
-const MATCH = { dm: 'deathmatch', tdm: 'team deathmatch', ctf: 'capture the flag', campaign: 'co-op' };
+const MATCH = { dm: 'deathmatch', tdm: 'team deathmatch', ctf: 'capture the flag', sab: SAB_NAME.toLowerCase(), campaign: 'co-op' };
+// the one mode whose name may change is written into the menu from where it is kept (shared/sabotage.js)
+for (const b of document.querySelectorAll('[data-name="sab"]')) b.textContent = SAB_NAME;
+for (const b of document.querySelectorAll('[data-short="sab"]')) b.textContent = SAB_NAME.slice(0, 3).toUpperCase();
 /** The multiplayer server: this host, or the one the menu names. A named one is asked without TLS. */
 function serverAddr() {
   const named = settings.m.server.trim().replace(/^(https?|wss?):\/\//, '').replace(/\/+$/, '');
@@ -198,6 +202,7 @@ function refreshUI() {
   for (const v of document.querySelectorAll('[data-val]')) v.textContent = getOpt(v.dataset.val);
   for (const a of document.querySelectorAll('[data-auto]')) a.textContent = settings.quality === 'auto' ? QNAME[engine.qualityName] : '';      // what Auto stands for on this machine
   for (const g of document.querySelectorAll('[data-mode]')) g.classList.toggle('hidden', g.dataset.mode !== settings.mode);
+  for (const g of document.querySelectorAll('[data-if]')) { const [path, v] = g.dataset.if.split('='); g.classList.toggle('hidden', String(getOpt(path)) !== v); }      // a row only one choice has (the round's time, in Sabotage)
   const q = settings.q, m = settings.m, mode = settings.mode;
   const open = mode === 'multi' ? rooms.get(m.room || 'public') : null;      // the room the Join button leads to, when it is open already: its match is set
   const lvl = LEVELS[menuLevel()], rec = recommendedPlayers(lvl);
@@ -218,8 +223,8 @@ function refreshUI() {
   $('#summary').innerHTML = co ? `${b(co.summary[0])} · ${txt(co.summary[1])}` : mode === 'range' ? `${b('Target practice')} · solo · nobody shoots back`
     : mode === 'campaign' ? `${b(camp.stages.length + ' objectives')} · solo · ${SKILL[settings.c.skill]} opposition`
     : open ? `Room ${b(open.room)} · ${MATCH[open.mode]} on ${txt(LEVELS[open.level]?.name || open.level)} · ${open.players} playing`
-    : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
-    : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag' }[q.mode] || 'Deathmatch')} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}`;
+    : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'sab' ? ` · rounds of ${m.round / 60}:00` : ''}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
+    : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag', sab: SAB_NAME }[q.mode] || 'Deathmatch')}${q.mode === 'sab' ? ` · rounds of ${q.round / 60}:00` : ''} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}`;
   rooms.mark(m.room || 'public'); $('#multiOpts').classList.toggle('joining', !!open); $('#roomsHost').textContent = serverAddr().host;
   $('#whoName').textContent = profiles.name();
   $('#playing').textContent = rooms.playing || ''; $('#playing').title = rooms.playing ? `${count(rooms.playing, 'player')} in open rooms` : '';
@@ -297,12 +302,13 @@ async function play(makeTransport) {
   } catch (err) { toMenu(err.message || String(err)); }
 }
 const playLocal = (opts) => play(async () => new LocalTransport(opts, settings.name, lookString()));
-const startQuick = () => playLocal({ mode: settings.q.mode, level: settings.q.level, fill: settings.q.bots + 1, skill: settings.q.skill });
+const startQuick = () => playLocal({ mode: settings.q.mode, level: settings.q.level, fill: settings.q.bots + 1, skill: settings.q.skill, round: +settings.q.round });
 const startCampaign = () => playLocal({ mode: 'campaign', level: CAMPAIGN_LEVEL, skill: settings.c.skill });
 const startRange = () => playLocal({ mode: 'campaign', level: RANGE_LEVEL });
 const startCoach = () => playLocal({ level: settings.q.level, ...coachUi.train() });
 const startMulti = () => { menuMsg('Connecting…', true); play(async () => {
   const q = new URLSearchParams({ name: settings.name, room: settings.m.room || 'public', mode: settings.m.mode, fill: settings.m.fill, level: settings.m.level, look: lookString() });
+  if (settings.m.mode === 'sab') q.set('round', settings.m.round);      // the round's time, for a room that is new
   const t = new WsTransport(`${serverAddr().ws}/ws?${q}`); await t.ready; return t;
 }); };
 $('#go').onclick = () => ({ range: startRange, quick: startQuick, campaign: startCampaign, multi: startMulti, coach: startCoach })[settings.mode]();
