@@ -29,6 +29,16 @@ export function costOf(records) {
   return c;
 }
 
+/** The files worth naming in a log: the largest that came over the wire (from 20 KB: a page that was only asked about
+ *  is no download), and those the browser did not tell of. */
+export function named(records, most = 8) {
+  const file = (e) => { try { return decodeURIComponent(new URL(e.name).pathname.split('/').pop()) || 'the page'; } catch { return '?'; } };
+  const largest = records.filter((e) => fileKind(e) === 'down' && e.transferSize >= 20000).sort((a, b) => b.transferSize - a.transferSize).slice(0, most).map((e) => `${file(e)} ${(e.transferSize / 1e6).toFixed(2)} MB`);
+  const notTold = records.filter((e) => fileKind(e) === 'untold').slice(0, most)
+    .map((e) => `${file(e)} (${e.initiatorType || 'unknown kind'}, ${Math.round(e.duration || 0)} ms${e.responseStatus != null ? `, status ${e.responseStatus}` : ''}${e.deliveryType ? `, ${e.deliveryType}` : ''})`);
+  return { largest, notTold };
+}
+
 /** The line a player reads. kind: 'page' (the first load of a page, counted from when the page was asked for),
  *  'level' (a level this page had not built), 'return' (one it had). failed: the load did not end. */
 export function costLine({ name, kind, seconds, failed, files, cache, same, untold, bytes }) {
@@ -48,14 +58,14 @@ export class LoadCost {
     try { this.obs = new Observer((l) => this.take(l.getEntries())); this.obs.observe({ type: 'resource', buffered: true }); } catch { /* this browser keeps no record: the seconds are still told */ }
   }
   take(list) {
-    for (const e of list) this.seen.push({ name: e.name, startTime: e.startTime, transferSize: e.transferSize, encodedBodySize: e.encodedBodySize, decodedBodySize: e.decodedBodySize, responseStatus: e.responseStatus, deliveryType: e.deliveryType });
+    for (const e of list) this.seen.push({ name: e.name, startTime: e.startTime, duration: e.duration, initiatorType: e.initiatorType, transferSize: e.transferSize, encodedBodySize: e.encodedBodySize, decodedBodySize: e.decodedBodySize, responseStatus: e.responseStatus, deliveryType: e.deliveryType });
     if (this.seen.length > KEPT) this.seen.splice(0, this.seen.length - KEPT);
   }
-  /** The cost of the page's files asked for between `from` and `to` (ms on the page's clock). page: the page itself counts too. */
+  /** The cost of the page's files asked for between `from` and `to` (ms on the page's clock), with the files worth naming. page: the page itself counts too. */
   between(from, to, page = false) {
     try { if (this.obs) this.take(this.obs.takeRecords()); } catch { /* nothing waiting */ }
     const records = this.seen.filter((e) => e.startTime >= from && e.startTime <= to && ours(e.name, this.origin));
     if (page) { try { const nav = this.perf.getEntriesByType('navigation')[0]; if (nav) records.push(nav); } catch { /* no record of the page */ } }
-    return costOf(records);
+    return { ...costOf(records), ...named(records) };
   }
 }

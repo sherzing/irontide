@@ -16,7 +16,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch } from './browser.mjs';
-import { costOf, costLine, fileKind, ours } from '../client/src/loadcost.js';
+import { costOf, costLine, fileKind, named, ours } from '../client/src/loadcost.js';
 
 const BUDGET_MB = 60, LATE = 8;                 // the heaviest level, Ropewalk, is 57 MB; a frame compiles 5 programs late
 const AGREE = 0.02, SLACK = 30000;              // the game's megabytes and the network record's: within 2%, or 30 KB
@@ -44,6 +44,8 @@ const fails = [];
     [line({ ...costOf([]), failed: true }), 'Ropewalk did not load: it failed after 4.3 s'],
   ];
   for (const [got, text] of want) if (got !== text) fails.push(`the line reads "${got}", not "${text}"`);
+  const n = named([{ ...full, name: 'http://h:1/' }, { ...full, transferSize: 31000, name: 'http://h:1/assets/tex/a.avif' }, { ...full, transferSize: 2500000, name: 'http://h:1/assets/hdri/big.sky' }, { ...held, name: 'http://h:1/assets/tex/b.avif' }, { ...blank, name: 'http://h:1/assets/tex/c.avif', initiatorType: 'fetch', duration: 12.4 }]);
+  if (n.largest.join('; ') !== 'big.sky 2.50 MB; a.avif 0.03 MB' || n.notTold.join('; ') !== 'c.avif (fetch, 12 ms)') fails.push(`the files worth naming come out as ${JSON.stringify(n)}`);
   if (!ours('http://h:1/assets/tex/a.avif', 'http://h:1') || ours('http://h:1/status', 'http://h:1') || ours('blob:http://h:1/x', 'http://h:1') || ours('http://else/assets/a', 'http://h:1')) fails.push('the page\'s own files are told apart wrongly');
 }
 
@@ -98,6 +100,7 @@ const late = state.stats.late || [];
 console.log(`    shader programs: ${state.stats.programs}, compiled while drawing: ${late.length}${late.length ? ' (' + [...new Set(late)].join(', ') + ')' : ''}`);
 if (first.load.kind !== 'page' || first.load.failed) fails.push(`the first load is told as "${first.load.kind}"${first.load.failed ? ', failed' : ''}`);
 if (first.load.cache) fails.push(`a first visit states ${first.load.cache} files from the cache`);
+if (!/\.sky \d+\.\d\d MB$/.test(first.load.largest?.[0] || '') || first.load.largest.length !== 8) fails.push(`the largest files of a first visit are named as ${JSON.stringify(first.load.largest)}`);
 if (total > BUDGET_MB * 1e6) fails.push(`the download is over ${BUDGET_MB} MB`);
 if (late.length > LATE) fails.push(`${late.length} programs were compiled while drawing (${LATE} allowed)`);
 

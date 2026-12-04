@@ -146,6 +146,9 @@ export class Trace {
     const parts = p ? [p.code ? `the page and its code ${s(p.code)}` : '', `the level's files and build ${s(p.level)}`, `shaders and textures to the graphics card ${s(p.card)}`, `first frames ${s(p.frames)}`].filter(Boolean).join(', ') : '';
     this.add('load', [`load: ${l.text}`, parts, `preset ${l.quality}`].filter(Boolean).join(' | '),
       { level: l.level, how: l.kind, seconds: r1(l.seconds), mb: r1(l.bytes / 1e6), files: l.files, cache: l.cache, same: l.same, untold: l.untold, failed: !!l.failed }, 0, true);
+    // Which files: on a visit that took some from the cache, the ones it downloaded all the same; and any the browser did not tell of.
+    const some = (head, list) => { let s = ''; for (const x of list) { if (head.length + s.length + x.length > 380) break; s += (s ? ', ' : '') + x; } return s ? head + s : ''; };
+    for (const text of [l.cache ? some('load, downloaded although files came from the cache: ', l.largest || []) : '', some('load, not told by the browser: ', l.notTold || [])]) if (text) this.add('load', text, { level: l.level, how: l.kind }, 0, true);
   }
 
   measure() {

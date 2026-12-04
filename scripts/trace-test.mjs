@@ -10,6 +10,10 @@ const base = process.argv[2] || 'http://localhost:5178';
 const { browser, page, errors } = await launch();
 const posts = [];
 page.on('response', async (r) => { if (r.url().endsWith('/trace')) posts.push({ status: r.status(), body: r.request().postData() }); });
+// Another level's menu first, then the match: the second visit takes the files the two levels share from this browser's
+// cache and downloads the rest, so the trace has files to name that were downloaded all the same.
+await page.goto(`${base}/?level=ropewalk&q=low&trace=1`);
+await page.waitForFunction(() => window.__irontide?.loads.length > 0, null, { timeout: 180000 });
 await page.goto(`${base}/?auto=dm&bots=5&level=drydock&q=low&trace=1`);
 await page.waitForFunction(() => window.__irontide?.game.me?.alive, null, { timeout: 180000 });
 await page.waitForTimeout(6000);
@@ -83,6 +87,7 @@ if (!sent.some((e) => e.kind === 'size')) fails.push('the governor\'s line was n
 const loadsSent = sent.filter((e) => e.kind === 'load');
 if (!loadsSent.some((e) => e.level === 'drydock' && e.seconds > 0 && /^load: Drydock loaded in [\d.]+ s.* MB downloaded · \d+ of \d+ files from this browser's cache.* \| .*shaders and textures to the graphics card [\d.]+ s.* \| preset /.test(e.text))) fails.push(`no line for the load of the level was posted (${loadsSent.map((e) => e.text).join(' // ') || 'none'})`);
 if (loadsSent.some((e) => e.text.length > 400)) fails.push('a load\'s line is longer than the 400 characters a server keeps');
+if (!loadsSent.some((e) => /^load, downloaded although files came from the cache: \S+\.sky \d+\.\d\d MB/.test(e.text))) fails.push('the files a repeat visit downloaded all the same are not named');
 for (const e of loadsSent) console.log('caught:', e.text);
 const told = await page.evaluate(() => !document.getElementById('menu').classList.contains('hidden') && document.getElementById('menuMsg').textContent);
 if (!/lost the graphics card/.test(told || '')) fails.push(`the player was not told of the lost context (menu: ${told === false ? 'not shown' : JSON.stringify(told)})`);
