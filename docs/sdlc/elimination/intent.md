@@ -1,8 +1,8 @@
 # Elimination: intent
 
-status: draft 2026-12-04, changed 2026-12-05: the owner likes the intent and wants one life as a setting of team
-deathmatch, not a mode of its own (D-142). The points marked **Q1** to **Q7** are my recommendations and wait for
-the grill · bead irontide-doj
+status: draft 2026-12-04, changed 2026-12-05: one life is a setting of team deathmatch, not a mode of its own
+(D-142); the grill's first round is answered (D-144) and its second is put. The marks **Q1** to **Q7** below are
+the first draft's and no longer open as written · bead irontide-doj
 
 ## Problem
 

@@ -33,7 +33,9 @@ owner's page with [player feedback](../player-feedback/spec.md)
 5. **The numbers**, for the last 7 days, the last 30 days and everything:
    - players, play days, matches, play time;
    - for each player: the callsign last used, play days, matches, play time, the level played most, last seen;
-   - for each level and each mode: play time and its share, matches, players;
+   - for each level and each mode: play time and its share, matches, players. A record keeps a mode's setting
+     beside it where the setting makes another game of it (team deathmatch with one life a round): the two are
+     two rows (D-144);
    - room play and own play apart, and together.
 6. **How the server owner reads them** (the owner: "an easy way for me to get the numbers on my server"). The
    server owner's page has a part "Statistics" beside "Feedback", behind the same key. A browser that has given
