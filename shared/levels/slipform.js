@@ -7,9 +7,10 @@
 // short faces, west and east, carry scaffolding with decks level with every floor. Nobody leaves the plate; inside it
 // a drop from one floor to the next is a way down like any other.
 //
-//   F1 (y 0)   rooms and corridors                 BLUE's base at the west end
-//   F2 (y 4)   one open slab: columns, stacks, a site office
-//   F3 (y 8)   the same rooms, as formwork         RED's base at the east end
+//   F1 (y 0)   a walled hall at each end, open round it   BLUE's base at the west end
+//   F2 (y 4)   one open slab: columns, the two wide ramps
+//   F3 (y 8)   the same halls, as formwork                RED's base at the east end
+// The floors are kept open (the owner, D-149): cover is the frame itself, the core, the ramps and a few big things.
 //   deck (12)  formwork and steel: the high ground
 //
 // Ways between two floors, seven each: a ramp five metres wide beside the core, to fight on, with formwork panels
@@ -114,7 +115,7 @@ const inside = (x, z, [a, b, c, d], pad = 0.5) => x > a - pad && x < c + pad && 
 const CLEAR_OF = {      // what a column must keep out of, floor by floor: the holes it would stand in, and the stairs
   1: [...SHAFTS, CRANE, WELL(1), [-16, 13, -11.32, 15], [-13.6, -11, -7.2, -9.4], WIDE_AT(1)],
   2: [...SHAFTS, CRANE, ...HOLES2, ...HOLES3, WIDE_AT(1), WIDE_AT(-1)],
-  3: [...SHAFTS, CRANE, ...HOLES3, WIDE_AT(-1), [-12.18, -6.6, -7.5, -5.2], [7.5, 5.2, 12.18, 6.6], [12.5, -1, 15, 1]],      // the last: room round RED's stand
+  3: [...SHAFTS, CRANE, ...HOLES3, WIDE_AT(-1), [-12.18, -6.6, -7.5, -5.2], [7.5, 5.2, 12.18, 6.6], [12.5, -1, 16, 1]],      // the last: room round RED's stand
 };
 for (const x of [-21.5, -14, -7, 0, 7, 14, 21.5]) for (const z of [-14.5, -7, 0, 7, 14.5]) {
   for (const [n, y] of [[1, F1], [2, F2], [3, F3]]) {
@@ -207,20 +208,20 @@ for (const e of [-1, 1]) {
 // hand outside the slab's edge, so the steel stair on the south edge and its twin keep their width.
 for (const z of [Z0 - 0.06, Z1 + 0.06]) { net(X0, z, D0, z, F1, F3 + NET); net(D0, z, D1, z, F1, DECK + NET); net(D1, z, X1, z, F1, F3 + NET); }
 
-// ---------------------------------------------------------------- F1 and F3: the same plan of rooms
-// A hall in the middle round the core; a block of rooms at each end, the base hall between two rows of them. On F1
-// the walls are built and reach the ceiling. On F3 the same plan stands as formwork, 2.4 m high and open to the sky
-// or to the deck: so the two bases, one on each of these floors, are left and reached by the same doors.
+// ---------------------------------------------------------------- F1 and F3: the same plan
+// At each end a hall, the base's: two side walls and a front. The side walls end five metres short of the front, so
+// the hall is open to the rest of the floor at both its inner corners as well as by its doors, and the floor round it
+// is one space from end to end. On F1 the walls are built and reach the ceiling. On F3 the same plan stands as
+// formwork, 2.4 m high and open to the sky or to the deck: so the two bases, one on each of these floors, are left
+// and reached the same way.
 const rooms = (y, built) => {
   const P = (axis, at, from, to, doors) => wall(axis, at, from, to, y, y + (built ? CLEAR : 2.4), built ? 0.2 : 0.12, built ? 'plaster_in' : 'timber',
     doors.map(([a, w = 1.6]) => ({ a: a - w / 2, b: a + w / 2, y0: y, y1: y + (built ? 2.3 : 2.4) })), built ? {} : { tint: PLY });
   for (const s of [1, -1]) {
     const f = (v) => flip(s, v), span = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
-    P('x', f(-7), ...span(-22, built ? -7 : -12.4), [[f(-17.5)], ...(built ? [[f(-10.5)]] : [])]);      // the rooms on the far side of the base hall; on F3 the wall stops where the stair to the deck stands
-    P('x', f(7), ...span(-22, -7), [[f(-18)], [f(-9.5)]]);                // and on the near side
-    P('z', f(-7), ...span(-15, -7), [[f(-12.6)]]);                        // the block's end walls towards the middle hall
-    P('z', f(-7), ...span(7, 15), [[f(10.3)]]);
-    P('z', f(-7), ...span(-7, 7), [[f(-4.5), 2], [f(4.5), 2]]);           // the base hall opens on the middle hall by two wide doors
+    P('x', f(-7), ...span(-22, -12.4), [[f(-17.5)]]);                     // the hall's side walls, a door in each; on F3 the stair to the deck stands where one ends
+    P('x', f(7), ...span(-22, -12.4), [[f(-18)]]);
+    P('z', f(-7), ...span(-7, 7), [[f(-4.5), 2], [f(4.5), 2]]);           // its front, towards the middle of the floor, with two wide doors
     P('z', f(-14), ...span(-15, -11.6), []);                              // a stub of wall: on F1 beside the ramp's foot, cover for whoever comes down it
   }
 };
@@ -228,24 +229,23 @@ rooms(F1, true); rooms(F3, false);
 // A hoarding stands 2.7 m in from each scaffolded face on every floor, with a gap in its middle: whoever starts behind
 // it or comes in off the scaffold is not seen from the other end of the floor (the core stands between the two gaps).
 for (const y of [F1, F2, F3]) for (const x of [-19.3, 19.3]) wall('z', x, -9, 9, y, y + 2.4, 0.12, 'timber', [{ a: -2, b: 2, y0: y, y1: y + 2.4 }], { tint: PLY });
-// What stands about: stacks of board and block, chest high: too high to jump on, low enough to see a head over.
+// What stands about: stacks of board and block, chest high: too high to jump on, low enough to see a head over. Few,
+// and each where it is somebody's cover: in the halls, and by the heads and feet of the wide ramps.
 // Within a few metres of where someone lands who drops through a hole in the floor above, a stack reaches the slab
 // (`UP`): its top would hold them where no bot could follow.
 const UP = 'to the slab';
 const stack = (x, z, w, d, y, h = 1.4) => box(x - w / 2, z - d / 2, x + w / 2, z + d / 2, y, y + (h === UP ? CLEAR : h), 'timber', { tint: BOARD });
-for (const [x, z, w, d, h] of [[-10.5, 0, 1.2, 2.4], [-17, -11, 2.4, 1.2], [-18.5, 11.5, 1.2, 2.4], [0, -10.5, 2.4, 1.2], [10.5, 0, 1.2, 2.4, UP], [17, 11, 2.4, 1.2], [18.5, -11.5, 1.2, 2.4], [-3, 6.5, 1.2, 1.2, UP], [3, -6.5, 1.2, 1.2, UP]]) stack(x, z, w, d, F1, h);
+for (const [x, z, w, d, h] of [[-10.5, 0, 1.2, 2.4], [-18.5, 11.5, 1.2, 2.4], [10.5, 0, 1.2, 2.4, UP], [18.5, -11.5, 1.2, 2.4]]) stack(x, z, w, d, F1, h);
 
 // ---------------------------------------------------------------- F2: one open slab
 // Long lines across it, broken by the columns, the core, the two wide ramps (one comes up through it, one stands on
-// it), stacks and two half-built walls of blockwork. The site office that stood here gave its place to the upper ramp.
-for (const [x, z, w, d, h] of [[-16.4, -8, 2.4, 1.2], [-16.9, 8.5, 1.2, 2.4], [-8, 7, 2.4, 1.2], [-8.5, -7.5, 1.2, 2.4], [-3.6, 6.6, 2.4, 1.2], [9, 5.5, 1.2, 2.4], [10, -3.5, 2.4, 1.2],
-  [16.3, 8, 2.4, 1.2], [16.9, -8.5, 1.2, 2.4], [21.4, -11, 1.2, 2.4], [-21.4, 11, 1.2, 2.4], [8.5, 14.4, 2.4, 1.2]]) stack(x, z, w, d, F2, h);
+// it), four stacks and two half-built walls of blockwork. The site office that stood here gave its place to the upper ramp.
+for (const [x, z, w, d, h] of [[-16.4, -8, 2.4, 1.2], [-8.5, -7.5, 1.2, 2.4], [9, 5.5, 1.2, 2.4], [16.3, 8, 2.4, 1.2]]) stack(x, z, w, d, F2, h);
 for (const s of [1, -1]) wall('z', flip(s, -11.5), ...(s > 0 ? [5.5, 11.5] : [-11.5, -5.5]), F2, F2 + 1.5, 0.3, 'brick', [], { tint: '#b8b2a6' });      // blockwork, chest high
 
 // ---------------------------------------------------------------- F3: what stands about
-// Its rooms are the formwork above. Under the deck stand props; the two ends lie open to the sky.
-for (const s of [1, -1]) for (const [x, z] of [[-1.2, -12], [1.4, 12.4]]) if (!inside(flip(s, x), flip(s, z), WIDE_HOLE(-1), 0.3)) box(flip(s, x) - 0.08, flip(s, z) - 0.08, flip(s, x) + 0.08, flip(s, z) + 0.08, F3, F3 + CLEAR, 'steel', { tint: STEELC });
-for (const [x, z, w, d] of [[-3.4, -11.5, 2.4, 1.2], [0.5, 12.5, 2.4, 1.2], [-3, 6.5, 1.2, 1.2], [3, -6.5, 1.2, 1.2], [-17, -11, 2.4, 1.2], [-18.5, 11.5, 1.2, 2.4], [17, 11, 2.4, 1.2], [18.5, -11.5, 1.2, 2.4]]) stack(x, z, w, d, F3);      // nobody drops onto this floor: the deck's edges and its stairs are closed
+// Its halls are the formwork above; the two ends lie open to the sky.
+for (const [x, z, w, d] of [[-18.5, 11.5, 1.2, 2.4], [18.5, -11.5, 1.2, 2.4]]) stack(x, z, w, d, F3);      // nobody drops onto this floor: the deck's edges and its stairs are closed
 for (const x of [-9.3, 9.3]) wall('z', x, -1.2, 1.2, F3, F3 + 1.5, 0.12, 'timber', [], { tint: PLY });                                                                    // before each hall's doors: a panel, which has no top to stand on
 
 // ---------------------------------------------------------------- the working deck
@@ -256,7 +256,7 @@ for (const s of [1, -1]) {
   wall('z', flip(s, -5.4), ...span(-4.2, 4.2), DECK, DECK + 2.2, 0.3, 'timber', [{ a: -0.9, b: 0.9, y0: DECK, y1: DECK + 2.2 }], { tint: PLY });                                   // its ends, a gap in the middle
   wall('x', flip(s, -14.9), ...span(-7.5, -1.5), DECK, DECK + 1.5, 0.12, 'timber', [], { tint: PLY }); wall('x', flip(s, -14.9), ...span(1.5, 7.5), DECK, DECK + 1.5, 0.12, 'timber', [], { tint: PLY });      // the guard on the open face
   box(flip(s, -6.6), flip(s, -11), flip(s, -1), flip(s, -10.4), DECK, DECK + 0.35, 'steel', { tint: '#8a6a52' });      // a bundle of steel: a step up, a line of cover for whoever lies behind it
-  stack(flip(s, -4.5), flip(s, 8), 2.4, 1.2, DECK); stack(flip(s, 3.5), flip(s, 7.6), 1.2, 2.4, DECK);
+  stack(flip(s, -4.5), flip(s, 8), 2.4, 1.2, DECK);
 }
 // the deck's long edges are railed but for the heads of its two stairs: off them one would land on the formwork of the floor below
 rail(D0, Z0, D0, -6.6, DECK); rail(D0, -5.2, D0, Z1, DECK); rail(D1, Z0, D1, 5.2, DECK); rail(D1, 6.6, D1, Z1, DECK);
@@ -302,9 +302,9 @@ export default {
     { from: [6, 13.7, 12], to: [2, 13.8, 7], look: [-14, 9, -6], fov: 58, dur: 17 },
   ],
   // Capture the flag: BLUE's stand on the lowest floor, RED's on the upper one, each in its end's hall. RED's stands
-  // 2.5 m nearer the middle: whoever holds the upper floor is down through a hole in seconds, and the other side climbs.
-  // With both stands as deep, twenty seeded matches of bots gave the upper base two captures in three; so, 22 of 42.
-  flags: { 1: [-16.5, 0, F1], 2: [14, 0, F3] },
+  // 1.5 m nearer the middle: whoever holds the upper floor is down through a hole in seconds, and the other side climbs.
+  // With both stands as deep, twenty seeded matches of bots give the upper base 35 captures of 58; so, 28 of 56.
+  flags: { 1: [-16.5, 0, F1], 2: [15, 0, F3] },
   swapSides: true,                                     // the upper base has the high ground: the sides change bases with every new match
   spawns: {
     dm: [

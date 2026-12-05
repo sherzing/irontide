@@ -3,7 +3,8 @@
 status: accepted 2026-12-03: the owner answered the grill's three points (D-126) · changed 2026-12-05 with the
 build of the blockout (D-143): the scaffolds, the upper floor's rooms, where the upper stand is, and three of the
 bots' measures · changed 2026-12-05 by the owner after playing it (D-147): a net round every floor, nobody falls
-off the map; a wide ramp between each two floors to fight on · bead irontide-r6g · needs [floors](../floors/spec.md)
+off the map; a wide ramp between each two floors to fight on · changed 2026-12-05 by the owner (D-149): open
+floors, with few things standing about · bead irontide-r6g · needs [floors](../floors/spec.md)
 
 ## Words
 
@@ -22,11 +23,14 @@ off the map; a wide ramp between each two floors to fight on · bead irontide-r6
 2. **The size.** Each floor about 44 by 30 m, 4 m above the one below. The working deck covers a third
    of the plan and is the high ground: formwork, bundles of steel, the slipform itself. It suits 12 to 20
    players and is made for 16 to 20.
-3. **The floors differ.** The lowest is furthest along: partition walls, rooms, long corridors, short lines.
-   The middle one is open: columns, pallets, long lines across the slab, and the two wide ramps (one comes up
-   through it, one stands on it; the site office gave its place to the upper one). The upper one has the
-   lowest one's plan again, as formwork 2.4 m high and open above, with the working deck over its middle: the
-   two bases are left and reached by the same doors. A hoarding stands across each end of every floor.
+3. **The floors differ, and all are open** (the owner, D-149: "There is a lot of clutter ... a bit more open
+   spaces, which makes it a bit more playable"). The lowest is furthest along: at each end a hall of built walls,
+   the base's, open to the floor at its two inner corners and by a door in each side; round the halls the floor
+   is one space from end to end. The middle one is one slab: columns, long lines across it, and the two wide ramps
+   (one comes up through it, one stands on it). The upper one has the lowest one's plan again, as formwork 2.4 m
+   high and open above, with the working deck over its middle: the two bases are left and reached the same way.
+   A hoarding stands across each end of every floor. What stands about is little, twelve stacks in all where the
+   first plan had 33, and each is somebody's cover: in the halls, and by the heads and feet of the wide ramps.
 4. **Ways.** Between each two floors at least five:
    - a ramp 5 m wide and 10 m long beside the core, to fight on: a whole side goes up it abreast and is seen
      along it, two formwork panels stand across it as cover, and the floor above looks down on its upper part
@@ -51,7 +55,7 @@ off the map; a wide ramp between each two floors to fight on · bead irontide-r6
    looks.
 7. **Capture the flag** (D-125). BLUE's base is on the lowest floor, RED's on the upper one, at
    opposite ends of the plan; the middle floor is where they meet. The sides swap bases with every new match.
-   The upper stand is 2.5 m nearer the middle than the lower one: whoever holds the upper floor is down
+   The upper stand is 1.5 m nearer the middle than the lower one: whoever holds the upper floor is down
    through a hole in seconds, and the other side climbs.
 8. **Deathmatch and team deathmatch.** Soldiers start on all three floors; in team deathmatch each side has
    places on every floor, apart from the other's.
@@ -74,10 +78,14 @@ it); `scripts/storeys.mjs`; `client/src/characters.js` and `crewkit.js` only if 
    - *The plan* (`node scripts/storeys.mjs`). At least five ways between each two floors and six openings
      (printed); each of the three floors has at least 25% of the walkable area; no spawn point within 2 m of a
      fall that kills or in sight of the other side's; no place where a soldier fits and no bot finds a way.
+   - *Open floors.* The mean free line along each of the three floors at chest height, from places 2 m apart
+     and eight ways, is 8 m at the least (printed; the first plan had 6.4, 8.8 and 7.4 m, this one 8.6, 9.6
+     and 9.6).
    - *The stairs.* From the head of every stair its foot is in sight, and from its foot the head. Between each
      two of the three floors one way is at least 3.5 m wide as bots walk it (a ramp built 5 m wide).
    - *The bots.* A seeded deathmatch of ten minutes with 18: more kills than players; bots spend at least 15% of
-     their time on each floor; at least 1 kill in 8 is between floors (the two half a storey apart or more);
+     their time on each floor; at least 1 kill in 10 is between floors (the two half a storey apart or more; it
+     was 1 in 8 until the floors were opened, D-149: more kills since, and the more are on one floor);
      no bot stands for 10 s with nobody in sight; some kills have the shooter or the one hit on a wide way
      (17 of 378 in the seeded match).
    - *The edge.* From every face of every floor and of the deck a soldier runs outwards for 3 s, jumping all the

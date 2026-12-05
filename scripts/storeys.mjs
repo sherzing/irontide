@@ -12,14 +12,17 @@ import { LEVELS } from '../shared/levels/index.js';
  * room: m² from which a hole counts as an opening. edge: m within which a spawn point must have no deadly edge.
  * trap: m² from which a place where a soldier fits and the grid has no cell is listed.
  * run: a player's pace without a sprint, m/s. middle: the middle of a floor is every cell within this many m of the plan's.
+ * grid: how far apart, m, the places lie from which a floor's openness is looked at; far: no line is counted longer, m.
  */
-export const STOREYS = { near: 0.3, step: 0.75, room: 1, edge: 2, run: 4.6, middle: 4, eye: 1.6, chest: 1.2, trap: 0.25 };
+export const STOREYS = { near: 0.3, step: 0.75, room: 1, edge: 2, run: 4.6, middle: 4, eye: 1.6, chest: 1.2, trap: 0.25, grid: 2, far: 30 };
 
 /**
- * { floors: [{ y, area, share }], between: [{ from, to, ways: [{ foot, head, sees }], openings: [{ x, z, area }] }],
+ * { floors: [{ y, area, share, sees }], between: [{ from, to, ways: [{ foot, head, sees }], openings: [{ x, z, area }] }],
  *   edgy: [spawn points within STOREYS.edge m of a fall that kills], seen: [pairs of spawn points of the two sides that
  *   see each other], walks: [s from each side's flag stand to the middle of the middle floor],
  *   traps: [places where a soldier fits and the grid has no cell, beside the grid] }
+ * `sees`, of a floor: how open it is. From places `grid` m apart, eight ways along the floor at chest height, the mean length in m
+ * of the line until something stands in the way or the level ends (no line longer than `far`).
  * A way is a stair a soldier walks both up and down; `sees`: from its head its foot is in sight, and from its foot the head;
  * `wide`: how wide it is half way up, m, as bots walk it (half a metre less than it is built on each side); `box`: the ground it covers.
  */
@@ -116,7 +119,20 @@ export function storeyFacts(level) {
   const b = level.bounds, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2, my = F[Math.floor((F.length - 1) / 2)];
   const target = cells.filter((c) => Math.abs(c.y - my) <= C.near && Math.hypot(c.x - cx, c.z - cz) <= C.middle);
   const walks = level.flags ? [1, 2].map((t) => { const [x, z, y = b.groundY || 0] = level.flags[t]; let best = Infinity; for (const c of target) best = Math.min(best, len({ x, z }, nav.path(x, z, c.x, c.z, y, c.y))); return best / C.run; }) : [];
-  return { floors: F.map((y, f) => ({ y, area: count[f] * cell2, share: count[f] / total })), between, edgy, seen, walks, traps };
+  // ---- how open each floor is
+  const sees = F.map((fy) => {
+    let sum = 0, n = 0;
+    for (let x = b0.minX + 1; x < b0.maxX; x += C.grid) for (let z = b0.minZ + 1; z < b0.maxZ; z += C.grid) {
+      if (nav.cellIn(nav.ci(x), nav.cj(z), fy, C.near) < 0) continue;
+      for (let k = 0; k < 8; k++) {
+        const dx = Math.sin(k * Math.PI / 4), dz = Math.cos(k * Math.PI / 4); let d = 0;
+        while (d < C.far) { const px = x + dx * (d + 1), pz = z + dz * (d + 1); if (px < b0.minX || px > b0.maxX || pz < b0.minZ || pz > b0.maxZ || !world.los(x, fy + C.chest, z, px, fy + C.chest, pz)) break; d++; }
+        sum += d; n++;
+      }
+    }
+    return n ? sum / n : 0;
+  });
+  return { floors: F.map((y, f) => ({ y, area: count[f] * cell2, share: count[f] / total, sees: sees[f] })), between, edgy, seen, walks, traps };
 }
 /** The same in a few lines, for a person to read. */
 export function storeyLines(level, f) {
@@ -126,6 +142,7 @@ export function storeyLines(level, f) {
     ...f.between.map((p) => `  ${p.from} m to ${p.to} m: ${p.ways.length} ways, the widest ${Math.max(0, ...p.ways.map((w) => w.wide)).toFixed(1)} m${p.ways.some((w) => !w.sees) ? ` (${p.ways.filter((w) => !w.sees).length} whose head and foot do not see each other: ${p.ways.filter((w) => !w.sees).map((w) => at(w.foot)).join(' ')})` : ''}, feet at ${p.ways.map((w) => at(w.foot)).join(' ')}; ${p.openings.length} openings, ${p.openings.map((o) => `${o.area.toFixed(0)} m² at ${at(o)}`).join(', ')}`),
     `  spawn points beside a fall that kills: ${f.edgy.length ? f.edgy.map((p) => `${p.list} ${at(p)} at ${p.y} m`).join(', ') : 'none'}; in sight of the other side's: ${f.seen.length ? f.seen.slice(0, 6).map((s) => `${s.a.list} ${at(s.a)} at ${s.a.y} m and ${s.b.list} ${at(s.b)} at ${s.b.y} m`).join(', ') + (f.seen.length > 6 ? ` and ${f.seen.length - 6} more` : '') : 'none'}`,
     `  places where a soldier fits and no bot finds a way: ${f.traps.length ? f.traps.map((p) => `${p.area.toFixed(1)} m² at ${at(p)} on the floor at ${p.y} m`).join(', ') : 'none'}`,
+    `  free line along the floor at chest height, on average: ` + f.floors.map((s) => `${s.sees.toFixed(1)} m at ${s.y} m`).join(', '),
     f.walks.length ? `  to the middle of the middle floor at a run: BLUE's stand ${f.walks[0].toFixed(1)} s, RED's ${f.walks[1].toFixed(1)} s` : '',
   ].filter(Boolean);
 }
