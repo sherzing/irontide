@@ -2,6 +2,10 @@
 
 status: accepted 2026-12-03: the owner answered the grill's three points (D-126) · bead irontide-r6g
 
+Changed by the owner 2026-12-05, after playing the blockout (D-147): the edge is not there to fall from. A net
+hangs round every floor, as on a building site, and nobody falls off the map. And between the floors there are
+wide ramps to fight on, besides the stairs. The text below stands as it was accepted.
+
 ## Problem
 
 No level is built in floors. With [floors](../floors/intent.md) the game can have them, and bots can walk them,

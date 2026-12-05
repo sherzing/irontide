@@ -17,11 +17,14 @@ export function perches(level) {
   const world = new World(levelColliders(level), level.killY), nav = new NavGrid(world, level.bounds, level.navCell, { keepOff: true });
   const off = nav.off, n = off.i.length, w = nav.w, key = (i, j) => j * w + i;
   const at = new Map();                                        // column -> the places to stand there that are off the grid
-  for (let k = 0; k < n; k++) { const q = key(off.i[k], off.j[k]); if (at.has(q)) at.get(q).push(k); else at.set(q, [k]); }
+  // The grid keeps a place on a slab also where something up to 1.1 m high stands on it (a stair's lower steps: the
+  // grid asks elsewhere whether a soldier gets onto them). Inside such a thing nobody stands: not a place here.
+  const stands = (k) => { const x = nav.minX + (off.i[k] + 0.5) * nav.cell, z = nav.minZ + (off.j[k] + 0.5) * nav.cell; return [[0, 0], [0.15, 0], [-0.15, 0], [0, 0.15], [0, -0.15]].some(([dx, dz]) => !world.blocked(x + dx, off.y[k], z + dz, PLAYER.height, PLAYER.radius)); };
+  for (let k = 0; k < n; k++) { if (!stands(k)) continue; const q = key(off.i[k], off.j[k]); if (at.has(q)) at.get(q).push(k); else at.set(q, [k]); }
   // places: such cells side by side, no more than a step apart in height
   const place = new Int32Array(n).fill(-1), places = [];
   for (let s = 0; s < n; s++) {
-    if (place[s] >= 0) continue;
+    if (place[s] >= 0 || !stands(s)) continue;
     const cells = [], stack = [s]; place[s] = places.length;
     while (stack.length) {
       const k = stack.pop(); cells.push(k);

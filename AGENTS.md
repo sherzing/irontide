@@ -233,6 +233,12 @@ needs neither a browser nor the assets goes into the workflow too.
   stair's side with one screen as high as its head, never with a rail that follows its steps. `level-map` draws one plan a floor, `level-lines` the
   longest line on each floor and between floors. Whoever is above is quicker down than the other is up: a base on
   an upper floor wins more flags, and the plan has to give that back (D-143).
+  The net nobody leaves the map over (`net` in the level) is one solid with `visible: false` and cords drawn with
+  `collide: false`: the sky and the daylight come through. To the grid it is a wall, where a rail is not: what
+  stood 1.2 m from a rail now leaves a strip no bot walks, and `storeys.mjs` names it. `storeys.mjs` also gives each
+  way's width as bots walk it (a ramp built 5 m wide reads 5.0; a stair 1.4 m wide 1.5). The grid keeps a place to
+  stand on a slab inside a solid 0.6 to 1.1 m high that stands on it, such as a gentle stair's lower steps
+  (irontide-cqy); `perch.mjs` skips a place where no soldier stands.
 - **Bots' numbers.** sim-test holds the mean kills of five seeded matches a level (`BEFORE`). A change that is
   meant to move a bot's aim, sight or way moves them: write the new numbers there and say why in the commit. Any
   other change must leave them within a tenth.

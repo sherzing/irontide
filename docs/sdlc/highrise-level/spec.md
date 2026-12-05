@@ -2,7 +2,8 @@
 
 status: accepted 2026-12-03: the owner answered the grill's three points (D-126) · changed 2026-12-05 with the
 build of the blockout (D-143): the scaffolds, the upper floor's rooms, where the upper stand is, and three of the
-bots' measures · bead irontide-r6g · needs [floors](../floors/spec.md)
+bots' measures · changed 2026-12-05 by the owner after playing it (D-147): a net round every floor, nobody falls
+off the map; a wide ramp between each two floors to fight on · bead irontide-r6g · needs [floors](../floors/spec.md)
 
 ## Words
 
@@ -22,25 +23,32 @@ bots' measures · bead irontide-r6g · needs [floors](../floors/spec.md)
    of the plan and is the high ground: formwork, bundles of steel, the slipform itself. It suits 12 to 20
    players and is made for 16 to 20.
 3. **The floors differ.** The lowest is furthest along: partition walls, rooms, long corridors, short lines.
-   The middle one is open: columns, pallets, a site office, long lines across the slab. The upper one has the
+   The middle one is open: columns, pallets, long lines across the slab, and the two wide ramps (one comes up
+   through it, one stands on it; the site office gave its place to the upper one). The upper one has the
    lowest one's plan again, as formwork 2.4 m high and open above, with the working deck over its middle: the
    two bases are left and reached by the same doors. A hoarding stands across each end of every floor.
 4. **Ways.** Between each two floors at least five:
+   - a ramp 5 m wide and 10 m long beside the core, to fight on: a whole side goes up it abreast and is seen
+     along it, two formwork panels stand across it as cover, and the floor above looks down on its upper part
+     over a rail. The reference for it is the wide ramp of a well-known tower map, taken for what it does, not
+     for its plan: a way that is a fight's ground, flanked by narrow ways and overlooked from above;
    - the two stair shafts in the core, 1.4 m wide, between walls, each flight a whole floor long: safe from the
      sides, a trap from above;
-   - an open stair of steel on the slab's edge, with no rail on its outer side;
-   - a ramp of planks through a hole in the slab, walked as fine steps;
-   - a hole to drop through, a way down only;
+   - an open stair of steel on the slab's edge, the net on its outer side;
+   - a narrow ramp of planks through a hole in the slab, walked as fine steps;
    - on the two scaffolded faces, the scaffold's own stairs outside the frame, in sight of half the level.
 
    Two ways lead up to the working deck. What joins the lowest and the middle floor at one place joins the
    middle and the upper one at the place half way round the plan: each side has the same ways to the middle.
 5. **Openings.** At least six: the crane's hole through every slab, a wide well in the middle floor that the
-   upper floor looks down into, the stairs' wells, and the open edges. Where someone can drop, the floor below
+   upper floor looks down into, the stairs' wells and the wide ramps' holes. Where someone can drop, the floor below
    is clear for four metres or what stands there reaches the slab: a top to land on would hold them for good.
-6. **The edge.** Two faces are open: off them is a fall to the ground and counts as a fall does today, down and
-   nobody's point. On the two scaffolded faces the scaffold's decks lie level with each floor and have a rail
-   outside: nobody falls there. Inside, a drop from one floor to the next costs nothing.
+6. **The edge.** A net hangs round every floor and round the working deck, 2.8 m high above the floor it guards:
+   nobody leaves the map, by walking or by a jump (the owner, D-147: "a net to make it look like a construction
+   side, but you can't really fall outside of the map"). Looks, daylight and bullets pass it. On the two
+   scaffolded faces it hangs outside the scaffold, whose decks lie level with each floor. Inside, a drop from
+   one floor to the next costs nothing. In the blockout the net is cords a metre apart; its mesh comes with the
+   looks.
 7. **Capture the flag** (D-125). BLUE's base is on the lowest floor, RED's on the upper one, at
    opposite ends of the plan; the middle floor is where they meet. The sides swap bases with every new match.
    The upper stand is 2.5 m nearer the middle than the lower one: whoever holds the upper floor is down
@@ -66,12 +74,14 @@ it); `scripts/storeys.mjs`; `client/src/characters.js` and `crewkit.js` only if 
    - *The plan* (`node scripts/storeys.mjs`). At least five ways between each two floors and six openings
      (printed); each of the three floors has at least 25% of the walkable area; no spawn point within 2 m of a
      fall that kills or in sight of the other side's; no place where a soldier fits and no bot finds a way.
-   - *The stairs.* From the head of every stair its foot is in sight, and from its foot the head.
+   - *The stairs.* From the head of every stair its foot is in sight, and from its foot the head. Between each
+     two of the three floors one way is at least 3.5 m wide as bots walk it (a ramp built 5 m wide).
    - *The bots.* A seeded deathmatch of ten minutes with 18: more kills than players; bots spend at least 15% of
      their time on each floor; at least 1 kill in 8 is between floors (the two half a storey apart or more);
-     no bot stands for 10 s with nobody in sight.
-   - *The edge.* A soldier who walks off an open face is down by a fall and nobody's score moves; one who walks
-     out of a scaffolded face stands on the scaffold, at its rail.
+     no bot stands for 10 s with nobody in sight; some kills have the shooter or the one hit on a wide way
+     (17 of 378 in the seeded match).
+   - *The edge.* From every face of every floor and of the deck a soldier runs outwards for 3 s, jumping all the
+     way (74 runs): afterwards he is alive and stands no lower than the lowest floor.
    - *The bases.* Twenty seeded capture-the-flag matches with 18: each base takes 40 to 60% of all captures
      (printed), and every match sees a take.
    - *Walks.* On foot, each side needs the same time to the middle floor's middle, give or take 2 s (printed).

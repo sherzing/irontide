@@ -3,17 +3,19 @@
 // This is the blockout (docs/sdlc/highrise-level/spec.md): everything that can be touched, and no looks yet.
 //
 // The plate is 44 m (x, west to east) by 30 m (z, north to south). Floors at y = 0, 4 and 8; the deck at 12 over the
-// middle third. The long faces, north and south, are open: off them is a fall. The short faces, west and east, carry
-// scaffolding with decks level with every floor and a rail outside.
+// middle third. Round every floor hangs a net: the long faces, north and south, are open to the sky behind it, the
+// short faces, west and east, carry scaffolding with decks level with every floor. Nobody leaves the plate; inside it
+// a drop from one floor to the next is a way down like any other.
 //
 //   F1 (y 0)   rooms and corridors                 BLUE's base at the west end
 //   F2 (y 4)   one open slab: columns, stacks, a site office
 //   F3 (y 8)   the same rooms, as formwork         RED's base at the east end
 //   deck (12)  formwork and steel: the high ground
 //
-// Ways between two floors, six each: the two stair shafts of the core, a steel stair on an
-// open edge, a ramp of planks through a hole, and a stair on each scaffold. Ways down only: the crane's hole and a drop
-// hole. The wells are railed: openings to look and shoot through. Whatever joins F1 and F2 at (x, z) joins F2 and F3 at (-x, -z): each side has the same ways to the
+// Ways between two floors, seven each: a ramp five metres wide beside the core, to fight on, with formwork panels
+// for cover and the floor above looking down on it over a rail; the two stair shafts of the core, a steel stair on an
+// edge, a narrow ramp of planks through a hole, and a stair on each scaffold. A way down only: the crane's hole.
+// The wells are railed: openings to look and shoot through. Whatever joins F1 and F2 at (x, z) joins F2 and F3 at (-x, -z): each side has the same ways to the
 // middle floor. Two steel stairs lead from F3 up to the deck, and nothing else leads off it: its edges are railed.
 import { createKit } from './kit.js';
 
@@ -40,6 +42,21 @@ const screen = (x0, z0, x1, z1, y0, y1) => {
   const t = 0.04, alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
   if (alongX) box(x0, z0 - t, x1, z0 + t, y0, y1, 'grid', { tint: MESH, bullet: false, sight: false, railing: true });
   else box(x0 - t, z0, x0 + t, z1, y0, y1, 'grid', { tint: MESH, bullet: false, sight: false, railing: true });
+};
+/**
+ * The net round the plate, from y0 up to y1: as high as nobody jumps. Looks and bullets pass it, a soldier does not.
+ * What stops him is one solid that is not drawn; what is drawn is cords a metre apart, which stop nothing: so the sky
+ * and the daylight come through it, as through a net. (The looks give it a mesh of its own later.)
+ */
+const NET = 2.8, CORD = '#5f8f7c';      // how far above the highest floor it guards a net reaches, m: a jump lifts a soldier 1.1 m
+const net = (x0, z0, x1, z1, y0, y1) => {
+  const t = 0.04, th = 0.025, alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0), a0 = alongX ? Math.min(x0, x1) : Math.min(z0, z1), a1 = alongX ? Math.max(x0, x1) : Math.max(z0, z1);
+  if (alongX) box(a0, z0 - t, a1, z0 + t, y0, y1, 'grid', { visible: false, bullet: false, sight: false, railing: true });
+  else box(x0 - t, a0, x0 + t, a1, y0, y1, 'grid', { visible: false, bullet: false, sight: false, railing: true });
+  const cord = (a, b, ya, yb) => (alongX ? box(a, z0 - th, b, z0 + th, ya, yb, 'paint', { tint: CORD, collide: false, cover: false }) : box(x0 - th, a, x0 + th, b, ya, yb, 'paint', { tint: CORD, collide: false, cover: false }));
+  for (let y = y0 + 1; y < y1 - 0.3; y += 1) cord(a0, a1, y - th, y + th);
+  cord(a0, a1, y1 - 2 * th, y1);
+  for (let a = a0; a < a1 + 0.5; a += 1) { const p = Math.min(a, a1 - 2 * th); cord(p, p + 2 * th, y0, y1); }
 };
 /**
  * A slab with its top at y over [x0, x1] x [z0, z1], left out over each hole [hx0, hz0, hx1, hz1]. It is laid as
@@ -74,9 +91,13 @@ const CRANE = [-2, -2, 2, 2];                                             // the
 const EDGE_STAIR = (s) => rect(s, -16, 13, -11.32, 15);                   // a notch in the open edge over the steel stair
 const RAMP = (s) => rect(s, -13.6, -11.4, -7.2, -9);                      // over the ramp of planks
 const WELL = (s) => rect(s, 12, -4, 19, 4);                               // a wide well: the floor above looks down into the one below
-const DROP = (s) => rect(s, -2, 8, 0.4, 10.4);                            // a hole to drop through: a way down only
-const HOLES2 = [...SHAFT2, CRANE, EDGE_STAIR(1), RAMP(1), WELL(1), DROP(1)];
-const HOLES3 = [...SHAFT3, CRANE, EDGE_STAIR(-1), RAMP(-1), WELL(-1), DROP(-1)];
+// The wide ramp: 20 steps of 0.2 m, 10 m long and 5 m wide, south of the core from F1 to F2 and north of it from F2 to
+// F3, both rising eastwards: each side finds the foot of one and the head of the other on its own half.
+const WIDE = { x0: -5, x1: 5, n: 20, run: 0.5, w: 5, z: 10, over: -2 };     // over: from this x on the slab above is left out
+const WIDE_HOLE = (s) => (s > 0 ? [WIDE.over, WIDE.z - WIDE.w / 2, WIDE.x1, WIDE.z + WIDE.w / 2] : [WIDE.over, -WIDE.z - WIDE.w / 2, WIDE.x1, -WIDE.z + WIDE.w / 2]);
+const WIDE_AT = (s) => (s > 0 ? [WIDE.x0, WIDE.z - WIDE.w / 2, WIDE.x1, WIDE.z + WIDE.w / 2] : [WIDE.x0, -WIDE.z - WIDE.w / 2, WIDE.x1, -WIDE.z + WIDE.w / 2]);      // where it stands
+const HOLES2 = [...SHAFT2, CRANE, EDGE_STAIR(1), RAMP(1), WELL(1), WIDE_HOLE(1)];
+const HOLES3 = [...SHAFT3, CRANE, EDGE_STAIR(-1), RAMP(-1), WELL(-1), WIDE_HOLE(-1)];
 
 // ---------------------------------------------------------------- what lies below, and the slabs
 box(-600, -600, 600, 600, -62, -60, 'asphalt', { collide: false });                                   // the quay, far below
@@ -91,9 +112,9 @@ slab(DECK, D0, Z0, D1, Z1, [CRANE], 'timber', { tint: PLY });                   
 // the others are stubs with their starter bars.
 const inside = (x, z, [a, b, c, d], pad = 0.5) => x > a - pad && x < c + pad && z > b - pad && z < d + pad;
 const CLEAR_OF = {      // what a column must keep out of, floor by floor: the holes it would stand in, and the stairs
-  1: [...SHAFTS, CRANE, WELL(1), [-16, 13, -11.32, 15], [-13.6, -11, -7.2, -9.4]],
-  2: [...SHAFTS, CRANE, ...HOLES2, ...HOLES3],
-  3: [...SHAFTS, CRANE, ...HOLES3, [-12.18, -6.6, -7.5, -5.2], [7.5, 5.2, 12.18, 6.6], [12.5, -1, 15, 1]],      // the last: room round RED's stand
+  1: [...SHAFTS, CRANE, WELL(1), [-16, 13, -11.32, 15], [-13.6, -11, -7.2, -9.4], WIDE_AT(1)],
+  2: [...SHAFTS, CRANE, ...HOLES2, ...HOLES3, WIDE_AT(1), WIDE_AT(-1)],
+  3: [...SHAFTS, CRANE, ...HOLES3, WIDE_AT(-1), [-12.18, -6.6, -7.5, -5.2], [7.5, 5.2, 12.18, 6.6], [12.5, -1, 15, 1]],      // the last: room round RED's stand
 };
 for (const x of [-21.5, -14, -7, 0, 7, 14, 21.5]) for (const z of [-14.5, -7, 0, 7, 14.5]) {
   for (const [n, y] of [[1, F1], [2, F2], [3, F3]]) {
@@ -144,6 +165,13 @@ for (const s of [1, -1]) {
   // the ramp of planks through its hole, walked as fine steps: railed on both long sides and over its foot
   { const st = flight(s, -13.6, -10.2, 'x+', 1.6, 16, 0.4, 'timber'), za = flip(s, -11.4), zb = flip(s, -9);
     rail(st.foot[0], za, st.head[0], za, up); rail(st.foot[0], zb, st.head[0], zb, up); rail(st.foot[0], Math.min(za, zb), st.foot[0], Math.max(za, zb), up); }
+  // the wide ramp. The floor above looks down on its upper seven metres over a rail on three sides; its head is open.
+  // Two formwork panels stand across it, one from each side, each 2 m of its 5: cover for whoever climbs. Each
+  // reaches the slab above it: a top would hold whoever jumped onto it from higher up the ramp.
+  { const zs = s > 0 ? 1 : -1, base = s > 0 ? F1 : F2, za = zs * (WIDE.z - WIDE.w / 2), zb = zs * (WIDE.z + WIDE.w / 2), stepAt = (x) => base + (RISE / WIDE.n) * Math.floor((x - WIDE.x0) / WIDE.run);
+    stairs(WIDE.x0 + WIDE.run / 2, zs * WIDE.z, 'x+', WIDE.w, RISE, WIDE.n, 'timber', WIDE.run, base);
+    rail(WIDE.over, za, WIDE.x1, za, up); rail(WIDE.over, zb, WIDE.x1, zb, up); rail(WIDE.over, Math.min(za, zb), WIDE.over, Math.max(za, zb), up);
+    for (const [x, from, to, top] of [[-3.25, za, za + zs * 2, up - T], [1.75, zb - zs * 2, zb, up + CLEAR]]) wall('z', x, Math.min(from, to), Math.max(from, to), stepAt(x), top, 0.12, 'timber', [], { tint: PLY }); }
   // the well: railed on three sides and open at the end towards the middle, for whoever wants to drop. Below that end
   // the floor is kept clear for four metres: what stood there would hold whoever landed on it, where no bot could follow
   r(12, -4, 19, -4, up); r(12, 4, 19, 4, up); r(19, -4, 19, 4, up);
@@ -163,16 +191,21 @@ for (const e of [-1, 1]) {
   for (const lv of [F1, F2, F3]) {
     const holes = lv === F2 ? [[lane[0], -7, lane[1], -2.32]] : lv === F3 ? [[lane[0], 2.32, lane[1], 7]] : [];
     slab(lv, Math.min(xo, xi), -9, Math.max(xo, xi), 9, holes, 'timber', { tint: BOARD }, 0.1);
-    rail(xi, -15, xi, -9, lv); rail(xi, 9, xi, 15, lv);                                                                                  // the slab's edge beyond the scaffold
   }
   // its outer face and both ends are closed by one screen of mesh from the lowest deck to above the highest rail: a rail
   // a deck would let whoever is half way up a flight step over it
-  screen(xo, -9, xo, 9, F1, F3 + 1.3); screen(Math.min(xo, xi), -9, Math.max(xo, xi), -9, F1, F3 + 1.3); screen(Math.min(xo, xi), 9, Math.max(xo, xi), 9, F1, F3 + 1.3);
+  net(xo, -9, xo, 9, F1, F3 + NET); net(Math.min(xo, xi), -9, Math.max(xo, xi), -9, F1, F3 + NET); net(Math.min(xo, xi), 9, Math.max(xo, xi), 9, F1, F3 + NET);
+  net(xi, Z0, xi, -9, F1, F3 + NET); net(xi, 9, xi, Z1, F1, F3 + NET);                              // the slab's edge beyond the scaffold
   stairs(e * 23.8, -7 + 0.18, 'z+', 1.2, RISE, 13, 'plate', 0.36, F1);
   stairs(e * 23.8, 2.32 + 0.18, 'z+', 1.2, RISE, 13, 'plate', 0.36, F2);
   rail(e * 23.2, -7, e * 23.2, -2.32, F2); rail(e * 23.2, 2.32, e * 23.2, 7, F3);                 // beside each flight's well, on the deck above
   for (const z of [-9, -3, 3, 9]) for (const x of [xo, e * 22.02]) box(x - 0.04, z - 0.04, x + 0.04, z + 0.04, F1, F3 + 2, 'steel', { tint: STEELC, collide: false });      // the standards
 }
+
+// ---------------------------------------------------------------- the net on the long faces
+// From the lowest floor to above the upper one, and above the working deck where that reaches the face. It hangs a
+// hand outside the slab's edge, so the steel stair on the south edge and its twin keep their width.
+for (const z of [Z0 - 0.06, Z1 + 0.06]) { net(X0, z, D0, z, F1, F3 + NET); net(D0, z, D1, z, F1, DECK + NET); net(D1, z, X1, z, F1, F3 + NET); }
 
 // ---------------------------------------------------------------- F1 and F3: the same plan of rooms
 // A hall in the middle round the core; a block of rooms at each end, the base hall between two rows of them. On F1
@@ -200,22 +233,19 @@ for (const y of [F1, F2, F3]) for (const x of [-19.3, 19.3]) wall('z', x, -9, 9,
 // (`UP`): its top would hold them where no bot could follow.
 const UP = 'to the slab';
 const stack = (x, z, w, d, y, h = 1.4) => box(x - w / 2, z - d / 2, x + w / 2, z + d / 2, y, y + (h === UP ? CLEAR : h), 'timber', { tint: BOARD });
-for (const [x, z, w, d, h] of [[-10.5, 0, 1.2, 2.4], [-17, -11, 2.4, 1.2], [-18.5, 11.5, 1.2, 2.4], [0, -10.5, 2.4, 1.2], [0.5, 12.5, 2.4, 1.2, UP], [10.5, 0, 1.2, 2.4, UP], [17, 11, 2.4, 1.2], [18.5, -11.5, 1.2, 2.4], [-3, 6.5, 1.2, 1.2, UP], [3, -6.5, 1.2, 1.2, UP]]) stack(x, z, w, d, F1, h);
+for (const [x, z, w, d, h] of [[-10.5, 0, 1.2, 2.4], [-17, -11, 2.4, 1.2], [-18.5, 11.5, 1.2, 2.4], [0, -10.5, 2.4, 1.2], [10.5, 0, 1.2, 2.4, UP], [17, 11, 2.4, 1.2], [18.5, -11.5, 1.2, 2.4], [-3, 6.5, 1.2, 1.2, UP], [3, -6.5, 1.2, 1.2, UP]]) stack(x, z, w, d, F1, h);
 
 // ---------------------------------------------------------------- F2: one open slab
-// Long lines across it, broken by the columns, the core, stacks and two half-built walls of blockwork.
-box(3, -12.6, 9, -12.45, F2, F2 + 2.6, 'corrugated', { tint: '#8c9aa0' }); box(3, -9.55, 9, -9.4, F2, F2 + 2.6, 'corrugated', { tint: '#8c9aa0' });      // the site office: two long sides,
-box(3, -12.6, 3.15, -9.4, F2, F2 + 2.6, 'corrugated', { tint: '#8c9aa0' });                                                                             // one closed end,
-wall('z', 8.92, -12.6, -9.4, F2, F2 + 2.6, 0.15, 'corrugated', [{ a: -11.8, b: -10.2, y0: F2, y1: F2 + 2.2 }], { tint: '#8c9aa0' });                  // a door in the other,
-box(2.9, -12.7, 9.1, -9.3, F2 + 2.6, F2 + 2.7, 'corrugated', { tint: '#7c8a90' });                                                                       // and its roof
-for (const [x, z, w, d, h] of [[-16.4, -8, 2.4, 1.2], [-16.9, 8.5, 1.2, 2.4], [-8, 7, 2.4, 1.2], [-8.5, -7.5, 1.2, 2.4], [-3.5, -11, 1.2, 2.4, UP], [0, 5.6, 2.4, 1.2], [9, 5.5, 1.2, 2.4], [10, -3.5, 2.4, 1.2],
-  [16.3, 8, 2.4, 1.2], [16.9, -8.5, 1.2, 2.4], [20.2, -11, 1.2, 2.4], [-20.2, 11, 1.2, 2.4], [4, 12.6, 2.4, 1.2]]) stack(x, z, w, d, F2, h);
+// Long lines across it, broken by the columns, the core, the two wide ramps (one comes up through it, one stands on
+// it), stacks and two half-built walls of blockwork. The site office that stood here gave its place to the upper ramp.
+for (const [x, z, w, d, h] of [[-16.4, -8, 2.4, 1.2], [-16.9, 8.5, 1.2, 2.4], [-8, 7, 2.4, 1.2], [-8.5, -7.5, 1.2, 2.4], [-3.6, 6.6, 2.4, 1.2], [9, 5.5, 1.2, 2.4], [10, -3.5, 2.4, 1.2],
+  [16.3, 8, 2.4, 1.2], [16.9, -8.5, 1.2, 2.4], [21.4, -11, 1.2, 2.4], [-21.4, 11, 1.2, 2.4], [8.5, 14.4, 2.4, 1.2]]) stack(x, z, w, d, F2, h);
 for (const s of [1, -1]) wall('z', flip(s, -11.5), ...(s > 0 ? [5.5, 11.5] : [-11.5, -5.5]), F2, F2 + 1.5, 0.3, 'brick', [], { tint: '#b8b2a6' });      // blockwork, chest high
 
 // ---------------------------------------------------------------- F3: what stands about
 // Its rooms are the formwork above. Under the deck stand props; the two ends lie open to the sky.
-for (const s of [1, -1]) for (const [x, z] of [[-1.2, -12], [-1.2, -6.2], [1.4, 12.4]]) box(flip(s, x) - 0.08, flip(s, z) - 0.08, flip(s, x) + 0.08, flip(s, z) + 0.08, F3, F3 + CLEAR, 'steel', { tint: STEELC });
-for (const [x, z, w, d] of [[-3, -11.5, 2.4, 1.2], [0.5, 12.5, 2.4, 1.2], [-3, 6.5, 1.2, 1.2], [3, -6.5, 1.2, 1.2], [-17, -11, 2.4, 1.2], [-18.5, 11.5, 1.2, 2.4], [17, 11, 2.4, 1.2], [18.5, -11.5, 1.2, 2.4]]) stack(x, z, w, d, F3);      // nobody drops onto this floor: the deck's edges and its stairs are closed
+for (const s of [1, -1]) for (const [x, z] of [[-1.2, -12], [1.4, 12.4]]) if (!inside(flip(s, x), flip(s, z), WIDE_HOLE(-1), 0.3)) box(flip(s, x) - 0.08, flip(s, z) - 0.08, flip(s, x) + 0.08, flip(s, z) + 0.08, F3, F3 + CLEAR, 'steel', { tint: STEELC });
+for (const [x, z, w, d] of [[-3.4, -11.5, 2.4, 1.2], [0.5, 12.5, 2.4, 1.2], [-3, 6.5, 1.2, 1.2], [3, -6.5, 1.2, 1.2], [-17, -11, 2.4, 1.2], [-18.5, 11.5, 1.2, 2.4], [17, 11, 2.4, 1.2], [18.5, -11.5, 1.2, 2.4]]) stack(x, z, w, d, F3);      // nobody drops onto this floor: the deck's edges and its stairs are closed
 for (const x of [-9.3, 9.3]) wall('z', x, -1.2, 1.2, F3, F3 + 1.5, 0.12, 'timber', [], { tint: PLY });                                                                    // before each hall's doors: a panel, which has no top to stand on
 
 // ---------------------------------------------------------------- the working deck
@@ -234,9 +264,9 @@ for (const z of [-2, 2]) rail(-2, z, 2, z, DECK);       // the crane's hole on t
 rail(-2, -2, -2, 2, DECK); rail(2, -2, 2, 2, DECK);
 
 // ---------------------------------------------------------------- ammunition
-pickup('ammo', -17.5, 5, F1); pickup('ammo', -2.5, 12, F1); pickup('ammo', 12, -11, F1);
+pickup('ammo', -17.5, 5, F1); pickup('ammo', -6, 13.6, F1); pickup('ammo', 12, -11, F1);
 pickup('ammo', -12, 10, F2); pickup('ammo', 6, -11, F2); pickup('ammo', 14.5, 6, F2);
-pickup('ammo', 17.5, -5, F3); pickup('ammo', 0, -12.5, F3); pickup('ammo', -12, 11, F3);
+pickup('ammo', 17.5, -5, F3); pickup('ammo', 6, -13.6, F3); pickup('ammo', -12, 11, F3);
 pickup('ammo', 0, 9, DECK);
 
 const END_PLACES = [[-5.8, F1], [-3.4, F1], [3.4, F1], [5.8, F1], [-5.8, F2], [3.2, F2], [5.6, F2], [-5.6, F3], [-3.2, F3], [5.8, F3]];      // [z, floor] of a side's places in team deathmatch
@@ -247,7 +277,7 @@ export default {
   id: 'slipform',
   name: 'Slipform',
   blurb: 'Tower under construction · clear afternoon · three floors, close to mid range',
-  pitch: 'The port authority\'s new tower, twelve floors up and no walls yet. Three floors, the stairs between them, and a long way down.',
+  pitch: 'The port authority\'s new tower, twelve floors up and no walls yet: nets round every floor. Three floors, the stairs and two wide ramps between them.',
   players: { min: 12, max: 20 },
   env: {
     hdri: 'kloofendal_48d_partly_cloudy_puresky',
@@ -262,7 +292,7 @@ export default {
     glare: 0.3, sunCap: 18,
   },
   bounds: { minX: -25, maxX: 25, minZ: -18, maxZ: 18, groundY: 0, maxY: 22 },
-  killY: -4,                 // off an open face: a fall, and nobody's point (the sim takes no place of a player below -5 m)
+  killY: -4,                 // nobody gets there: a net stands round every floor. Kept for whatever finds a way out all the same (the sim takes no place of a player below -5 m)
   floors: [F1, F2, F3, DECK],      // the heights a tool draws a plan of (scripts/level-map.mjs)
   ...L,
   shots: [
@@ -278,9 +308,9 @@ export default {
   swapSides: true,                                     // the upper base has the high ground: the sides change bases with every new match
   spawns: {
     dm: [
-      spawn(-20, -12, 120, F1), spawn(-16, 11.5, 60, F1), spawn(-3, 10.5, 0, F1), spawn(3, -11.5, 180, F1), spawn(20, 12, -60, F1), spawn(16, -11, -120, F1), spawn(-9.5, -4, 90, F1), spawn(9.5, 4, -90, F1),
-      spawn(-17.5, -4, 90, F2), spawn(-15, 10, 60, F2), spawn(-6, -12, 150, F2), spawn(2.5, 10.5, 0, F2), spawn(5.5, 9.5, -30, F2), spawn(20.5, 11.5, -90, F2), spawn(17.5, -11.5, -120, F2), spawn(-6, 5.5, 90, F2),
-      spawn(-16, 12, 60, F3), spawn(-20, -12.5, 120, F3), spawn(-9.5, 3.5, 90, F3), spawn(9.5, -3.5, -90, F3), spawn(20, 12.5, -60, F3), spawn(17, -9.5, -120, F3), spawn(-4, 11, 0, F3), spawn(4, -11, 180, F3),
+      spawn(-20, -12, 120, F1), spawn(-16, 11.5, 60, F1), spawn(6, 9.5, 180, F1), spawn(3, -11.5, 180, F1), spawn(20, 12, -60, F1), spawn(16, -11, -120, F1), spawn(-9.5, -4, 90, F1), spawn(9.5, 4, -90, F1),
+      spawn(-17.5, -4, 90, F2), spawn(-15, 10, 60, F2), spawn(-6, -12, 150, F2), spawn(-3.5, 10, 90, F2), spawn(5.5, 5.5, -30, F2), spawn(20.5, 11.5, -90, F2), spawn(17.5, -11.5, -120, F2), spawn(-6, 5.5, 90, F2),
+      spawn(-16, 12, 60, F3), spawn(-20, -12.5, 120, F3), spawn(-9.5, 3.5, 90, F3), spawn(9.5, -3.5, -90, F3), spawn(20, 12.5, -60, F3), spawn(17, -9.5, -120, F3), spawn(-4, 11, 0, F3), spawn(-3.5, -10, -90, F3),
       spawn(-5.5, -8, 180, DECK), spawn(5.5, 8, 0, DECK),
     ],
     // team deathmatch: each side has places on every floor, behind the hoarding at its own end

@@ -8,7 +8,7 @@ Browser first-person shooter (three.js / WebGL2). Four levels, a training range 
 | **Breakers** | medium, 120 × 108 m | 12–32 players | Shipbreaking beach at noon: a freighter hauled up the tidal flat and half cut apart |
 | **Crosswind** | large, 240 × 232 m | 24–64 players | Coastal airfield on a cold clear morning: hangars, apron, a closed runway with a wreck on it |
 | **Ropewalk** | medium, 116 × 82 m | 8–24 players | Harbour quarter on a clear afternoon: streets and lanes between the fish quay and the goods yard, an 84 m rope shed, a market square |
-| **Slipform** | three floors of 44 × 30 m | 12–20 players | A tower under construction, twelve floors up: a bare frame with stairs, wells and open edges, and a working deck above. In plain blocks for now |
+| **Slipform** | three floors of 44 × 30 m | 12–20 players | A tower under construction, twelve floors up: a bare frame with stairs, two wide ramps, wells and a net round every floor, and a working deck above. In plain blocks for now |
 
 - **Training** – "Firing Line", a range that teaches the weapons in six steps and then stays open: every weapon, endless ammunition, targets that get back up, steel plates that show where the rounds land
 - **Quick match** – deathmatch, team deathmatch, capture the flag or Sabotage against 1–63 bots (three skill levels) on any level

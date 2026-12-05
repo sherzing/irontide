@@ -20,7 +20,8 @@ export const STOREYS = { near: 0.3, step: 0.75, room: 1, edge: 2, run: 4.6, midd
  *   edgy: [spawn points within STOREYS.edge m of a fall that kills], seen: [pairs of spawn points of the two sides that
  *   see each other], walks: [s from each side's flag stand to the middle of the middle floor],
  *   traps: [places where a soldier fits and the grid has no cell, beside the grid] }
- * A way is a stair a soldier walks both up and down; `sees`: from its head its foot is in sight, and from its foot the head.
+ * A way is a stair a soldier walks both up and down; `sees`: from its head its foot is in sight, and from its foot the head;
+ * `wide`: how wide it is half way up, m, as bots walk it (half a metre less than it is built on each side); `box`: the ground it covers.
  */
 export function storeyFacts(level) {
   const sim = new GameSim({ level: level.id, mode: 'dm', fill: 0 }, { send() {}, broadcast() {} }), nav = sim.nav, world = sim.world, C = STOREYS;
@@ -43,13 +44,21 @@ export function storeyFacts(level) {
         const c = stack.pop(); patch.push(c);
         for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) for (const m of at.get((c.j + dj) * nav.w + c.i + di) || []) if (!seen.has(m) && Math.abs(m.y - c.y) <= C.step) { seen.add(m); stack.push(m); }
       }
-      const foot = patch.reduce((p, c) => (c.y < p.y ? c : p)), head = patch.reduce((p, c) => (c.y > p.y ? c : p));
+      // its foot and its head: of its lowest cells and of its highest, the one in the middle of its width (a wide ramp has a row of each)
+      const lo = Math.min(...patch.map((c) => c.y)), hi = Math.max(...patch.map((c) => c.y)), ext = (k) => Math.max(...patch.map((c) => c[k])) - Math.min(...patch.map((c) => c[k]));
+      const ax = ext('x') > ext('z') ? 'z' : 'x', midAx = (Math.max(...patch.map((c) => c[ax])) + Math.min(...patch.map((c) => c[ax]))) / 2;
+      const middle = (row) => row.reduce((p, c) => (Math.abs(c[ax] - midAx) < Math.abs(p[ax] - midAx) ? c : p));
+      const foot = middle(patch.filter((c) => c.y <= lo + 0.05)), head = middle(patch.filter((c) => c.y >= hi - 0.05));
       if (foot.y - a > C.step || b - head.y > C.step) continue;                    // it does not reach from one floor to the other
       const direct = Math.hypot(head.x - foot.x, head.z - foot.z) * 2.5 + 4;      // a walk up it, or down it, is about as long as it is
       const up = len(foot, nav.path(foot.x, foot.z, head.x, head.z, foot.y, head.y)), down = len(head, nav.path(head.x, head.z, foot.x, foot.z, head.y, foot.y));
       if (up > direct || down > direct) continue;
       const sees = world.los(head.x, head.y + C.eye, head.z, foot.x, foot.y + C.chest, foot.z) && world.los(foot.x, foot.y + C.eye, foot.z, head.x, head.y + C.chest, head.z);
-      ways.push({ foot: { x: foot.x, y: foot.y, z: foot.z }, head: { x: head.x, y: head.y, z: head.z }, sees });
+      // how wide it is half way up: its cells' spread across the way it climbs (a flight runs along x or along z), and the ground it covers
+      const alongX = Math.abs(head.x - foot.x) > Math.abs(head.z - foot.z), across = patch.filter((c) => c.y > a + 1 && c.y < b - 1).map((c) => (alongX ? c.z : c.x));
+      const wide = across.length ? Math.max(...across) - Math.min(...across) + nav.cell : 0, h = nav.cell / 2;
+      const box = { x0: Math.min(...patch.map((c) => c.x)) - h, z0: Math.min(...patch.map((c) => c.z)) - h, x1: Math.max(...patch.map((c) => c.x)) + h, z1: Math.max(...patch.map((c) => c.z)) + h };
+      ways.push({ foot: { x: foot.x, y: foot.y, z: foot.z }, head: { x: head.x, y: head.y, z: head.z }, sees, wide, box });
     }
     // ---- openings: where a soldier below, on the floor or low on a stair, has nothing between his eyes and the eyes of one who would stand above him
     const open = new Set();
@@ -114,7 +123,7 @@ export function storeyLines(level, f) {
   const at = (p) => `(${p.x.toFixed(1)}, ${p.z.toFixed(1)})`;
   return [
     `${level.name}: ` + f.floors.map((s) => `the floor at ${s.y} m ${s.area.toFixed(0)} m² (${Math.round(s.share * 100)}%)`).join(', '),
-    ...f.between.map((p) => `  ${p.from} m to ${p.to} m: ${p.ways.length} ways${p.ways.some((w) => !w.sees) ? ` (${p.ways.filter((w) => !w.sees).length} whose head and foot do not see each other: ${p.ways.filter((w) => !w.sees).map((w) => at(w.foot)).join(' ')})` : ''}, feet at ${p.ways.map((w) => at(w.foot)).join(' ')}; ${p.openings.length} openings, ${p.openings.map((o) => `${o.area.toFixed(0)} m² at ${at(o)}`).join(', ')}`),
+    ...f.between.map((p) => `  ${p.from} m to ${p.to} m: ${p.ways.length} ways, the widest ${Math.max(0, ...p.ways.map((w) => w.wide)).toFixed(1)} m${p.ways.some((w) => !w.sees) ? ` (${p.ways.filter((w) => !w.sees).length} whose head and foot do not see each other: ${p.ways.filter((w) => !w.sees).map((w) => at(w.foot)).join(' ')})` : ''}, feet at ${p.ways.map((w) => at(w.foot)).join(' ')}; ${p.openings.length} openings, ${p.openings.map((o) => `${o.area.toFixed(0)} m² at ${at(o)}`).join(', ')}`),
     `  spawn points beside a fall that kills: ${f.edgy.length ? f.edgy.map((p) => `${p.list} ${at(p)} at ${p.y} m`).join(', ') : 'none'}; in sight of the other side's: ${f.seen.length ? f.seen.slice(0, 6).map((s) => `${s.a.list} ${at(s.a)} at ${s.a.y} m and ${s.b.list} ${at(s.b)} at ${s.b.y} m`).join(', ') + (f.seen.length > 6 ? ` and ${f.seen.length - 6} more` : '') : 'none'}`,
     `  places where a soldier fits and no bot finds a way: ${f.traps.length ? f.traps.map((p) => `${p.area.toFixed(1)} m² at ${at(p)} on the floor at ${p.y} m`).join(', ') : 'none'}`,
     f.walks.length ? `  to the middle of the middle floor at a run: BLUE's stand ${f.walks[0].toFixed(1)} s, RED's ${f.walks[1].toFixed(1)} s` : '',
