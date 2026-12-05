@@ -60,6 +60,14 @@ when the charge goes off or every defender is down, and to the defenders when th
 runs out with no charge set (four minutes, or what the room was opened with), or when every attacker is down before
 one is set. Bots carry, set, disarm and cover.
 
+**Dangerous goods** is an option of a match, off until it is ticked where the match is set up: with a quick match's
+options, or with what a new room is opened with. With it on, the gas cylinders, welding carts, fuel cans and red fuel
+drums of a level go off when shot. Two rounds of the carbine break one; it hisses for 0.7 s, a flame at its valve, and
+then its blast kills within 2.5 m and hurts out to 7 m (a fuel can: 1.5 m and 4 m): the other side, the own side and
+whoever shot, but nobody behind something solid. A hazard beside it follows. It is gone then, and stands there again
+after 90 s, once nobody is within 12 m. A red barrel with the yellow warning mark is a fuel drum; the blue barrels
+are plain cover. Bots do not aim at hazards, and their bullets count.
+
 Eight crews decide what a soldier wears, four for each side: Harbour Watch, Cutter Crew, Clearance Divers and Bar Pilots on
 BLUE; Wreckers, Night Shift, Dead Freight and Low Tide Runners on RED. A player picks one for each side under **Crew** in
 the menu; bots are dealt crews of their side. A crew is looks only (`shared/crews.js`).
@@ -82,8 +90,8 @@ Development: `npm run dev` (Vite with hot reload + game server; Vite proxies `/w
 
 Server options: `node server/index.js --port 8787 --mode tdm|dm|ctf|sab|campaign --fill 12 --skill easy|normal|hard --level drydock|breakers|crosswind|ropewalk|highrise`.
 Other machines join by opening `http://<your-ip>:8787` (or entering `<your-ip>:8787` under Multiplayer → Server).
-The first player into a room decides its mode, level and bot fill. The menu's Multiplayer options list the open rooms: level, mode,
-who is in each and how far the match is; a click on one joins it. The list is `GET /status`, read every 3 seconds.
+The first player into a room decides its mode, level and bot fill, and whether it is played with dangerous goods. The menu's Multiplayer options list the open rooms: level, mode,
+who is in each, how far the match is, and a mark on a room with dangerous goods; a click on one joins it, as it is. The list is `GET /status`, read every 3 seconds.
 
 Installing a packaged release on another machine, with no build there: [INSTALL.md](INSTALL.md). `npm run package` makes the release.
 Hosting it for other people, with hardware requirements: [docs/server-setup.md](docs/server-setup.md).
@@ -143,6 +151,10 @@ travels with it. A dry level (`weather: { rain: 0, wet: 0 }`) skips the reflecti
    openings between each two, spawn points beside a fall, and places that would hold a soldier for good.
    `node scripts/level-lines.mjs <id>` reports what the layout does to a team match: whether the bases see each other,
    the longest clear line, and how far each side walks to every pickup.
+   `node scripts/hazards.mjs <id>` lists what goes off in a match with dangerous goods, place by place: a match level
+   has ten hazards or more in four places or more, none within 6 m of a spawn point or a flag stand. The red barrel
+   (`Barrel_01`) is a fuel drum and a hazard; the blue ones (`barrel_03`, `Barrel_02`) are plain, and stand where a
+   spawn point is near.
 
 The kit (`shared/levels/kit.js`) has `box`, `rbox`, `wall` (with door and window openings), `stairs`, `container`, `prop`,
 `decal`, `light`, `pickup`, `spawn(x, z, facing, y)` — facing is a compass bearing, 90 = east; `y` is the floor the

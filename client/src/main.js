@@ -198,13 +198,14 @@ for (const [opt, o] of Object.entries(SIZE)) document.querySelector(`input[data-
 function refreshUI() {
   for (const seg of document.querySelectorAll('.seg[data-opt]')) for (const b of seg.children) b.classList.toggle('on', String(getOpt(seg.dataset.opt)) === b.dataset.v);
   for (const i of document.querySelectorAll('input[data-opt]')) {
+    if (i.type === 'checkbox') { i.checked = getOpt(i.dataset.opt) === 'on'; continue; }      // an option that is off or on
     if (document.activeElement !== i) i.value = getOpt(i.dataset.opt);
     if (i.type === 'range') i.style.setProperty('--fill', ((i.value - i.min) / (i.max - i.min)) * 100 + '%');
   }
   for (const v of document.querySelectorAll('[data-val]')) v.textContent = getOpt(v.dataset.val);
   for (const a of document.querySelectorAll('[data-auto]')) a.textContent = settings.quality === 'auto' ? QNAME[engine.qualityName] : '';      // what Auto stands for on this machine
   for (const g of document.querySelectorAll('[data-mode]')) g.classList.toggle('hidden', g.dataset.mode !== settings.mode);
-  for (const g of document.querySelectorAll('[data-if]')) { const [path, v] = g.dataset.if.split('='); g.classList.toggle('hidden', String(getOpt(path)) !== v); }      // a row only one choice has (the round's time, in Sabotage)
+  for (const g of document.querySelectorAll('[data-if]')) { const not = g.dataset.if.includes('!='), [path, v] = g.dataset.if.split(not ? '!=' : '='); g.classList.toggle('hidden', (String(getOpt(path)) === v) === not); }      // a row only one choice has (the round's time, in Sabotage), or all but one (dangerous goods: not co-op)
   const q = settings.q, m = settings.m, mode = settings.mode;
   const open = mode === 'multi' ? rooms.get(m.room || 'public') : null;      // the room the Join button leads to, when it is open already: its match is set
   const lvl = LEVELS[menuLevel()], rec = recommendedPlayers(lvl);
@@ -224,9 +225,9 @@ function refreshUI() {
   const txt = (t) => String(t).replace(/[&<>]/g, ''), b = (t) => `<b>${txt(t)}</b>`;
   $('#summary').innerHTML = co ? `${b(co.summary[0])} · ${txt(co.summary[1])}` : mode === 'range' ? `${b('Target practice')} · solo · nobody shoots back`
     : mode === 'campaign' ? `${b(camp.stages.length + ' objectives')} · solo · ${SKILL[settings.c.skill]} opposition`
-    : open ? `Room ${b(open.room)} · ${MATCH[open.mode]} on ${txt(LEVELS[open.level]?.name || open.level)} · ${open.players} playing`
-    : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'sab' ? ` · rounds of ${m.round / 60}:00` : ''}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
-    : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag', sab: SAB_NAME }[q.mode] || 'Deathmatch')}${q.mode === 'sab' ? ` · rounds of ${q.round / 60}:00` : ''} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}`;
+    : open ? `Room ${b(open.room)} · ${MATCH[open.mode]} on ${txt(LEVELS[open.level]?.name || open.level)}${open.goods ? ' · dangerous goods' : ''} · ${open.players} playing`
+    : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'sab' ? ` · rounds of ${m.round / 60}:00` : ''}${m.mode !== 'campaign' && m.goods === 'on' ? ' · dangerous goods' : ''}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
+    : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag', sab: SAB_NAME }[q.mode] || 'Deathmatch')}${q.mode === 'sab' ? ` · rounds of ${q.round / 60}:00` : ''} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}${q.goods === 'on' ? ' · dangerous goods' : ''}`;
   rooms.mark(m.room || 'public'); $('#multiOpts').classList.toggle('joining', !!open); $('#roomsHost').textContent = serverAddr().host;
   $('#whoName').textContent = profiles.name();
   $('#playing').textContent = rooms.playing || ''; $('#playing').title = rooms.playing ? `${count(rooms.playing, 'player')} in open rooms` : '';
@@ -280,7 +281,7 @@ document.addEventListener('click', (e) => {
   if (b.dataset.drawer) openDrawer(b.dataset.drawer);
   else if ('close' in b.dataset || !inDrawer) openDrawer(null);
 });
-document.addEventListener('input', (e) => { const i = e.target; if (i.dataset?.opt) setOpt(i.dataset.opt, i.type === 'range' ? +i.value : i.value); });
+document.addEventListener('input', (e) => { const i = e.target; if (i.dataset?.opt) setOpt(i.dataset.opt, i.type === 'range' ? +i.value : i.type === 'checkbox' ? (i.checked ? 'on' : 'off') : i.value); });
 
 // Full screen in a match (the setting of that name). A browser keeps some keys from a page in a window: on Linux and
 // Windows Ctrl+W closes its tab, and Ctrl is crouch and W forward. In full screen a Chromium browser shows the page
@@ -324,13 +325,16 @@ async function play(makeTransport) {
   } catch (err) { toMenu(err.message || String(err)); }
 }
 const playLocal = (opts) => play(async () => new LocalTransport(opts, settings.name, lookString()));
-const startQuick = () => playLocal({ mode: settings.q.mode, level: settings.q.level, fill: settings.q.bots + 1, skill: settings.q.skill, round: +settings.q.round });
+// Dangerous goods (shared/goods.js): the checkbox of a quick match, or of a new room; `&goods=1` beside `?auto=` says it for a scripted start.
+const goodsAsked = (o) => (params.get('auto') && params.has('goods') ? params.get('goods') === '1' : o.goods === 'on');
+const startQuick = () => playLocal({ mode: settings.q.mode, level: settings.q.level, fill: settings.q.bots + 1, skill: settings.q.skill, round: +settings.q.round, goods: goodsAsked(settings.q) });
 const startCampaign = () => playLocal({ mode: 'campaign', level: CAMPAIGN_LEVEL, skill: settings.c.skill });
 const startRange = () => playLocal({ mode: 'campaign', level: RANGE_LEVEL });
 const startCoach = () => playLocal({ level: settings.q.level, ...coachUi.train() });
 const startMulti = () => { menuMsg('Connecting…', true); play(async () => {
   const q = new URLSearchParams({ name: settings.name, room: settings.m.room || 'public', mode: settings.m.mode, fill: settings.m.fill, level: settings.m.level, look: lookString() });
   if (settings.m.mode === 'sab') q.set('round', settings.m.round);      // the round's time, for a room that is new
+  if (goodsAsked(settings.m)) q.set('goods', 1);                       // and dangerous goods; a room that is open keeps what it was opened with
   const t = new WsTransport(`${serverAddr().ws}/ws?${q}`); await t.ready; return t;
 }); };
 $('#go').onclick = () => ({ range: startRange, quick: startQuick, campaign: startCampaign, multi: startMulti, coach: startCoach })[settings.mode]();

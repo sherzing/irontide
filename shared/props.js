@@ -1,12 +1,17 @@
 // Prop catalogue: model bounds (metres, from the glTF files) and how each collides.
 // min/max are the model-space bounding box; props are placed with their base on the given y.
 // hazard: what goes off when a match is played with dangerous goods (shared/goods.js says what each kind does):
-// 'gas' a gas cylinder, 'cart' a welding cart with its cylinders, 'can' a fuel can, 'drum' a fuel drum. A plain barrel
-// is cover and has none.
+// 'gas' a gas cylinder, 'cart' a welding cart with its cylinders, 'can' a fuel can, 'drum' a fuel drum: the red barrel
+// with the yellow warning mark (Barrel_01). The blue barrels (barrel_03 of steel, Barrel_02 of plastic) are plain:
+// cover, and no hazard.
 const P = (min, max, surf = 'metal', collide = true, extra = {}) => ({ min, max, surf, collide, ...extra });
+// The blue steel barrel collides as the red one does: this is Barrel_01's box, to the last bit, though the blue one is
+// 4 cm wider. So a level makes a fuel drum a plain barrel where a spawn point is near, or a plain one a drum, and
+// with dangerous goods off no soldier, no bullet and no seeded match of the checks can tell (sim-test holds it).
+const RED_BOX = { colMin: [-0.28, 0, -0.28], colMax: [0.28, 0.87 - -0.01, 0.28] };
 export const PROP_DEFS = {
-  Barrel_01: P([-0.28, -0.01, -0.28], [0.28, 0.87, 0.28]),
-  barrel_03: P([-0.32, 0, -0.32], [0.32, 0.93, 0.32]),
+  Barrel_01: P([-0.28, -0.01, -0.28], [0.28, 0.87, 0.28], 'metal', true, { hazard: 'drum' }),
+  barrel_03: P([-0.32, 0, -0.32], [0.32, 0.93, 0.32], 'metal', true, RED_BOX),
   wooden_crate_02: P([-0.26, -0.03, -0.58], [0.26, 0.44, 0.58], 'wood'),
   old_military_crate: P([-0.53, -0.10, -0.23], [0.40, 0.26, 0.46], 'wood'),
   wooden_military_crate: P([-0.62, -0.03, -0.26], [0.62, 0.38, 0.47], 'wood'),

@@ -46,6 +46,14 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   (`shared/blast.js`), written for the charge and for anything else that goes off. The client draws what the class
   says (`flags.js`, `charge.js`) and holds none of its rules; a player who is down in Sabotage is given the view from
   behind a soldier of their side.
+- **A match option** is one class beside the sim as well: `Goods` (`shared/goods.js`), held while a match was opened
+  with dangerous goods, in any mode but a mission. Which props are hazards is said in the prop catalogue
+  (`shared/props.js`). With the option a hazard's box in the collision world says which hazard it is, so a bullet that
+  ends on one is known the same way to a bot, to a page and to the sim; a page names the hazard with its shot and the
+  sim judges that as it judges a hit on a soldier. A hazard that went off is taken out of the world, on the sim's side
+  and on each page's, and put back when it stands there again; the bots' grid is not rebuilt. Without the option
+  none of this exists and the world is built as it always was. The blue steel barrel collides as the red one, the fuel drum,
+  does, so a level turns one into the other without a match that has the option off noticing.
 - **The coach** is a menu mode and lives in the client: `coachui.js`
   (its menu mode and the report), `coach.js` (reads the player's view and shots and the match's messages through
   three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). It changes one

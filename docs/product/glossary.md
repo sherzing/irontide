@@ -42,7 +42,9 @@ _Domain terms, one line each._
   what joins two floors: a stair, a ramp, a hole to drop through.
 - **Perch** — a place a player can stand on and a bot cannot come to. The game is to have none.
 - **Dangerous goods** — a match option, off or on, that goes with any mode: with it on, hazards go off when shot.
-  **Hazard** — one such thing: a gas cylinder, a welding cart, a fuel can, a red fuel drum. **Strength** — the
+  **Hazard** — one such thing: a gas cylinder, a welding cart, a fuel can, a fuel drum. **Fuel drum** — the red
+  barrel with the yellow warning mark; the blue barrels are plain cover. **Place** — hazards within 8 m of one
+  another. **Strength** — the
   damage a hazard takes before it breaks. **Hiss** — the warning between the hit that breaks a hazard and its blast. **Blast** — damage to everyone near a point, less
   with distance, none behind cover.
 

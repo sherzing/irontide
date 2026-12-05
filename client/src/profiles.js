@@ -42,9 +42,9 @@ export function cleanProfile(raw, callsign) {
   const out = {
     name: text(s.name, NAME_MAX, callsign), sens: num(s.sens, 2, 40, 14), invertY: one(s.invertY, ON, 'off'), aim: one(s.aim, ['toggle', 'hold'], 'toggle'), fov: num(s.fov, 60, 100, 78),
     mode: one(s.mode, MODES, 'quick'),
-    q: { mode: one(q.mode, ['dm', 'tdm', 'ctf', 'sab'], 'dm'), round: one(String(q.round), ROUNDS, '240'), level: level(q.level), bots: Math.round(num(q.bots, 1, MAX_PLAYERS - 1, 9)), skill: one(q.skill, SKILLS, 'normal') },
+    q: { mode: one(q.mode, ['dm', 'tdm', 'ctf', 'sab'], 'dm'), round: one(String(q.round), ROUNDS, '240'), level: level(q.level), bots: Math.round(num(q.bots, 1, MAX_PLAYERS - 1, 9)), skill: one(q.skill, SKILLS, 'normal'), goods: one(q.goods, ON, 'off') },      // goods: dangerous goods, unticked until the player ticks it
     c: { skill: one(c.skill, SKILLS, 'normal') },
-    m: { room: text(m.room, 24, 'public'), mode: one(m.mode, ['dm', 'tdm', 'ctf', 'sab', 'campaign'], 'tdm'), round: one(String(m.round), ROUNDS, '240'), level: level(m.level), fill: Math.round(num(m.fill, 0, MAX_PLAYERS, 12)) },
+    m: { room: text(m.room, 24, 'public'), mode: one(m.mode, ['dm', 'tdm', 'ctf', 'sab', 'campaign'], 'tdm'), round: one(String(m.round), ROUNDS, '240'), level: level(m.level), fill: Math.round(num(m.fill, 0, MAX_PLAYERS, 12)), goods: one(m.goods, ON, 'off') },
     look: { b: one(look.b, crewsOf(1), crewsOf(1)[0]), r: one(look.r, crewsOf(2), crewsOf(2)[0]), d: one(look.d, ['b', 'r'], 'b') },
   };
   const keys = isObj(s.keys) ? new Binds(s.keys).stored() : null;      // the controls: only what can be read, and only what differs from the defaults

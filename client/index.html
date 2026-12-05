@@ -84,6 +84,7 @@
           <div class="row"><label>Bots</label><div class="rng"><input type="range" min="1" max="63" data-opt="q.bots"><span class="val" data-val="q.bots"></span></div></div>
           <div class="row"><label>Skill</label><div class="seg" data-opt="q.skill"><button data-v="easy">Recruit</button><button data-v="normal">Regular</button><button data-v="hard">Veteran</button></div></div>
         </div>
+        <div class="row"><label>Option</label><label class="check"><input type="checkbox" data-opt="q.goods"><span>Dangerous goods</span></label><span class="lbl">gas cylinders and fuel go off when shot</span></div>
       </div>
       <div data-mode="campaign" class="hidden">
         <div class="row"><label>Mission</label><div class="mission" id="brief"></div></div>
@@ -100,6 +101,7 @@
         </div>
         <div class="row" data-new><label>Level</label><div class="seg levels" data-opt="m.level"></div><span class="lbl">if the room is new</span></div>
         <div class="row" data-new data-if="m.mode=sab"><label>Round</label><div class="seg" data-opt="m.round"><button data-v="60">1:00</button><button data-v="120">2:00</button><button data-v="180">3:00</button><button data-v="240">4:00</button><button data-v="300">5:00</button><button data-v="360">6:00</button></div><span class="lbl">if the room is new</span></div>
+        <div class="row" data-new data-if="m.mode!=campaign"><label>If new</label><label class="check"><input type="checkbox" data-opt="m.goods"><span>Dangerous goods</span></label><span class="lbl">gas cylinders and fuel go off when shot</span></div>
         <div class="row" data-new><label>Fill to</label><div class="rng"><input type="range" min="0" max="64" data-opt="m.fill"><span class="val" data-val="m.fill"></span></div><span class="lbl">players, bots take empty slots</span></div>
       </div>
     </div>

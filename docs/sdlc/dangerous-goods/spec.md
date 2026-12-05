@@ -12,16 +12,21 @@ status: accepted 2026-12-03: the owner answered the grill's seven points (D-116)
 ## What changes
 
 1. **The option.** The menu gets a checkbox "Dangerous goods" where a match is set up: with a quick match's
-   options, and in multiplayer with what a new room is opened with (the "If new" row). It is unticked until the
+   options (a row "Option"), and in multiplayer with what a new room is opened with (a second "If new" row, under
+   the level; not shown for a co-op room, D-155). It is unticked until the
    player ticks it and is kept with the player's other menu choices. In a room the first player decides, as with
    the level and the mode; the room list marks such a room, and who joins gets the room's setting. `&goods=1`
    sets it for `?auto=`. Campaign, training and coach sessions never have it.
 2. **What is a hazard.** Gas cylinders (`propane_tank`, `small_lpg_tank`), welding carts, fuel cans
-   (`metal_jerrycan`, `metal_jerrycan_green`), and one new thing: a **fuel drum**, a barrel painted red with a
-   white diamond. Plain barrels are cover and never go off: there are 12 to 34 of them a level.
-3. **Where.** Drydock has 5 hazards today, Breakers 21, Crosswind 4, Ropewalk 2. Each match level gets
-   at least 10 in at least four places, by adding drums and cylinders; Breakers has them already and keeps its
-   gas store of ten, the level's landmark and a chain. None stands within 6 m of a spawn point or a flag stand.
+   (`metal_jerrycan`, `metal_jerrycan_green`), and the **fuel drum**: the red barrel with the yellow warning mark
+   that every level had already (`Barrel_01`), not a new barrel with a white diamond (D-153). The blue barrels
+   (`barrel_03`, `Barrel_02`) are cover and never go off.
+3. **Where.** Drydock had 5 hazards, Breakers 21, Crosswind 4, Ropewalk 2. Each match level gets
+   at least 10 in at least four places (hazards within 8 m of one another are one place): the red barrels that
+   stood there count now, and Drydock got two more; Breakers keeps its gas store of ten, the level's landmark
+   and a chain. None stands within 6 m of a spawn point or a flag stand: a red barrel that did is a blue one now.
+   As built: Drydock 11 in 4 places, Breakers 25 in 10, Crosswind 20 in 13, Ropewalk 10 in 9 (D-154). The tower
+   has none until it has its looks.
 4. **Setting one off.** A hazard has a strength of 40: two rounds of the carbine, the machine gun or the
    pistol, one of the marksman's rifle, three pellets of the shotgun, at any distance the weapon reaches (a round
    does its weapon's full damage to a hazard, D-151). Damage adds up and stays. When it is used

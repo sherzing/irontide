@@ -51,7 +51,7 @@ it asks (every 3 s, every 15 s while the server does not answer) is `EVERY` and 
 | `round` | Round | Sabotage: the seconds a round lasts, 60–360. Default 240 |
 | `fill` | Fill to | Players that bots fill the room up to, 0–64 |
 | `level` | Level | Level id: `drydock`, `breakers`, `crosswind`, `ropewalk` or `highrise`. A co-op room always plays Drydock, the level with the mission |
-| `goods` | | `1`: the room is played with dangerous goods, in any mode but co-op. Anything else, or nothing: without |
+| `goods` | Dangerous goods (the checkbox in the second If new row) | `1`: the room is played with dangerous goods, in any mode but co-op. Anything else, or nothing: without |
 
 ## 3. Player
 
@@ -85,9 +85,9 @@ the record in `irontide.coach`) becomes the first player on the first load.
 | Volume (`volume`) | 0–100 | 80 |
 | Controls (`keys`), in the menu's Controls drawer | every action of a match on up to two keys or mouse buttons (left, right, wheel click and the two side buttons); only the actions the player changed are stored; "Restore defaults" removes them | the table `ACTIONS` in `client/src/binds.js`: W A S D, left Shift, Space, left Ctrl or C, Q and E, the mouse buttons, R, 1–5, F, Tab, Enter |
 | Crew (`look`), in the menu's Crew drawer | one crew for BLUE (`b`), one for RED (`r`), and which of the two is worn in a deathmatch (`d`) | Harbour Watch, Wreckers, the BLUE one |
-| Quick match (`q`) | game type, level, bots 1–63, bot skill | deathmatch, 9 bots, Regular |
+| Quick match (`q`) | game type, level, bots 1–63, bot skill, dangerous goods (`goods`: `off`, `on`) | deathmatch, 9 bots, Regular, without dangerous goods |
 | Campaign (`c`) | difficulty | Regular |
-| Multiplayer (`m`) | server, room, mode, level, fill 0–64 | this host, `public`, team deathmatch, Drydock, 12 |
+| Multiplayer (`m`) | server, room, mode, level, fill 0–64, dangerous goods for a new room (`goods`: `off`, `on`) | this host, `public`, team deathmatch, Drydock, 12, without dangerous goods |
 
 Address-bar parameters, mainly for testing:
 
@@ -103,7 +103,7 @@ Address-bar parameters, mainly for testing:
 | `&bots=20` | Bots for `auto=dm`, `tdm`, `ctf` or `sab` |
 | `&skill=easy` | Bot skill for `auto=dm`, `tdm`, `ctf` or `sab` |
 | `&round=120` | The seconds a round lasts for `auto=sab` |
-| `&goods=1` | Dangerous goods for `auto=dm`, `tdm`, `ctf` or `sab`: the level's hazards go off when shot |
+| `&goods=1` | Dangerous goods for `auto=dm`, `tdm`, `ctf` or `sab`, and for the room `auto=multi` opens: the level's hazards go off when shot. Not kept: without `auto` the menu's checkbox decides |
 | `&level=crosswind` | The level for quick match and for a new multiplayer room |
 | `?coach=1` | Opens the menu on the Coach mode (a training session whose bots follow the player). The mode is in the menu without it too. `?auto=coach` starts a session |
 
@@ -127,7 +127,9 @@ restart the server.
 | What the sites and the charge look like, and how fast a set charge flashes and ticks | `CHARGE` in `client/src/charge.js` |
 | The view of a player who is down in Sabotage | `WATCH` in `client/src/game.js` |
 | Dangerous goods: a hazard's strength, the hiss, the blast's damage by distance, when a hazard comes back | `GOODS` in `shared/goods.js`; what a kind of hazard does differently (a fuel can's smaller blast) and the name a player reads: `KINDS` there |
-| Which props are hazards, and of which kind | `hazard` in a prop's entry in `PROP_DEFS` (`shared/props.js`). A plain barrel has none: it is cover |
+| Which props are hazards, and of which kind | `hazard` in a prop's entry in `PROP_DEFS` (`shared/props.js`). The red barrel (`Barrel_01`) is the fuel drum; the blue barrels (`barrel_03`, `Barrel_02`) have none: they are cover |
+| Where a level's hazards stand | its `props` in `shared/levels/<id>.js`; `node scripts/hazards.mjs <id>` lists them place by place |
+| How many hazards a match level has at least, in how many places, how far from a spawn point or a flag stand, and which levels are not held to it yet | `RULES` and `LATER` in `scripts/hazards.mjs` |
 | What a blast does at a distance and behind cover, for dangerous goods and for the charge of Sabotage | `blastAt` and `reached` in `shared/blast.js` |
 | What a blast of dangerous goods looks like (the ball of fire, the smoke, the sparks, the flash and its light, the scorch mark) and the flame of a hiss | `BLAST` and `JET` in `client/src/fx.js`; how many puffs of fire and smoke show at once: `PUFFS` there |
 | How far a blast shakes the view, how loud it is beside the charge of Sabotage, and when blasts count as one row, drawn with less smoke each | `BANG` in `client/src/game.js` |

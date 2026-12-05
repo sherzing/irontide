@@ -73,6 +73,14 @@ input[type=range]::-moz-range-progress { height: 2px; background: var(--acc); }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: calc(var(--px) * 9); height: calc(var(--px) * 18); margin-top: calc(var(--px) * -8); background: var(--acc); border: 0; border-radius: 0; }
 input[type=range]::-moz-range-thumb { width: calc(var(--px) * 9); height: calc(var(--px) * 18); background: var(--acc); border: 0; border-radius: 0; }
 .rng { display: inline-flex; align-items: center; gap: calc(var(--px) * 12); }
+/* a checkbox with its words: an option of a match that is off or on (Dangerous goods) */
+.row > label.check { width: auto; display: inline-flex; align-items: center; gap: calc(var(--px) * 10); font: inherit; font-size: calc(var(--px) * 14.5); letter-spacing: 0; text-transform: none; color: var(--dim); cursor: pointer; white-space: nowrap; }
+.check input { appearance: none; -webkit-appearance: none; flex: none; display: grid; place-content: center; width: calc(var(--px) * 20); height: calc(var(--px) * 20); margin: 0; border: 1px solid var(--line); background: rgba(6, 9, 11, 0.42); cursor: pointer; }
+.check input::after { content: ""; width: calc(var(--px) * 10); height: calc(var(--px) * 10); background: var(--acc); transform: rotate(45deg) scale(0); }
+.check input:checked { border-color: var(--acc); background: rgba(79, 216, 196, 0.14); }
+.check input:checked::after { transform: rotate(45deg) scale(1); }
+.check input:focus-visible { outline: 1px solid var(--acc-hi); outline-offset: 2px; }
+.check:hover span { color: var(--ink); } .check input:checked + span { color: var(--acc-hi); }
 .val { min-width: calc(var(--px) * 30); text-align: right; font: 700 calc(var(--px) * 13) var(--f-mono); color: var(--acc-hi); font-variant-numeric: tabular-nums; }
 .rng.over .val { color: var(--warn); }
 .row { display: flex; align-items: center; gap: calc(var(--px) * 18); min-height: calc(var(--px) * 46); }
@@ -144,7 +152,8 @@ button.room .mode { justify-self: end; font: 500 calc(var(--px) * 11) var(--f-mo
 button.room .who, button.room .state { grid-column: 1 / -1; font: 500 calc(var(--px) * 11) var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.room .names { font: 600 calc(var(--px) * 17) / 1.25 var(--f-ui); letter-spacing: 0.03em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.room .state { grid-column: 1; color: var(--mute); }
-button.room .state:empty, button.room .names:empty { display: none; }
+button.room .state:empty, button.room .names:empty, button.room .goods:empty { display: none; }
+button.room .goods { grid-column: 1 / -1; font: 600 calc(var(--px) * 11) var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--warn); white-space: nowrap; }      /* the room plays with dangerous goods */
 button.room .join { grid-column: 2; grid-row: 3 / span 2; align-self: end; justify-self: end; font: 700 calc(var(--px) * 12) var(--f-mono); font-style: normal; letter-spacing: 0.2em; text-transform: uppercase; color: var(--acc-hi); }
 button.room .join::after { content: " →"; }
 button.room:disabled .join { color: var(--dim); } button.room:disabled .join::after { content: ""; }

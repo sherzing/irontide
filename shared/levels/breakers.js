@@ -85,7 +85,7 @@ const inHull = (lx, lz, facing) => { const p = hp(lx, lz); return spawn(+p[0].to
   p = hp(-5.4, 7.2); heap(p[0], p[1], 1.6, 1.1); p = hp(5.2, 23); stack(p[0], p[1], HY + 90, 4.5, 2.2, 1.0); }
 const hprop = (model, lx, lz, yawDeg = 0, o = {}) => { const p = hp(lx, lz); return prop(model, p[0], p[1], HY + yawDeg, { y: 0.1, ...o }); };
 hprop('portable_welding_cart', -5.9, -4.6, 60); hprop('small_lpg_tank', -5.2, -5.4, 0); hprop('small_lpg_tank', -5.6, -3.7, 30);
-hprop('portable_welding_cart', 5.6, 20.8, -100); hprop('propane_tank', 6.2, 21.9, 0); hprop('Barrel_02', -6.3, 9.2, 0); hprop('Barrel_02', -6.4, 8.3, 40); hprop('Barrel_01', -5.6, 8.7, 10);
+hprop('portable_welding_cart', 5.6, 20.8, -100); hprop('propane_tank', 6.2, 21.9, 0); hprop('Barrel_02', -6.3, 9.2, 0); hprop('Barrel_02', -6.4, 8.3, 40); hprop('barrel_03', -5.6, 8.7, 10);      // a blue barrel, plain: the red one (Barrel_01) is a fuel drum, and a spawn point is 2 m from here (node scripts/hazards.mjs breakers)
 hprop('wooden_military_crate', 0.8, 22.4, 12); hprop('wooden_crate_02', 1.9, 23.2, 70); hprop('metal_tool_chest', -6.6, 24.6, 90, { y: 2.8 }); hprop('cardboard_box_01', -6.4, 20.2, 15, { y: 2.8 });
 hprop('Barrel_02', 5.9, 27.6, 0); hprop('Barrel_02', 6.3, 28.5, 20); hprop('metal_tool_chest', -6.3, 37.8, 180); hprop('metal_jerrycan', 4.4, 38.6, 60); hprop('old_tyre', -4.8, 27.2, 0, { lay: true });
 { const a = hp(4.4, 28.2), b = hp(-4.6, 38); light(a[0], 3.2, a[1], 0xffb46b, 34, 13, { priority: 3 }); light(b[0], 3.2, b[1], 0xffb46b, 34, 13, { priority: 3 }); }
@@ -145,7 +145,7 @@ const GS = { x0: 43, x1: 50, z0: -37, z1: -31 };                                
 wall('x', GS.z0, GS.x0, GS.x1, 0, 2.3, 0.2, 'wall'); wall('z', GS.x1, GS.z0, GS.z1, 0, 2.3, 0.2, 'wall'); wall('z', GS.x0, GS.z0, GS.z1, 0, 1.1, 0.2, 'wall');
 box(GS.x0 - 0.3, GS.z0 - 0.3, GS.x1 + 0.3, GS.z1 + 0.4, 2.5, 2.6, 'corrugated', { tint: '#7d6a58' });
 for (const [x, z] of [[GS.x0, GS.z1], [GS.x1, GS.z1]]) box(x - 0.07, z - 0.07, x + 0.07, z + 0.07, 0, 2.5, 'steel');
-for (let i = 0; i < 5; i++) { prop('propane_tank', 44.2 + i * 0.75, -36.2, i * 40, { scale: 1.5 }); prop('small_lpg_tank', 44.4 + i * 0.9, -35.2, i * 25); }
+for (let i = 0; i < 5; i++) { prop('propane_tank', 44.2 + i * 0.75, -35.8, i * 40, { scale: 1.5 }); prop('small_lpg_tank', 44.4 + i * 0.9, -34.8, i * 25); }      // ten hazards in a row: 6 m and more from the spawn point behind the wall
 dress('sign', { text: 'GAS STORE\nNO NAKED FLAME', x: 46.5, y: 1.6, z: GS.z0 - 0.11, yaw: 180, h: 0.2, color: '#16140f', bg: '#d6a21a', worn: 0.3 });
 container(53.5, -20, 90, '#8a2f25'); container(53.5, -20, 90, '#c8b23a', { y: 2.59 }); container(53.5, 13, 90, '#3d6b45'); container(52, 36, 84, '#31485c');
 dress('shelter', { x: 52.5, z: -4, yaw: -90, w: 7, d: 4.6, h: 2.7, color: '#9a5a2c' });
@@ -209,7 +209,7 @@ export default {
     dm: [
       spawn(-56, -50, 120), spawn(-56, -28, 90), spawn(-50, -3, 90), spawn(-56, 14, 90), spawn(-54, 33, 60), spawn(-38, -48, 150),
       spawn(-28, -24, 120), spawn(-34, 0, 90), spawn(-24, 30, 40), spawn(-12, -44, 160), spawn(-13, -12, 90), spawn(-14, 18, 90),
-      spawn(0, -50, 180), spawn(1, -26, 180), inHull(0, -9, 180), inHull(-3.5, 9, 0), inHull(2.5, 21, 0), inHull(5, 32.5, 0),
+      spawn(0, -50, 180), spawn(1, -26, 180), inHull(0, -9, 180), inHull(-3.5, 9, 0), inHull(-1, 17.5, 0), inHull(5, 32.5, 0),
       spawn(13, -40, 200), spawn(13, -8, 270), spawn(14, 24, 270), spawn(24, -24, 240), spawn(31, 15, 270), spawn(24, 36, 300),
       spawn(36, -40, 210), spawn(40, -3, 270), spawn(41, 28, 300), spawn(56, -50, 240), spawn(56, -28, 270), spawn(56, 4, 270),
       spawn(56, 22, 270), spawn(55, 34, 300),

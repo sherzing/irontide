@@ -131,11 +131,47 @@ if (want('sab')) {
   const first = await G(() => window.__irontide.game.watchId); await G(() => { window.__irontide.game.down('Mouse0'); }); await frames(6);
   console.log('watching another after fire:', first !== await G(() => window.__irontide.game.watchId)); await shot('sab-watch-next');
 }
-// Dangerous goods: a quick match opened with the option (LEVEL picks the level, KIND the kind of hazard: gas, cart, can,
+// Dangerous goods. First the menu: the checkbox with a quick match's options and with what a new room is opened with,
+// unticked until it is ticked and kept over a reload; then, with a game server behind <baseUrl>, the room list's mark
+// on a room opened with it, a join by a click that gets the room's setting, and a hazard broken in that room.
+// Then a quick match opened with the option (LEVEL picks the level, KIND the kind of hazard: gas, cart, can,
 // drum). The player stands 7.5 m from a hazard with a bot beside it and breaks it with the carbine: the hiss, the
 // blast with the bot thrown, the smoke, the scorch mark, and the hazard back. Then, where the level has a row of them,
 // the row going off. The match runs in the page, so the script reaches into its sim to put the two where a picture needs them.
 if (want('goods')) {
+  const menu = () => page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
+  const ticks = () => G(() => ({ quick: document.querySelector('[data-opt="q.goods"]').checked, room: document.querySelector('[data-opt="m.goods"]').checked, summary: document.querySelector('#summary').textContent, stored: window.__irontide.settings.q.goods + '/' + window.__irontide.settings.m.goods }));
+  await page.goto(base + '/?q=medium'); await menu(); await G(() => { localStorage.clear(); sessionStorage.clear(); }); await page.reload(); await menu();
+  await page.click('[data-opt="mode"] [data-v="quick"]'); await frames(4); console.log('menu, at first:', JSON.stringify(await ticks()));
+  await page.click('[data-opt="q.goods"]'); await frames(6); console.log('menu, quick match ticked:', JSON.stringify(await ticks())); await shot('goods-menu-quick');
+  await page.click('[data-opt="mode"] [data-v="multi"]'); await frames(4); await page.click('[data-opt="m.goods"]'); await frames(6);
+  console.log('menu, a new room ticked:', JSON.stringify({ ...(await ticks()), shown: await G(() => !document.querySelector('[data-opt="m.goods"]').closest('.row').classList.contains('hidden')) })); await shot('goods-menu-room');
+  await page.click('[data-opt="m.mode"] [data-v="campaign"]'); await frames(4); console.log('co-op has no such row:', await G(() => document.querySelector('[data-opt="m.goods"]').closest('.row').classList.contains('hidden')));
+  await page.click('[data-opt="m.mode"] [data-v="tdm"]'); await page.reload(); await menu(); console.log('after a reload:', JSON.stringify(await ticks()));
+  await page.click('[data-opt="m.goods"]'); await frames(4);      // unticked again: the page will ask for a room without it
+  const join = (name, room, more) => new Promise((res, rej) => { const ws = new WebSocket(`${base.replace('http', 'ws')}/ws?${new URLSearchParams({ name, room, mode: 'dm', fill: 1, ...more })}`); ws.on('message', (d) => { if (JSON.parse(d).t === 'hi') res(ws); }); ws.on('error', rej); });
+  const there = await Promise.all([join('Kim', 'ui-shot goods', { level: process.env.LEVEL || 'drydock', goods: 1 }), join('Lou', 'ui-shot plain', { level: 'breakers' })]).catch(() => null);
+  if (!there) console.log('goods rooms: no game server behind', base, '- skipped');
+  else {
+    await page.click('[data-opt="mode"] [data-v="multi"]'); await page.waitForSelector('button.room[data-room="ui-shot goods"]'); await frames(4);
+    console.log('rooms listed:', JSON.stringify(await G(() => [...document.querySelectorAll('button.room[data-room^="ui-shot"]')].map((b) => [b.dataset.room, b.querySelector('.goods').textContent || 'no mark'].join(': '))))); await shot('goods-menu-rooms');
+    await page.click('button.room[data-room="ui-shot goods"]'); await alive();
+    // the page asked for a room without the option and is in a room that has it; it breaks a hazard there, and the server's blast comes back
+    const k = await G(() => {
+      const g = window.__irontide.game, me = g.me, eye = 1.62; if (!g.goods) return -1;
+      for (const h of g.goods) for (let i = 0; i < 48; i++) {
+        const a = i / 48 * 6.2832, x = h.at.x + Math.sin(a) * 7.5, z = h.at.z + Math.cos(a) * 7.5, d = Math.hypot(h.at.x - x, h.at.y - eye, h.at.z - z);
+        if (h.at.y > 1 || g.world.blocked(x, 0.02, z, 1.8) || Math.abs(g.world.floorAt(x, 1, z, 2) ?? 9) > 0.05) continue;
+        const hit = g.world.raycast(x, eye, z, (h.at.x - x) / d, (h.at.y - eye) / d, (h.at.z - z) / d, d + 1, 'bullet'); if (!hit || hit.hazard !== h.k) continue;
+        me.pos.set(x, 0.02, z); me.vel.set(0, 0, 0); g.debugInput = { yaw: Math.atan2(-(h.at.x - x), -(h.at.z - z)), pitch: Math.atan2(h.at.y - eye, 7.5), keys: [], fire: true }; return h.k;
+      }
+      return -1;
+    });
+    const gone = k >= 0 && await page.waitForFunction((k) => window.__irontide.game.goods[k].gone, k, { timeout: 20000 }).then(() => true, () => false);
+    await G(() => { window.__irontide.game.debugInput = { keys: [] }; }); await page.waitForTimeout(250);
+    console.log('joined by a click:', JSON.stringify(await G(() => { const g = window.__irontide.game; return { level: g.level.id, online: !g.net.local, hazards: g.goods ? g.goods.length : 'none' }; })), '| a hazard broken in the room is gone on the page:', gone); await shot('goods-room-blast');
+    await G(() => window.__irontide.toMenu()); for (const ws of there) ws.close();
+  }
   await page.goto(`${base}/?auto=dm&bots=1&q=medium&goods=1&trace=1&level=${process.env.LEVEL || 'drydock'}`); await alive();
   /** Stands the player r m from a hazard of the kind asked for (or of the row asked for), looking at it, and the bot 2.2 m beside it. */
   const stand = (o) => G(({ kind, row, r, not }) => {

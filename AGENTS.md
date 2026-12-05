@@ -245,6 +245,16 @@ needs neither a browser nor the assets goes into the workflow too.
   most on some chips and faint, so a ball of fire and smoke are a few sprites (`FX.puff`); and smoke has to be
   black, because a grey has the brightness of the ground behind it and cannot be seen on it. A script that puts a
   bot outside the level gives it a place that is no number, and the next sight line stops the match.
+  On a level, the red barrel with the yellow mark (`Barrel_01`) is the fuel drum and a hazard; the blue ones are
+  plain: `barrel_03` of steel, `Barrel_02` of plastic. (The names say nothing of the colours: look at a picture.)
+  `node scripts/hazards.mjs <level>` lists a level's hazards place by place with the distance to the nearest spawn
+  point or flag stand, and sim-test holds every match level to `RULES` there: ten or more, in four places or more,
+  none within 6 m of a spawn point or a stand (the tower not yet: `LATER`). Where a red barrel would stand nearer, a
+  blue one stands: the box of `barrel_03` is `Barrel_01`'s to the last bit, so one made the other changes nothing
+  for a match without the option, and the seeded checks stay as they were. Any other change to what stands on a level plays every seeded match of
+  sim-test anew, and two of its checks rest on few matches: one bot match a level (a bot that stands still beside
+  the grid while it sees someone trips it now and then; floor-test plays a hundred) and ten Sabotage matches a
+  level (the attackers' share swings by six points either way; forty matches say what a change did).
 - **Storeys.** A level of several floors lists their heights as `floors` (Highrise, `shared/levels/highrise.js`).
   `node scripts/storeys.mjs <level>` counts what its plan gives: the floor of each storey, the ways and openings
   between each two, how open each floor is (the mean free line along it at chest height: a stack or a wall

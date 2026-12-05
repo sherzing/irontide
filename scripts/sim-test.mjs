@@ -20,6 +20,7 @@ import { createKit } from '../shared/levels/kit.js';
 import { levelColliders, levelHazards } from '../shared/props.js';
 import { GOODS, KINDS, THERE, HISS, GONE } from '../shared/goods.js';
 import { blastAt } from '../shared/blast.js';
+import { hazardFacts, hazardShort, RULES as GOODS_RULES, LATER as GOODS_LATER } from './hazards.mjs';
 
 const count = {};
 const tally = (m) => { count[m.t] = (count[m.t] || 0) + 1; };
@@ -46,9 +47,14 @@ for (const level of Object.values(LEVELS)) {
   console.log(`  spawn points ${pts.length}, pickups ${level.pickups.length}: blocked ${bad.length + badPick.length}`, bad.length + badPick.length ? '' : 'OK');
   if (bad.length + badPick.length) fail([...bad, ...badPick].join(', '));
   // dangerous goods: what goes off here in a match opened with the option. Without it the colliders are what they were.
-  { const hz = levelHazards(level), kinds = {}; for (const h of hz) kinds[KINDS[h.kind].name] = (kinds[KINDS[h.kind].name] || 0) + 1;
+  // A match level has ten hazards or more in four places or more, none within 6 m of a spawn point or a flag stand
+  // (scripts/hazards.mjs; node scripts/hazards.mjs <level> lists them). The tower is left out until it has its looks.
+  { const hz = levelHazards(level), facts = hazardFacts(level), held = !level.training && !GOODS_LATER.includes(level.id);
     const plain = levelColliders(level), on = levelColliders(level, true), soft = on.filter((b) => b.hazard >= 0 && b.solid === false).length;
-    console.log(`  hazards ${hz.length}${hz.length ? ': ' + Object.entries(kinds).map(([k, n]) => n + ' ' + k + (n > 1 ? 's' : '')).join(', ') : ''}`);
+    console.log('  ' + hazardShort(facts) + (level.training ? '' : held ? (facts.faults.length ? '' : ' OK') : ' (its hazards come with its looks: not held to ' + GOODS_RULES.least + ' yet)'));
+    if (held) for (const m of facts.faults) fail(level.name + ': ' + m);
+    // the blue steel barrel collides as the red one, the fuel drum, does: making one of the other moves nothing for a match without the option
+    if (JSON.stringify(plain) !== JSON.stringify(levelColliders({ ...level, props: level.props.map((p) => (p.model === 'barrel_03' ? { ...p, model: 'Barrel_01' } : p)) }))) fail(level.name + ': the blue barrel does not collide as the red one, the fuel drum, does');
     if (plain.some((b) => 'hazard' in b) || on.length !== plain.length + soft || on.filter((b) => b.hazard >= 0).length !== hz.length) fail('the colliders with and without dangerous goods: ' + plain.length + ' and ' + on.length + ', ' + hz.length + ' hazards, ' + soft + ' of them no solid'); }
   // capture the flag: each stand on open floor with room round it, clear of the spawn points, and out of the other stand's sight
   if (level.flags) {
@@ -1035,6 +1041,13 @@ console.log('\nDangerous goods: hazards that go off when shot, in a match opened
       go(s, 1); if (blasts(log, 0)[0]?.by !== bot.id) bad('a hazard a bot broke did not go off to its account');
       said.push('a bot\'s bullet that ends on a hazard counts like a player\'s'); }
   } finally { delete LEVELS.__goods; }
+  // Breakers keeps its gas store: ten cylinders in two rows, the level's landmark and a chain
+  { const gone = [], s = new GameSim({ level: 'breakers', mode: 'dm', fill: 0, scoreLimit: 1e9, timeLimit: 1e9, goods: true }, { send() {}, broadcast: (m) => { if (m.t === 'goods' && m.ev === 'blast') gone.push([m.k, s.time]); } });
+    s.addPlayer(1, 'T'); const store = s.goods.list.filter((h) => h.kind === 'gas' && h.x > 43 && h.x < 50 && h.z > -37 && h.z < -31), t0 = s.time;
+    if (store.length === 10) { s.goods.hit(store[0], s.ents.get(1), GOODS.strength); go(s, 1.25); }
+    const all = store.length === 10 && store.every((h) => gone.filter(([k]) => k === h.k).length === 1), last = Math.max(0, ...gone.map(([, t]) => t - t0));
+    if (!all || last > 1.2 + 1e-6) bad('the gas store of Breakers: ' + store.length + ' cylinders, ' + new Set(gone.map(([k]) => k)).size + ' went off, the last ' + last.toFixed(2) + ' s after the hit that broke the first');
+    else said.push('the gas store of Breakers: ten cylinders, all gone ' + last.toFixed(2) + ' s after the hit that broke the first'); }
   for (const line of said) console.log('  ' + line);
 
   // ten minutes of bots on each match level with the option on, seeded: a hazard goes off only after a hiss and comes back
