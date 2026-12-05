@@ -212,7 +212,10 @@ needs neither a browser nor the assets goes into the workflow too.
   `node scripts/storeys.mjs <level>` counts what its plan gives: the floor of each storey, the ways and openings
   between each two, spawn points beside a fall that kills, and **traps**: places where a soldier fits and the grid
   has no cell (a slot a soldier wide between a stair and a rail holds whoever steps off the stair, bot or player).
-  Keep a gap between two things under 0.5 m or over 1.6 m. `level-map` draws one plan a floor, `level-lines` the
+  Keep a gap between two things under 0.5 m or over 1.6 m. And a soldier stands on any top, however thin: a
+  12 cm wall, a rail, a slab's edge flush with a wall's face. Below a place to drop from, keep the floor clear for
+  four metres or build what stands there up to the slab; let a hole reach 0.1 m under the wall it ends at; and close a
+  stair's side with one screen as high as its head, never with a rail that follows its steps. `level-map` draws one plan a floor, `level-lines` the
   longest line on each floor and between floors. Whoever is above is quicker down than the other is up: a base on
   an upper floor wins more flags, and the plan has to give that back (D-143).
 - **Bots' numbers.** sim-test holds the mean kills of five seeded matches a level (`BEFORE`). A change that is
