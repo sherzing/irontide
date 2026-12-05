@@ -5,7 +5,8 @@ import { arrow } from './updown.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const WNAME = { carbine: 'VK-7', marksman: 'Kestrel', pistol: 'P-9', fall: 'the sea' };
+const WNAME = { carbine: 'VK-7', marksman: 'Kestrel', pistol: 'P-9', fall: 'the sea', blast: 'blast' };
+const LOST = { blast: 'a blast' };      // what a death that counts for nobody was lost to, where it was not the sea: a blast of one's own or of one's own side (dangerous goods)
 const CARD = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const COL = { acc: '#4fd8c4', accHi: '#9af3e6', ink: '#f2efe8', dim: 'rgba(242,239,232,0.62)', mute: 'rgba(242,239,232,0.4)', danger: '#ff5a3c', warn: '#ffb347', team: [null, '#7fb8ff', '#ff8a70'] };
 const SPAN = 120;                       // degrees of heading visible across the compass tape
@@ -80,7 +81,7 @@ export class Hud {
   // ------------------------------------------------------------------ feeds
   killfeed(killer, victim, weapon, hs, me, selfKill) {
     const d = document.createElement('div'); if (me) d.className = 'me';
-    d.innerHTML = selfKill ? `${esc(victim)} <em>lost to ${WNAME[weapon] || 'the sea'}</em>` : `${esc(killer)} <em>${WNAME[weapon] || ''}${hs ? ' · head' : ''}</em> ${esc(victim)}`;
+    d.innerHTML = selfKill ? `${esc(victim)} <em>lost to ${LOST[weapon] || WNAME[weapon] || 'the sea'}</em>` : `${esc(killer)} <em>${WNAME[weapon] || ''}${hs ? ' · head' : ''}</em> ${esc(victim)}`;
     const k = this.d.kill; k.prepend(d); while (k.children.length > 6) k.lastChild.remove(); setTimeout(() => d.remove(), 6100);
   }
   chat(name, text) { const d = document.createElement('div'); d.innerHTML = `<b>${esc(name)}</b>${esc(text)}`; const l = this.d.chat; l.appendChild(d); while (l.children.length > 6) l.firstChild.remove(); setTimeout(() => d.remove(), 9100); }

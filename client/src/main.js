@@ -420,5 +420,5 @@ if (params.get('auto')) {
   else if (a === 'range') startRange();
   else if (a === 'multi') startMulti();
   else if (a === 'coach') startCoach();
-  else playLocal({ mode: ['tdm', 'ctf', 'sab'].includes(a) ? a : 'dm', round: +(params.get('round') || 0) || undefined, level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal' });
+  else playLocal({ mode: ['tdm', 'ctf', 'sab'].includes(a) ? a : 'dm', round: +(params.get('round') || 0) || undefined, level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal', goods: params.get('goods') === '1' });
 }

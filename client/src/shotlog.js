@@ -6,6 +6,8 @@
 //   beside   the aim itself was beside him: by how many centimetres, and how many pixels that is as the picture is drawn
 // A hit the game's rules took back (GameSim.odd in shared/sim.js) gets a line of its own with what both sides had. That
 // one is for the solo modes; in multiplayer the server knows, and writes it to the same log (server/index.js).
+// With dangerous goods a shot that lands on a hazard says so, and a blast that hurts or kills the player gets a line
+// that names what went off and who broke it.
 // Places are metres in the level's frame, as `node scripts/level-map.mjs` draws it: an eye for "from", feet for a
 // soldier. The view is yaw/pitch in degrees. Every 10 s, with the frame rate, a line sums up the shots since the last.
 import * as THREE from 'three';
@@ -22,7 +24,7 @@ const at = (x, y, z) => `${r2(x)},${r2(y)},${r2(z)}`, cm = (m) => `${Math.round(
 const turn = (rad) => Math.round((((rad * deg) % 360) + 360) % 360);
 const _aim = new THREE.Vector3(), _d = new THREE.Vector3(), _mid = new THREE.Vector3();
 const PART = { head: 'head', body: 'body', legs: 'arms or legs' };      // a hit volume's zone in words: arms count as legs (HIT in characters.js)
-const none = () => ({ shots: 0, hit: 0, head: 0, spread: 0, cover: 0, beside: 0, wild: 0, back: 0, late: 0 });
+const none = () => ({ shots: 0, hit: 0, head: 0, spread: 0, cover: 0, beside: 0, wild: 0, back: 0, late: 0, hazard: 0 });
 
 export class ShotLog {
   constructor(game, trace) { this.game = game; this.trace = trace; this.n = none(); this.shownAt = 0; }
@@ -49,7 +51,7 @@ export class ShotLog {
 
   /**
    * One pull of the trigger. id: the weapon; o: the eye; cam: the camera it was fired through; pellets: [dx, dy, dz, how
-   * far it flew, what stopped it] for each; hits: [target, zone, pellet] as the server gets them; spread: the cone's
+   * far it flew, what stopped it, the hazard it ended on or -1] for each; hits: [target, zone, pellet] as the server gets them; spread: the cone's
    * half angle; st: the stance spreadOf judged; speed: the player's, m/s; press: ms since the button was pressed, for
    * the first round of a pull (null: a later round, or no button).
    */
@@ -63,13 +65,19 @@ export class ShotLog {
     if (press != null) data.click = Math.round(press);
     let what, why, note = '', show = false;                   // note: the line's middle without the places, for the screen
     n.shots++;
+    // dangerous goods: the hazard a pellet ended on (the first, where they found several), and how many of them did
+    const first = pellets.find((p) => p[5] >= 0), hz = first ? g.goods?.[first[5]] : null, on = hz ? pellets.filter((p) => p[5] === hz.k) : [];
+    const landed = hz ? `${pellets.length > 1 ? `${on.length} of ${pellets.length} pellets` : 'the round'} landed on a ${hz.name} at ${r1(first[3])} m (hazard ${hz.k} at ${at(...hz.c)})` : '';
+    if (hz) { n.hazard++; Object.assign(data, { hazard: hz.k }); }
     if (hits.length) {
       const [tid, zone, p] = hits.find((h) => h[1] === 'head') || hits[0], c = g.chars.map.get(tid), d = pellets[p]?.[3] ?? 0;
       why = 'hit'; n.hit++; if (zone === 'head') n.head++;
       const x = c ? this.across(c, o, _aim, d) : null;
       what = `hit ${this.name(tid)}'s ${PART[zone]}${pellets.length > 1 ? ` with ${hits.length} of ${pellets.length} pellets` : ''} at ${r1(d)} m${c ? ` (${this.soldier(c)})` : ''}${x ? `, ${x.text}` : ''}`;
       Object.assign(data, { id: tid, zone, d: r1(d) }, x && { lead: x.lead, cross: x.cross, leadMs: x.leadMs });
-    } else {
+      if (hz) what += `; ${landed}`;
+    } else if (hz) { why = 'hazard'; what = landed; Object.assign(data, { d: r1(first[3]) }); }
+    else {
       let c = null, a = null;                                 // the enemy the aim passed nearest, and how near
       for (const k of g.chars.map.values()) {
         if (!k.alive || (me.team !== 0 && k.info.team === me.team)) continue;
@@ -115,7 +123,10 @@ export class ShotLog {
     const mine = Array.isArray(m?.o) ? `you fired from ${at(...m.o)}, the game has you standing at ${at(e.x, e.y, e.z)}` : '';
     let text;
     if (kind === 'dropped') text = `the game refused a shot: more than the ${m?.w} fires`;
-    else {
+    else if (t?.kind) {                                       // a hazard of dangerous goods, not a soldier
+      const reason = kind === 'range' ? `${Math.round(Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z))} m is out of the ${m?.w}'s range` : 'it finds no clear line to it';
+      text = `the game took back a hit on a ${t.name} (hazard ${t.k} at ${at(t.x, t.y, t.z)}): ${reason} | ${mine}${Array.isArray(end) ? ` | the bullet landed at ${at(...end)}` : ''}`;
+    } else {
       const c = g.chars.map.get(t.id), drawn = c ? `drawn at ${at(c.pos.x, c.pos.y, c.pos.z)}, ` : '';
       const reason = kind === 'range' ? `${Math.round(Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z))} m is out of the ${m?.w}'s range` : 'it finds no clear line to him';
       text = `the game took back a hit on ${this.name(t.id)}: ${reason} | ${mine} | he was ${drawn}the game has him at ${at(t.x, t.y, t.z)}${Array.isArray(end) ? `, the bullet landed at ${at(...end)}` : ''}`;
@@ -123,11 +134,22 @@ export class ShotLog {
     this.trace.add('refused', text, { why: kind, id: t?.id }, undefined, false);
   }
 
+  /**
+   * Dangerous goods: a blast reached the player. h: the hazard that went off (as Game keeps it); by: the id of whoever
+   * broke it; amt: the damage it did; died: the player is down by it. One line when it hurts, one when it kills.
+   */
+  blast(h, by, amt, died) {
+    const g = this.game, me = g.me, who = by === me?.id ? 'you' : by ? this.name(by) : 'nobody who is still in the match';
+    const far = me?.pos ? `${r1(Math.hypot(h.c[0] - me.pos.x, h.c[1] - me.pos.y - 1.2, h.c[2] - me.pos.z))} m from your chest` : '';
+    const text = `${died ? 'killed by a blast' : `a blast took ${amt}`}: a ${h.name} went off ${far} (hazard ${h.k} at ${at(...h.c)}), broken by ${who} | you at ${this.place()}`;
+    this.trace.add('blast', text, { why: died ? 'killed' : 'hurt', hazard: h.k, by, amt, note: `${died ? 'killed by' : 'hurt by'} the blast of a ${h.name} that ${who} broke` }, undefined, !died);
+  }
+
   /** With each frame-rate line: what the shots since the last one did. Nothing when none was fired. */
   tally() {
     const n = this.n; this.n = none();
     if (!n.shots && !n.back && !n.late) return;
-    const odd = n.back || n.late ? ` | the game took back or refused ${n.back}, sent ${n.late} late` : '';
-    this.trace.add('shots', `${n.shots} shots: ${n.hit} hit (${n.head} in the head) | past an enemy: ${n.spread} by spread, ${n.cover} stopped by cover, ${n.beside} aimed beside him | ${n.wild} at nobody${odd}`, { ...n }, undefined, true);
+    const odd = n.back || n.late ? ` | the game took back or refused ${n.back}, sent ${n.late} late` : '', goods = n.hazard ? ` | ${n.hazard} on a hazard` : '';
+    this.trace.add('shots', `${n.shots} shots: ${n.hit} hit (${n.head} in the head) | past an enemy: ${n.spread} by spread, ${n.cover} stopped by cover, ${n.beside} aimed beside him | ${n.wild} at nobody${goods}${odd}`, { ...n }, undefined, true);
   }
 }

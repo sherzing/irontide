@@ -1,5 +1,5 @@
 // Captures every menu / HUD state for visual review: node scripts/ui-shot.mjs <outPrefix> <baseUrl> [group ...]
-// groups: menu, rooms, campaign, states, dm, tdm, ctf, sab (default: all). W/H env set the viewport.
+// groups: menu, rooms, campaign, states, dm, tdm, ctf, sab, goods (default: all). W/H env set the viewport.
 // rooms needs a game server behind <baseUrl>: it puts players into two rooms and joins one from the menu's list.
 import WebSocket from 'ws';
 import { launch } from './browser.mjs';
@@ -130,6 +130,67 @@ if (want('sab')) {
   console.log('watch', JSON.stringify(await state())); await shot('sab-watch');
   const first = await G(() => window.__irontide.game.watchId); await G(() => { window.__irontide.game.down('Mouse0'); }); await frames(6);
   console.log('watching another after fire:', first !== await G(() => window.__irontide.game.watchId)); await shot('sab-watch-next');
+}
+// Dangerous goods: a quick match opened with the option (LEVEL picks the level, KIND the kind of hazard: gas, cart, can,
+// drum). The player stands 7.5 m from a hazard with a bot beside it and breaks it with the carbine: the hiss, the
+// blast with the bot thrown, the smoke, the scorch mark, and the hazard back. Then, where the level has a row of them,
+// the row going off. The match runs in the page, so the script reaches into its sim to put the two where a picture needs them.
+if (want('goods')) {
+  await page.goto(`${base}/?auto=dm&bots=1&q=medium&goods=1&trace=1&level=${process.env.LEVEL || 'drydock'}`); await alive();
+  /** Stands the player r m from a hazard of the kind asked for (or of the row asked for), looking at it, and the bot 2.2 m beside it. */
+  const stand = (o) => G(({ kind, row, r, not }) => {
+    const g = window.__irontide.game, sim = g.net.sim, H = sim.goods.list, me = g.me, eye = 1.62;
+    const sees = (x, z, h) => { const d = Math.hypot(h.x - x, h.y - eye, h.z - z), hit = g.world.raycast(x, eye, z, (h.x - x) / d, (h.y - eye) / d, (h.z - z) / d, d + 1, 'bullet'); return !!hit && hit.hazard === h.k; };
+    const near = (h) => H.filter((o) => o !== h && Math.hypot(o.x - h.x, o.z - h.z) < 2.6).length;
+    for (const h of H) {
+      if (h.at !== 0 || h.k === not || h.y > 1 || (kind && h.kind !== kind) || (row ? near(h) < 3 : near(h) > 1)) continue;
+      for (let i = 0; i < 48; i++) {
+        const a = i / 48 * 6.2832, x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r;
+        if (!sim.nav.walkable(x, z) || !sees(x, z, h)) continue;
+        const bx = h.x + Math.cos(a) * 2.2, bz = h.z - Math.sin(a) * 2.2, room = sim.nav.walkable(bx, bz);      // beside the line of fire
+        if (!row && !room) continue;
+        me.pos.set(x, 0.02, z); me.vel.set(0, 0, 0);
+        g.debugInput = { yaw: Math.atan2(-(h.x - x), -(h.z - z)), pitch: Math.atan2(h.y - eye, r), keys: [], fire: false };
+        for (const b of sim.ents.values()) if (b.ai && room) { b.ai.mode = 'hold'; b.ai.reloadUntil = 1e9; b.alive = true; b.hp = 100; b.y = 0.02; b.x = bx; b.z = bz; b.vx = b.vz = 0; b.yaw = Math.atan2(-(x - b.x), -(z - b.z)); }
+        return { k: h.k, kind: h.kind, name: h.name, at: [h.x, h.y, h.z].map((v) => +v.toFixed(1)), from: [+x.toFixed(1), +z.toFixed(1)], others: near(h) };
+      }
+    }
+    return null;
+  }, o);
+  const facts = (k) => G((k) => { const g = window.__irontide.game, h = g.goods[k], s = g.net.sim.goods.list[k], t = window.__irontide.trace;
+    return { sim: ['there', 'hissing', 'gone'][s.at], drawn: !h.gone, solid: !g.world.boxes.find((b) => b.hazard === k).off, hp: Math.round(g.me.hp), feed: [...document.querySelectorAll('#killfeed div')].map((d) => d.textContent).join(' / '),
+      shotsOnIt: t.shots.filter((e) => e.why === 'hazard' && e.hazard === k).length, trace: t.log.filter((e) => e.kind === 'blast').map((e) => e.text).slice(-2) }; }, k);
+  const one = await stand({ kind: process.env.KIND || '', r: 7.5 });
+  if (!one) console.log('goods: no hazard on this level to stand in front of');
+  else {
+    await frames(30); console.log('before', JSON.stringify({ ...one, ...(await facts(one.k)) })); await shot('goods-before');
+    await G(() => { window.__irontide.game.debugInput.fire = true; });
+    await page.waitForFunction((k) => window.__irontide.game.goods[k].hiss > 0, one.k, { timeout: 15000 });
+    await G(() => { const g = window.__irontide.game; g.debugInput.fire = false; }); await page.waitForTimeout(200);
+    await G(() => { window.__irontide.game.net.paused = true; }); await frames(4); console.log('hiss', JSON.stringify(await facts(one.k))); await shot('goods-hiss');      // the match stands still for the picture; the flame burns on
+    await G(() => { window.__irontide.game.net.paused = false; });
+    await page.waitForFunction((k) => window.__irontide.game.goods[k].gone, one.k); await page.waitForTimeout(50); await shot('goods-blast');
+    await page.waitForTimeout(350); await shot('goods-thrown');
+    await page.waitForTimeout(900); console.log('gone', JSON.stringify(await facts(one.k))); await shot('goods-smoke');
+    await page.waitForTimeout(2400);
+    await G(([x, , z]) => { const g = window.__irontide.game, me = g.me, dx = x - me.pos.x, dz = z - me.pos.z, l = Math.hypot(dx, dz); me.pos.set(x - dx / l * 4.5, 0.02, z - dz / l * 4.5); g.debugInput = { yaw: g.me.yaw, pitch: -0.36, keys: [] }; }, one.at);
+    await frames(12); await shot('goods-scorch');
+    // back: its 90 s are up, and nobody is within 12 m (the bot leaves the match)
+    await G(({ k, at: [x, , z] }) => { const g = window.__irontide.game, sim = g.net.sim, me = g.me, dx = x - me.pos.x, dz = z - me.pos.z, l = Math.hypot(dx, dz); sim.goods.list[k].until = sim.time; me.pos.set(x - dx / l * 13, 0.02, z - dz / l * 13); sim.opts.fill = 1; sim.balanceBots(0); g.debugInput = { yaw: g.me.yaw, pitch: -0.08, keys: [] }; }, one);
+    await page.waitForFunction((k) => !window.__irontide.game.goods[k].gone, one.k, { timeout: 8000 }); await frames(10); console.log('back', JSON.stringify(await facts(one.k))); await shot('goods-back');
+  }
+  const row = await stand({ row: true, r: 9, not: one?.k ?? -1 });
+  if (!row) console.log('goods: this level has no row of hazards');
+  else {
+    await frames(30); await shot('goods-row-before');
+    await G(() => { window.__irontide.game.debugInput.fire = true; });
+    await page.waitForFunction((k) => window.__irontide.game.goods[k].hiss > 0, row.k, { timeout: 15000 });
+    await G(() => { window.__irontide.game.debugInput.fire = false; });
+    await page.waitForFunction((k) => window.__irontide.game.goods[k].gone, row.k); await page.waitForTimeout(120); await shot('goods-row-first');
+    await page.waitForTimeout(210); await shot('goods-row-rest');
+    await page.waitForTimeout(1600);
+    console.log('row', JSON.stringify({ ...row, gone: await G(() => window.__irontide.game.goods.filter((h) => h.gone).length), of: await G(() => window.__irontide.game.goods.length) })); await shot('goods-row-after');
+  }
 }
 console.log('errors:', errors.length);
 await browser.close();

@@ -1,7 +1,9 @@
 // A play session: local player controller, weapons, and the client side of the sim protocol.
 import * as THREE from 'three';
 import { World, PLAYER, LEAN, leanBits, SLIDE, SLIDING } from '../../shared/collision.js';
-import { levelColliders } from '../../shared/props.js';
+import { levelColliders, levelHazards } from '../../shared/props.js';
+import { GOODS, KINDS } from '../../shared/goods.js';
+import { BLAST, JET } from './fx.js';
 import { WEAPONS, WEAPON_ORDER, spreadOf, newRecoil, kick, recoilStep, recoilPulled } from '../../shared/weapons.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
 import { HELD, DOWN } from '../../shared/ctf.js';
@@ -18,6 +20,8 @@ const MODES = { dm: 'Deathmatch', tdm: 'Team deathmatch', ctf: 'Capture the flag
 /** Sabotage, while down: s of the fall before the view goes to a soldier of one's side; how far behind and above their head it sits, m; how fast it gets there. */
 const WATCH = { after: 2.2, back: 2.7, up: 0.6, head: 1.55, ease: 9 };
 const FLAG_AT = ['home', 'held', 'down'];      // HOME, HELD, DOWN as the match header's pennants name them
+/** Dangerous goods: a blast shakes the view of a player within `shake` m; `loud`: its bang beside the charge of Sabotage (1); blasts within `row` s of each other are one row, drawn with less smoke each. */
+const BANG = { shake: 12, loud: 0.6, row: 0.12, full: 2.5 };
 
 export class Game {
   constructor(ctx) {
@@ -33,6 +37,7 @@ export class Game {
     this.me = null; this.match = null; this.obj = null; this.ended = false; this.msgQueue = []; this.ready = false; this.world = null; this.pendingHi = null;
     this.flagState = null; this.flagJob = ''; this.flags.show(null);      // capture the flag: where the two flags are, and the standing order on screen
     this.sab = null; this.charge.show(null); this.watchId = 0; this.watchStep = 0; this.watchOn = false; this.sabTick = 0;      // Sabotage: what the sim says of the match; whom the view follows while this player is down
+    this.goods = null; this.lastBlast = null;               // dangerous goods: the level's hazards as the sim has them, and the blast that went off last
     this.net.onMessage = (m) => this.onMessage(m);
     this.active = true; this.paused = false; this.sendT = 0; this.interp = transport.local ? 0.075 : 0.11;
     this.health = transport.local ? null : new Health(this.audio);      // a server is told how this machine fares
@@ -41,6 +46,7 @@ export class Game {
   }
   stop() {
     this.active = false; this.net?.close(); this.net = null; this.chars.clear(); this.hud.show(false); this.hud.reset(); this.flags.show(null); this.flagState = null; this.charge.show(null); this.sab = null;
+    if (this.goods) { for (const h of this.goods) this.built?.showProp(h.i, true); this.fx.clearScorch(); this.goods = null; }      // behind the menu the level stands whole
     this.engine.hurt = 0; this.engine.scope = 0; this.me = null; this.vm.root.visible = false;
     if (document.pointerLockElement) document.exitPointerLock();
   }
@@ -160,11 +166,14 @@ export class Game {
         if (this.match) this.match.ts = m.ts;
         const mine = me && (m.id === me.id || m.by === me.id);
         this.hud.killfeed(k?.name || '?', v?.name || '?', m.w, m.hs, mine, m.by === m.id);
-        this.chars.get(m.id)?.die(m.by === m.id ? null : me && m.by === me.id ? me.pos : this.chars.get(m.by)?.pos, m.w, m.hs);
+        // where the shot came from: whoever fired it, or the blast that did it, which throws its dead away from it
+        const blast = m.w === 'blast' ? this.lastBlast : null, shotFrom = blast ? blast.at : m.by === m.id ? null : me && m.by === me.id ? me.pos : this.chars.get(m.by)?.pos;
+        this.chars.get(m.id)?.die(shotFrom, m.w, m.hs);
+        if (blast && me && m.id === me.id && this.trace?.on) this.shots?.blast(blast.h, blast.by, 0, true);
         if (me && m.id === me.id) {
-          me.alive = false; me.deadT = 0; me.lean = 0; me.slide = 0; me.killer = m.by === m.id ? '' : k?.name || ''; me.reload = null; this.audio.ui('death'); this.aimOn = false; for (const a of ['fire', 'aim']) for (const i of this.binds.inputs(a)) this.held.delete(i);      // a held trigger does not fire for the next life
+          me.alive = false; me.deadT = 0; me.lean = 0; me.slide = 0; me.killer = m.by === m.id ? (blast ? 'a blast' : '') : k?.name || ''; me.reload = null; this.audio.ui('death'); this.aimOn = false; for (const a of ['fire', 'aim']) for (const i of this.binds.inputs(a)) this.held.delete(i);      // a held trigger does not fire for the next life
           // which way the player goes down: away from the shot, as far as there is room, onto either side
-          const from = m.by === m.id ? null : this.chars.get(m.by)?.pos, dx = from ? me.pos.x - from.x : 0, dz = from ? me.pos.z - from.z : 0, l = Math.hypot(dx, dz) || 1;
+          const from = blast ? blast.at : m.by === m.id ? null : this.chars.get(m.by)?.pos, dx = from ? me.pos.x - from.x : 0, dz = from ? me.pos.z - from.z : 0, l = Math.hypot(dx, dz) || 1;
           const wall = from && this.world.raycast(me.pos.x, me.pos.y + 0.3, me.pos.z, dx / l, 0, dz / l, 1, 'solid'), room = from ? clamp((wall ? wall.t : 1) - 0.35, 0, 0.5) : 0;
           me.fall = { x: dx / l * room, z: dz / l * room, side: Math.random() < 0.5 ? -1 : 1 };
         }
@@ -179,6 +188,7 @@ export class Game {
       case 'flag': this.onFlag(m); break;
       case 'sab': this.onSab(m); break;
       case 'sabp': if (this.sab) this.sab.act = { who: m.who, kind: m.kind, p: m.p }; break;
+      case 'goods': this.onGoods(m); break;
       case 'side': {                                        // Sabotage evened the sides before a round: this soldier fights for the other one now
         const r = this.roster.get(m.id); if (!r) break;
         r.team = m.team; r.crew = m.crew;
@@ -211,7 +221,8 @@ export class Game {
     const stand = (i) => { const s = level.flags[i + 1]; return { x: s[0], y: s[2] ?? (level.bounds.groundY || 0), z: s[1] }; };
     this.flagState = m.flags ? m.flags.map(([at, by, x, y, z, hx, hy, hz], i) => ({ at, by, x, y, z, home: hx === undefined ? stand(i) : { x: hx, y: hy, z: hz } })) : null; this.flagJob = '';
     this.flags.show(this.flagState ? this.flagState.map((f) => f.home) : null); this.flags.set(this.flagState);
-    this.world = this.chars.world = new World(levelColliders(level));
+    this.world = this.chars.world = new World(levelColliders(level, !!m.opts?.goods));      // with dangerous goods a hazard's box says which hazard it is
+    this.setGoods(m.opts?.goods ? m.goods || [] : null);
     this.initPlayer(m.id);
     for (const e of m.ents) { this.addEnt(e); if (e.id === m.id) this.me.team = e.team; }
     m.pickups.forEach((on, i) => this.setPickup(i, on));
@@ -254,6 +265,67 @@ export class Game {
       const dist = Math.hypot(at.x - me.pos.x, at.z - me.pos.z), up = upDown(at.y - me.pos.y), p = _b.set(at.x, at.y + (f.at === HELD && !(!isOwn && carry) ? 3.1 : 2.8), at.z), v = _c.copy(p).applyMatrix4(cam.matrixWorldInverse); p.project(cam);
       this.hud.flagMark(i, (p.x * 0.5 + 0.5) * innerWidth, (-p.y * 0.5 + 0.5) * innerHeight, `${word} ${Math.round(dist)} m${arrow(up)}`, dist > 3 && v.z < 0 && Math.abs(p.x) < 0.94 && p.y > -0.8 && p.y < 0.8);
       mk.push({ kind: 'obj', team: i + 1, bearing: brg(at.x, at.z), dist, up });      // the colour says whose flag; the word is on the marker in the world; up: on a floor above or below
+    }
+  }
+
+  // ------------------------------------------------------------------ dangerous goods (shared/goods.js)
+  /**
+   * The level's hazards as a match begins with them. state: what the sim says of each (Goods.state(): 0 it stands
+   * there, -1 it is gone, or the seconds until its blast), or null in a match without the option: then they are
+   * scenery, all standing. A built level is kept from match to match, so what the last one hid is shown again here.
+   */
+  setGoods(state) {
+    const all = levelHazards(this.level);
+    this.fx.clearScorch(); this.lastBlast = null; this.blastT = 0; this.blastN = 0;
+    for (const h of all) this.built.showProp(h.i, true);
+    // size: its blast beside a cylinder's; top: where the flame of its hiss comes out; hiss: until when it hisses (0: it does not)
+    this.goods = state && all.map((h) => ({ ...h, name: KINDS[h.kind]?.name || 'hazard', size: (KINDS[h.kind]?.reach ?? GOODS.reach) / GOODS.reach, top: new THREE.Vector3(h.c[0], h.c[1] + h.h[1], h.c[2]),
+      at: new THREE.Vector3(h.c[0], h.c[1], h.c[2]), box: this.world.boxes.find((b) => b.hazard === h.k), gone: false, hiss: 0, by: 0, jet: 0, dir: [0, 1, 0] }));
+    if (state) state.forEach((v, k) => { const h = this.goods[k]; if (!h) return; if (v < 0) this.goodsGone(h); else if (v > 0) this.goodsHiss(h, v, 0, false); });
+  }
+  /** Hazard h is broken and hisses for `left` s: a flame from its valve, tilted a little, and the whistle. */
+  goodsHiss(h, left, by, sound = true) {
+    const a = Math.random() * 6.2832, tilt = 0.25 + Math.random() * 0.3, l = Math.hypot(tilt, 1);
+    h.by = by; h.hiss = performance.now() / 1000 + left; h.jet = 0; h.dir = [Math.sin(a) * tilt / l, 1 / l, Math.cos(a) * tilt / l];
+    if (sound) this.audio.hiss([h.top.x, h.top.y, h.top.z], left);
+  }
+  /** Hazard h is gone: not drawn, nothing to hit or to stand behind, a scorch mark on the floor under it. */
+  goodsGone(h) {
+    h.hiss = 0; h.gone = true; this.built.showProp(h.i, false);
+    if (h.box) this.world.switchBox(h.box.i, false);
+    const floor = this.world.floorAt(h.at.x, h.at.y + 0.1, h.at.z, 4);
+    if (floor != null) this.fx.scorch(h.k, h.at.x, floor, h.at.z, BLAST.scorch * h.size);
+  }
+  /** Hazard h stands there again. */
+  goodsBack(h) {
+    h.hiss = 0; h.gone = false; h.by = 0; this.built.showProp(h.i, true); this.fx.unscorch(h.k);
+    if (h.box) this.world.switchBox(h.box.i, true);
+  }
+  /** The sim says what happened to a hazard: it hisses, it went off (with who is hurt), it is back; or a new match began with all of them. */
+  onGoods(m) {
+    const all = this.goods, me = this.me; if (!all) return;
+    if (m.ev === 'reset') { for (const h of all) this.goodsBack(h); return; }
+    const h = all[m.k]; if (!h) return;
+    if (m.ev === 'hiss') this.goodsHiss(h, m.left, m.by);
+    else if (m.ev === 'back') this.goodsBack(h);
+    else if (m.ev === 'blast') {
+      const now = performance.now() / 1000, far = h.at.distanceTo(this.engine.camera.position);
+      this.blastN = now - this.blastT < BANG.row ? this.blastN + 1 : 1; this.blastT = now;      // the how-manieth of a row that goes off together
+      this.goodsGone(h);
+      this.fx.blast(h.at, h.size, Math.min(1, BANG.full / this.blastN)); this.audio.blast([h.at.x, h.at.y, h.at.z], BANG.loud * h.size, this.blastN === 1);
+      if (me && far < BANG.shake) me.shake = Math.min(1.6, me.shake + 1.4 * h.size * (1 - far / BANG.shake));
+      this.lastBlast = { h, by: m.by, at: h.at };              // the kills that follow are its doing (the sim says the blast first)
+      const mine = me && m.hit.find((x) => x[0] === me.id);
+      if (mine && this.trace?.on) this.shots?.blast(h, m.by, mine[1], false);
+    }
+  }
+  /** Once a frame: the flame of every hazard that hisses. */
+  goodsFrame(dt, now) {
+    for (const h of this.goods) {
+      if (!h.hiss) continue;
+      if (now > h.hiss + 3) { h.hiss = 0; continue; }          // its blast never came (the match ended): the flame goes out
+      h.jet += JET.rate * dt; const n = h.jet | 0; h.jet -= n;
+      this.fx.jet(h.top, h.dir[0], h.dir[1], h.dir[2], n);
     }
   }
 
@@ -414,7 +486,7 @@ export class Game {
     this.vm.fire(a.mag === 0);
     this.engine.camera.updateMatrixWorld(); this.vm.update({ dt: 0, speed, grounded: me.grounded, ads: this.adsWanted, sprint: false, look: { x: 0, y: 0 }, reload: -1, bolt: -1, hidden: this.scoped });
     this.vm.current.group.updateMatrixWorld(true);
-    const ends = [], hits = [], pellets = w.pellets || 1; let far = 0;
+    const ends = [], hits = [], struck = [], pellets = w.pellets || 1; let far = 0;      // struck: the hazards its pellets ended on, [hazard, pellet] (dangerous goods)
     const rec = this.trace?.on && this.shots ? [] : null;   // for the trace's shot record: each pellet's way
     for (let p = 0; p < pellets; p++) {                     // a shotgun throws several pellets inside the same cone
     const r = Math.sqrt(Math.random()) * spread, th = Math.random() * Math.PI * 2;
@@ -437,7 +509,8 @@ export class Game {
     const muzzle = this.scoped ? _d.copy(o).addScaledVector(dir, 1.2) : this.vm.muzzleWorld(_d);
     if (p % 2 === 0) this.fx.tracer(muzzle, end);
     ends.push([end.x, end.y, end.z].map((v) => Math.round(v * 100) / 100)); if (victim) hits.push([victim.id, zone, p]);
-    rec?.push([dir.x, dir.y, dir.z, best, victim ? 'flesh' : surf]);
+    const hazard = !victim && surf !== 'water' && wh ? wh.hazard : -1; if (hazard >= 0) struck.push([hazard, p]);
+    rec?.push([dir.x, dir.y, dir.z, best, victim ? 'flesh' : surf, hazard]);
     }
     if (rec) this.shots.shot(me.weapon, o, cam, rec, hits, spread, this.stance(ads, speed), speed, this.firePressed && this.fireAt ? performance.now() - this.fireAt : null);      // before the shot is sent: what the rules refuse of it comes after its own line
     this.fireAt = 0;
@@ -445,7 +518,9 @@ export class Game {
     else me.bolt = 0;
     this.audio.shot(me.weapon);
     kick(w, me.rec, ads, me.crouch); me.shake = Math.min(1, me.shake + 0.12);
-    this.net.send({ t: 'fire', w: me.weapon, o: [o.x, o.y, o.z].map((v) => Math.round(v * 100) / 100), e: ends, hits });
+    const shot = { t: 'fire', w: me.weapon, o: [o.x, o.y, o.z].map((v) => Math.round(v * 100) / 100), e: ends, hits };
+    if (struck.length) shot.g = struck;                     // the sim judges it as it judges a hit on a soldier (Goods.claims)
+    this.net.send(shot);
     const card = this.card[me.weapon] ||= { name: w.name, shots: 0, hits: 0, head: 0, last: 0 };      // what this weapon's shots have done: shown on a training level
     card.shots++; if (hits.length) { card.hits++; card.last = Math.round(far); if (hits.some((h) => h[1] === 'head')) card.head++; }
     this.coach?.shot(now, w, hits, ads);
@@ -593,6 +668,7 @@ export class Game {
     this.trace?.lap('you');
     this.chars.update(dt, now - this.interp, me.team); this.trace?.lap('soldiers');
     this.coach?.frame(dt, now); this.trace?.lap('coach');
+    if (this.goods) this.goodsFrame(dt, now);
     cam.updateMatrixWorld();
     const fw = cam.getWorldDirection(_a);
     this.audio.setListener(cam.position, fw);

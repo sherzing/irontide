@@ -28,8 +28,10 @@ const JOINTS = [
 const STEP = 1 / 120, ITER = 8, GRAVITY = 12, CREEP = 0.004;
 const GRIP = 0.7, STICK = 0.15 * STEP;             // friction on what it lies on, and the sliding speed (m/s) below which a part stays put
 const DRAG = 0.996, DOWN = 0.991;                 // the speed kept each step in the air, and once the body is on the ground: flesh soaks a fall up, it does not roll on
-/** How hard each weapon shoves the body it kills, in metres a second at the chest. */
-export const SHOVE = { carbine: 1.2, lmg: 1.3, smg: 1.0, pistol: 1.0, shotgun: 2.0, marksman: 1.8 };
+/** How hard each weapon shoves the body it kills, in metres a second at the chest. blast: a blast of dangerous goods, which throws it. */
+export const SHOVE = { carbine: 1.2, lmg: 1.3, smg: 1.0, pistol: 1.0, shotgun: 2.0, marksman: 1.8, blast: 5.5 };
+/** How much of a shove goes upwards: a bullet's, and a blast's, which lifts the body off its feet. */
+export const LIFT = { shot: 0.1, blast: 0.55 };
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _s = V(), _m = new THREE.Matrix4(), _q = Q(), _q2 = Q(), _D = Q(), _D2 = Q(), _D3 = Q(), _Dp = Q(), _Dc = Q();

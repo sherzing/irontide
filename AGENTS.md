@@ -236,6 +236,15 @@ needs neither a browser nor the assets goes into the workflow too.
   a level with the option on: after a change to a level's hazards, read that line. In such a test leave a second
   between two weapons of one shooter: the account that paces a player's fire (`pace`) is one for all their weapons,
   and a shot it holds back lands a few ticks later.
+  A page draws what the `goods` messages say (`Game.onGoods`): a hazard that is gone is one instance of its model
+  not drawn (`built.showProp`), with its box out of the page's own world too. Judge the looks with a server running:
+  `node scripts/ui-shot.mjs out http://localhost:<port> goods` (`LEVEL=`, `KIND=gas|cart|can|drum`) breaks a hazard
+  beside a bot and saves the hiss, the blast, the body thrown, the scorch mark and the hazard back, then a row going
+  off where the level has one; `BASE=http://localhost:<port> node scripts/death-strip.mjs out.jpg weapon=blast`
+  films a body thrown. Two things the pictures taught: one particle of `FX.emit` is a soft point, 255 pixels at the
+  most on some chips and faint, so a ball of fire and smoke are a few sprites (`FX.puff`); and smoke has to be
+  black, because a grey has the brightness of the ground behind it and cannot be seen on it. A script that puts a
+  bot outside the level gives it a place that is no number, and the next sight line stops the match.
 - **Storeys.** A level of several floors lists their heights as `floors` (Highrise, `shared/levels/highrise.js`).
   `node scripts/storeys.mjs <level>` counts what its plan gives: the floor of each storey, the ways and openings
   between each two, how open each floor is (the mean free line along it at chest height: a stack or a wall

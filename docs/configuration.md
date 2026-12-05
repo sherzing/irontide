@@ -103,6 +103,7 @@ Address-bar parameters, mainly for testing:
 | `&bots=20` | Bots for `auto=dm`, `tdm`, `ctf` or `sab` |
 | `&skill=easy` | Bot skill for `auto=dm`, `tdm`, `ctf` or `sab` |
 | `&round=120` | The seconds a round lasts for `auto=sab` |
+| `&goods=1` | Dangerous goods for `auto=dm`, `tdm`, `ctf` or `sab`: the level's hazards go off when shot |
 | `&level=crosswind` | The level for quick match and for a new multiplayer room |
 | `?coach=1` | Opens the menu on the Coach mode (a training session whose bots follow the player). The mode is in the menu without it too. `?auto=coach` starts a session |
 
@@ -128,6 +129,9 @@ restart the server.
 | Dangerous goods: a hazard's strength, the hiss, the blast's damage by distance, when a hazard comes back | `GOODS` in `shared/goods.js`; what a kind of hazard does differently (a fuel can's smaller blast) and the name a player reads: `KINDS` there |
 | Which props are hazards, and of which kind | `hazard` in a prop's entry in `PROP_DEFS` (`shared/props.js`). A plain barrel has none: it is cover |
 | What a blast does at a distance and behind cover, for dangerous goods and for the charge of Sabotage | `blastAt` and `reached` in `shared/blast.js` |
+| What a blast of dangerous goods looks like (the ball of fire, the smoke, the sparks, the flash and its light, the scorch mark) and the flame of a hiss | `BLAST` and `JET` in `client/src/fx.js`; how many puffs of fire and smoke show at once: `PUFFS` there |
+| How far a blast shakes the view, how loud it is beside the charge of Sabotage, and when blasts count as one row, drawn with less smoke each | `BANG` in `client/src/game.js` |
+| How far the hiss of a broken hazard is heard | `HISS` in `client/src/audio.js` |
 | Weapons: damage, fire rate, magazine, pellets, reload, recoil, spread | `WEAPONS` in `shared/weapons.js`. `node scripts/ballistics.mjs` prints what the table does to a target |
 | How spread adds up; how fast a kick lands, how much of it sights and crouching leave, how fast the view comes back | `spreadOf` and `RECOIL` in `shared/weapons.js` |
 | What a player's shot can hit on a soldier | `HIT`, `HEAD` and `HEAD_R` in `client/src/characters.js` |
@@ -144,7 +148,7 @@ restart the server.
 | Which weapon a bot gets, and how far it likes to stand from its target | `addBot` in `shared/sim.js`; `pref` in `shared/bots.js` |
 | Which weapon is silenced and how near a bot must be to notice its shot; how far any other shot alerts bots; how much further a player's ear reaches than a bot's | `quiet` in a weapon's entry, `HEARD` and `CARRY` in `shared/weapons.js` |
 | How a weapon is held, aimed and reloaded on screen | `DEFS` in `client/src/viewmodel.js` |
-| How hard a weapon shoves the body it kills | `SHOVE` in `client/src/ragdoll.js` |
+| How hard a weapon shoves the body it kills, and a blast of dangerous goods; how much of the shove goes upwards | `SHOVE` and `LIFT` in `client/src/ragdoll.js` |
 | How a killed soldier falls: weight, joint stops, friction, gravity | the constants at the top of `client/src/ragdoll.js` |
 | How long a body lies, and how many lie at once | `LINGER` and `MAX_LYING` in `client/src/characters.js` |
 | Bot skill levels and bot names | `SKILLS` and `BOT_NAMES` in `shared/bots.js` |

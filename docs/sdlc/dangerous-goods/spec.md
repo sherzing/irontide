@@ -34,8 +34,8 @@ status: accepted 2026-12-03: the owner answered the grill's seven points (D-116)
    goes off as a ripple, all of it to the first shooter's account. A solid between two hazards stops that; the
    hazards of a row are no cover to one another (D-151).
 6. **After.** The hazard is gone: not drawn, nothing to hit or to stand behind, a scorch mark on the
-   ground. It stands there again 90 s later, or as soon after as nobody is within 12 m. A new match starts with
-   all of them.
+   ground. It stands there again 90 s later, or as soon after as nobody is within 12 m, and its mark goes with
+   that (D-152). A new match starts with all of them.
 7. **Who decides.** The sim. A player's browser names the hazard its shot hit, with the shot, as it names a
    soldier; the sim checks it as it checks a hit (`humanFire`: the weapon's range, a clear line from the
    shooter's eye, the weapon's rate) and keeps the strength. A bot's bullet that ends on a hazard counts. The sim

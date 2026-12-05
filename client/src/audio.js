@@ -5,6 +5,7 @@
 import { WEAPONS, carries } from '../../shared/weapons.js';
 const VOICES = 40;      // voices that may play at once; when there are more, the quietest gives way
 const NEAR = 30;        // m: beyond this a shot is played without its crack and its action, which do not carry that far
+const HISS = 25;        // m: how far the hiss of a broken hazard is heard (dangerous goods)
 export class GameAudio {
   constructor() { this.ctx = null; this.volume = 0.8; this.live = []; this.ear = [0, 0, 0]; this.cut = 0; }      // live: the voices playing; ear: where the listener is; cut: voices not played or cut short for being too many
   /** Must be called from a user gesture. */
@@ -236,13 +237,34 @@ export class GameAudio {
     const f = left > 10 ? 1900 : 2500;
     this.tone(d, t, 0.07, { f, gain: 0.9, type: 'square' }); this.tone(d, t, 0.05, { f: f * 2, gain: 0.25, type: 'triangle' });
   }
-  /** A charge goes off at pos: the crack, the body of it, and what rolls on after. */
-  blast(pos) {
-    if (!this.ctx) return; const t = this.ctx.currentTime, d = this.out(pos, 9, 0.5); if (!d) return;
+  /**
+   * A blast at pos: the crack, the body of it, and what rolls on after. size: 1 is the charge of Sabotage; a hazard of
+   * dangerous goods is smaller, and still louder than any gun. tail: with what rolls on after (not for each of a row).
+   */
+  blast(pos, size = 1, tail = true) {
+    if (!this.ctx) return; const t = this.ctx.currentTime, d = this.out(pos, 9 * size, 0.5); if (!d) return;
     this.noise(d, t, 0.12, { type: 'highpass', f: 1800, gain: 1.6 });
     this.noise(d, t, 1.1, { type: 'lowpass', f: 900, f2: 90, gain: 2.2, attack: 0.004, buf: this.brown });
-    this.tone(d, t, 0.9, { f: 74, f2: 30, gain: 2.4 });
-    this.noise(d, t + 0.25, 2.6, { type: 'lowpass', f: 320, f2: 60, gain: 0.9, attack: 0.3, buf: this.brown });
+    this.tone(d, t, 0.9, { f: 74 / Math.sqrt(size), f2: 30, gain: 2.4 });
+    if (tail) this.noise(d, t + 0.25, 2.6, { type: 'lowpass', f: 320, f2: 60, gain: 0.9, attack: 0.3, buf: this.brown });
+  }
+  /**
+   * A broken hazard hisses at pos for dur s before it goes off: gas rushing out, and a whistle that rises. Heard to
+   * HISS m and no further.
+   */
+  hiss(pos, dur) {
+    if (!this.ctx) return; const far = this.far(pos); if (far >= HISS) return;
+    const c = this.ctx, t = c.currentTime, end = t + dur, d = this.out(pos, 2.2 * (1 - (far / HISS) ** 2)); if (!d) return;
+    // it grows until the blast cuts it off, where noise() and tone() make sounds that die away
+    const swell = (from, to) => { const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(from, t + 0.04); g.gain.linearRampToValueAtTime(to, end); g.gain.linearRampToValueAtTime(0.0001, end + 0.04); g.connect(d.g); return g; };
+    const gas = c.createBufferSource(); gas.buffer = this.white; gas.loop = true;
+    const rush = c.createBiquadFilter(); rush.type = 'highpass'; rush.frequency.value = 3400;
+    const pipe = c.createBiquadFilter(); pipe.type = 'bandpass'; pipe.Q.value = 8; pipe.frequency.setValueAtTime(1600, t); pipe.frequency.exponentialRampToValueAtTime(5200, end);
+    const g1 = swell(0.3, 0.45), g2 = swell(0.9, 1.7), g3 = swell(0.08, 0.2);
+    gas.connect(rush).connect(g1); gas.connect(pipe).connect(g2);
+    const whistle = c.createOscillator(); whistle.type = 'sine'; whistle.frequency.setValueAtTime(1500, t); whistle.frequency.exponentialRampToValueAtTime(4800, end); whistle.connect(g3);
+    gas.start(t, Math.random() * 1.5); gas.stop(end + 0.08); whistle.start(t); whistle.stop(end + 0.08);
+    this.keep(d, end + 0.05, gas, rush, pipe, whistle, g1, g2, g3);
   }
   whiz(pos) { if (!this.ctx) return; const t = this.ctx.currentTime, d = this.out(pos, 0.7); if (!d) return; this.noise(d, t, 0.14, { type: 'bandpass', f: 4200, f2: 1200, q: 8, gain: 1, attack: 0.02 }); }
   ui(kind) {
