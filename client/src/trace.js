@@ -8,6 +8,8 @@
 //     what the page saw around that moment: the keys and buttons of the AROUND ms before and the AFTER ms after, what
 //     was held, whether the window lost focus or the tab was hidden. Esc pressed on purpose leaves a line too: next to
 //     it, the one nobody asked for shows what is different.
+//   - The browser told to close or leave the page in a match (main.js makes it ask first): what was held. A key the
+//     browser keeps to itself, as Ctrl+W, never reaches the page, so the held keys are all such a line can name.
 //   - In multiplayer, a wait of more than DRY ms for a snapshot: the frames go on but the others stand still.
 //   - The graphics driver taking the game's drawing away (WebGL context lost) and giving it back.
 //   - Quietly, without a note on screen: at each match start how many levels the page keeps built and how many
@@ -25,7 +27,7 @@ const AROUND = 1500;    // ms before the mouse is let go from which a key, a but
 const AFTER = 700;      // ms the line waits for what follows: a key coming up, the window losing focus
 const SEEN = 40;        // keys, buttons and changes of the window kept to look back on
 const NAMED = [6, 3];   // of those, how many a line names before and after: the server keeps 400 characters of a line
-const ESC = inputName('Escape'), UNFOCUS = 'the window lost focus', HID = 'the tab was hidden';
+const ESC = inputName('Escape'), UNFOCUS = 'the window lost focus', HID = 'the tab was hidden', LEAVE = 'the browser was told to close or leave the page';
 const LATE = 80;        // ms between two frames from which a frame is a pause (at 60 a second a frame is 16.7)
 const DRY = 250;        // ms without a snapshot from which multiplayer counts as stalled
 const WARM = 4;         // s after a match starts that are marked: a level's first frames compile shaders
@@ -35,10 +37,11 @@ const FULL = 30, POST = 40, BYTES = 12000;      // events from which a post goes
 const QUEUE = 240;      // events that wait for a post at most: the rest is dropped
 const KEEP = 100;       // events kept in the page (window.__irontide.trace.log)
 const SHOTS = 300;      // shots kept in the page (window.__irontide.trace.shots)
-const PLACED = new Set(['frame', 'rate', 'net', 'pause', 'gpu']);      // lines that end with where the player stood
+const PLACED = new Set(['frame', 'rate', 'net', 'pause', 'gpu', 'leave']);      // lines that end with where the player stood
 const RATE = 10;        // s between two frame-rate summaries
 
-const r1 = (v) => Math.round(v * 10) / 10;
+const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
+const ago = (ms) => `${(Math.abs(ms) / 1000).toFixed(2)} s`;
 
 export class Trace {
   /** where(): what is being played, e.g. { level: 'ropewalk', mode: 'quick', online: false, kept: 2, match: <transport>, at: '1,0,2 looking 90°/0°' }:
@@ -62,10 +65,11 @@ export class Trace {
     // What the page sees of keys, buttons and its window, to look back on when the mouse is let go. Kept in the page;
     // only what lies around such a moment goes into its line. What is typed into a field is never kept.
     this.seen = []; this.down = new Set(); this.wasDown = []; this.lockAt = 0; this.pend = null;
-    const see = (what) => {
+    // run: what comes a hundred times in a row (a window dragged larger, a wheel rolled) is one entry, its text the latest.
+    const see = this.see = (what, run = what) => {
       const now = performance.now(), l = this.seen[this.seen.length - 1];
-      if (l && l[1] === what && now - l[0] < 500) { l[0] = now; return; }      // a window dragged larger says so a hundred times
-      this.seen.push([now, what]); if (this.seen.length > SEEN) this.seen.shift();
+      if (l && l[2] === run && now - l[0] < 500) { l[0] = now; l[1] = what; return; }
+      this.seen.push([now, what, run]); if (this.seen.length > SEEN) this.seen.shift();
     };
     const input = (name, up) => { if (up) this.down.delete(name); else this.down.add(name); see(`${name} ${up ? 'up' : 'down'}`); };
     const key = (e, up) => {
@@ -78,7 +82,18 @@ export class Trace {
     addEventListener('blur', () => { this.wasDown = [...this.down]; this.down.clear(); see(UNFOCUS); });      // their release goes to another window
     addEventListener('focus', () => see('the window has focus again'));
     addEventListener('visibilitychange', () => { if (document.hidden) this.hidden = true; see(document.hidden ? HID : 'the tab is shown again'); });
-    addEventListener('resize', () => see('the window changed its size'));
+    // A change of size says what it was and is: a window resized, a page zoomed (its pixel ratio changes too) and a size
+    // that is the same again (a window that only lost and got its place) are three different things.
+    const dims = () => [innerWidth, innerHeight, devicePixelRatio], px = (s) => `${s[0]}x${s[1]}`;
+    let size = dims(), sizeAt = -1e9, from = size;
+    addEventListener('resize', () => {
+      const now = performance.now(), d = dims();
+      if (now - sizeAt > 500) from = size;                                  // a drag is one change, from where it began
+      size = d; sizeAt = now;
+      see(from[2] !== d[2] ? `the page's zoom or screen changed: ${px(from)} at ${r2(from[2])} -> ${px(d)} at ${r2(d[2])}`
+        : from[0] === d[0] && from[1] === d[1] ? `the window changed its size: ${px(d)}, as it was` : `the window changed its size: ${px(from)} -> ${px(d)}`, 'size');
+    });
+    addEventListener('wheel', (e) => see(`wheel rolled${e.ctrlKey ? ' with Ctrl' : ''}`, 'wheel'), { capture: true, passive: true });
     document.addEventListener('fullscreenchange', () => see(document.fullscreenElement ? 'full screen began' : 'full screen ended'));
     document.addEventListener('pointerlockerror', () => see('the browser refused to hold the mouse'));
     document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) this.lockAt = performance.now(); });
@@ -124,6 +139,16 @@ export class Trace {
     this.pend?.();                                                          // two in a row: the first is written now
     const write = () => { this.pend = null; this.cause(at, t, held, was); }, timer = setTimeout(write, AFTER);
     this.pend = () => { clearTimeout(timer); write(); };
+  }
+  /** The browser was told to close or leave the page while a match is on. The key that told it (Ctrl+W) is the browser's and was never shown to the page: the line has what was held and what came before. */
+  leaving() {
+    const at = performance.now(), held = [...this.down];
+    const before = this.seen.filter(([ts]) => ts >= at - AROUND && ts <= at).slice(-NAMED[0]).map(([ts, w]) => `${w} ${ago(at - ts)}`);
+    this.see(LEAVE);
+    if (!this.on) return;
+    this.add('leave', [LEAVE, `before: ${before.join(', ') || `nothing in ${AROUND / 1000} s`}`, held.length ? `held: ${held.join(', ')}` : 'nothing held'].join(' | '),
+      { before, held, note: `${LEAVE}${held.length ? ` (held: ${held.join(', ')})` : ''}` });
+    this.send();                                                           // the page may not live to the next post
   }
   /** The line for a mouse let go at `at`: what the page saw around it, and the one reading it can be sure of. */
   cause(at, t, held, was) {

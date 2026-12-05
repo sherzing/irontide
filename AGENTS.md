@@ -157,7 +157,18 @@ needs neither a browser nor the assets goes into the workflow too.
   Esc to itself. So the line for it says only what the page saw: `pause screen: the mouse was let go: <the one
   reading it is sure of> | before: <keys, buttons, changes of the window in the 1.5 s before> | after: <the same in
   the 0.7 s after> | held: <...> | the mouse had been held for <s>`. To find what lets go without being asked,
-  compare such a line with one where Esc was pressed on purpose. `trace-test.mjs` lets go by script.
+  compare such a line with one where Esc was pressed on purpose. `trace-test.mjs` lets go by script. A change of
+  size in such a line says what it was and is (`1600x900 -> 1500x900`; `the page's zoom or screen changed: ... at
+  1.5 -> ... at 1.65`; `..., as it was` for a window that only lost and got its place), and a roll of the wheel is
+  named.
+- **The browser's own keys.** On Linux and Windows Ctrl+W closes the tab, Ctrl+Shift+W the window, Ctrl+Shift+Q the
+  browser, and a page in a window is never shown these keys: with Ctrl for crouch, a player closes the game by
+  walking. It reads like a crash and is none: Chrome's profile says `exit_type: Normal` and nothing is in the
+  system's log. So `main.js` makes the browser ask while a match is on (`beforeunload`), and the trace writes
+  `the browser was told to close or leave the page | before: ... | held: Left Ctrl`. A script cannot press such a
+  key: the browser's debugging interface hands keys to the page, past the browser's shortcuts, and headless Chromium
+  closes a page without the question, so `keys-test.mjs` asks by a reload. Playwright answers the question itself
+  when a script listens for no dialog, so a script may leave a match as before.
 - **"That should have hit."** The same option logs every shot of the player (`client/src/shotlog.js`):
   `[trace <id>] <s> <level> <mode>: <weapon> from <eye x,y,z> looking <yaw>°/<pitch>° | hit <name>'s <part> at <m>
   m (he at <feet x,y,z>, ...)` or `| missed <name> at <m> m (...): <reason> | <stance>, spread <°>`. The reasons:

@@ -318,6 +318,14 @@ document.addEventListener('pointerlockchange', () => {
   if (!game.active || game.chatting) return;
   if (!document.pointerLockElement) { trace.paused(); game.setPaused(true); $('#pause').classList.remove('hidden'); }
 });
+// Ctrl is crouch, and on Linux and Windows Ctrl+W closes a tab, Ctrl+Shift+W the window and Ctrl+Shift+Q the browser:
+// keys a page in a window is never shown, so it cannot keep them for the game. While a match is on, the browser is
+// therefore made to ask before the page goes. On the menu and once a match is over it goes without a question.
+addEventListener('beforeunload', (e) => {
+  if (!game.active || inMenu || game.ended) return;
+  trace.leaving();
+  e.preventDefault(); e.returnValue = '';
+});
 addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && game.active && game.ended && game.mode === 'campaign') toMenu();
   else if (e.code === 'Escape' && inMenu) openDrawer(null);

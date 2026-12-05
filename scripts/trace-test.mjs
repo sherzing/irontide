@@ -3,7 +3,8 @@
 // and checks that each is caught with the right part, shown on screen, and posted to the server (answered 204); that
 // the match start and a frame-rate summary are logged; that a mouse let go leaves a line with the keys, the buttons and
 // the loss of focus around it (nothing, keys and a side button, Esc, focus lost after, Esc coming up after, twice in a
-// row); that each load of a level is a line with what it cost (client/src/loadcost.js); and, last, that a lost WebGL
+// row); that the browser told to close the page in a match leaves a line with what was held, and that a roll of the
+// wheel and a change of size are named; that each load of a level is a line with what it cost (client/src/loadcost.js); and, last, that a lost WebGL
 // context is caught and posted.
 import { launch } from './browser.mjs';
 const base = process.argv[2] || 'http://localhost:5178';
@@ -74,6 +75,27 @@ if (pauses.length !== 7) fails.push(`seven times the mouse was let go, ${pauses.
 if (pauses.some((e) => e.text.length > 400)) fails.push(`a line is longer than the 400 characters a server keeps: ${Math.max(...pauses.map((e) => e.text.length))}`);
 for (const e of pauses.slice(0, 5)) console.log('caught:', e.text);
 await resume();
+// The browser told to close or leave the page in a match (Ctrl+W is crouch and forward): the page asks to stay, and a
+// line says what was held. A key the browser keeps to itself never reaches the page, so the held ones are all it has.
+await page.keyboard.down('ControlLeft'); await page.waitForTimeout(60);
+const stays = await page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+await page.keyboard.up('ControlLeft');
+const left = await page.evaluate(() => window.__irontide.trace.log.filter((e) => e.kind === 'leave'));
+if (!stays) fails.push('told to close in a match, the page does not ask to stay');
+if (left.length !== 1 || !/^the browser was told to close or leave the page \|.* held: Left Ctrl/.test(left[0].text) || !(left[0].held || []).includes('Left Ctrl')) fails.push(`told to close with Left Ctrl held leaves no line that says so: ${left.map((e) => e.text).join(' / ') || 'no line'}`);
+for (const e of left) console.log('caught:', e.text);
+// A roll of the wheel and a change of the window's size before the mouse is let go: both named, the size with what it was and is.
+await page.waitForTimeout(1700);
+await page.keyboard.down('ControlLeft'); await page.mouse.move(640, 360); await page.mouse.wheel(0, 120); await page.keyboard.up('ControlLeft');
+await page.setViewportSize({ width: 1500, height: 900 }); await page.waitForTimeout(150);
+await letGo(); p = await line();
+if (!has(p.before, 'wheel rolled with Ctrl')) fails.push(`a roll of the wheel with Ctrl held before the mouse was let go is not named: ${p.text}`);
+if (!(p.before || []).some((x) => x.startsWith('the window changed its size: 1600x900 -> 1500x900'))) fails.push(`a change of the window's size does not say from what to what: ${p.text}`);
+if ((p.text || '').length > 400) fails.push(`that line is longer than the 400 characters a server keeps: ${p.text.length}`);
+console.log('caught:', p.text);
+const zoomed = await page.evaluate(() => [innerWidth, devicePixelRatio]);
+if (zoomed[0] !== 1500 || zoomed[1] !== 1) fails.push(`Ctrl and the wheel zoomed the page: ${zoomed[0]} wide at ${zoomed[1]}`);
+await page.setViewportSize({ width: 1600, height: 900 }); await resume();
 // What the frame-rate governor says of a change of the drawn size is a line too (what it says when, `node scripts/governor-test.mjs` checks).
 await page.evaluate(() => window.__irontide.engine.onGovern?.('drawn smaller: 100% -> 81% of its size | said by the test', { from: 1, to: 0.81 }));
 const sized = await page.evaluate(() => window.__irontide.trace.log.filter((e) => e.kind === 'size'));

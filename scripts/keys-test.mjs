@@ -2,7 +2,8 @@
 // Needs a build (npm run build). It starts its own server and a headless browser that has a page to go back to, and
 // presses real keys and mouse buttons. The side buttons go through the browser's debugging interface, because
 // Playwright's own mouse knows only left, right and middle. In a match the bot stands still, so nobody shoots the
-// player while the checks run. Each case is one of docs/sdlc/mouse-buttons/spec.md, Acceptance 2. Prints "keys ok".
+// player while the checks run. Each case is one of docs/sdlc/mouse-buttons/spec.md, Acceptance 2; the last section is
+// about the keys a browser keeps to itself (Ctrl+W closes the tab, Ctrl and the wheel zoom). Prints "keys ok".
 import { spawn } from 'node:child_process';
 import { launch } from './browser.mjs';
 
@@ -224,9 +225,10 @@ try {
   for (const input of ['KeyF', 'Mouse3']) {
     // a new match with the player attacking and carrying, the one bot standing at its base, and the player inside site A
     await page.evaluate(() => { const g = window.__irontide.game, sim = g.net.sim, sab = sim.sab; sab.reset(); sab.attack = sim.ents.get(g.me.id).team; sab.hand(); for (const b of sim.ents.values()) if (b.ai) b.ai.mode = 'hold'; g.net.paused = false; });
+    await page.waitForFunction(() => window.__irontide.game.sab.stage === 'freeze', null, { timeout: 5000 }).catch(() => {});      // the new round has reached the page: the stage of the one before is not taken for its own
     await page.waitForFunction(() => window.__irontide.game.sab.stage === 'live', null, { timeout: 10000 });
     await page.evaluate(() => { const g = window.__irontide.game, a = g.sab.sites[0]; g.me.pos.set(a.x, a.y, a.z); g.me.vel.set(0, 0, 0); });
-    await page.waitForTimeout(300);
+    await page.waitForFunction(() => !!window.__irontide.game.sabAsk, null, { timeout: 3000 }).catch(() => {});
     const asked = await page.evaluate(() => window.__irontide.game.sabAsk || '');
     await down(input);
     const set = await page.waitForFunction(() => window.__irontide.game.sab.charge.at === 3, null, { timeout: 8000 }).then(() => true, () => false);
@@ -326,6 +328,36 @@ try {
     need(b.weapon === a.weapon && !b.reload, `a typed line with R, G and 2 in it changes no weapon and starts no reload, weapon ${b.weapon}`);
     need(!(await page.evaluate(() => window.__irontide.game.chatting)), 'Enter sends the line and closes the chat');
     need(/rig 2 g/.test(await page.textContent('#chatlog')), 'the line is in the chat'); }
+
+  // ------------------------------------------------------------ the browser's own keys
+  // Ctrl is crouch, and Ctrl+W, Ctrl+Shift+W and Ctrl+Shift+Q close the tab, the window and the browser on Linux and
+  // Windows: keys a page in a window is never shown, so it cannot keep them. In a match the page therefore asks before
+  // it goes. And Ctrl with the wheel zooms a page that does not take the roll for itself.
+  say('The browser\'s own keys');
+  { const asks = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+    await openMenu();
+    need(!(await asks()), 'on the menu the page goes without a question');
+    await match();
+    need(await asks(), 'in a match the page asks before it is closed or left');
+    const a = await st();
+    await page.keyboard.down('ControlLeft');
+    const kept = await page.evaluate(() => { const e = new WheelEvent('wheel', { deltaY: 120, ctrlKey: true, cancelable: true, bubbles: true }); window.__irontide.engine.canvas.dispatchEvent(e); return e.defaultPrevented; });
+    await page.waitForTimeout(250); const b = await st();
+    await page.keyboard.up('ControlLeft'); await page.waitForTimeout(100);
+    need(kept, 'a roll of the wheel with Ctrl held is the game\'s: the browser is not left to zoom the page');
+    need(b.weapon !== a.weapon, `and it cycles the weapon as without Ctrl, ${a.weapon} -> ${b.weapon}`);
+    await page.evaluate(() => { window.__irontide.game.ended = true; });
+    need(!(await asks()), 'once the match is over the page goes without a question');
+    await page.evaluate(() => { window.__irontide.game.ended = false; });
+    // The browser itself, told to load the page anew: it asks, and "stay" keeps the match. Closing a tab asks the same
+    // question by the same rule, but this headless browser closes a page without it, so the reload stands for both.
+    await tap('Mouse0');                                        // a browser asks only on a page that has been used
+    let asked = ''; page.once('dialog', (d) => { asked = d.type(); d.dismiss().catch(() => {}); });
+    page.reload({ timeout: 5000 }).catch(() => {});
+    await sleep(1500);
+    need(asked === 'beforeunload', `told to load the page anew in a match, the browser asks first${asked ? `, found a ${asked}` : ': it did not'}`);
+    need(!page.isClosed() && await page.evaluate(() => window.__irontide.game.active).catch(() => false), 'and after "stay" the match is still there');
+  }
   need(errors.length === 0, `no errors at the end, found ${errors.length}: ${errors.slice(0, 3).join(' | ')}`);
 } catch (e) { fails.push(`${section}: the script stopped: ${e.message.split('\n')[0]}`); console.log(e.stack.split('\n').slice(0, 4).join('\n')); }
 await browser?.close(); server.kill();

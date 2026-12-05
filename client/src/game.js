@@ -89,7 +89,8 @@ export class Game {
       recoilPulled(this.me.rec, -dy * s, -e.movementX * s);
       this.look.x += e.movementX; this.look.y += dy;
     });
-    addEventListener('wheel', (e) => { if (this.active && !this.paused) this.cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });      // always, whatever is bound
+    // The roll is the game's while a match is played: left to the browser, Ctrl (crouch) with the wheel zooms the page.
+    addEventListener('wheel', (e) => { if (!this.active || this.paused) return; e.preventDefault(); this.cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: false });      // always, whatever is bound
   }
   /** A key or a button went down in a match: it is held from now, and what its action does at once happens. */
   /** at: when the key or button went down, on performance.now()'s clock (an event's timeStamp). */

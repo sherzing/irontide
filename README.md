@@ -18,6 +18,10 @@ Browser first-person shooter (three.js / WebGL2). Four levels, a training range 
 Five weapons, all carried at once and picked with the number keys. Every key and mouse button named here is the
 default: the menu's Controls panel puts any action on any key, or on a mouse's side buttons.
 
+A browser keeps some keys to itself. On Linux and Windows Ctrl+W closes the tab, and Ctrl is crouch and W forward:
+so while a match is on, the browser asks before the page is closed, reloaded or left ("Leave site?"; Cancel goes
+on playing). C crouches as well. A roll of the wheel is the game's in a match, also with Ctrl held.
+
 Several people can take turns in one browser. The menu's **Playing as** lists the players: each has a name, and
 their own callsign, mouse settings, controls, crew and coach record. A player can be saved to a file and added from
 one, on this or another computer. There is no password; graphics and volume are the machine's, the same for all.
