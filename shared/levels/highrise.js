@@ -1,4 +1,4 @@
-// SLIPFORM — the port authority's new tower on the quay, built up to its twelfth floor. A bare frame of slabs and
+// HIGHRISE — the port authority's new tower on the quay, built up to its twelfth floor. A bare frame of slabs and
 // columns with no outer walls yet: three floors, and above them the working deck where the next slab is being made.
 // What can be touched is a solid here. What is only looks is asked for by name with dress() and built by the
 // building-site set, client/src/dressing-site.js (docs/sdlc/highrise-level/spec.md).
@@ -343,8 +343,8 @@ const half = (list) => list.map((p) => ({ x: -p.x, y: F3 - p.y, z: -p.z, yaw: p.
 const WEST = [spawn(-20.7, -5.4, 90), spawn(-20.7, -3, 90), spawn(-20.7, 3, 90), spawn(-20.7, 5.4, 90), spawn(-16, -5.5, 90), spawn(-16, 5.5, 90), spawn(-12, -3.6, 90), spawn(-12, 3.6, 90), spawn(-9.5, -3, 90), spawn(-9.5, 3, 90)];
 
 export default {
-  id: 'slipform',
-  name: 'Slipform',
+  id: 'highrise',
+  name: 'Highrise',
   blurb: 'Tower under construction · clear afternoon · three open floors, close to mid range',
   pitch: 'The port authority\'s new tower, twelve floors up and no walls yet: nets round every floor, the harbour far below. Three open floors, the stairs and two wide ramps between them.',
   players: { min: 12, max: 20 },

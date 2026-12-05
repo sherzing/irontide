@@ -10,7 +10,7 @@ Added by the owner 2026-12-05, after playing it with the net (D-149): "There is 
 de_vertigo has a bit more open spaces, which makes it a bit more playable." So the floors are open plates. Cover
 is the frame itself (columns, the core, the ramps) and a few big things, each standing where it is somebody's
 cover; not many small things everywhere. The reference is taken for that principle, as before, not for its plan.
-The text below stands as it was accepted.
+The text below stands as it was accepted. The level is named Highrise (the owner, 2026-12-05, D-157).
 
 ## Problem
 

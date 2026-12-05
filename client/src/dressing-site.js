@@ -1,5 +1,5 @@
-// The building-site set: what a tower under construction is dressed with (Slipform). Looks only: whatever stops a
-// soldier is a solid of the level (shared/levels/slipform.js), and what is drawn here fills that solid or hangs
+// The building-site set: what a tower under construction is dressed with (Highrise). Looks only: whatever stops a
+// soldier is a solid of the level (shared/levels/highrise.js), and what is drawn here fills that solid or hangs
 // where nobody walks.
 //   siteNet · guardrail · scaffold · towerCrane · hoist · rebar · rebarLine · rebarMat · siteStack · festoon · storeys
 //   nosing · formBeams · yokes · trim

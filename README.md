@@ -8,7 +8,7 @@ Browser first-person shooter (three.js / WebGL2). Four levels, a training range 
 | **Breakers** | medium, 120 × 108 m | 12–32 players | Shipbreaking beach at noon: a freighter hauled up the tidal flat and half cut apart |
 | **Crosswind** | large, 240 × 232 m | 24–64 players | Coastal airfield on a cold clear morning: hangars, apron, a closed runway with a wreck on it |
 | **Ropewalk** | medium, 116 × 82 m | 8–24 players | Harbour quarter on a clear afternoon: streets and lanes between the fish quay and the goods yard, an 84 m rope shed, a market square |
-| **Slipform** | three floors of 44 × 30 m | 12–20 players | A tower under construction, twelve floors up: three open floors in a bare frame, with stairs, two wide ramps, wells and a net round every floor, a working deck above and the harbour sixty metres below |
+| **Highrise** | three floors of 44 × 30 m | 12–20 players | A tower under construction, twelve floors up: three open floors in a bare frame, with stairs, two wide ramps, wells and a net round every floor, a working deck above and the harbour sixty metres below |
 
 - **Training** – "Firing Line", a range that teaches the weapons in six steps and then stays open: every weapon, endless ammunition, targets that get back up, steel plates that show where the rounds land
 - **Quick match** – deathmatch, team deathmatch, capture the flag or Sabotage against 1–63 bots (three skill levels) on any level
@@ -80,7 +80,7 @@ first visit downloads and where its time goes.
 
 Development: `npm run dev` (Vite with hot reload + game server; Vite proxies `/ws` to port 8787).
 
-Server options: `node server/index.js --port 8787 --mode tdm|dm|ctf|sab|campaign --fill 12 --skill easy|normal|hard --level drydock|breakers|crosswind|ropewalk|slipform`.
+Server options: `node server/index.js --port 8787 --mode tdm|dm|ctf|sab|campaign --fill 12 --skill easy|normal|hard --level drydock|breakers|crosswind|ropewalk|highrise`.
 Other machines join by opening `http://<your-ip>:8787` (or entering `<your-ip>:8787` under Multiplayer → Server).
 The first player into a room decides its mode, level and bot fill. The menu's Multiplayer options list the open rooms: level, mode,
 who is in each and how far the match is; a click on one joins it. The list is `GET /status`, read every 3 seconds.
@@ -94,7 +94,7 @@ Every setting and where it lives: [docs/configuration.md](docs/configuration.md)
 | Path | What |
 | --- | --- |
 | `shared/` | Engine-agnostic game core used by both browser and server: collision, navigation grid, weapons and what a shot does (`weapons.js`), bot AI, crews (`crews.js`), the authoritative `GameSim`, level data |
-| `shared/levels/` | Levels as plain data (`drydock.js`, `breakers.js`, `crosswind.js`, `ropewalk.js`, `slipform.js`, the training range `range.js`), authoring helpers (`kit.js`), registry (`index.js`) |
+| `shared/levels/` | Levels as plain data (`drydock.js`, `breakers.js`, `crosswind.js`, `ropewalk.js`, `highrise.js`, the training range `range.js`), authoring helpers (`kit.js`), registry (`index.js`) |
 | `client/src/` | Renderer + post chain (`engine.js`), level builder (`levelbuild.js`), instanced containers (`containers.js`), scenery builders (`dressing.js`, `dressing-yard.js`, `dressing-airfield.js`, `dressing-town.js`, `dressing-site.js`), surface shaders (`materials.js`), the sky reader (`sky.js`), rain (`rain.js`), FX, first-person weapons (`viewmodel.js`, `vmkit.js`, `vmparts.js` and one file per gun: `vmcarbine.js`, `vmsmg.js`, `vmshotgun.js`, `vmsniper.js`, `vmpistol.js`), soldiers (`characters.js`), what each crew wears (`crewkit.js`) and how they fall when killed (`ragdoll.js`), HUD (`hud.js`, `ui.css`), the frame-rate readout (`perf.js`), the menu's room list (`rooms.js`), session (`game.js`), transports (`net.js`) |
 | `server/index.js` | Static file server (compresses code and models in transit) + WebSocket rooms, one `GameSim` per room |
 | `install.sh`, `scripts/package.mjs` | The installer for a packaged release, and the script that packs one into `release/` |

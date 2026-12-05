@@ -535,7 +535,7 @@ console.log('\nFloors: every floor a stair reaches is in the grid, and bots walk
   // several floors: a bot shoots at a head when only the head shows, and goes round by its route when the floor ends
   // before it. Before that, and before floors, the five gave Drydock 189, Breakers 190, Crosswind 299, Ropewalk 112.
   // A change that is meant to move these numbers writes the new ones here and says so; any other must leave them.
-  const BEFORE = { drydock: 187.6, breakers: 185.2, crosswind: 305.2, ropewalk: 126.8, slipform: 128.4, range: 34.0 }, lines = [];
+  const BEFORE = { drydock: 187.6, breakers: 185.2, crosswind: 305.2, ropewalk: 126.8, highrise: 128.4, range: 34.0 }, lines = [];
   for (const level of Object.values(LEVELS)) {
     const rec = recommendedPlayers(level); let sum = 0, ms = 0;
     for (let i = 0; i < 5; i++) {
@@ -762,7 +762,7 @@ console.log('\nSabotage: the sites of each level, and ten matches of bots on eac
 // wide: between each two of the storeys one way is at least this wide, m, as bots walk it, and seen along: a way to fight on, not a pipe.
 // closed: nobody leaves the map over a floor's rim. ramp: of the bots' kills, the least that have the shooter or the one hit on a wide way.
 // open: how open each storey is at the least: the mean free line along it at chest height, m (scripts/storeys.mjs). Stacks and walls shorten it.
-const STOREY_NEEDS = { slipform: { ways: [5, 5, 2], openings: 6, share: 0.25, storeys: 3, players: 18, wide: 3.5, closed: true, ramp: 1, open: 8 } };
+const STOREY_NEEDS = { highrise: { ways: [5, 5, 2], openings: 6, share: 0.25, storeys: 3, players: 18, wide: 3.5, closed: true, ramp: 1, open: 8 } };
 for (const level of Object.values(LEVELS)) {
   const need = STOREY_NEEDS[level.id]; if (!level.floors || !need) continue;
   console.log('\n' + level.name + ': floors, ways, openings, the edge and the bases');

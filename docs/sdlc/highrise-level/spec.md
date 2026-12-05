@@ -4,12 +4,13 @@ status: accepted 2026-12-03: the owner answered the grill's three points (D-126)
 build of the blockout (D-143): the scaffolds, the upper floor's rooms, where the upper stand is, and three of the
 bots' measures · changed 2026-12-05 by the owner after playing it (D-147): a net round every floor, nobody falls
 off the map; a wide ramp between each two floors to fight on · changed 2026-12-05 by the owner (D-149): open
-floors, with few things standing about · stage 3, the looks, built 2026-12-05 (D-150) · bead irontide-r6g · needs
+floors, with few things standing about · stage 3, the looks, built 2026-12-05 (D-150) · named Highrise 2026-12-05 (D-157) · bead irontide-r6g · needs
 [floors](../floors/spec.md)
 
 ## Words
 
-- **Slipform** — the level's working name: the moving mould a tower's concrete core is cast in.
+- **Highrise** — the level's name (the owner's choice, D-157). It was built under the working name Slipform: a
+  slipform is the moving mould a tower's concrete core is cast in, and the one on its deck keeps that word.
 - **Floor**, **way** — as in the floors slice. **Opening** — a place where one floor sees another: a hole in a
   slab, a stair's well, an edge.
 - **Blockout** — the level in plain blocks, with everything that can be touched and nothing that is only looks.
@@ -63,7 +64,7 @@ floors, with few things standing about · stage 3, the looks, built 2026-12-05 (
 9. **Twenty soldiers.** If the frame rate needs it, a soldier's parts (body, visor, kit, weapon: six to seven
    pieces today) are joined into fewer pieces.
 
-Code: a new `shared/levels/slipform.js` with its dressing; `shared/levels/index.js` and wherever levels are
+Code: a new `shared/levels/highrise.js` with its dressing; `shared/levels/index.js` and wherever levels are
 listed; `shared/sim.js` (a level may start a mode with bases elsewhere than team deathmatch: `base1`, `base2`);
 `shared/bots.js` (a bot shoots at a head when only the head shows, and goes round when the floor ends before
 it); `scripts/storeys.mjs`; `client/src/characters.js` and `crewkit.js` only if point 9 is needed.
@@ -113,8 +114,8 @@ it); `scripts/storeys.mjs`; `client/src/characters.js` and `crewkit.js` only if 
      (printed), and every match sees a take.
    - *Walks.* On foot, each side needs the same time to the middle floor's middle, give or take 2 s (printed).
 2. **`node scripts/floor-test.mjs`** ends with `floor ok` with the level included, and its perch list is empty.
-3. **`node scripts/level-lines.mjs slipform`**: no line from one base to the other.
-4. **The browser.** `play-test` with `?auto=dm&bots=17&level=slipform`: `errors: 0`. `level-map slipform`: one
+3. **`node scripts/level-lines.mjs highrise`**: no line from one base to the other.
+4. **The browser.** `play-test` with `?auto=dm&bots=17&level=highrise`: `errors: 0`. `level-map highrise`: one
    plan a floor. `look-test` prints `look ok` for the levels that have a reference; the tower gets its own once
    the owner has accepted its sheet (UHD 770 beside High). Every picture opened.
 5. **Frame rate.** On the PC with the UHD Graphics 770, `rate-test` on the level with twenty soldiers holds 58

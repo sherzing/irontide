@@ -12,7 +12,7 @@ Set when the server starts. A command-line flag wins over the environment variab
 | `--mode` | `MODE` | `tdm` | Mode of a new room when the first player does not ask for one: `dm`, `tdm`, `ctf` (capture the flag), `sab` (Sabotage) or `campaign` |
 | `--fill` | `FILL` | `12` | Player count that bots fill a new room up to, 0–64, when the first player does not ask for one |
 | `--skill` | `SKILL` | `normal` | Bot skill in every multiplayer room: `easy`, `normal` or `hard`. Players cannot change it per room |
-| `--level` | `LEVEL` | `drydock` | Level of a new room when the first player does not ask for one: `drydock`, `breakers`, `crosswind`, `ropewalk` or `slipform` |
+| `--level` | `LEVEL` | `drydock` | Level of a new room when the first player does not ask for one: `drydock`, `breakers`, `crosswind`, `ropewalk` or `highrise` |
 
 ```bash
 node server/index.js --port 9000 --mode dm --fill 24 --skill hard
@@ -50,7 +50,7 @@ it asks (every 3 s, every 15 s while the server does not answer) is `EVERY` and 
 | `mode` | If new | `dm`, `tdm`, `ctf` (capture the flag), `sab` (Sabotage) or `campaign` (co-op) |
 | `round` | Round | Sabotage: the seconds a round lasts, 60–360. Default 240 |
 | `fill` | Fill to | Players that bots fill the room up to, 0–64 |
-| `level` | Level | Level id: `drydock`, `breakers`, `crosswind`, `ropewalk` or `slipform`. A co-op room always plays Drydock, the level with the mission |
+| `level` | Level | Level id: `drydock`, `breakers`, `crosswind`, `ropewalk` or `highrise`. A co-op room always plays Drydock, the level with the mission |
 
 ## 3. Player
 
