@@ -25,8 +25,8 @@ status: accepted 2026-12-03: the owner answered the grill's seven points (D-116)
    at least 10 in at least four places (hazards within 8 m of one another are one place): the red barrels that
    stood there count now, and Drydock got two more; Breakers keeps its gas store of ten, the level's landmark
    and a chain. None stands within 6 m of a spawn point or a flag stand: a red barrel that did is a blue one now.
-   As built: Drydock 11 in 4 places, Breakers 25 in 10, Crosswind 20 in 13, Ropewalk 10 in 9 (D-154). The tower
-   has none until it has its looks.
+   As built: Drydock 11 in 4 places, Breakers 25 in 10, Crosswind 20 in 13, Ropewalk 10 in 9 (D-154), Highrise 13
+   in 4 (D-156). On a level of several floors the 6 m are measured on a hazard's own floor.
 4. **Setting one off.** A hazard has a strength of 40: two rounds of the carbine, the machine gun or the
    pistol, one of the marksman's rifle, three pellets of the shotgun, at any distance the weapon reaches (a round
    does its weapon's full damage to a hazard, D-151). Damage adds up and stays. When it is used

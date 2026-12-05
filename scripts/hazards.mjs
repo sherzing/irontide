@@ -8,8 +8,8 @@ import { KINDS } from '../shared/goods.js';
 
 /** least: the hazards a match level has at least; places: in at least this many places; apart: hazards further apart than this many m are two places; clear: m from every spawn point and flag stand that are kept free of them. */
 export const RULES = { least: 10, places: 4, apart: 8, clear: 6 };
-/** The levels the rule does not hold yet, by id: the tower gets its hazards with its looks (it has two ids while it is renamed). */
-export const LATER = ['slipform', 'highrise'];
+/** The levels the rule does not hold yet, by id. None now: the tower got its hazards with its looks. */
+export const LATER = [];
 
 /** What a level's hazards are worth: { list: [{ k, kind, name, x, y, z, near, place }], places, faults }. near: m to the nearest spawn point or stand on its floor. */
 export function hazardFacts(level) {

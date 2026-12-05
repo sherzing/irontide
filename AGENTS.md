@@ -249,7 +249,7 @@ needs neither a browser nor the assets goes into the workflow too.
   plain: `barrel_03` of steel, `Barrel_02` of plastic. (The names say nothing of the colours: look at a picture.)
   `node scripts/hazards.mjs <level>` lists a level's hazards place by place with the distance to the nearest spawn
   point or flag stand, and sim-test holds every match level to `RULES` there: ten or more, in four places or more,
-  none within 6 m of a spawn point or a stand (the tower not yet: `LATER`). Where a red barrel would stand nearer, a
+  none within 6 m of a spawn point or a stand (on a level of several floors: on its own floor). Where a red barrel would stand nearer, a
   blue one stands: the box of `barrel_03` is `Barrel_01`'s to the last bit, so one made the other changes nothing
   for a match without the option, and the seeded checks stay as they were. Any other change to what stands on a level plays every seeded match of
   sim-test anew, and two of its checks rest on few matches: one bot match a level (a bot that stands still beside

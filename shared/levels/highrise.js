@@ -21,7 +21,7 @@
 // middle floor. Two steel stairs lead from F3 up to the deck, and nothing else leads off it: its edges are railed.
 import { createKit } from './kit.js';
 
-const { L, box, wall, stairs, pickup, spawn, dress } = createKit();
+const { L, box, wall, stairs, pickup, spawn, dress, prop } = createKit();
 
 const X0 = -22, X1 = 22, Z0 = -15, Z1 = 15;      // the plate
 const F1 = 0, F2 = 4, F3 = 8, DECK = 12, RISE = 4, T = 0.3, CLEAR = RISE - T;      // floor heights, the slab's thickness, floor to ceiling
@@ -331,6 +331,18 @@ for (const y of [F1, F2]) {
   for (const z of [-5.5, 5.5]) for (const e of [-1, 1]) dress('festoon', { pts: [[e * 8, h, z], [e * 21, h, z]] });
 }
 for (const x of [-6.2, 6.2]) dress('festoon', { pts: [[x, F3 + CLEAR - 0.5, -13.5], [x, F3 + CLEAR - 0.5, 13.5]] });
+
+// ---------------------------------------------------------------- dangerous goods
+// What goes off when shot in a match with that option (shared/goods.js): the welder's gas, drums of fuel for the
+// site's engines, a can or two. Thirteen in six places, each against a net, a wall or a column and out of the ways,
+// none within 6 m of a spawn point or a stand on its floor (`node scripts/hazards.mjs highrise`). Without the option
+// they are cover a hand high: the floors stay open (D-149).
+prop('propane_tank', -5.9, -14.8, 0, { y: F1 }); prop('propane_tank', -5.5, -14.8, 40, { y: F1 }); prop('portable_welding_cart', -4.8, -14.6, 0, { y: F1 });      // the welder's corner on the lowest floor's north edge
+prop('Barrel_01', 7.42, -6.55, 0, { y: F1 }); prop('Barrel_01', 7.42, -5.95, 70, { y: F1 });                    // inside the east hall's front
+prop('Barrel_01', -20.85, -14.68, 20, { y: F2 }); prop('Barrel_01', -20.25, -14.68, 110, { y: F2 });            // the middle floor's north-west corner
+prop('Barrel_01', 11.03, -9.6, 0, { y: F2 }); prop('Barrel_01', 11.03, -9.0, 50, { y: F2 });                    // against the blockwork on its east side
+prop('propane_tank', -13.5, -14.8, 0, { y: F3 }); prop('small_lpg_tank', -13.05, -14.78, 0, { y: F3 });         // the upper floor's north edge
+prop('metal_jerrycan', 6.5, -14.2, 30, { y: DECK }); prop('metal_jerrycan_green', 6.1, -14.4, -20, { y: DECK });      // on the deck, by the steel laid out
 
 // ---------------------------------------------------------------- ammunition
 pickup('ammo', -17.5, 5, F1); pickup('ammo', -6, 13.6, F1); pickup('ammo', 12, -11, F1);
