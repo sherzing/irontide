@@ -187,7 +187,9 @@ try {
   { const before = await stored(); await openPanel();
     await page.click(slot('sprint', 1)); need((await waiting()) === 1 && /Sprint/.test(await line()), 'a clicked slot waits and says for what');
     await page.keyboard.press('Escape'); need((await waiting()) === 0 && (await panelOpen()), 'Esc ends the wait and leaves the panel open');
-    await page.click(slot('sprint', 1)); await page.mouse.click(300, 500); await page.waitForTimeout(400);
+    // elsewhere: a place on the menu that is no button, row or panel, wherever the menu's rows lie today (a fixed place was the Drop in button once the menu grew a row)
+    const empty = await page.evaluate(() => { for (let y = 60; y < innerHeight - 20; y += 30) for (let x = 20; x < innerWidth - 20; x += 30) { const el = document.elementFromPoint(x, y); if (el && !el.closest('button, a, input, select, label, .seg, .row, .drawer, [data-opt], #drawer-controls')) return [x, y]; } return [5, 5]; });
+    await page.click(slot('sprint', 1)); await page.mouse.click(...empty); await page.waitForTimeout(400);
     need((await waiting()) === 0, 'a click elsewhere ends the wait');
     await openPanel(); await page.click(slot('sprint', 1)); await page.click('#drawer-controls .x'); await page.waitForTimeout(400); need((await waiting()) === 0, 'closing the panel ends the wait');
     await openPanel(); await page.click(slot('sprint', 1)); await page.evaluate(() => window.dispatchEvent(new Event('blur'))); need((await waiting()) === 0, 'leaving the window ends the wait');
