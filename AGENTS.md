@@ -208,6 +208,16 @@ needs neither a browser nor the assets goes into the workflow too.
   the attackers won: after a change to a bot, a weapon or a site, read that line. On screen: `node scripts/ui-shot.mjs
   out http://localhost:<port> sab` plays a round from its start to the blast and watches the next. A match in the page
   is `game.net.sim`: a script puts the player where a picture needs them (`sim.sab`).
+- **Storeys.** A level of several floors lists their heights as `floors` (Slipform, `shared/levels/slipform.js`).
+  `node scripts/storeys.mjs <level>` counts what its plan gives: the floor of each storey, the ways and openings
+  between each two, spawn points beside a fall that kills, and **traps**: places where a soldier fits and the grid
+  has no cell (a slot a soldier wide between a stair and a rail holds whoever steps off the stair, bot or player).
+  Keep a gap between two things under 0.5 m or over 1.6 m. `level-map` draws one plan a floor, `level-lines` the
+  longest line on each floor and between floors. Whoever is above is quicker down than the other is up: a base on
+  an upper floor wins more flags, and the plan has to give that back (D-143).
+- **Bots' numbers.** sim-test holds the mean kills of five seeded matches a level (`BEFORE`). A change that is
+  meant to move a bot's aim, sight or way moves them: write the new numbers there and say why in the commit. Any
+  other change must leave them within a tenth.
 - **Perches.** `node scripts/perch.mjs <level>` lists the places a player reaches by a jump and a bot cannot. The
   game is to have no safe perch (D-117): after adding a crate, a stack or a roof, run it, and close a new perch off
   or give it a way up that a soldier walks.

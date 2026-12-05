@@ -6,7 +6,8 @@ _Domain terms, one line each._
 
 ## The game
 
-- **Level** — a place to play, written as data: Drydock, Breakers, Crosswind, Ropewalk, and the training range.
+- **Level** — a place to play, written as data: Drydock, Breakers, Crosswind, Ropewalk, Slipform, and the training
+  range. **Blockout** — a level in plain blocks, with everything that can be touched and nothing that is only looks.
 - **Mode** — how a match is won: deathmatch (`dm`), team deathmatch (`tdm`), capture the flag (`ctf`), campaign.
 - **Quick match** — a match against bots that runs entirely in the browser.
 - **Campaign** — "Low Tide", six objectives on Drydock; also played co-op in a room.
@@ -29,11 +30,13 @@ _Domain terms, one line each._
 - **Slide** — a crouch pressed in a sprint.
 - **Stand** — where a side's flag is at home in capture the flag. **Carrier** — the soldier who has a flag, or the
   charge.
-- **Sabotage** — the mode in which one side sets a charge and the other stops it; the name may change. **Round** —
-  one attempt at it: everyone starts, nobody comes back, one side wins it. **Attackers**, **defenders** — the two
-  jobs; they swap at half. **Charge** — what the attackers carry, one a round. **Site** — one of two places, A and B,
-  where it may be set. **Set** — to arm the charge at a site. **Disarm** — to make a set charge safe. **Fuse** — the
-  time a set charge takes to go off. **Watching** — what a soldier who is down does until the round ends.
+- **Round** — one attempt inside a match: everyone starts, nobody comes back, one side wins it. **Watching** — what
+  a soldier who is down does until the round ends. **One life** — a setting of team deathmatch: it is played in
+  rounds, and who goes down stays down until the next.
+- **Sabotage** — the mode in which one side sets a charge and the other stops it, in rounds; the name may change.
+  **Attackers**, **defenders** — the two jobs; they swap at half. **Charge** — what the attackers carry, one a
+  round. **Site** — one of two places, A and B, where it may be set. **Set** — to arm the charge at a site.
+  **Disarm** — to make a set charge safe. **Fuse** — the time a set charge takes to go off.
 - **Recommended size** — the player range a level suits, shown in the menu.
 - **Floor** — a storey of a level one can walk on, at its own height; the lowest is the ground floor. **Way** —
   what joins two floors: a stair, a ramp, a hole to drop through.

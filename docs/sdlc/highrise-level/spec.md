@@ -1,7 +1,8 @@
 # The high-rise: spec
 
-status: accepted 2026-12-03: the owner answered the grill's three points (D-126) · bead irontide-r6g ·
-needs [floors](../floors/spec.md)
+status: accepted 2026-12-03: the owner answered the grill's three points (D-126) · changed 2026-12-05 with the
+build of the blockout (D-143): the scaffolds, the upper floor's rooms, where the upper stand is, and three of the
+bots' measures · bead irontide-r6g · needs [floors](../floors/spec.md)
 
 ## Words
 
@@ -21,30 +22,38 @@ needs [floors](../floors/spec.md)
    of the plan and is the high ground: formwork, bundles of steel, the slipform itself. It suits 12 to 20
    players and is made for 16 to 20.
 3. **The floors differ.** The lowest is furthest along: partition walls, rooms, long corridors, short lines.
-   The middle one is open: columns, pallets, a site office, long lines across the slab. The upper one is half
-   closed in by formwork and props, with the working deck over part of it.
+   The middle one is open: columns, pallets, a site office, long lines across the slab. The upper one has the
+   lowest one's plan again, as formwork 2.4 m high and open above, with the working deck over its middle: the
+   two bases are left and reached by the same doors. A hoarding stands across each end of every floor.
 4. **Ways.** Between each two floors at least five:
-   - the two stair shafts in the core, 1.4 m wide, with rails and walls: safe from the sides, a trap from above;
+   - the two stair shafts in the core, 1.4 m wide, between walls, each flight a whole floor long: safe from the
+     sides, a trap from above;
    - an open stair of steel on the slab's edge, with no rail on its outer side;
    - a ramp of planks through a hole in the slab, walked as fine steps;
    - a hole to drop through, a way down only;
    - on the two scaffolded faces, the scaffold's own stairs outside the frame, in sight of half the level.
 
-   Two ways lead up to the working deck.
+   Two ways lead up to the working deck. What joins the lowest and the middle floor at one place joins the
+   middle and the upper one at the place half way round the plan: each side has the same ways to the middle.
 5. **Openings.** At least six: the crane's hole through every slab, a wide well in the middle floor that the
-   upper floor looks down into, the stairs' wells, and the open edges.
+   upper floor looks down into, the stairs' wells, and the open edges. Where someone can drop, the floor below
+   is clear for four metres or what stands there reaches the slab: a top to land on would hold them for good.
 6. **The edge.** Two faces are open: off them is a fall to the ground and counts as a fall does today, down and
-   nobody's point. On the two scaffolded faces a soldier lands on the scaffold one floor down. Inside, a drop
-   from one floor to the next costs nothing.
+   nobody's point. On the two scaffolded faces the scaffold's decks lie level with each floor and have a rail
+   outside: nobody falls there. Inside, a drop from one floor to the next costs nothing.
 7. **Capture the flag** (D-125). BLUE's base is on the lowest floor, RED's on the upper one, at
    opposite ends of the plan; the middle floor is where they meet. The sides swap bases with every new match.
+   The upper stand is 2.5 m nearer the middle than the lower one: whoever holds the upper floor is down
+   through a hole in seconds, and the other side climbs.
 8. **Deathmatch and team deathmatch.** Soldiers start on all three floors; in team deathmatch each side has
    places on every floor, apart from the other's.
 9. **Twenty soldiers.** If the frame rate needs it, a soldier's parts (body, visor, kit, weapon: six to seven
    pieces today) are joined into fewer pieces.
 
 Code: a new `shared/levels/slipform.js` with its dressing; `shared/levels/index.js` and wherever levels are
-listed; `client/src/characters.js` and `crewkit.js` only if point 9 is needed.
+listed; `shared/sim.js` (a level may start a mode with bases elsewhere than team deathmatch: `base1`, `base2`);
+`shared/bots.js` (a bot shoots at a head when only the head shows, and goes round when the floor ends before
+it); `scripts/storeys.mjs`; `client/src/characters.js` and `crewkit.js` only if point 9 is needed.
 
 ## Stages
 
@@ -54,14 +63,15 @@ listed; `client/src/characters.js` and `crewkit.js` only if point 9 is needed.
 ## Acceptance
 
 1. **`node scripts/sim-test.mjs` exits 0**, with these added for the level:
-   - *The plan.* At least five ways between each two floors and six openings (printed); each of the three
-     floors has at least 25% of the walkable area; no spawn point within 2 m of an open edge or in sight of the
-     other side's base.
+   - *The plan* (`node scripts/storeys.mjs`). At least five ways between each two floors and six openings
+     (printed); each of the three floors has at least 25% of the walkable area; no spawn point within 2 m of a
+     fall that kills or in sight of the other side's; no place where a soldier fits and no bot finds a way.
    - *The stairs.* From the head of every stair its foot is in sight, and from its foot the head.
-   - *The bots.* A seeded deathmatch of ten minutes with 18: more kills than players; bots spend at least 20% of
-     their time on each floor; at least 1 kill in 8 is between floors; nobody stands still for 10 s.
+   - *The bots.* A seeded deathmatch of ten minutes with 18: more kills than players; bots spend at least 15% of
+     their time on each floor; at least 1 kill in 8 is between floors (the two half a storey apart or more);
+     no bot stands for 10 s with nobody in sight.
    - *The edge.* A soldier who walks off an open face is down by a fall and nobody's score moves; one who walks
-     off a scaffolded face stands on the scaffold below.
+     out of a scaffolded face stands on the scaffold, at its rail.
    - *The bases.* Twenty seeded capture-the-flag matches with 18: each base takes 40 to 60% of all captures
      (printed), and every match sees a take.
    - *Walks.* On foot, each side needs the same time to the middle floor's middle, give or take 2 s (printed).

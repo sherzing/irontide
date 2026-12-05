@@ -47,6 +47,9 @@ export const BOT_NAMES = ['Harlow', 'Voss', 'Kessler', 'Marek', 'Ito', 'Brandt',
 export const GAIT = { walk: 2.9, jog: 4.4, sprint: 6.3, accel: 9, brake: 11, grip: 16, wide: 0.4, reach: 1.2, lead: 0.3, look: 6, ease: 6, spin: 30,
   glance: [2, 5.5], glanceFor: [0.45, 0.9], glanceBy: [0.5, 1.1], rest: 0.35, restFor: [0.8, 2.4] };
 
+/** A bot that sees someone and has no floor to close in on: after `after` s it takes its route to them for `for` s, then judges again. */
+export const BOT_ROUND = { after: 1.2, for: 3 };
+
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** The point m metres from a towards b: b itself if that is nearer. */
@@ -64,6 +67,7 @@ export function makeAI(skill, mode = 'roam', post = null) {
     // on a route (GAIT): where this stretch of it began, the way and the speed it is going, its pace for this route and whether it sprints this stretch, when it last steered
     sx: 0, sz: 0, sy: 0, head: 0, v: 0, pace: GAIT.jog, dash: false, steered: -9, own: rnd(0.93, 1.07),
     yawV: 0, glance: 0, glanceAt: rnd(1, 4), glanceUntil: 0, restUntil: 0, lookYaw: 0, lookAt: 0,
+    held: 0, roundUntil: 0,      // s it has wanted to close in on whoever it sees and had no floor to do it on; until when it goes round by its route instead
     order: null, orderAt: 0, gx: 0, gz: 0,      // capture the flag and Sabotage: where it is wanted (their order()) and when it asks again; gx, gz: where its route leads
   };
 }
@@ -113,7 +117,7 @@ export function botThink(sim, e, dt, now) {
   // ---------------- perception
   if (now >= ai.nextSee) {
     ai.nextSee = now + 0.14 + Math.random() * 0.1;
-    let best = null, bd = 1e9, peek = false;                  // peek: he leans out of cover and only his head shows
+    let best = null, bd = 1e9, peek = false;                  // peek: only his head shows, and that is what to shoot at
     const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw);
     for (const t of sim.ents.values()) {
       if (t === e || !t.alive || !sim.hostile(e, t)) continue;
@@ -125,7 +129,7 @@ export function botThink(sim, e, dt, now) {
       const [lx, lz] = leanShift(t.yaw, t.flags), c = LEAN.chest, ty = t.y + (t.flags & 1 ? 0.8 : 1.2);
       const chest = world.los(e.x, eyeY, e.z, t.x + lx * c, ty, t.z + lz * c);
       if (!chest && !world.los(e.x, eyeY, e.z, t.x + lx, t.y + (t.flags & 1 ? 1.1 : 1.6), t.z + lz)) continue;
-      best = t; bd = d; peek = !chest && (lx !== 0 || lz !== 0);
+      best = t; bd = d; peek = !chest;      // only his head shows: over a crate, over the edge of a floor above, or because he leans out of cover
     }
     if (best) {
       if (!ai.visible || ai.target !== best.id) { ai.reactAt = now + sk.react * rnd(0.7, 1.3) + (w.slow || 0); ai.engageAt = now; }      // a heavy weapon comes up later (w.slow)
@@ -163,13 +167,16 @@ export function botThink(sim, e, dt, now) {
     faceYaw = ai.lookYaw;
   } else if (u && free && ud < 2.5 && nav.clear(e.x, e.z, u.x, u.z, e.y)) {      // the last steps: straight for the spot, which a route's end, the middle of a cell, may miss
     wx = (u.x - e.x) / ud; wz = (u.z - e.z) / ud; speed = Math.min(2.6, ud * 4 + 0.5); faceYaw = Math.atan2(-wx, -wz); ai.path = null;
-  } else if (tgt && ai.visible && !press) {
+  } else if (tgt && ai.visible && !press && now >= ai.roundUntil) {
     const dx = tgt.x - e.x, dz = tgt.z - e.z, d = Math.hypot(dx, dz) || 1;
     const nx = dx / d, nz = dz / d;
     const pref = { marksman: 30, pistol: 8, shotgun: 6, smg: 10, lmg: 20 }[e.weapon] || 15;
     if (now > ai.strafeUntil) { ai.strafe = Math.random() < 0.2 ? 0 : Math.random() < 0.5 ? -1 : 1; ai.strafeUntil = now + rnd(0.5, 1.6); }
     let fwd = d > pref * 1.4 ? 1 : d < pref * 0.45 ? -0.8 : 0;
     if (fwd > 0 && order?.stay && Math.hypot(e.x - order.patrol.x, e.z - order.patrol.z) > order.r) fwd = 0;      // it holds a place: it does not go after someone far off
+    // It wants to close in and the floor ends before it (a hole, an edge, a floor above or below): after a moment it
+    // stops standing there and goes round by its route, eyes and weapon on whoever it sees.
+    if (fwd > 0 && !hold && !nav.walkable(e.x + nx * 0.7, e.z + nz * 0.7, e.y)) { ai.held += dt; if (ai.held > BOT_ROUND.after) { ai.held = 0; ai.roundUntil = now + BOT_ROUND.for; } } else ai.held = Math.max(0, ai.held - dt);
     wx = nx * fwd + -nz * ai.strafe; wz = nz * fwd + nx * ai.strafe;
     const l = Math.hypot(wx, wz);
     if (l > 0.01 && !hold) {

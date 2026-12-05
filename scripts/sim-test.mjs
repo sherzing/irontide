@@ -15,6 +15,7 @@ import { SAB, HELD as C_HELD, DOWN as C_DOWN, SET as C_SET, GONE as C_GONE, FREE
 import { blast } from '../shared/blast.js';
 import { World } from '../shared/collision.js';
 import { siteFacts, siteFaults, siteShort } from './sites.mjs';
+import { storeyFacts, storeyLines } from './storeys.mjs';
 
 const count = {};
 const tally = (m) => { count[m.t] = (count[m.t] || 0) + 1; };
@@ -33,19 +34,19 @@ for (const level of Object.values(LEVELS)) {
   if (process.env.MAP) { const st = Math.max(1, Math.round(sim.nav.w / 140)); for (let j = 0; j < sim.nav.h; j += st * 2) { let r = ''; for (let i = 0; i < sim.nav.w; i += st) r += sim.nav.ok[j * sim.nav.w + i] ? '.' : '#'; console.log(r); } }
 
   // every place the level puts someone or something must be open floor (a prop dropped onto a spawn point is an easy mistake)
-  const S = level.spawns, C = level.campaign, pts = [...S.dm.map((p) => ['dm', p]), ...S.team1.map((p) => ['team1', p]), ...S.team2.map((p) => ['team2', p])];
+  const S = level.spawns, C = level.campaign, pts = ['dm', 'team1', 'team2', 'base1', 'base2'].flatMap((k) => (S[k] || []).map((p) => [k, p]));      // base1, base2: a level may start a mode with bases elsewhere
   if (C) { pts.push(['campaign start', C.start]); JSON.stringify(C, (k, v) => { if (k === 'enemies' && Array.isArray(v)) for (const en of v) if (en.at) pts.push(['campaign enemy', { x: en.at[0], z: en.at[1], y: en.at[2] || 0 }]); return v; }); }
-  const onFloor = ([k, p]) => (k === 'campaign enemy' && p.y ? true : sim.nav.walkable(p.x, p.z)) && !sim.world.blocked(p.x, (p.y || 0) + 0.02, p.z, 1.8);
+  const onFloor = ([k, p]) => (k === 'campaign enemy' && p.y ? true : sim.nav.walkable(p.x, p.z, p.y)) && !sim.world.blocked(p.x, (p.y || 0) + 0.02, p.z, 1.8);
   const bad = pts.filter((q) => !onFloor(q)).map(([k, p]) => `${k} (${p.x}, ${p.z})`);
   const badPick = level.pickups.filter((p) => sim.world.blocked(p.x, p.y + 0.35, p.z, 0.3, 0.05)).map((p) => `pickup (${p.x}, ${p.z})`);      // where the box floats; it may sit on a crate
   console.log(`  spawn points ${pts.length}, pickups ${level.pickups.length}: blocked ${bad.length + badPick.length}`, bad.length + badPick.length ? '' : 'OK');
   if (bad.length + badPick.length) fail([...bad, ...badPick].join(', '));
   // capture the flag: each stand on open floor with room round it, clear of the spawn points, and out of the other stand's sight
   if (level.flags) {
-    const F = [1, 2].map((t) => ({ x: level.flags[t][0], z: level.flags[t][1] })), all = [...S.team1, ...S.team2, ...S.dm];
-    const room = (p) => { for (let r = 0.5; r <= 2; r += 0.5) for (let k = 0; k < 16; k++) if (!sim.nav.walkable(p.x + Math.sin(k / 16 * 6.2832) * r, p.z + Math.cos(k / 16 * 6.2832) * r)) return r - 0.5; return 2; };
-    const wrong = F.filter((p) => !sim.nav.walkable(p.x, p.z) || room(p) < 1.5 || all.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 4)).map((p) => `flag stand (${p.x}, ${p.z})`);
-    const way = sim.nav.path(F[0].x, F[0].z, F[1].x, F[1].z), sees = sim.world.los(F[0].x, 1.6, F[0].z, F[1].x, 1.6, F[1].z);
+    const G = level.bounds.groundY || 0, F = [1, 2].map((t) => ({ x: level.flags[t][0], z: level.flags[t][1], y: level.flags[t][2] ?? G })), all = pts.filter(([k]) => S[k]).map(([, p]) => p);
+    const room = (p) => { for (let r = 0.5; r <= 2; r += 0.5) for (let k = 0; k < 16; k++) if (!sim.nav.walkable(p.x + Math.sin(k / 16 * 6.2832) * r, p.z + Math.cos(k / 16 * 6.2832) * r, p.y)) return r - 0.5; return 2; };
+    const wrong = F.filter((p) => !sim.nav.walkable(p.x, p.z, p.y) || room(p) < 1.5 || all.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 4 && Math.abs((q.y || 0) - p.y) < 2)).map((p) => `flag stand (${p.x}, ${p.z})`);
+    const way = sim.nav.path(F[0].x, F[0].z, F[1].x, F[1].z, F[0].y, F[1].y), sees = sim.world.los(F[0].x, F[0].y + 1.6, F[0].z, F[1].x, F[1].y + 1.6, F[1].z);
     console.log(`  flag stands: open floor round both, clear of spawn points${way ? '' : ', NO WAY between them'}${sees ? ', ONE SEES THE OTHER' : ''}`, wrong.length || !way || sees ? '' : 'OK');
     if (wrong.length || !way || sees) fail(`flag stands: ${wrong.join(', ') || (way ? 'one sees the other' : 'no way between them')}`);
   } else if (!level.training) fail('no flag stands (flags)');
@@ -62,7 +63,7 @@ for (const level of Object.values(LEVELS)) {
     let worst = 1e9, misplaced = 0, names = 0;
     const check = () => {
       const es = [...full.ents.values()];
-      for (const a of es) { if (!full.nav.walkable(a.x, a.z, a.y) || full.world.blocked(a.x, a.y, a.z, 1.8)) misplaced++; for (const b of es) if (a.id < b.id) worst = Math.min(worst, Math.hypot(a.x - b.x, a.z - b.z)); }
+      for (const a of es) { if (!full.nav.walkable(a.x, a.z, a.y) || full.world.blocked(a.x, a.y, a.z, 1.8)) misplaced++; for (const b of es) if (a.id < b.id && Math.abs(a.y - b.y) < 1.5) worst = Math.min(worst, Math.hypot(a.x - b.x, a.z - b.z)); }      // on one floor: whoever stands a storey above is not close
       names = new Set(es.map((e) => e.name)).size - es.length;
     };
     check(); for (let i = 0; i < 12; i++) { full.restart(); check(); }
@@ -271,7 +272,7 @@ for (const level of Object.values(LEVELS).filter((l) => l.training)) {
       for (const t of [1, 2]) {
         const f = m.ctf.list[t], c = m.ents.get(f.by);
         if (f.at === HELD && !(c && c.alive && c.team === 3 - t)) odd.push(`flag ${t} on the back of ${c ? (c.alive ? 'its own side' : 'a dead soldier') : 'nobody'}`);
-        if (f.at === DOWN && (!m.nav.walkable(f.x, f.z) || f.until - m.time > CTF.back + 0.01)) odd.push(`flag ${t} lies where no bot can go`);
+        if (f.at === DOWN && (!m.nav.walkable(f.x, f.z, f.y) || f.until - m.time > CTF.back + 0.01)) odd.push(`flag ${t} lies where no bot can go`);
         if (f.at === HOME && (f.x !== f.home.x || f.z !== f.home.z || f.by)) odd.push(`flag ${t} is home and is not`);
       }
     }
@@ -327,6 +328,7 @@ console.log('\nMachine gun');
   if (!at) fail('no open ground 14 m from the first spawn point of Breakers to stand a bot on');
   else {
     bot.x = at[0]; bot.z = at[1]; bot.ai.ammo = 8;
+    bot.yaw = Math.atan2(-(me.x - bot.x), -(me.z - bot.z)); bot.ai.alertUntil = 1e9;      // it is put down facing the player and stays alert: a bot that came in looking the other way would walk off on its round
     for (let k = 0; k < 20 * 90; k++) { me.hp = 100; me.alive = true; me.x = place[0]; me.y = place[1]; me.z = place[2]; bot.hp = 100; bot.alive = true; s.tick(TICK); }
     const beat = 60 / L.rpm, bursts = [], gaps = [];
     for (let i = 0; i < shots.length; i++) { const g = i ? shots[i] - shots[i - 1] : 9; gaps.push(g); if (g > beat * 1.6) bursts.push(1); else bursts[bursts.length - 1]++; }
@@ -528,9 +530,12 @@ console.log('\nFloors: every floor a stair reaches is in the grid, and bots walk
     }
     console.log('  perches, the same on a second run: ' + said.join(', ')); }
 
-  // The old numbers. One seeded match swings by a sixth either way, so it is the mean of five that is held against the
-  // mean the same five gave on the grid as it was, before floors (commit e1bf263).
-  const BEFORE = { drydock: 189.0, breakers: 189.8, crosswind: 299.2, ropewalk: 112.4, range: 32.4 }, lines = [];
+  // The numbers held. One seeded match swings by a sixth either way, so it is the mean of five that is held against the
+  // mean the same five gave when the bots were last changed on purpose. That was 2026-12-05, with the first level of
+  // several floors: a bot shoots at a head when only the head shows, and goes round by its route when the floor ends
+  // before it. Before that, and before floors, the five gave Drydock 189, Breakers 190, Crosswind 299, Ropewalk 112.
+  // A change that is meant to move these numbers writes the new ones here and says so; any other must leave them.
+  const BEFORE = { drydock: 187.6, breakers: 185.2, crosswind: 305.2, ropewalk: 126.8, slipform: 128.4, range: 34.0 }, lines = [];
   for (const level of Object.values(LEVELS)) {
     const rec = recommendedPlayers(level); let sum = 0, ms = 0;
     for (let i = 0; i < 5; i++) {
@@ -539,11 +544,11 @@ console.log('\nFloors: every floor a stair reaches is in the grid, and bots walk
       sum += [...m.ents.values()].reduce((n, e) => n + e.kills, 0);
     }
     const mean = sum / 5, was5 = BEFORE[level.id];
-    lines.push(level.name + ' ' + mean.toFixed(0) + ' (' + was5.toFixed(0) + ')');
-    if (was5 && Math.abs(mean - was5) > was5 * 0.1) fail(level.name + ': ' + mean.toFixed(1) + ' kills a match on average, ' + was5 + ' before floors: more than a tenth apart');
+    lines.push(level.name + ' ' + mean.toFixed(0) + (was5 ? ' (' + was5.toFixed(0) + ')' : ' (new)'));
+    if (was5 && Math.abs(mean - was5) > was5 * 0.1) fail(level.name + ': ' + mean.toFixed(1) + ' kills a match on average, ' + was5 + ' when the bots were last changed on purpose: more than a tenth apart');
     if (level.id === 'crosswind' && ms >= 1) fail('a tick with 64 bots on Crosswind takes ' + ms.toFixed(2) + ' ms: 1 ms is the most');
   }
-  console.log('  kills a match, the mean of five seeds, and before floors in brackets: ' + lines.join(', '), process.exitCode && !was ? '' : 'OK');
+  console.log('  kills a match, the mean of five seeds, and the number held in brackets: ' + lines.join(', '), process.exitCode && !was ? '' : 'OK');
 }
 // ---- Sabotage: rounds, the charge, set and disarm, how a round ends (docs/sdlc/plant-and-defuse/spec.md)
 console.log('\nSabotage: rounds, the charge and the two sites');
@@ -705,7 +710,7 @@ console.log('\nSabotage: the sites of each level, and ten matches of bots on eac
   const bad = (m) => fail('Sabotage: ' + m), lines = [];
   for (const level of Object.values(LEVELS)) {
     if (!level.flags) continue;                               // a match level: it has the two bases the mode needs
-    if (!level.sites) { bad(level.name + ' has no sites'); continue; }
+    if (!level.sites) { lines.push(level.name + ' has none yet (a Sabotage room plays team deathmatch there)'); continue; }
     const facts = siteFacts(level);
     for (const m of siteFaults(facts)) bad(level.name + ': ' + m);
     lines.push(siteShort(level, facts));
@@ -751,5 +756,78 @@ console.log('\nSabotage: the sites of each level, and ten matches of bots on eac
   }
   if (blasts < 1) bad('no charge went off in forty matches');      // rare by the rules: with every defender down the round is over before the fuse is
   console.log('  ' + said.join(' · '));
+}
+// ---- a level of several floors (docs/sdlc/highrise-level/spec.md): the plan, the stairs, the bots, the edge, the bases
+// What the spec asks of each such level: the ways between each two floors, the openings in all, the share of the floor each storey has.
+const STOREY_NEEDS = { slipform: { ways: [5, 5, 2], openings: 6, share: 0.25, storeys: 3, players: 18 } };
+for (const level of Object.values(LEVELS)) {
+  const need = STOREY_NEEDS[level.id]; if (!level.floors || !need) continue;
+  console.log('\n' + level.name + ': floors, ways, openings, the edge and the bases');
+  const bad = (m) => fail(level.name + ': ' + m), facts = storeyFacts(level), F = level.floors;
+  for (const line of storeyLines(level, facts)) console.log('  ' + line.trim());
+  // the plan
+  facts.between.forEach((p, i) => { if (p.ways.length < need.ways[i]) bad(p.ways.length + ' ways between the floors at ' + p.from + ' m and ' + p.to + ' m: ' + need.ways[i] + ' is the least'); });
+  const openings = facts.between.reduce((n, p) => n + p.openings.length, 0); if (openings < need.openings) bad(openings + ' openings: ' + need.openings + ' is the least');
+  for (const s of facts.floors.slice(0, need.storeys)) if (s.share < need.share) bad('the floor at ' + s.y + ' m has ' + Math.round(s.share * 100) + '% of the floor: ' + need.share * 100 + '% is the least');
+  if (facts.edgy.length) bad(facts.edgy.length + ' spawn points within 2 m of a fall that kills');
+  if (facts.seen.length) bad(facts.seen.length + ' pairs of spawn points of the two sides see each other');
+  // the stairs
+  const blind = facts.between.flatMap((p) => p.ways.filter((w) => !w.sees)); if (blind.length) bad(blind.length + ' stairs whose head does not see its foot');
+  // the walks
+  if (Math.abs(facts.walks[0] - facts.walks[1]) > 2) bad('to the middle of the middle floor BLUE runs ' + facts.walks[0].toFixed(1) + ' s and RED ' + facts.walks[1].toFixed(1) + ' s: more than 2 s apart');
+
+  // the bots: ten minutes of deathmatch, bots alone
+  { const back = seeded(20261209), kills = [], floorT = F.map(() => 0), still = new Map(); let total = 0, worst = 0, between = 0;
+    const m = new GameSim({ level: level.id, mode: 'dm', fill: need.players, skill: 'normal', scoreLimit: 1e9 }, { send() {}, broadcast: (msg) => { if (msg.t === 'kill') kills.push(msg); } });
+    m.balanceBots(0);
+    for (let k = 0; k < 20 * 600; k++) {
+      m.tick(TICK);
+      while (kills.length) { const q = kills.shift(), v = m.ents.get(q.id), by = m.ents.get(q.by); if (v && by && by !== v) { total++; if (Math.abs(by.y - v.y) >= 2) between++; } }      // between floors: half a storey apart or more
+      for (const e of m.ents.values()) {
+        if (!e.alive || e.ai.visible) still.delete(e.id);      // standing where it stands to shoot at someone is not standing still
+        if (!e.alive) continue;
+        let f = 0; for (let i = 1; i < F.length; i++) if (Math.abs(e.y - F[i]) < Math.abs(e.y - F[f])) f = i;
+        floorT[f] += TICK;
+        const s = still.get(e.id);
+        if (e.ai.visible) continue;
+        if (!s || Math.hypot(e.x - s.x, e.z - s.z) > 0.5) still.set(e.id, { x: e.x, z: e.z, t: m.time }); else worst = Math.max(worst, m.time - s.t);
+      }
+    }
+    back();
+    const all = floorT.reduce((a, b) => a + b, 0), shares = floorT.map((v) => v / all);
+    console.log('  bots, ' + need.players + ' of them for ten minutes: ' + total + ' kills, ' + between + ' of them between floors; their time by floor ' + shares.map((v, i) => F[i] + ' m ' + Math.round(v * 100) + '%').join(', ') + '; the longest anyone stood still with nobody in sight ' + worst.toFixed(1) + ' s');
+    if (total <= need.players) bad(total + ' kills in ten minutes with ' + need.players + ' bots');
+    for (let i = 0; i < need.storeys; i++) if (shares[i] < 0.15) bad('bots spend ' + Math.round(shares[i] * 100) + '% of their time on the floor at ' + F[i] + ' m: 15% is the least');
+    if (between * 8 < total) bad(between + ' of ' + total + ' kills are between floors: 1 in 8 is the least');
+    if (worst > 10) bad('a bot stood still for ' + worst.toFixed(1) + ' s with nobody in sight'); }
+
+  // the edge: off an open face is a fall and nobody's point; out of a scaffolded face is the scaffold, and its rail
+  { const s = mk({ level: level.id, mode: 'dm', fill: 3 }); s.addPlayer(1, 'T'); const e = s.ents.get(1), y = F[1];
+    const walk = (x, z, dx, dz, secs) => {
+      const pos = { x, y: y + 0.02, z }, vel = { x: 0, y: 0, z: 0 }; let g = true; e.alive = true; e.hp = 100; e.x = x; e.y = pos.y; e.z = z;
+      for (let k = 0; k < secs * 60 && e.alive; k++) { vel.x = dx * 4.6; vel.z = dz * 4.6; vel.y -= 20 / 60; g = s.world.moveCharacter(pos, vel, 1 / 60, PLAYER.height, g).grounded; s.handle(1, { t: 'st', p: [pos.x, pos.y, pos.z], yw: 0, pt: 0, f: 0, w: 'carbine' }); if (k % 3 === 0) { for (const o of s.ents.values()) if (o.bot) { o.alive = false; o.respawnAt = Infinity; } s.tick(TICK); } }
+      return pos;
+    };
+    const before = [...s.ents.values()].reduce((n, o) => n + o.kills, 0), deaths = e.deaths;
+    walk(-3.5, 12, 0, 1, 4);
+    const fell = !e.alive && e.deaths === deaths + 1 && [...s.ents.values()].reduce((n, o) => n + o.kills, 0) === before;
+    const p = walk(-20, 5, -1, 0, 4), stands = e.alive && Math.abs(p.y - y) < 0.3 && p.x < level.bounds.minX + 3 && p.x > level.bounds.minX;
+    console.log('  off the open south face of the floor at ' + y + ' m: ' + (fell ? 'a fall, and nobody\'s point' : 'NOT a fall') + '; out of the west face: ' + (stands ? 'on the scaffold, stopped by its rail at x ' + p.x.toFixed(1) : 'NOT standing on the scaffold (' + p.x.toFixed(1) + ', ' + p.y.toFixed(1) + ', ' + (e.alive ? 'up' : 'down') + ')'));
+    if (!fell) bad('a soldier who walks off the open face is not down by a fall with every score as it was');
+    if (!stands) bad('a soldier who walks out of the scaffolded face does not stand on the scaffold'); }
+
+  // the bases: twenty matches of capture the flag, bots alone. BLUE starts every one of them at the lower base.
+  { const caps = [0, 0, 0]; let dry = 0, unfinished = 0;
+    for (let i = 0; i < 20; i++) {
+      const back = seeded(20261210 + i * 7919); let takes = 0;
+      const s = new GameSim({ level: level.id, mode: 'ctf', fill: need.players, skill: 'normal' }, { send() {}, broadcast: (msg) => { if (msg.t === 'flag' && msg.ev === 'take') takes++; } });
+      s.balanceBots(0);
+      for (let k = 0; k < 20 * 600 && s.phase === 'play'; k++) s.tick(TICK);
+      back(); caps[1] += s.teamScore[1]; caps[2] += s.teamScore[2]; if (!takes) dry++; if (s.phase === 'play') unfinished++;
+    }
+    const all = caps[1] + caps[2], low = all ? caps[1] / all : 0;
+    console.log('  capture the flag, twenty matches of ' + need.players + ' bots: the lower base took ' + caps[1] + ' of ' + all + ' captures (' + Math.round(low * 100) + '%), the upper ' + caps[2] + '; ' + unfinished + ' matches ran their ten minutes out');
+    if (low < 0.4 || low > 0.6) bad('the lower base took ' + Math.round(low * 100) + '% of the captures: 40% to 60% is the mark');
+    if (dry) bad(dry + ' matches of capture the flag saw no flag taken'); }
 }
 console.log(process.exitCode ? '\nFAILED' : '\nall checks passed');

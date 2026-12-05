@@ -1,0 +1,291 @@
+// SLIPFORM — the port authority's new tower on the quay, built up to its twelfth floor. A bare frame of slabs and
+// columns with no outer walls yet: three floors, and above them the working deck where the next slab is being made.
+// This is the blockout (docs/sdlc/highrise-level/spec.md): everything that can be touched, and no looks yet.
+//
+// The plate is 44 m (x, west to east) by 30 m (z, north to south). Floors at y = 0, 4 and 8; the deck at 12 over the
+// middle third. The long faces, north and south, are open: off them is a fall. The short faces, west and east, carry
+// scaffolding with decks level with every floor and a rail outside.
+//
+//   F1 (y 0)   rooms and corridors                 BLUE's base at the west end
+//   F2 (y 4)   one open slab: columns, stacks, a site office
+//   F3 (y 8)   the same rooms, as formwork         RED's base at the east end
+//   deck (12)  formwork and steel: the high ground
+//
+// Ways between two floors, six each: the two stair shafts of the core, a steel stair on an
+// open edge, a ramp of planks through a hole, and a stair on each scaffold. Ways down only: the crane's hole and a drop
+// hole. The wells are railed: openings to look and shoot through. Whatever joins F1 and F2 at (x, z) joins F2 and F3 at (-x, -z): each side has the same ways to the
+// middle floor. Two steel stairs lead from F3 up to the deck, and nothing else leads off it: its edges are railed.
+import { createKit } from './kit.js';
+
+const { L, box, wall, stairs, pickup, spawn } = createKit();
+
+const X0 = -22, X1 = 22, Z0 = -15, Z1 = 15;      // the plate
+const F1 = 0, F2 = 4, F3 = 8, DECK = 12, RISE = 4, T = 0.3, CLEAR = RISE - T;      // floor heights, the slab's thickness, floor to ceiling
+const D0 = -7.5, D1 = 7.5;                        // the working deck, west to east
+const CONCRETE = '#c9c6bd', PLY = '#d9c9a2', BOARD = '#cdb98e', STEELC = '#7d8790', YELLOW = '#c9a227', MESH = '#aab3b8';
+
+/** A point turned half round about the middle of the plate: what stands at (x, z) for one side stands at (-x, -z) for the other. */
+const flip = (s, v) => (s < 0 ? -v : v);
+const DIRS = { 'x+': 'x-', 'x-': 'x+', 'z+': 'z-', 'z-': 'z+' };
+const turned = (s, dir) => (s < 0 ? DIRS[dir] : dir);
+
+/** A rail: stops a soldier, not a bullet and not a look. From (x0, z0) to (x1, z1) along one axis, 1.1 m up from y. */
+const rail = (x0, z0, x1, z1, y, h = 1.1) => {
+  const t = 0.04, alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+  if (alongX) box(x0, z0 - t, x1, z0 + t, y, y + h, 'grid', { tint: MESH, bullet: false, sight: false, railing: true });
+  else box(x0 - t, z0, x0 + t, z1, y, y + h, 'grid', { tint: MESH, bullet: false, sight: false, railing: true });
+};
+/** A screen of mesh between two points along one axis, from y0 up to y1: a rail as high as it needs to be. */
+const screen = (x0, z0, x1, z1, y0, y1) => {
+  const t = 0.04, alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+  if (alongX) box(x0, z0 - t, x1, z0 + t, y0, y1, 'grid', { tint: MESH, bullet: false, sight: false, railing: true });
+  else box(x0 - t, z0, x0 + t, z1, y0, y1, 'grid', { tint: MESH, bullet: false, sight: false, railing: true });
+};
+/**
+ * A slab with its top at y over [x0, x1] x [z0, z1], left out over each hole [hx0, hz0, hx1, hz1]. It is laid as
+ * strips that meet edge to edge, never one over another.
+ */
+const slab = (y, x0, z0, x1, z1, holes, mat, o = {}, t = T) => {
+  const cut = (lo, hi, a, b) => [...new Set([lo, hi, ...holes.flatMap((h) => [h[a], h[b]])].filter((v) => v >= lo && v <= hi))].sort((p, q) => p - q);
+  const xs = cut(x0, x1, 0, 2), zs = cut(z0, z1, 1, 3);
+  const open = (x, z) => holes.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);
+  for (let j = 0; j < zs.length - 1; j++) {
+    let from = null;
+    for (let i = 0; i < xs.length - 1; i++) {
+      const solid = !open((xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2);
+      if (solid && from === null) from = xs[i];
+      if (from !== null && (!solid || i === xs.length - 2)) { box(from, zs[j], solid ? xs[i + 1] : xs[i], zs[j + 1], y - t, y, mat, o); from = null; }
+    }
+  }
+};
+
+// ---------------------------------------------------------------- the holes in each slab, [x0, z0, x1, z1]
+// s = 1: as written, for what joins F1 and F2. s = -1: turned half round, for what joins F2 and F3.
+const rect = (s, x0, z0, x1, z1) => (s < 0 ? [-x1, -z1, -x0, -z0] : [x0, z0, x1, z1]);
+const STEP = 0.34, RUN = 13 * STEP / 2, END = RUN + 1.4, WALL = 0.2;      // a shaft's flight is 13 steps, 4.42 m, with a landing of 1.4 m at each end
+const both = (list) => [...list, ...list.map((h) => rect(-1, ...h))];      // shaft A's, and shaft B's turned half round
+// A hole that ends at a wall reaches 0.1 m under it. Were the slab's edge flush with the wall's face, a soldier pressed
+// against the wall would stand on that edge and walk along it over the stair below.
+const U = 0.1;
+const SHAFT2 = [[-5 - U, -RUN, -3.6 + U, RUN], [2 - U, -RUN, 3.4 + U, RUN], ...both([[-5 - U, RUN, -2 + U, END + U]])];      // in the F2 slab: over each shaft's first flight, and over the way in below
+const SHAFT3 = both([[-5 - U, -END - U, -2 + U, RUN]]);                    // in the F3 slab: everything but the landing the second flight ends on
+const SHAFTS = both([[-5 - WALL, -END - WALL, -2 + WALL, END + WALL]]);   // where the two shafts stand
+const CRANE = [-2, -2, 2, 2];                                             // the tower crane's mast comes up through every slab
+const EDGE_STAIR = (s) => rect(s, -16, 13, -11.32, 15);                   // a notch in the open edge over the steel stair
+const RAMP = (s) => rect(s, -13.6, -11.4, -7.2, -9);                      // over the ramp of planks
+const WELL = (s) => rect(s, 12, -4, 19, 4);                               // a wide well: the floor above looks down into the one below
+const DROP = (s) => rect(s, -2, 8, 0.4, 10.4);                            // a hole to drop through: a way down only
+const HOLES2 = [...SHAFT2, CRANE, EDGE_STAIR(1), RAMP(1), WELL(1), DROP(1)];
+const HOLES3 = [...SHAFT3, CRANE, EDGE_STAIR(-1), RAMP(-1), WELL(-1), DROP(-1)];
+
+// ---------------------------------------------------------------- what lies below, and the slabs
+box(-600, -600, 600, 600, -62, -60, 'asphalt', { collide: false });                                   // the quay, far below
+box(X0 + 0.25, Z0 + 0.25, X1 - 0.25, Z1 - 0.25, -60, F1 - T - 0.02, 'wall', { collide: false, tint: '#9aa0a2' });      // the floors already closed in
+slab(F1, X0, Z0, X1, Z1, [], 'floor_in', { tint: CONCRETE });
+slab(F2, X0, Z0, X1, Z1, HOLES2, 'floor_in', { tint: CONCRETE });
+slab(F3, X0, Z0, X1, Z1, HOLES3, 'floor_in', { tint: CONCRETE });
+slab(DECK, D0, Z0, D1, Z1, [CRANE], 'timber', { tint: PLY });                                          // formwork ply, ready for steel
+
+// ---------------------------------------------------------------- columns
+// A grid of 7 m. One stands on each floor wherever nothing else does; on F3 only those under the deck carry anything,
+// the others are stubs with their starter bars.
+const inside = (x, z, [a, b, c, d], pad = 0.5) => x > a - pad && x < c + pad && z > b - pad && z < d + pad;
+const CLEAR_OF = {      // what a column must keep out of, floor by floor: the holes it would stand in, and the stairs
+  1: [...SHAFTS, CRANE, WELL(1), [-16, 13, -11.32, 15], [-13.6, -11, -7.2, -9.4]],
+  2: [...SHAFTS, CRANE, ...HOLES2, ...HOLES3],
+  3: [...SHAFTS, CRANE, ...HOLES3, [-12.18, -6.6, -7.5, -5.2], [7.5, 5.2, 12.18, 6.6], [12.5, -1, 15, 1]],      // the last: room round RED's stand
+};
+for (const x of [-21.5, -14, -7, 0, 7, 14, 21.5]) for (const z of [-14.5, -7, 0, 7, 14.5]) {
+  for (const [n, y] of [[1, F1], [2, F2], [3, F3]]) {
+    if (CLEAR_OF[n].some((r) => inside(x, z, r))) continue;
+    const under = n < 3 || (x > D0 && x < D1);
+    box(x - 0.3, z - 0.3, x + 0.3, z + 0.3, y, y + (under ? CLEAR : 1.3), 'wall', { tint: CONCRETE });
+  }
+}
+
+// ---------------------------------------------------------------- the core: two stair shafts, and the crane's mast between them
+// A shaft holds two straight flights side by side between walls, each a whole floor long: the first up its west lane
+// to F2 at the far end, the second back up its east lane to F3. So a shaft is entered at one end on F1 and F3 and at
+// the other on F2; from a flight's head its foot is in sight; and whoever stands above looks down on whoever climbs.
+// Shaft A (s = 1) is entered from the south on F1, shaft B (s = -1) from the north. B is A's image (see the ways
+// below): what A's flight from F1 to F2 is to BLUE, B's flight from F3 down to F2 is to RED, so in B the first flight
+// has the inner lane and the second the outer one.
+for (const s of [1, -1]) {
+  const b = (x0, z0, x1, z1, y0, y1, mat = 'wall', o = { tint: CONCRETE }) => box(flip(s, x0), flip(s, z0), flip(s, x1), flip(s, z1), y0, y1, mat, o);
+  const [first, second] = s > 0 ? [-4.3, -2.7] : [-2.7, -4.3];
+  stairs(flip(s, first), flip(s, RUN - STEP / 2), turned(s, 'z-'), 1.4, RISE, 13, 'plate', STEP, F1);      // F1 to F2, away from the entrance
+  stairs(flip(s, second), flip(s, -RUN + STEP / 2), turned(s, 'z+'), 1.4, RISE, 13, 'plate', STEP, F2);    // F2 to F3, back again
+  b(-3.6, -RUN, -3.4, RUN, F1, F3 + 1.1);                                   // the wall between the two lanes
+  b(-5 - WALL, -END - WALL, -5, END + WALL, F1, F3 + CLEAR);                // the long walls
+  b(-2, -END - WALL, -2 + WALL, END + WALL, F1, F3 + CLEAR);
+  b(-5, -END - WALL, -2, -END, F1, F1 + CLEAR); b(-5, -END - WALL, -2, -END, F3, F3 + CLEAR);      // the far end: closed on F1 and F3, the way in on F2
+  b(-5, END, -2, END + WALL, F2, F2 + CLEAR);                                                    // the near end: the way in on F1 and F3, closed on F2
+  if (s > 0) rail(-5, RUN, -3.6, RUN, F3); else rail(2, -RUN, 3.4, -RUN, F3);                    // on the top floor nothing goes further up: a rail over the lane below
+}
+box(-0.6, -0.6, 0.6, 0.6, F1, DECK + 9, 'paint', { tint: YELLOW });                             // the crane's mast. Its hole is open to north and south: a way down for whoever dares
+
+// ---------------------------------------------------------------- ways that are written once and stand twice
+// What is written for s = 1 joins F1 and F2. For s = -1 it is its image: turned half round, and F1 exchanged for F3.
+// The image of a stair's head is the other's foot, so both rise the same way, and each side finds the foot of its own
+// as near its base as the other finds the head of theirs.
+const VEC = { 'x+': [1, 0], 'x-': [-1, 0], 'z+': [0, 1], 'z-': [0, -1] };
+/** A straight flight one floor up, from the middle of its foot's edge (fx, fz) along dir. Gives back where it stands: { foot, head }, each [x, z]. */
+const flight = (s, fx, fz, dir, width, n, run, mat) => {
+  const [dx, dz] = VEC[dir], len = n * run, x = s > 0 ? fx : -(fx + dx * len), z = s > 0 ? fz : -(fz + dz * len);
+  stairs(x + dx * run / 2, z + dz * run / 2, dir, width, RISE, n, mat, run, s > 0 ? F1 : F2);
+  return { foot: [x, z], head: [x + dx * len, z + dz * len] };
+};
+for (const s of [1, -1]) {
+  const up = s > 0 ? F2 : F3;
+  const r = (x0, z0, x1, z1, yy) => rail(flip(s, x0), flip(s, z0), flip(s, x1), flip(s, z1), yy);
+  // the steel stair on the open edge: no rail on its outer side. Its notch is railed on the inner side and over its foot.
+  { const st = flight(s, -16, 14.1, 'x+', 1.4, 13, 0.36, 'plate'), zi = flip(s, 13), zo = flip(s, 15);
+    rail(st.foot[0], zi, st.head[0], zi, up); rail(st.foot[0], Math.min(zi, zo), st.foot[0], Math.max(zi, zo), up); }
+  // the ramp of planks through its hole, walked as fine steps: railed on both long sides and over its foot
+  { const st = flight(s, -13.6, -10.2, 'x+', 1.6, 16, 0.4, 'timber'), za = flip(s, -11.4), zb = flip(s, -9);
+    rail(st.foot[0], za, st.head[0], za, up); rail(st.foot[0], zb, st.head[0], zb, up); rail(st.foot[0], Math.min(za, zb), st.foot[0], Math.max(za, zb), up); }
+  // the well: railed on three sides and open at the end towards the middle, for whoever wants to drop. Below that end
+  // the floor is kept clear for four metres: what stood there would hold whoever landed on it, where no bot could follow
+  r(12, -4, 19, -4, up); r(12, 4, 19, 4, up); r(19, -4, 19, 4, up);
+  // from the upper floor to the working deck: these two are the same for both sides, turned half round
+  stairs(flip(s, -12.18 + 0.18), flip(s, -5.9), turned(s, 'x+'), 1.4, RISE, 13, 'plate', 0.36, F3);
+  // A screen of mesh stands along both its sides, from the floor to above the deck's rail: beside this stair stand
+  // rails and formwork lower than its upper steps, and whoever stepped off it would land on top of them. A rail that
+  // followed the steps would be a stair of its own for whoever jumps.
+  for (const z of [-6.6, -5.2]) screen(flip(s, -12.18), flip(s, z), flip(s, -7.5), flip(s, z), F3, DECK + 1.3);
+}
+
+// ---------------------------------------------------------------- the scaffolds on the short faces
+// A deck level with every floor, 2.4 m wide, behind a screen of mesh. In its outer lane a flight from F1 to F2 and, further
+// along, one from F2 to F3: whoever climbs both goes on the way they were going.
+for (const e of [-1, 1]) {
+  const xo = e * 24.4, xi = e * 22, lane = e < 0 ? [-24.4, -23.2] : [23.2, 24.4];
+  for (const lv of [F1, F2, F3]) {
+    const holes = lv === F2 ? [[lane[0], -7, lane[1], -2.32]] : lv === F3 ? [[lane[0], 2.32, lane[1], 7]] : [];
+    slab(lv, Math.min(xo, xi), -9, Math.max(xo, xi), 9, holes, 'timber', { tint: BOARD }, 0.1);
+    rail(xi, -15, xi, -9, lv); rail(xi, 9, xi, 15, lv);                                                                                  // the slab's edge beyond the scaffold
+  }
+  // its outer face and both ends are closed by one screen of mesh from the lowest deck to above the highest rail: a rail
+  // a deck would let whoever is half way up a flight step over it
+  screen(xo, -9, xo, 9, F1, F3 + 1.3); screen(Math.min(xo, xi), -9, Math.max(xo, xi), -9, F1, F3 + 1.3); screen(Math.min(xo, xi), 9, Math.max(xo, xi), 9, F1, F3 + 1.3);
+  stairs(e * 23.8, -7 + 0.18, 'z+', 1.2, RISE, 13, 'plate', 0.36, F1);
+  stairs(e * 23.8, 2.32 + 0.18, 'z+', 1.2, RISE, 13, 'plate', 0.36, F2);
+  rail(e * 23.2, -7, e * 23.2, -2.32, F2); rail(e * 23.2, 2.32, e * 23.2, 7, F3);                 // beside each flight's well, on the deck above
+  for (const z of [-9, -3, 3, 9]) for (const x of [xo, e * 22.02]) box(x - 0.04, z - 0.04, x + 0.04, z + 0.04, F1, F3 + 2, 'steel', { tint: STEELC, collide: false });      // the standards
+}
+
+// ---------------------------------------------------------------- F1 and F3: the same plan of rooms
+// A hall in the middle round the core; a block of rooms at each end, the base hall between two rows of them. On F1
+// the walls are built and reach the ceiling. On F3 the same plan stands as formwork, 2.4 m high and open to the sky
+// or to the deck: so the two bases, one on each of these floors, are left and reached by the same doors.
+const rooms = (y, built) => {
+  const P = (axis, at, from, to, doors) => wall(axis, at, from, to, y, y + (built ? CLEAR : 2.4), built ? 0.2 : 0.12, built ? 'plaster_in' : 'timber',
+    doors.map(([a, w = 1.6]) => ({ a: a - w / 2, b: a + w / 2, y0: y, y1: y + (built ? 2.3 : 2.4) })), built ? {} : { tint: PLY });
+  for (const s of [1, -1]) {
+    const f = (v) => flip(s, v), span = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
+    P('x', f(-7), ...span(-22, built ? -7 : -12.4), [[f(-17.5)], ...(built ? [[f(-10.5)]] : [])]);      // the rooms on the far side of the base hall; on F3 the wall stops where the stair to the deck stands
+    P('x', f(7), ...span(-22, -7), [[f(-18)], [f(-9.5)]]);                // and on the near side
+    P('z', f(-7), ...span(-15, -7), [[f(-12.6)]]);                        // the block's end walls towards the middle hall
+    P('z', f(-7), ...span(7, 15), [[f(10.3)]]);
+    P('z', f(-7), ...span(-7, 7), [[f(-4.5), 2], [f(4.5), 2]]);           // the base hall opens on the middle hall by two wide doors
+    P('z', f(-14), ...span(-15, -11.6), []);                              // a stub of wall: on F1 beside the ramp's foot, cover for whoever comes down it
+  }
+};
+rooms(F1, true); rooms(F3, false);
+// A hoarding stands 2.7 m in from each scaffolded face on every floor, with a gap in its middle: whoever starts behind
+// it or comes in off the scaffold is not seen from the other end of the floor (the core stands between the two gaps).
+for (const y of [F1, F2, F3]) for (const x of [-19.3, 19.3]) wall('z', x, -9, 9, y, y + 2.4, 0.12, 'timber', [{ a: -2, b: 2, y0: y, y1: y + 2.4 }], { tint: PLY });
+// What stands about: stacks of board and block, chest high: too high to jump on, low enough to see a head over.
+// Within a few metres of where someone lands who drops through a hole in the floor above, a stack reaches the slab
+// (`UP`): its top would hold them where no bot could follow.
+const UP = 'to the slab';
+const stack = (x, z, w, d, y, h = 1.4) => box(x - w / 2, z - d / 2, x + w / 2, z + d / 2, y, y + (h === UP ? CLEAR : h), 'timber', { tint: BOARD });
+for (const [x, z, w, d, h] of [[-10.5, 0, 1.2, 2.4], [-17, -11, 2.4, 1.2], [-18.5, 11.5, 1.2, 2.4], [0, -10.5, 2.4, 1.2], [0.5, 12.5, 2.4, 1.2, UP], [10.5, 0, 1.2, 2.4, UP], [17, 11, 2.4, 1.2], [18.5, -11.5, 1.2, 2.4], [-3, 6.5, 1.2, 1.2, UP], [3, -6.5, 1.2, 1.2, UP]]) stack(x, z, w, d, F1, h);
+
+// ---------------------------------------------------------------- F2: one open slab
+// Long lines across it, broken by the columns, the core, stacks and two half-built walls of blockwork.
+box(3, -12.6, 9, -12.45, F2, F2 + 2.6, 'corrugated', { tint: '#8c9aa0' }); box(3, -9.55, 9, -9.4, F2, F2 + 2.6, 'corrugated', { tint: '#8c9aa0' });      // the site office: two long sides,
+box(3, -12.6, 3.15, -9.4, F2, F2 + 2.6, 'corrugated', { tint: '#8c9aa0' });                                                                             // one closed end,
+wall('z', 8.92, -12.6, -9.4, F2, F2 + 2.6, 0.15, 'corrugated', [{ a: -11.8, b: -10.2, y0: F2, y1: F2 + 2.2 }], { tint: '#8c9aa0' });                  // a door in the other,
+box(2.9, -12.7, 9.1, -9.3, F2 + 2.6, F2 + 2.7, 'corrugated', { tint: '#7c8a90' });                                                                       // and its roof
+for (const [x, z, w, d, h] of [[-16.4, -8, 2.4, 1.2], [-16.9, 8.5, 1.2, 2.4], [-8, 7, 2.4, 1.2], [-8.5, -7.5, 1.2, 2.4], [-3.5, -11, 1.2, 2.4, UP], [0, 5.6, 2.4, 1.2], [9, 5.5, 1.2, 2.4], [10, -3.5, 2.4, 1.2],
+  [16.3, 8, 2.4, 1.2], [16.9, -8.5, 1.2, 2.4], [20.2, -11, 1.2, 2.4], [-20.2, 11, 1.2, 2.4], [4, 12.6, 2.4, 1.2]]) stack(x, z, w, d, F2, h);
+for (const s of [1, -1]) wall('z', flip(s, -11.5), ...(s > 0 ? [5.5, 11.5] : [-11.5, -5.5]), F2, F2 + 1.5, 0.3, 'brick', [], { tint: '#b8b2a6' });      // blockwork, chest high
+
+// ---------------------------------------------------------------- F3: what stands about
+// Its rooms are the formwork above. Under the deck stand props; the two ends lie open to the sky.
+for (const s of [1, -1]) for (const [x, z] of [[-1.2, -12], [-1.2, -6.2], [1.4, 12.4]]) box(flip(s, x) - 0.08, flip(s, z) - 0.08, flip(s, x) + 0.08, flip(s, z) + 0.08, F3, F3 + CLEAR, 'steel', { tint: STEELC });
+for (const [x, z, w, d] of [[-3, -11.5, 2.4, 1.2], [0.5, 12.5, 2.4, 1.2], [-3, 6.5, 1.2, 1.2], [3, -6.5, 1.2, 1.2], [-17, -11, 2.4, 1.2], [-18.5, 11.5, 1.2, 2.4], [17, 11, 2.4, 1.2], [18.5, -11.5, 1.2, 2.4]]) stack(x, z, w, d, F3);      // nobody drops onto this floor: the deck's edges and its stairs are closed
+for (const x of [-9.3, 9.3]) wall('z', x, -1.2, 1.2, F3, F3 + 1.5, 0.12, 'timber', [], { tint: PLY });                                                                    // before each hall's doors: a panel, which has no top to stand on
+
+// ---------------------------------------------------------------- the working deck
+// Round the core rises the slipform itself, the mould the walls are cast in; on the open faces stand panels as a guard.
+for (const s of [1, -1]) {
+  const span = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
+  wall('x', flip(s, -4.2), ...span(-5.4, 5.4), DECK, DECK + 2.2, 0.3, 'timber', [{ a: flip(s, -3.5) - 0.9, b: flip(s, -3.5) + 0.9, y0: DECK, y1: DECK + 2.2 }], { tint: PLY });      // its long sides, a gap in each
+  wall('z', flip(s, -5.4), ...span(-4.2, 4.2), DECK, DECK + 2.2, 0.3, 'timber', [{ a: -0.9, b: 0.9, y0: DECK, y1: DECK + 2.2 }], { tint: PLY });                                   // its ends, a gap in the middle
+  wall('x', flip(s, -14.9), ...span(-7.5, -1.5), DECK, DECK + 1.5, 0.12, 'timber', [], { tint: PLY }); wall('x', flip(s, -14.9), ...span(1.5, 7.5), DECK, DECK + 1.5, 0.12, 'timber', [], { tint: PLY });      // the guard on the open face
+  box(flip(s, -6.6), flip(s, -11), flip(s, -1), flip(s, -10.4), DECK, DECK + 0.35, 'steel', { tint: '#8a6a52' });      // a bundle of steel: a step up, a line of cover for whoever lies behind it
+  stack(flip(s, -4.5), flip(s, 8), 2.4, 1.2, DECK); stack(flip(s, 3.5), flip(s, 7.6), 1.2, 2.4, DECK);
+}
+// the deck's long edges are railed but for the heads of its two stairs: off them one would land on the formwork of the floor below
+rail(D0, Z0, D0, -6.6, DECK); rail(D0, -5.2, D0, Z1, DECK); rail(D1, Z0, D1, 5.2, DECK); rail(D1, 6.6, D1, Z1, DECK);
+for (const z of [-2, 2]) rail(-2, z, 2, z, DECK);       // the crane's hole on the deck: railed all round
+rail(-2, -2, -2, 2, DECK); rail(2, -2, 2, 2, DECK);
+
+// ---------------------------------------------------------------- ammunition
+pickup('ammo', -17.5, 5, F1); pickup('ammo', -2.5, 12, F1); pickup('ammo', 12, -11, F1);
+pickup('ammo', -12, 10, F2); pickup('ammo', 6, -11, F2); pickup('ammo', 14.5, 6, F2);
+pickup('ammo', 17.5, -5, F3); pickup('ammo', 0, -12.5, F3); pickup('ammo', -12, 11, F3);
+pickup('ammo', 0, 9, DECK);
+
+const END_PLACES = [[-5.8, F1], [-3.4, F1], [3.4, F1], [5.8, F1], [-5.8, F2], [3.2, F2], [5.6, F2], [-5.6, F3], [-3.2, F3], [5.8, F3]];      // [z, floor] of a side's places in team deathmatch
+const half = (list) => list.map((p) => ({ x: -p.x, y: F3 - p.y, z: -p.z, yaw: p.yaw + Math.PI }));      // the same places for the other side: turned half round, and F1 for F3
+const WEST = [spawn(-20.7, -5.4, 90), spawn(-20.7, -3, 90), spawn(-20.7, 3, 90), spawn(-20.7, 5.4, 90), spawn(-16, -5.5, 90), spawn(-16, 5.5, 90), spawn(-12, -3.6, 90), spawn(-12, 3.6, 90), spawn(-9.5, -3, 90), spawn(-9.5, 3, 90)];
+
+export default {
+  id: 'slipform',
+  name: 'Slipform',
+  blurb: 'Tower under construction · clear afternoon · three floors, close to mid range',
+  pitch: 'The port authority\'s new tower, twelve floors up and no walls yet. Three floors, the stairs between them, and a long way down.',
+  players: { min: 12, max: 20 },
+  env: {
+    hdri: 'kloofendal_48d_partly_cloudy_puresky',
+    sunAzimuth: 226, sunElevation: 47,
+    sunColor: '#ffe6c4', sunIntensity: 6.4,
+    exposure: 0.86, skyIntensity: 0.7, ambient: 2.6,      // more light from the sky than a yard gets: two of the three floors lie under a slab
+    fog: { color: '#aebccb', sunColor: '#efe2c6', density: 0.0026, falloff: 0.016 },
+    shafts: { density: 0.0042, strength: 0.6, distance: 90, anisotropy: 0.55, glow: 2.4 },
+    weather: { rain: 0, wet: 0 },
+    bloom: { strength: 0.13, radius: 0.8, threshold: 1.3 },
+    grade: { saturation: 1.02, contrast: 0.26, vignette: 0.3, shadows: [0.004, 0.008, 0.016], highlights: [0.026, 0.014, -0.012] },
+    glare: 0.3, sunCap: 18,
+  },
+  bounds: { minX: -25, maxX: 25, minZ: -18, maxZ: 18, groundY: 0, maxY: 22 },
+  killY: -4,                 // off an open face: a fall, and nobody's point (the sim takes no place of a player below -5 m)
+  floors: [F1, F2, F3, DECK],      // the heights a tool draws a plan of (scripts/level-map.mjs)
+  ...L,
+  shots: [
+    { from: [-20, 1.7, -6], to: [-15, 1.8, -3], look: [0, 2.4, 0], fov: 58, dur: 16 },
+    { from: [19, 5.7, 12], to: [12, 5.8, 9], look: [-6, 5.4, -2], fov: 56, dur: 17 },
+    { from: [-18, 9.7, -11], to: [-12, 9.8, -8], look: [4, 11, 2], fov: 55, dur: 16 },
+    { from: [6, 13.7, 12], to: [2, 13.8, 7], look: [-14, 9, -6], fov: 58, dur: 17 },
+  ],
+  // Capture the flag: BLUE's stand on the lowest floor, RED's on the upper one, each in its end's hall. RED's stands
+  // 2.5 m nearer the middle: whoever holds the upper floor is down through a hole in seconds, and the other side climbs.
+  // With both stands as deep, twenty seeded matches of bots gave the upper base two captures in three; so, 22 of 42.
+  flags: { 1: [-16.5, 0, F1], 2: [14, 0, F3] },
+  swapSides: true,                                     // the upper base has the high ground: the sides change bases with every new match
+  spawns: {
+    dm: [
+      spawn(-20, -12, 120, F1), spawn(-16, 11.5, 60, F1), spawn(-3, 10.5, 0, F1), spawn(3, -11.5, 180, F1), spawn(20, 12, -60, F1), spawn(16, -11, -120, F1), spawn(-9.5, -4, 90, F1), spawn(9.5, 4, -90, F1),
+      spawn(-17.5, -4, 90, F2), spawn(-15, 10, 60, F2), spawn(-6, -12, 150, F2), spawn(2.5, 10.5, 0, F2), spawn(5.5, 9.5, -30, F2), spawn(20.5, 11.5, -90, F2), spawn(17.5, -11.5, -120, F2), spawn(-6, 5.5, 90, F2),
+      spawn(-16, 12, 60, F3), spawn(-20, -12.5, 120, F3), spawn(-9.5, 3.5, 90, F3), spawn(9.5, -3.5, -90, F3), spawn(20, 12.5, -60, F3), spawn(17, -9.5, -120, F3), spawn(-4, 11, 0, F3), spawn(4, -11, 180, F3),
+      spawn(-5.5, -8, 180, DECK), spawn(5.5, 8, 0, DECK),
+    ],
+    // team deathmatch: each side has places on every floor, behind the hoarding at its own end
+    team1: END_PLACES.map(([z, y]) => spawn(-20.7, z, 90, y)), team2: END_PLACES.map(([z, y]) => spawn(20.7, z, -90, y)),
+    // a mode with bases (capture the flag): BLUE starts on the lowest floor, RED on the upper one
+    base1: WEST, base2: half(WEST),
+  },
+};

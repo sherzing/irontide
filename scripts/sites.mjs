@@ -25,7 +25,7 @@ const median = (list) => { const s = list.slice().sort((a, b) => a - b); return 
  * The attackers are whoever starts at team 1's spawn points: the sides swap bases when they swap jobs.
  */
 export function siteFacts(level, spots = level.sites) {
-  const sim = new GameSim({ level: level.id, mode: 'dm', fill: 0 }, { send() {}, broadcast() {} }), nav = sim.nav, world = sim.world, S = level.spawns;
+  const sim = new GameSim({ level: level.id, mode: 'dm', fill: 0 }, { send() {}, broadcast() {} }), nav = sim.nav, world = sim.world, S = { team1: level.spawns.base1 || level.spawns.team1, team2: level.spawns.base2 || level.spawns.team2 };      // where a mode with bases starts its sides
   const walk = (from, x, z) => { const p = nav.path(from.x, from.z, x, z); if (!p) return Infinity; let d = 0, c = from; for (const q of p) { d += Math.hypot(q.x - c.x, q.z - c.z); c = q; } return d / RULES.run; };
   const from = (list, x, z) => median(list.map((p) => walk(p, x, z)));
   const sees = (list, x, z, within = Infinity) => list.filter((p) => Math.hypot(p.x - x, p.z - z) <= within && world.los(p.x, 1.6, p.z, x, 1.2, z)).length;

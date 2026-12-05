@@ -136,7 +136,9 @@ export class GameSim {
   spawnPoint(e) {
     if (this.camp) return this.camp.checkpoint;
     const S = this.level.spawns;
-    const list = this.teams ? (this.base(e.team) === 1 ? S.team1 : S.team2) : S.dm;
+    // a side's own end of the level; in a mode with bases (flags, sites) its base, where the level says one apart from that
+    const own = this.base(e.team), based = (this.ctf || this.sab) && S.base1 ? [null, S.base1, S.base2] : [null, S.team1, S.team2];
+    const list = this.teams ? based[own] : S.dm;
     const scored = list.map((s) => {
       let md = 60, near = 0;
       for (const o of this.ents.values()) if (o.alive && o !== e) {

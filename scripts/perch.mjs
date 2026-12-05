@@ -36,13 +36,16 @@ export function perches(level) {
     for (let c = nav.up[q]; c >= 0; c = nav.upNext[c - nav.n0]) out.push(nav.ey[c - nav.n0]);
     return out;
   };
+  // A drop from `from` m onto place cell k counts only when nothing lies between: under a floor above it, the first
+  // thing a soldier would land on in that column is the slab he stands on, not the crate a storey below.
+  const lands = (k, from) => { const f = world.floorAt(nav.minX + (off.i[k] + 0.5) * nav.cell, from + 0.1, nav.minZ + (off.j[k] + 0.5) * nav.cell, from - off.y[k] + 1); return f !== null && Math.abs(f - off.y[k]) < 0.1; };
   // reached: from the grid first, then from places already reached, until nothing more is
   const R = PERCH.reach, todo = [];
   for (let p = 0; p < places.length; p++) {
     let best = null;
     for (const k of places[p].cells) for (let dj = -R; dj <= R; dj++) for (let di = -R; di <= R; di++) for (const y of gridAt(off.i[k] + di, off.j[k] + dj)) {
       const up = off.y[k] - y;
-      if (up <= PERCH.jump && (!best || up > best.up)) best = { up, y };      // from above any height will do: a soldier drops onto it
+      if (up <= PERCH.jump && (!best || up > best.up) && (up > -0.3 || lands(k, y))) best = { up, y };      // from above any height will do: a soldier drops onto it
     }
     if (best) { places[p].from = best.y <= nav.groundY + 0.3 && best.y >= nav.groundY - 0.3 ? 'the ground' : `the floor at ${best.y.toFixed(1)} m`; places[p].up = Math.max(0, best.up); todo.push(p); }
   }
@@ -50,7 +53,7 @@ export function perches(level) {
     const p = todo.pop();
     for (const k of places[p].cells) for (let dj = -R; dj <= R; dj++) for (let di = -R; di <= R; di++) for (const m of at.get(key(off.i[k] + di, off.j[k] + dj)) || []) {
       const q = place[m];
-      if (places[q].from !== null || off.y[m] - off.y[k] > PERCH.jump) continue;
+      if (places[q].from !== null || off.y[m] - off.y[k] > PERCH.jump || (off.y[m] - off.y[k] < -0.3 && !lands(m, off.y[k]))) continue;
       places[q].from = `a place at ${off.y[k].toFixed(1)} m`; places[q].up = Math.max(0, off.y[m] - off.y[k]); todo.push(q);
     }
   }
