@@ -34,6 +34,7 @@ A change is finished when every check its files touch is **green**.
 | A weapon's `reload` or `drawTime` in `shared/weapons.js`, its reload clip or its `cues` in `client/src/viewmodel.js`, a reload sound in `client/src/audio.js`, `startReload` or `switchWeapon` in `client/src/game.js` | `npm run build`, restart the server, then `node scripts/reload-test.mjs http://localhost:<port> <weapon>` | It prints `reload ok` |
 | What the browser stores and for whom: `client/src/profiles.js`, `client/src/profileui.js`, the settings code at the top of `client/src/main.js`, the record's place in `client/src/coach.js`, a new setting (say in `FIELDS` whether it is a player's or the machine's) | `npm run build`, then `node scripts/profiles-test.mjs <free port>` (it starts its own server; five minutes) | It prints `profiles ok` |
 | The controls: `client/src/binds.js`, `client/src/bindui.js`, the input code of `client/src/game.js` (`bindInput`, `down`, `act`), or a text with a key's mark in it (`{reload}`) | `npm run build`, then `node scripts/keys-test.mjs <free port>` (it starts its own server) | It prints `keys ok` |
+| `client/src/reticle.js`, a sight's lens or `lensMaterial` in `client/src/viewmodel.js` | With the dev server or a build: `node scripts/reticle-test.mjs <url> [out prefix]` | It prints `reticle ok`, and with an out prefix you have opened the pictures it saved |
 | Loading a level or a sky (`loadLevel` in `client/src/main.js`, `client/src/levelbuild.js`, `loadEnvironment` in `client/src/engine.js`), or anything that keeps textures or render targets | `npm run build`, then `node scripts/vram-test.mjs http://localhost:<port>` (four minutes) | It prints `vram ok` |
 | The frame-rate governor (`Engine.adapt`, `steady`, `undrawn` or `newGov` in `client/src/engine.js`) | `node scripts/governor-test.mjs` (no browser, a second), then the row below; and on a machine that holds a setting at 60 frames a second, `npm run build`, restart the server and `node scripts/rate-test.mjs http://localhost:<port> q=auto gpu="<a chip Auto gives that setting>" secs=75 cap=2@30` | It prints `governor ok`, and the rate test `rate ok` |
 | A graphics setting (`QUALITY`, `pickQuality` or the governor in `client/src/engine.js`), the weathering or lamp code in `client/src/materials.js`, a level's lamps or its lamp map (`client/src/levelbuild.js`), the Graphics choice in `client/src/main.js` | `npm run build`, restart the server, then `node scripts/look-test.mjs http://localhost:<port>`, the same with `from=high`, and `node scripts/pick-test.mjs http://localhost:<port>` (about four minutes each) | They print `look ok` and `pick ok` |
@@ -280,6 +281,11 @@ needs neither a browser nor the assets goes into the workflow too.
   `cleanProfile`, which gives the default for what it cannot read: add the new setting there, with its range.
   Entries are written in one fixed order of keys, so the same settings always give the same stored text; the test
   compares texts. `window.__irontide.profiles` is the store in a page.
+- **The reticle is drawn in two places.** The lens draws it (`lensMaterial` in `client/src/viewmodel.js`), at the size
+  the picture is drawn at. With the sights up on a picture drawn smaller than the screen (the UHD 770 setting, or any
+  setting once the governor shrinks it) `client/src/reticle.js` draws the same reticle over the picture, at the
+  screen's own resolution, and the lens keeps its glass only. Change the shape in both, by the numbers in `RETICLE`.
+  A script that reads the game's own canvas (`aim-lab sights`) sees only the lens's; a page screenshot sees both.
 - **Aim.** A shot leaves the screen's centre along the view of the frame it is fired in. Spread, recoil and its way
   back are functions in `shared/weapons.js`, used by the client and by `node scripts/ballistics.mjs`, which prints
   what a weapon table does to a target and fails when a held trigger stops hitting or the view stops coming back.
