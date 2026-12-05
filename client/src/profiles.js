@@ -27,6 +27,9 @@ export const FIELDS = ['name', 'sens', 'invertY', 'aim', 'fov', 'mode', 'q', 'c'
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 const one = (v, list, d) => (list.includes(v) ? v : d);
+// Full screen in a match starts on where Ctrl with a letter is a browser's key (Linux, Windows): there Ctrl+W, crouch
+// and forward, closes the tab of a page in a window. On a Mac those keys are Cmd's, and the setting starts off.
+const FULL = /Mac|iPhone|iPad/i.test(globalThis.navigator?.platform || '') ? 'off' : 'on';
 const text = (v, max, d) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : d);
 const level = (v) => (typeof v === 'string' && Object.hasOwn(LEVELS, v) && !LEVELS[v].training ? v : DEFAULT_LEVEL);
 const same = (a, b) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
@@ -54,7 +57,7 @@ function cleanMachine(raw) {
   return {
     v: 2, quality: !s.v && s.quality === 'high' ? 'auto' : text(s.quality, 16, 'auto'),      // "high" from before there was an "Auto" was the default, never a choice
     auto: isObj(s.auto) && typeof s.auto.gpu === 'string' && typeof s.auto.q === 'string' ? { gpu: s.auto.gpu.slice(0, 200), q: s.auto.q.slice(0, 16) } : null,
-    dynres: one(s.dynres, ON, 'on'), perf: one(s.perf, ON, 'off'), trace: one(s.trace, ON, 'off'), volume: num(s.volume, 0, 100, 80),
+    dynres: one(s.dynres, ON, 'on'), perf: one(s.perf, ON, 'off'), trace: one(s.trace, ON, 'off'), full: one(s.full, ON, FULL), volume: num(s.volume, 0, 100, 80),
     server: typeof s.server === 'string' ? s.server.slice(0, 200) : isObj(s.m) && typeof s.m.server === 'string' ? s.m.server.slice(0, 200) : '',
   };
 }

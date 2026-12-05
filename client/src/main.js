@@ -45,6 +45,7 @@ coachStore(() => profiles.coachKey(), () => profiles.listed());      // the coac
 if (params.get('q')) settings.quality = params.get('q');
 if (settings.quality !== 'auto' && !QUALITY[settings.quality]) settings.quality = 'auto';
 if (params.get('perf')) settings.perf = params.get('perf') === '0' ? 'off' : 'on';
+if (params.get('full')) settings.full = params.get('full') === '0' ? 'off' : 'on';
 if (params.get('trace')) settings.trace = params.get('trace') === '0' ? 'off' : 'on';
 if (LEVELS[params.get('level')] && !LEVELS[params.get('level')].training) settings.q.level = settings.m.level = params.get('level');
 /** The player's crew choices as the sim takes them when they join: "blue,red,deathmatch". */
@@ -167,6 +168,7 @@ function applySettings(path) {
   if (!path || path === 'volume') audio.setVolume(settings.volume / 100);
   if (!path || path === 'perf') perf.show(settings.perf === 'on');
   if (!path || path === 'trace') trace.show(settings.trace === 'on');
+  if (path === 'full' && settings.full === 'off') leaveFull();
 }
 
 // ---------------------------------------------------------------- menu wiring
@@ -280,7 +282,26 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('input', (e) => { const i = e.target; if (i.dataset?.opt) setOpt(i.dataset.opt, i.type === 'range' ? +i.value : i.value); });
 
+// Full screen in a match (the setting of that name). A browser keeps some keys from a page in a window: on Linux and
+// Windows Ctrl+W closes its tab, and Ctrl is crouch and W forward. In full screen a Chromium browser shows the page
+// those keys first, and the game keeps what is pressed with Ctrl (Game.bindInput). A browser grants full screen only
+// from a click or a key, so it is asked for where a match is started, taken up again or gone on with. Esc leaves it
+// together with the mouse; Resume takes both again. On the menu the window is a window.
+let fullOurs = false;
+function enterFull() {
+  const el = document.documentElement;
+  if (settings.full !== 'on' || document.fullscreenElement || !el.requestFullscreen) return;
+  fullOurs = true;
+  Promise.resolve(el.requestFullscreen({ navigationUI: 'hide' })).catch(() => { fullOurs = false; });      // refused without a click: the match is played in the window
+}
+function leaveFull() {
+  if (fullOurs && document.fullscreenElement) Promise.resolve(document.exitFullscreen()).catch(() => {});
+  fullOurs = false;
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) fullOurs = false; });
+engine.canvas.addEventListener('mousedown', () => { if (game.active && !game.paused) enterFull(); }, true);      // the click that takes the mouse
 function toMenu(msg) {
+  leaveFull();
   game.stop(); inMenu = true; $('#menu').classList.remove('hidden'); $('#pause').classList.add('hidden');
   engine.camera.fov = 55; engine.camera.updateProjectionMatrix();
   menuMsg(msg || '');
@@ -290,6 +311,7 @@ function toMenu(msg) {
   coachUi.left(); refreshUI();
 }
 async function play(makeTransport) {
+  enterFull();                                  // first, while the click that started this still counts
   audio.start();
   coachUi.coach.last = null;
   try {
@@ -312,7 +334,7 @@ const startMulti = () => { menuMsg('Connecting…', true); play(async () => {
   const t = new WsTransport(`${serverAddr().ws}/ws?${q}`); await t.ready; return t;
 }); };
 $('#go').onclick = () => ({ range: startRange, quick: startQuick, campaign: startCampaign, multi: startMulti, coach: startCoach })[settings.mode]();
-$('#resume').onclick = () => { $('#pause').classList.add('hidden'); game.setPaused(false); engine.canvas.requestPointerLock?.()?.catch?.(() => {}); };
+$('#resume').onclick = () => { enterFull(); $('#pause').classList.add('hidden'); game.setPaused(false); engine.canvas.requestPointerLock?.()?.catch?.(() => {}); };
 $('#quit').onclick = () => toMenu();
 document.addEventListener('pointerlockchange', () => {
   if (!game.active || game.chatting) return;

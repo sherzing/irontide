@@ -3,7 +3,8 @@
 // presses real keys and mouse buttons. The side buttons go through the browser's debugging interface, because
 // Playwright's own mouse knows only left, right and middle. In a match the bot stands still, so nobody shoots the
 // player while the checks run. Each case is one of docs/sdlc/mouse-buttons/spec.md, Acceptance 2; the last section is
-// about the keys a browser keeps to itself (Ctrl+W closes the tab, Ctrl and the wheel zoom). Prints "keys ok".
+// about the keys a browser keeps to itself (Ctrl+W closes the tab, Ctrl and the wheel zoom) and about full screen in
+// a match, where the game gets them. Prints "keys ok".
 import { spawn } from 'node:child_process';
 import { launch } from './browser.mjs';
 
@@ -349,6 +350,29 @@ try {
     await page.evaluate(() => { window.__irontide.game.ended = true; });
     need(!(await asks()), 'once the match is over the page goes without a question');
     await page.evaluate(() => { window.__irontide.game.ended = false; });
+    // Full screen in a match (the setting, on where Ctrl with a letter is a browser's key): the click that starts a match
+    // takes the whole screen; in it a browser shows the page Ctrl+W and Ctrl+T before it acts, and the game keeps both;
+    // on the menu the window is a window again; with the setting off a match is played in the window.
+    await toMenu();
+    const dropIn = async () => {
+      await page.evaluate(() => { const s = window.__irontide.settings; s.mode = 'quick'; s.q.mode = 'dm'; s.q.level = 'drydock'; s.q.bots = 1; });
+      await page.click('#go');
+      await page.waitForFunction(() => { const g = window.__irontide.game; return g.active && g.me?.alive && document.querySelector('#loading').classList.contains('hidden'); }, null, { timeout: 180000 });
+      await page.waitForTimeout(500);
+    };
+    const full = () => page.evaluate(() => !!document.fullscreenElement);
+    need((await page.evaluate(() => window.__irontide.settings.full)) === 'on', 'Full screen in a match starts on in a browser on Linux');
+    await dropIn();
+    need(await full(), 'a match started by a click takes the whole screen');
+    await page.evaluate(() => { window.__kept = {}; addEventListener('keydown', (e) => { if (e.ctrlKey) window.__kept[e.code] = e.defaultPrevented; }); });
+    await page.keyboard.down('ControlLeft'); await page.keyboard.press('KeyW'); await page.keyboard.press('KeyT'); await page.keyboard.up('ControlLeft');
+    const keptKeys = await page.evaluate(() => window.__kept);
+    need(keptKeys.KeyW === true && keptKeys.KeyT === true, `in a match the game keeps a key pressed with Ctrl, its own (W) and any other (T): ${JSON.stringify(keptKeys)}`);
+    await toMenu();
+    need(!(await full()), 'back on the menu the window is a window again');
+    await page.evaluate(() => { window.__irontide.settings.full = 'off'; });
+    await dropIn();
+    need(!(await full()), 'with the setting off a match is played in the window');
     // The browser itself, told to load the page anew: it asks, and "stay" keeps the match. Closing a tab asks the same
     // question by the same rule, but this headless browser closes a page without it, so the reload stands for both.
     await tap('Mouse0');                                        // a browser asks only on a page that has been used

@@ -74,6 +74,7 @@ the record in `irontide.coach`) becomes the first player on the first load.
 | Callsign (`name`) | up to 16 characters; also under Multiplayer | `Player` and a random number |
 | Graphics (`quality`) | `auto`, `uhd770`, `low`, `medium`, `high`, `ultra`. `auto` starts on a setting picked by the graphics chip's name and steps it down when the frame rate does not hold; the setting it is on is kept in `auto`. A setting chosen by name is never changed | `auto` |
 | Dynamic resolution (`dynres`) | `on`, `off` | `on` |
+| Full screen in a match (`full`), also on the pause screen: asked for by the click that starts or goes on with a match, left on the menu; in it a Chromium browser hands Ctrl+W and its like to the game (`enterFull` in `client/src/main.js`) | `on`, `off` | `on` on Linux and Windows, `off` on a Mac (`FULL` in `client/src/profiles.js`) |
 | Frame rate readout (`perf`), also the P key and the pause screen | `off`, `on` | `off` |
 | Trace pauses and shots (`trace`), also on the pause screen: a frame that comes late, the browser told to close or leave the page in a match (with what was held), the mouse let go (the pause screen, with the keys, buttons and loss of focus the page saw around it), a wait for the server's snapshots and a shot that passed an enemy (with the reason) are shown in a corner; these, every change of the drawn size (with the governor's reason), what each load of a level cost (`client/src/loadcost.js`) and every shot, with where the shooter and the target stood, are written to the log of the server that served the page (`client/src/trace.js`, `client/src/shotlog.js`) | `off`, `on` | `off` |
 | Mouse sensitivity (`sens`) | 2–40 | 14 |
@@ -95,6 +96,7 @@ Address-bar parameters, mainly for testing:
 | `?gpu=Apple M1` | Under `auto`, pick as for a graphics chip of that name (the pick alone: the drawing stays the machine's) |
 | `?dr=0` | Dynamic resolution off |
 | `?perf=1` | Frame rate readout on |
+| `?full=0` | Full screen in a match off (kept, like the setting; `?full=1` turns it on) |
 | `?trace=1` | Trace pauses and shots on (kept, like the setting; `?trace=0` turns it off) |
 | `?auto=dm`, `tdm`, `ctf`, `sab`, `campaign`, `range`, `multi` | Skip the menu and start that mode (`range` is Training, `ctf` capture the flag, `sab` Sabotage) |
 | `&bots=20` | Bots for `auto=dm`, `tdm`, `ctf` or `sab` |

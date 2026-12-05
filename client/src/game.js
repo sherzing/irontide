@@ -68,7 +68,9 @@ export class Game {
       if (this.chatting) { if (e.code === 'Enter') this.endChat(true); else if (e.code === 'Escape') this.endChat(false); return; }
       if (e.code === 'Tab') e.preventDefault();
       if (this.paused) return;
-      if (this.binds.action(e.code)) e.preventDefault();      // a bound key is the game's during a match, where the browser lets a page have it
+      // A bound key is the game's during a match, where the browser lets a page have it; and so is any key with Ctrl
+      // held, which is crouch: in full screen a Chromium browser shows the page Ctrl+W and Ctrl+T before it acts on them.
+      if (e.ctrlKey || this.binds.action(e.code)) e.preventDefault();
       if (e.repeat) return;
       this.down(e.code, e.timeStamp);
     });
