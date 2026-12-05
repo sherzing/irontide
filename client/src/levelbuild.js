@@ -122,7 +122,7 @@ function lampMap(level, lamps) {
 
 export async function buildLevel(level, engine, onProgress = () => {}) {
   const root = new THREE.Group(); root.name = 'level';
-  const out = { root, pickups: [], tagged: {}, lights: [], glow: [], cover: null, lamp: null, active: false, update: () => {} };
+  const out = { root, pickups: [], tagged: {}, lights: [], glow: [], veil: [], cover: null, lamp: null, active: false, update: () => {} };
   const white = new THREE.Color(1, 1, 1);
   const propModels = [...new Set(level.props.map((p) => p.model))];
   let done = 0; const total = new Set(level.solids.map((s) => s.mat)).size + propModels.length + 5;
@@ -147,6 +147,7 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
 
   // ---- scenery (cranes, ship, backdrop …) and containers
   const dress = await buildDressing(level.dressing, root); step();
+  out.veil = dress.veil;                                         // nets and mesh: drawn over the haze while this level is the one shown (engine.veil)
   const all = [...level.containers.filter((c) => c.visible !== false), ...dress.containers];
   root.add(await buildContainers(all.filter((c) => c.shadow !== false), { castShadow: true }));
   root.add(await buildContainers(all.filter((c) => c.shadow === false), { castShadow: false })); step();
@@ -315,6 +316,7 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
     for (const r of used(root)) if (!shown.has(r) && !r.isRenderTargetTexture && !r.isDepthTexture && (r.isBufferGeometry || r.image)) r.dispose();
     if (G.tCover.value !== out.cover.tex) out.cover.tex.dispose();
     if (out.lamp && G.tLampTo.value !== out.lamp.to) { out.lamp.to.dispose(); out.lamp.col.dispose(); }
+    if (!out.active) for (const m of out.veil) m.geometry.dispose();
   };
   /** Follows the graphics setting: which lamps are lights and which of those cast shadows, or the lamp map instead. */
   out.quality = () => {
@@ -325,8 +327,8 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
     G.tLampTo.value = out.lamp.to; G.tLampCol.value = out.lamp.col; G.uLamp.value.copy(out.lamp.rect); G.uLampY.value = out.lamp.y;
   };
   /** Makes this level the active one: shared uniforms, haze lights. */
-  out.activate = () => { out.active = true; G.tCover.value = out.cover.tex; G.uCover.value.copy(out.cover.rect); engine.setGlowLights(out.glow); for (const h of out.halos || []) h.visible = true; out.quality(); };
-  out.deactivate = () => { out.active = false; for (const h of out.halos || []) h.visible = false; };
+  out.activate = () => { out.active = true; G.tCover.value = out.cover.tex; G.uCover.value.copy(out.cover.rect); engine.setGlowLights(out.glow); for (const h of out.halos || []) h.visible = true; for (const m of out.veil) engine.veil.add(m); out.quality(); };
+  out.deactivate = () => { out.active = false; for (const h of out.halos || []) h.visible = false; for (const m of out.veil) engine.veil.remove(m); };
   out.activate();
   engine.scene.add(root);
   return out;

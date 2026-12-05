@@ -4,7 +4,8 @@ status: accepted 2026-12-03: the owner answered the grill's three points (D-126)
 build of the blockout (D-143): the scaffolds, the upper floor's rooms, where the upper stand is, and three of the
 bots' measures · changed 2026-12-05 by the owner after playing it (D-147): a net round every floor, nobody falls
 off the map; a wide ramp between each two floors to fight on · changed 2026-12-05 by the owner (D-149): open
-floors, with few things standing about · bead irontide-r6g · needs [floors](../floors/spec.md)
+floors, with few things standing about · stage 3, the looks, built 2026-12-05 (D-150) · bead irontide-r6g · needs
+[floors](../floors/spec.md)
 
 ## Words
 
@@ -51,8 +52,8 @@ floors, with few things standing about · bead irontide-r6g · needs [floors](..
    nobody leaves the map, by walking or by a jump (the owner, D-147: "a net to make it look like a construction
    side, but you can't really fall outside of the map"). Looks, daylight and bullets pass it. On the two
    scaffolded faces it hangs outside the scaffold, whose decks lie level with each floor. Inside, a drop from
-   one floor to the next costs nothing. In the blockout the net is cords a metre apart; its mesh comes with the
-   looks.
+   one floor to the next costs nothing. The net is drawn as a debris net, green and see-through, hemmed and tied
+   at every slab.
 7. **Capture the flag** (D-125). BLUE's base is on the lowest floor, RED's on the upper one, at
    opposite ends of the plan; the middle floor is where they meet. The sides swap bases with every new match.
    The upper stand is 1.5 m nearer the middle than the lower one: whoever holds the upper floor is down
@@ -66,6 +67,24 @@ Code: a new `shared/levels/slipform.js` with its dressing; `shared/levels/index.
 listed; `shared/sim.js` (a level may start a mode with bases elsewhere than team deathmatch: `base1`, `base2`);
 `shared/bots.js` (a bot shoots at a head when only the head shows, and goes round when the floor ends before
 it); `scripts/storeys.mjs`; `client/src/characters.js` and `crewkit.js` only if point 9 is needed.
+
+10. **The looks** (stage 3, D-150). What stops a soldier is unchanged; what is drawn is new.
+    - *The view.* Sixty metres down lie the quay, container yards, four ship-to-shore cranes, two ships at the
+      quay and one at anchor, breakwaters and the harbour to the north, the town with three towers to the south.
+      The haze lies on the port; up here the air is clear.
+    - *The frame.* Slabs with board-marked undersides; the core's walls and stairs in concrete; the halls on the
+      lowest floor in blockwork; formwork panels in steel frames on the upper floor, the ramps and the deck; ply
+      on the wide ramps, their steps edged in yellow.
+    - *The site.* A lattice tower crane through the middle, its jib eighteen metres over the deck with a load on
+      the hook; a builder's hoist on the north face; scaffold tubes on the two short faces; guard rails as tubes
+      with a toe board and a mesh panel; starter bars on the column stubs; the slipform's yokes and the wall's
+      steel on the deck, with reinforcement laid out on two quarters of it; strings of site lamps under the
+      slabs, which glow and are not lights.
+    - *Finding one's way.* A hoarding's band is green at the west end and yellow at the east end (not a side's
+      colour: the sides change ends), and each hoarding and the core say the floor: 12, 13, 14.
+    - *The light.* A sun at 33° from the south-west, low enough to reach across the slabs; a floor under a slab
+      does not take the blue of the sky overhead.
+    - *The sound.* Wind in gusts, and the sea far off.
 
 ## Stages
 
@@ -96,7 +115,8 @@ it); `scripts/storeys.mjs`; `client/src/characters.js` and `crewkit.js` only if 
 2. **`node scripts/floor-test.mjs`** ends with `floor ok` with the level included, and its perch list is empty.
 3. **`node scripts/level-lines.mjs slipform`**: no line from one base to the other.
 4. **The browser.** `play-test` with `?auto=dm&bots=17&level=slipform`: `errors: 0`. `level-map slipform`: one
-   plan a floor. `look-test` prints `look ok`. Every picture opened.
+   plan a floor. `look-test` prints `look ok` for the levels that have a reference; the tower gets its own once
+   the owner has accepted its sheet (UHD 770 beside High). Every picture opened.
 5. **Frame rate.** On the PC with the UHD Graphics 770, `rate-test` on the level with twenty soldiers holds 58
    frames a second; the number of soldiers in view and the draw calls are printed with it.
 6. **Size.** `load-test` on the level stays under its bar.

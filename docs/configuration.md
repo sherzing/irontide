@@ -157,7 +157,7 @@ restart the server.
 | How the soldier bends when he leans | `LEAN_POSE` in `client/src/characters.js`. `node scripts/aim-lab.mjs lean out.jpg` shows the pose and checks his head against the leaning view |
 | Which levels exist | `LEVELS` in `shared/levels/index.js`. One with `training: true` is the Training mode's and is not offered for matches |
 | A level's recommended match size | `players: { min, max }` in `shared/levels/<id>.js` |
-| A level's mood: sky, sun, fog, rain, bloom, colour grade | `env` in `shared/levels/<id>.js` |
+| A level's mood: sky, sun, fog, rain, bloom, colour grade; how loud its wind and sea are (`air`); the sky's light under a roof (`roofLight`) | `env` in `shared/levels/<id>.js` |
 | How far the sun's shadows reach on a wide level | `SHADOW_FIT` and `SHADOW_RANGE` in `client/src/engine.js`; `env.shadowRange` for one level |
 | How direct the bots' routes are | `weight` in `shared/nav.js` |
 | A level's layout, spawn points, pickups, campaign | `shared/levels/<id>.js`; format in the README, "Adding a level" |

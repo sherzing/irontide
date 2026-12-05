@@ -119,7 +119,7 @@ async function loadLevel(id) {
     left?.free();                                                        // what only the level left behind drew leaves the graphics card
     loaded.set(level.id, built);
     current = { level, built };
-    audio.setWeather(level.env.weather?.rain || 0);
+    audio.setWeather(level.env.weather?.rain || 0); audio.setAir(level.env.air);
     const b = level.bounds, s0 = level.shots?.[0];                                       // warm up behind the loading screen
     await engine.precompile(s0 ? s0.from : [(b.minX + b.maxX) / 2, 30, b.maxZ], s0 ? s0.look : [(b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2]);
     engine.settle(1.5);                                                  // the governor does not count the first frames of a level

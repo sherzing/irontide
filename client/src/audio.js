@@ -28,11 +28,15 @@ export class GameAudio {
     const amb = ctx.createBufferSource(); amb.buffer = this.brown; amb.loop = true;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
     const ag = this.ambGain = ctx.createGain(); ag.gain.value = 0.16;
-    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.13; const lg = ctx.createGain(); lg.gain.value = 0.07; lfo.connect(lg).connect(ag.gain); lfo.start();
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.13; const lg = this.seaSwell = ctx.createGain(); lg.gain.value = 0.07; lfo.connect(lg).connect(ag.gain); lfo.start();
     amb.connect(lp).connect(ag).connect(this.master); amb.start();
     const wind = ctx.createBufferSource(); wind.buffer = this.white; wind.loop = true;
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.6;
-    const wg = ctx.createGain(); wg.gain.value = 0.012; wind.connect(bp).connect(wg).connect(this.master); wind.start();
+    const wg = this.windGain = ctx.createGain(); wg.gain.value = 0.012; wind.connect(bp).connect(wg).connect(this.master); wind.start();
+    // gusts: the wind swells and drops, and whistles higher as it rises. Only heard where a level has wind to speak of (setAir)
+    const gust = ctx.createOscillator(); gust.frequency.value = 0.083; const gg = this.windGust = ctx.createGain(); gg.gain.value = 0; gust.connect(gg).connect(wg.gain);
+    const pitch = this.windPitch = ctx.createGain(); pitch.gain.value = 0; gust.connect(pitch).connect(bp.frequency); gust.start();
+    this.setAir(this.air);
     // rain: a bright hiss plus a duller patter; both are muffled under a roof
     const rain = ctx.createBufferSource(); rain.buffer = this.white; rain.loop = true;
     const rhp = ctx.createBiquadFilter(); rhp.type = 'highpass'; rhp.frequency.value = 1500;
@@ -43,6 +47,13 @@ export class GameAudio {
     const pbp = ctx.createBiquadFilter(); pbp.type = 'bandpass'; pbp.frequency.value = 480; pbp.Q.value = 0.5;
     const pg = this.patterGain = ctx.createGain(); pg.gain.value = 0; pat.connect(pbp).connect(pg).connect(this.master); pat.start(0, 1.3);
     this.setWeather(this.rain || 0);
+  }
+  /** The air of the current level: { wind, sea }, each a factor on the wind and on the sea's wash as a yard at the water has them (1). High up: much wind, little sea. */
+  setAir(air) {
+    this.air = air || null; if (!this.windGain) return;
+    const { wind = 1, sea = 1 } = air || {}, t = this.ctx.currentTime, to = (p, v) => p.setTargetAtTime(v, t, 0.8);
+    to(this.windGain.gain, 0.012 * wind); to(this.windGust.gain, wind > 1 ? 0.012 * wind * 0.45 : 0); to(this.windPitch.gain, wind > 1 ? 160 : 0);
+    to(this.ambGain.gain, 0.16 * sea); to(this.seaSwell.gain, 0.07 * sea);
   }
   /** Rain intensity 0..1 for the current level. */
   setWeather(rain) { this.rain = rain; this.shelter = this.shelter || 0; if (this.rainGain) this.applyRain(); }

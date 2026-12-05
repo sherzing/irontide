@@ -225,7 +225,8 @@ needs neither a browser nor the assets goes into the workflow too.
   is `game.net.sim`: a script puts the player where a picture needs them (`sim.sab`).
 - **Storeys.** A level of several floors lists their heights as `floors` (Slipform, `shared/levels/slipform.js`).
   `node scripts/storeys.mjs <level>` counts what its plan gives: the floor of each storey, the ways and openings
-  between each two, spawn points beside a fall that kills, and **traps**: places where a soldier fits and the grid
+  between each two, how open each floor is (the mean free line along it at chest height: a stack or a wall
+  shortens it, and sim-test holds Slipform to 8 m), spawn points beside a fall that kills, and **traps**: places where a soldier fits and the grid
   has no cell (a slot a soldier wide between a stair and a rail holds whoever steps off the stair, bot or player).
   Keep a gap between two things under 0.5 m or over 1.6 m. And a soldier stands on any top, however thin: a
   12 cm wall, a rail, a slab's edge flush with a wall's face. Below a place to drop from, keep the floor clear for
@@ -245,7 +246,18 @@ needs neither a browser nor the assets goes into the workflow too.
 - **Perches.** `node scripts/perch.mjs <level>` lists the places a player reaches by a jump and a bot cannot. The
   game is to have no safe perch (D-117): after adding a crate, a stack or a roof, run it, and close a new perch off
   or give it a way up that a soldier walks.
-- **`dress(type, {...})`** overwrites `type` with an option of that name; scenery options use `kind`.
+- **`dress(type, {...})`** overwrites `type` with an option of that name; scenery options use `kind`. Every item takes
+  `lift`: the whole of it that many metres up or down.
+- **Nets and mesh** are see-through sheets with sky behind them. Drawn with the scene they take the haze of whatever
+  lies behind them and fade out before the horizon; so a scenery builder asks for one with `k.veil(...)` and the
+  engine draws it after the haze (`engine.veil`, `VEIL` in `client/src/dressing-site.js`). Such a sheet tests itself
+  against the scene's depth, casts no shadow and takes no haze of its own. Its threads are worked out per pixel and
+  go over into an even tone where a mesh is smaller than a pixel: keep that when changing the pattern, or it flickers.
+- **Building site.** `client/src/dressing-site.js` holds the tower's scenery, and `ply` and `formply` in
+  `client/src/materials.js` are painted on a canvas, not downloaded (`PAINTED`). A stack, a rail or a net on Slipform
+  is one solid that is not drawn (`visible: false`) and the scenery that fills it: change the solid, and the look
+  follows from the same call (`stack`, `rail`, `net` in `shared/levels/slipform.js`). A lamp there glows and is no
+  light: a light under one slab would shine through it onto the soldiers above.
 - **Looking at a level.** `client/dev.html?level=<id>&p=x,y,z&yaw=&pitch=` is a free camera;
   `node scripts/level-map.mjs out.png <id>` draws the plan.
 - **Weapons** are modelled in code on one skeleton (`client/src/vmparts.js`). Keep a gun's pistol grip, trigger and

@@ -290,6 +290,10 @@ export class Engine {
     this.scene.add(this.camera);
     this.fx = new THREE.Group(); this.fx.name = 'fx';          // sprites, tracers, flashes
     this.scene.add(this.fx);
+    // Nets and mesh: see-through, and drawn over the haze. Drawn with the scene they would take the haze of whatever
+    // lies behind them, the sky's too, and fade out before it. They test themselves against the scene's depth
+    // (dressing-site.js VEIL); a level puts its own in when it is shown (levelbuild.js).
+    this.veil = new THREE.Scene();
     this.sun = new THREE.DirectionalLight(0xffc48a, 5);
     this.sun.castShadow = true;
     this.scene.add(this.sun, this.sun.target);
@@ -471,7 +475,7 @@ export class Engine {
     f.uShadowTint.value.set(...(gr.shadows ?? [0, 0.012, 0.02])); f.uHighTint.value.set(...(gr.highlights ?? [0.02, 0.008, -0.012]));
     G.uWet.value = w.wet ?? (w.rain ? 1 : 0); G.uRain.value = w.rain ?? 0;
     G.uSunDir.value.copy(this.sunDir); G.uSunCol.value.copy(this.sun.color).multiplyScalar(this.sun.intensity);
-    G.uSkyCol.value.set(fog.color ?? '#9aa3aa');
+    G.uSkyCol.value.set(fog.color ?? '#9aa3aa'); G.uRoofLight.value.set(...(env.roofLight ?? [1, 1, 1]));
     this.reflectY = env.reflectY ?? (G.uWet.value > 0 ? 0 : null);
     G.uReflY.value = this.reflectY ?? 0;
   }
@@ -726,6 +730,11 @@ export class Engine {
     cu.uProjInv.value.copy(cam.projectionMatrixInverse); cu.uCamWorld.value.copy(cam.matrixWorld); cu.uCamPos.value.setFromMatrixPosition(cam.matrixWorld); cu.uSunDir.value.copy(this.sunDir);
     { const e = cam.projectionMatrix.elements; cu.uProj.value.set(e[0], e[5], e[10], e[14]); cu.uVmScale.value = this.vmScale || 1; cu.uAspect.value = cam.aspect; cu.uVmAO.value = q.vmAO ?? 1; }
     this.pass(this.mComp, this.postRT);
+    if (this.veil.children.length) {
+      const e = cam.projectionMatrix.elements, ac = r.autoClear;
+      G.tSceneDepth.value = depth; G.uVeil.value.set(1 / this.postRT.width, 1 / this.postRT.height, e[10], e[14]);
+      r.autoClear = false; r.setRenderTarget(this.postRT); this.draw(this.veil, cam); r.autoClear = ac;
+    }
     if (warming) {
       const b = this.bloom; this.pass(b.materialHighPassFilter, b.renderTargetBright);
       b.separableBlurMaterials.forEach((m, i) => this.pass(m, b.renderTargetsHorizontal[i]));

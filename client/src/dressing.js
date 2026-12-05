@@ -11,6 +11,7 @@ import { CONTAINER } from '../../shared/props.js';
 import { addYardBuilders } from './dressing-yard.js';
 import { addAirfieldBuilders } from './dressing-airfield.js';
 import { addTownBuilders } from './dressing-town.js';
+import { addSiteBuilders, veilMaterial, siteMaterial } from './dressing-site.js';
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -19,7 +20,7 @@ const PALETTE = ['#8a2f25', '#2f5d7a', '#b4772a', '#3d6b45', '#c9c2b2', '#2f5d7a
 
 /** Collects geometry per material, in the coordinate frame set by push()/pop(). */
 export class Kit {
-  constructor() { this.buckets = new Map(); this.frames = [{ m: new THREE.Matrix4(), yaw: 0 }]; this.lights = []; this.containers = []; this.signs = []; this.blinkers = []; }
+  constructor() { this.buckets = new Map(); this.frames = [{ m: new THREE.Matrix4(), yaw: 0 }]; this.lights = []; this.containers = []; this.signs = []; this.blinkers = []; this.veils = []; }
   get M() { return this.frames[this.frames.length - 1].m; }
   get yaw() { return this.frames[this.frames.length - 1].yaw; }
   push(x = 0, y = 0, z = 0, yaw = 0) { const f = this.frames[this.frames.length - 1]; this.frames.push({ m: f.m.clone().multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z)), yaw: f.yaw + yaw }); }
@@ -100,6 +101,22 @@ export class Kit {
     let p = a;
     for (let i = 1; i <= seg; i++) { const t = i / seg, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; this.cyl(mat, p, q, r, r, color, 5); p = q; }
   }
+  /**
+   * A see-through sheet standing on the line from a to b ([x, y, z]: its lower edge) and reaching up to y1: a net, a
+   * mesh panel. net: [a mesh's width, a thread's width, the length of one strip of net or 0 for none], m. out: [x, z]
+   * of the side it faces. It is drawn over the haze (dressing-site.js VEIL), in the order it was asked for.
+   */
+  veil(a, b, y1, color, net, out = null) {
+    const A = this.world(a[0], a[1], a[2]), Bq = this.world(b[0], b[1], b[2]), top = y1 - a[1], c = new THREE.Color(color);
+    const n = new THREE.Vector3(Bq.z - A.z, 0, A.x - Bq.x).normalize(); if (out && n.x * out[0] + n.z * out[1] < 0) n.negate();
+    const alongX = Math.abs(Bq.x - A.x) >= Math.abs(Bq.z - A.z), u = (p) => (alongX ? p.x : p.z);
+    const P = [[A, 0], [Bq, 0], [Bq, top], [A, 0], [Bq, top], [A, top]], pos = [], nor = [], uv = [], col = [], an = [];
+    for (const [p, up] of P) { pos.push(p.x, p.y + up, p.z); nor.push(n.x, n.y, n.z); uv.push(u(p), p.y + up + 0.15); col.push(c.r, c.g, c.b); an.push(net[0], net[1], net[2] || 0); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aNet', new THREE.Float32BufferAttribute(an, 3));
+    this.veils.push(g);
+  }
   light(x, y, z, color, intensity, dist, o = {}) { const p = this.world(x, y, z); this.lights.push({ pos: [p.x, p.y, p.z], color, intensity, dist, shadow: false, ...o }); }
   container(x, y, z, yaw, color, o = {}) { const p = this.world(x, y, z); this.containers.push({ x: p.x, y: p.y, z: p.z, yaw: this.yaw + yaw, color, deco: true, ...o }); }
   /** Small emissive lamp that can blink (period s, duty 0..1). */
@@ -110,7 +127,8 @@ export class Kit {
   sign(text, x, y, z, o = {}) { const p = this.world(x, y, z); this.signs.push({ text, pos: p, yaw: this.yaw + (o.yaw || 0), ...o }); }
 
   async build(root) {
-    const out = { lights: this.lights, containers: this.containers, update: null };
+    const out = { lights: this.lights, containers: this.containers, update: null, veil: [] };
+    if (this.veils.length) { const m = new THREE.Mesh(mergeGeometries(this.veils, false), veilMaterial()); m.frustumCulled = false; m.name = 'dress:veil'; out.veil.push(m); this.veils.forEach((g) => g.dispose()); }
     for (const [key, geos] of this.buckets) {
       let material;
       if (key === 'glow') material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
@@ -123,6 +141,7 @@ export class Kit {
         map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(2.2 / 0.11, 2.2 / 0.11);      // one diamond every 11 cm
         material = new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.6, vertexColors: true });
       }
+      else if (siteMaterial(key)) material = siteMaterial(key);
       else if (key === 'dark') material = patchSurface(new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.1, vertexColors: true }), { macro: false, dark: 0.85 });
       else if (key === 'hazard') {
         const map = canvasTex(256, (g, s) => { g.fillStyle = '#d6a21a'; g.fillRect(0, 0, s, s); g.strokeStyle = '#16140f'; g.lineWidth = 46; for (let i = -s; i < s * 2; i += 128) { g.beginPath(); g.moveTo(i, s + 8); g.lineTo(i + s + 16, -8); g.stroke(); } });
@@ -131,7 +150,8 @@ export class Kit {
       } else material = await getMaterial(key);
       const mesh = new THREE.Mesh(mergeGeometries(geos, false), material);
       const lit = key !== 'glow';
-      mesh.castShadow = lit && key !== 'chainlink'; mesh.receiveShadow = lit; mesh.name = 'dress:' + key;
+      mesh.castShadow = lit && key !== 'chainlink' && !material.transparent; mesh.receiveShadow = lit; mesh.name = 'dress:' + key;
+      if (key === 'rebarmat') mesh.renderOrder = 1;
       root.add(mesh); geos.forEach((g) => g.dispose());
     }
     for (const s of this.signs) root.add(makeSign(s));
@@ -280,7 +300,7 @@ B.stsCrane = (k, o) => {
     k.box('paint', 0, HG - 1.6, out * 0.36, 4.5 * s, 2.4 * s, 5 * s, D);                                         // trolley
     k.box('paint', 0, HG - 5.2 * s, out * 0.36 + 3.6 * s, 2.6 * s, 2.8 * s, 2.6 * s, '#d0ccc0'); k.box('glass', 0, HG - 5.2 * s, out * 0.36 + 4.92 * s, 2.3 * s, 1.6 * s, 0.06, '#fff');
     for (const zz of [out * 0.2, out * 0.55, out * 0.85]) k.box('glow', 0, HG - 0.15, zz, 1.6, 0.06, 0.6, [14, 15, 17]);
-    k.light(0, HG - 3, out * 0.4, 0xdfe9ff, 900, 90, { glow: 0.5, range: 16, bulb: false });
+    if (o.light !== false) k.light(0, HG - 3, out * 0.4, 0xdfe9ff, 900, 90, { glow: 0.5, range: 16, bulb: false });      // light: false for one that is only seen from afar
   } else for (const sx of [-1, 1]) k.beam('paint', [sx * 1.2, apex[1], apex[2]], [sx * gx, tip[1] * 0.78, tip[2] * 0.75], 0.3 * s, 0.5 * s, C);
   for (const sx of [-1, 1]) k.beam('paint', [sx * 1.2, apex[1], apex[2]], [sx * gx, HG + 2.4, -gauge - back + 3], 0.35 * s, 0.6 * s, C);
   k.lamp(0, apex[1] + 1.2, apex[2], [14, 0.6, 0.3], 0.5, { period: 2.2, duty: 0.5, phase: x * 0.13 });
@@ -348,7 +368,7 @@ B.ship = (k, o) => {
   for (const e of [-2.4, 2.4]) { k.beam('paint', [e, -1.3, 1.3], [e, 2.2, 0.9], 0.2, 0.2, house); k.beam('paint', [e, 2.2, 0.9], [e, 2.0, -0.5], 0.2, 0.2, house); }
   k.pop();
   if (!o.dead) {                                                                                                                                                // deck working lights (a dead ship shows none)
-    k.light(hx + hl / 2 + 3, deck + 6, 0, 0xffe2b8, 500, 46, { glow: 0.6, range: 10, bulb: false });
+    if (o.light !== false) k.light(hx + hl / 2 + 3, deck + 6, 0, 0xffe2b8, 500, 46, { glow: 0.6, range: 10, bulb: false });
     k.box('glow', hx + hl / 2 + 0.2, deck + 9.2, -3, 0.2, 0.3, 0.9, [22, 20, 16]); k.box('glow', hx + hl / 2 + 0.2, deck + 9.2, 3, 0.2, 0.3, 0.9, [22, 20, 16]);
   }
   // foredeck: windlasses, mast, anchors
@@ -512,10 +532,14 @@ B.shedTrim = (k, o) => {
 addYardBuilders(B, { rng, PALETTE });
 addAirfieldBuilders(B, { rng, PALETTE });
 addTownBuilders(B, { rng, PALETTE });
+addSiteBuilders(B, { rng, PALETTE });
 
 export async function buildDressing(items, root) {
   const k = new Kit();
-  for (const it of items || []) { const fn = B[it.type]; if (fn) fn(k, it); else console.warn('unknown dressing type', it.type); }
+  for (const it of items || []) {
+    const fn = B[it.type]; if (!fn) { console.warn('unknown dressing type', it.type); continue; }
+    if (it.lift) { k.push(0, it.lift, 0); fn(k, it); k.pop(); } else fn(k, it);      // lift: the whole thing so many metres up (or, below zero, down)
+  }
   return k.build(root);
 }
 export const DRESSING_TYPES = Object.keys(B);
