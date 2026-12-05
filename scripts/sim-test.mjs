@@ -16,6 +16,10 @@ import { blast } from '../shared/blast.js';
 import { World } from '../shared/collision.js';
 import { siteFacts, siteFaults, siteShort } from './sites.mjs';
 import { storeyFacts, storeyLines } from './storeys.mjs';
+import { createKit } from '../shared/levels/kit.js';
+import { levelColliders, levelHazards } from '../shared/props.js';
+import { GOODS, KINDS, THERE, HISS, GONE } from '../shared/goods.js';
+import { blastAt } from '../shared/blast.js';
 
 const count = {};
 const tally = (m) => { count[m.t] = (count[m.t] || 0) + 1; };
@@ -41,6 +45,11 @@ for (const level of Object.values(LEVELS)) {
   const badPick = level.pickups.filter((p) => sim.world.blocked(p.x, p.y + 0.35, p.z, 0.3, 0.05)).map((p) => `pickup (${p.x}, ${p.z})`);      // where the box floats; it may sit on a crate
   console.log(`  spawn points ${pts.length}, pickups ${level.pickups.length}: blocked ${bad.length + badPick.length}`, bad.length + badPick.length ? '' : 'OK');
   if (bad.length + badPick.length) fail([...bad, ...badPick].join(', '));
+  // dangerous goods: what goes off here in a match opened with the option. Without it the colliders are what they were.
+  { const hz = levelHazards(level), kinds = {}; for (const h of hz) kinds[KINDS[h.kind].name] = (kinds[KINDS[h.kind].name] || 0) + 1;
+    const plain = levelColliders(level), on = levelColliders(level, true), soft = on.filter((b) => b.hazard >= 0 && b.solid === false).length;
+    console.log(`  hazards ${hz.length}${hz.length ? ': ' + Object.entries(kinds).map(([k, n]) => n + ' ' + k + (n > 1 ? 's' : '')).join(', ') : ''}`);
+    if (plain.some((b) => 'hazard' in b) || on.length !== plain.length + soft || on.filter((b) => b.hazard >= 0).length !== hz.length) fail('the colliders with and without dangerous goods: ' + plain.length + ' and ' + on.length + ', ' + hz.length + ' hazards, ' + soft + ' of them no solid'); }
   // capture the flag: each stand on open floor with room round it, clear of the spawn points, and out of the other stand's sight
   if (level.flags) {
     const G = level.bounds.groundY || 0, F = [1, 2].map((t) => ({ x: level.flags[t][0], z: level.flags[t][1], y: level.flags[t][2] ?? G })), all = pts.filter(([k]) => S[k]).map(([, p]) => p);
@@ -846,5 +855,218 @@ for (const level of Object.values(LEVELS)) {
     console.log('  capture the flag, twenty matches of ' + need.players + ' bots: the lower base took ' + caps[1] + ' of ' + all + ' captures (' + Math.round(low * 100) + '%), the upper ' + caps[2] + '; ' + unfinished + ' matches ran their ten minutes out');
     if (low < 0.4 || low > 0.6) bad('the lower base took ' + Math.round(low * 100) + '% of the captures: 40% to 60% is the mark');
     if (dry) bad(dry + ' matches of capture the flag saw no flag taken'); }
+}
+// ---- dangerous goods (docs/sdlc/dangerous-goods/spec.md, Acceptance 1): the option, a hazard's strength, the hiss, the
+// blast, cover, a chain, gone and back, what is refused, joining; then ten minutes of bots on each level with it on
+console.log('\nDangerous goods: hazards that go off when shot, in a match opened with the option');
+{
+  const bad = (m) => fail('dangerous goods: ' + m), said = [];
+  /** A flat yard of 120 x 80 m with what a case needs standing on it: build(kit) puts it there. */
+  const yard = (build) => {
+    const K = createKit(); K.box(-60, -40, 60, 40, -1, 0, 'ground'); build(K);
+    const far = [K.spawn(-56, -36, 135), K.spawn(-56, 36, 45), K.spawn(56, -36, 225), K.spawn(56, 36, 315)];
+    LEVELS.__goods = { id: '__goods', name: 'A yard of dangerous goods', bounds: { minX: -60, maxX: 60, minZ: -40, maxZ: 40, groundY: 0 }, ...K.L, env: {}, spawns: { dm: far, team1: far.slice(0, 2), team2: far.slice(2) } };
+  };
+  /** A match on the yard with players 1 to n and no bots; log: what the sim said of hazards, of damage, of kills and of shots refused. */
+  const game = (n, opts = {}) => {
+    const log = { goods: [], dmg: [], kill: [], odd: [], hi: {} };
+    const s = new GameSim({ level: '__goods', mode: 'dm', fill: 0, scoreLimit: 1e9, timeLimit: 1e9, goods: true, ...opts }, {
+      send: (id, m) => { if (m.t === 'hi') log.hi[id] = m; if (m.t === 'dmg' && m.id === id) log.dmg.push(m); },
+      broadcast: (m) => { if (m.t === 'goods') log.goods.push({ ...m, at: s.time, to: [...s.ents.keys()] }); if (m.t === 'kill') log.kill.push(m); },
+      odd: (kind, e, m, t) => log.odd.push(kind + (t?.kind ? ' ' + t.k : '')),
+    });
+    for (let i = 1; i <= n; i++) s.addPlayer(i, 'P' + i);
+    return { s, log, H: s.goods?.list, P: (id) => s.ents.get(id) };
+  };
+  const put = (s, id, x, z, flags = 0) => { const e = s.ents.get(id); e.x = x; e.y = 0; e.z = z; e.flags = flags; e.alive = true; e.hp = 100; };
+  const go = (s, secs) => { for (let k = 0; k < Math.round(secs / TICK); k++) s.tick(TICK); };
+  /** Player id fires weapon w and says the shot's pellets ended on hazard k (pellets of them), at its middle or at `end`. */
+  const shoot = (s, id, k, w = 'carbine', pellets = 1, end = null) => {
+    const e = s.ents.get(id), c = end || levelHazards(s.level)[k]?.c || [0, 0, 0];
+    s.handle(id, { t: 'fire', w, o: [e.x, e.y + PLAYER.eye, e.z], e: Array.from({ length: WEAPONS[w].pellets || 1 }, () => c), hits: [], g: Array.from({ length: pellets }, (_, p) => [k, p]) });
+  };
+  const blasts = (log, k) => log.goods.filter((m) => m.ev === 'blast' && (k === undefined || m.k === k));
+  /** Metres on the plan at which a soldier's chest is d m from the middle of a hazard that stands on the ground. */
+  const planFor = (h, d) => Math.sqrt(d * d - (1.2 - h.y) ** 2);
+  try {
+    // off is off: 50 rounds into a cylinder, in a match opened without the option
+    { yard((K) => K.prop('propane_tank', 0, 0));
+      const { s, log } = game(2, { goods: false }), was = JSON.stringify(s.ents.get(1).odd);
+      put(s, 1, 8, 0); put(s, 2, 1, 1);
+      for (let i = 0; i < 50; i++) { shoot(s, 1, 0); go(s, 0.1); }
+      const stops = s.world.raycast(8, 0.3, 0, -1, 0, 0, 20, 'bullet');
+      if (s.goods || log.goods.length || log.hi[1].goods !== undefined || log.hi[1].opts.goods || s.status().goods) bad('a match opened without the option keeps hazards, or says it has them');
+      if (!stops || Math.abs(stops.t - 7.83) > 0.01 || stops.hazard !== -1 || s.world.boxes.some((b) => b.hazard !== -1)) bad('without the option the cylinder is not the plain solid it was');
+      if (s.ents.get(2).hp !== 100 || log.dmg.length || JSON.stringify(s.ents.get(1).odd) !== was) bad('without the option 50 rounds into a cylinder hurt someone or were counted as odd');
+      if (new GameSim({ mode: 'campaign', goods: true }, { send() {}, broadcast() {} }).goods || new GameSim({ mode: 'campaign', level: 'range', goods: true }, { send() {}, broadcast() {} }).goods) bad('a mission or the training range was opened with the option');
+      said.push('off is off: 50 rounds into a cylinder give no hiss and no blast, and it stays the solid it was; a mission and the training range never have the option'); }
+
+    // strength: 40. Two rounds of the carbine, the machine gun or the pistol, one of the marksman's rifle, three pellets of the shotgun
+    { yard((K) => { for (let i = 0; i < 6; i++) K.prop('propane_tank', -50 + i * 20, 0); });
+      const { s, H } = game(1), state = () => H.map((h) => h.at).join('');
+      const at = (k) => put(s, 1, H[k].x + 9, 0);
+      at(0); shoot(s, 1, 0, 'carbine'); const one = H[0].at === THERE && H[0].left === GOODS.strength - WEAPONS.carbine.dmg; shoot(s, 1, 0, 'carbine'); const two = H[0].at === HISS;
+      if (!one || !two) bad('the carbine: after one round the cylinder ' + (one ? 'stands' : 'is broken') + ', after two it ' + (two ? 'hisses' : 'does not'));
+      go(s, 2); at(1); shoot(s, 1, 1, 'marksman'); if (H[1].at !== HISS) bad('one round of the marksman\'s rifle does not break a cylinder');
+      go(s, 2); at(2); shoot(s, 1, 2, 'pistol'); const p1 = H[2].at === THERE; shoot(s, 1, 2, 'pistol'); if (!p1 || H[2].at !== HISS) bad('the pistol does not break a cylinder with its second round');
+      go(s, 2); at(3); shoot(s, 1, 3, 'lmg'); const l1 = H[3].at === THERE; shoot(s, 1, 3, 'lmg'); if (!l1 || H[3].at !== HISS) bad('the machine gun does not break a cylinder with its second round');
+      go(s, 2); at(4); shoot(s, 1, 4, 'shotgun', 2); if (H[4].at !== THERE) bad('two pellets of the shotgun break a cylinder');
+      go(s, 2); at(5); shoot(s, 1, 5, 'shotgun', 3); if (H[5].at !== HISS) bad('three pellets of the shotgun do not break a cylinder');
+      go(s, 30); if (H[4].left !== GOODS.strength - 2 * WEAPONS.shotgun.dmg) bad('a hazard\'s damage did not stay: after 30 s it has ' + H[4].left + ' of its strength');
+      // from the far end of a weapon's reach a round does what it does close by
+      go(s, 2); put(s, 1, H[4].x, 39); const farOff = Math.hypot(39, PLAYER.eye); shoot(s, 1, 4, 'shotgun', 1); if (H[4].at !== HISS) bad('a third pellet from ' + farOff.toFixed(0) + ' m did not break the cylinder two had hurt (' + state() + ')');
+      said.push('strength ' + GOODS.strength + ': the second round of the carbine, the machine gun and the pistol breaks a cylinder, the first of the marksman\'s rifle, the third pellet of the shotgun, near or far; damage stays'); }
+
+    // once: the blast comes 0.7 s after the breaking hit and once, whatever happens during the hiss
+    { yard((K) => { K.prop('propane_tank', 0, 0); K.prop('propane_tank', 1.5, 0); K.prop('propane_tank', 0, 30); });
+      const { s, log, H } = game(2); put(s, 1, 0, -10); put(s, 2, 0, 10);
+      const t0 = s.time; shoot(s, 1, 0, 'marksman');
+      go(s, 0.1); shoot(s, 1, 0, 'carbine'); shoot(s, 1, 0, 'carbine'); shoot(s, 2, 0, 'carbine'); shoot(s, 2, 0, 'carbine');      // more hits during the hiss, of both
+      go(s, 0.2); const t1 = s.time; put(s, 2, 1.5, 10); shoot(s, 2, 1, 'marksman'); const until = H[1].until;      // the second cylinder is broken by the other player, 0.3 s later
+      go(s, 5);
+      const b0 = blasts(log, 0), b1 = blasts(log, 1), hiss = log.goods.filter((m) => m.ev === 'hiss');
+      if (b0.length !== 1 || Math.abs(b0[0].at - t0 - GOODS.hiss) > TICK + 1e-6 || b0[0].by !== 1) bad('the first cylinder went off ' + b0.length + ' times' + (b0[0] ? ', ' + (b0[0].at - t0).toFixed(2) + ' s after the hit that broke it, to the account of ' + b0[0].by : ''));
+      if (b1.length !== 1 || Math.abs(b1[0].at - t1 - GOODS.hiss) > TICK + 1e-6 || b1[0].by !== 2 || H[1].at !== GONE || until !== t1 + GOODS.hiss) bad('a blast that reached a hissing cylinder changed it: it went off ' + b1.length + ' times' + (b1[0] ? ', ' + (b1[0].at - t1).toFixed(2) + ' s after its own hit, to the account of ' + b1[0].by : ''));
+      if (hiss.length !== 2) bad(hiss.length + ' hisses were said for two cylinders');
+      put(s, 1, 0, 20); put(s, 2, 0, 40); shoot(s, 1, 2, 'marksman'); shoot(s, 2, 2, 'marksman'); go(s, 2);      // two shooters in the same tick
+      const b2 = blasts(log, 2);
+      if (b2.length !== 1 || b2[0].by !== 1 || log.goods.filter((m) => m.ev === 'hiss' && m.k === 2).length !== 1) bad('two shooters in one tick: the cylinder went off ' + b2.length + ' times, to the account of ' + b2[0]?.by);
+      said.push('once: the blast comes ' + GOODS.hiss + ' s after the breaking hit; hits during the hiss, a second blast and a second shooter in the same tick change nothing, the first has it'); }
+
+    // the numbers, in the open; and a fuel can's
+    { const D = [1, 2.5, 4.75, 7, 7.5], want = [100, 100, 50, 0, 0];
+      yard((K) => { K.prop('propane_tank', 0, 0); K.prop('metal_jerrycan', 0, 25); });
+      const { s, log, H, P } = game(6); put(s, 1, 20, 0);
+      D.forEach((d, i) => { const r = planFor(H[0], d), a = i * 1.2566; put(s, i + 2, Math.sin(a) * r, Math.cos(a) * r); });
+      shoot(s, 1, 0, 'marksman'); go(s, GOODS.hiss + 0.1);
+      const hit = new Map(blasts(log, 0)[0]?.hit), got = D.map((d, i) => hit.get(i + 2) || 0), hp = D.map((d, i) => (P(i + 2).alive ? Math.round(P(i + 2).hp) : 0));
+      if (got.join() !== want.join() || hp.join() !== want.map((v) => 100 - v).join()) bad('soldiers in the open at ' + D.join(', ') + ' m take ' + got.join(', ') + ' and are left with ' + hp.join(', '));
+      const C = [1.5, 2.75, 4]; go(s, 4); for (let i = 2; i <= 6; i++) put(s, i, 50, 30); put(s, 1, 20, 25);
+      C.forEach((d, i) => { const r = planFor(H[1], d); put(s, i + 2, r, 25); });
+      const n0 = log.goods.length; shoot(s, 1, 1, 'marksman'); go(s, GOODS.hiss + 0.1);
+      const canHit = new Map(log.goods.slice(n0).find((m) => m.ev === 'blast')?.hit), canGot = C.map((d, i) => canHit.get(i + 2) || 0);
+      const can = s.world.boxes.find((b) => b.hazard === 1), stood = s.world.blocked(0, 0.02, 25, 1.8);
+      if (canGot.join() !== '100,50,0' || KINDS.can.full !== 1.5 || KINDS.can.reach !== 4) bad('a fuel can hurts soldiers at ' + C.join(', ') + ' m by ' + canGot.join(', '));
+      if (can.solid || can.sight || stood) bad('a fuel can is in a soldier\'s way with the option on');
+      said.push('the numbers: soldiers in the open at ' + D.join(', ') + ' m take ' + got.join(', ') + '; a fuel can gives ' + canGot.join(', ') + ' at ' + C.join(', ') + ' m'); }
+
+    // cover: a solid between the middle and a soldier's chest and head stops it wholly
+    { yard((K) => { K.prop('propane_tank', 0, 0); K.container(0, 2, 0, '#666'); K.box(1.9, -0.6, 2.3, 0.6, 0, 1, 'wood'); K.box(-2.3, -0.6, -1.9, 0.6, 0, 1, 'wood'); });
+      const { s, log, P } = game(5); put(s, 1, 0, -20);
+      put(s, 2, 0, 5.22); put(s, 3, -3.7, -3.7); put(s, 4, 3, 0, 1); put(s, 5, -3, 0);      // 2 m behind the container; as far off in the open; crouched behind a crate 1 m high; standing behind one
+      shoot(s, 1, 0, 'marksman'); go(s, GOODS.hiss + 0.1);
+      const hit = new Map(blasts(log, 0)[0]?.hit), got = [2, 3, 4, 5].map((id) => hit.get(id) || 0);
+      if (got[0] !== 0 || !(got[1] > 30) || got[2] !== 0 || !(got[3] > 50) || P(2).hp !== 100 || P(4).hp !== 100) bad('cover: behind a container ' + got[0] + ', as far off in the open ' + got[1] + ', crouched behind a crate ' + got[2] + ', standing behind one ' + got[3]);
+      said.push('cover: 2 m behind a container nothing (in the open at that distance ' + got[1] + '); crouched behind a crate 1 m high nothing, standing there ' + got[3]); }
+
+    // everyone: the other side, the own side, the one who shot; the scores move only for an enemy killed
+    { yard((K) => K.prop('propane_tank', 0, 0));
+      const { s, log, P } = game(3, { mode: 'tdm' });      // 1 and 3 are BLUE, 2 is RED
+      put(s, 1, 2, 0); put(s, 2, 0, 2); put(s, 3, -2, 0);
+      shoot(s, 1, 0, 'marksman'); go(s, GOODS.hiss + 0.1);
+      const by = (id) => log.kill.find((m) => m.id === id), dead = [1, 2, 3].every((id) => !P(id).alive);
+      if (P(1).team !== 1 || P(3).team !== 1 || P(2).team !== 2) bad('the three are not two of BLUE and one of RED');
+      if (!dead || by(2)?.by !== 1 || by(2)?.w !== 'blast' || by(1)?.by !== 1 || by(3)?.by !== 3) bad('a blast with the shooter, a teammate and an enemy inside its reach: ' + (dead ? 'all are down' : 'not all are down') + '; the kills say ' + log.kill.map((m) => m.id + ' by ' + m.by + ' (' + m.w + ')').join(', '));
+      if (P(1).kills !== 1 || P(3).kills !== 0 || s.teamScore.join() !== '0,1,0') bad('the scores after it: the shooter has ' + P(1).kills + ' kills, the sides ' + s.teamScore.slice(1).join(' : '));
+      said.push('everyone: the shooter, a teammate and an enemy inside the reach go down; the kill feed says "blast", and only the enemy counts'); }
+
+    // a chain: five cylinders 0.75 m apart, all of it to the first shooter's account; a wall between two stops it
+    { yard((K) => { for (let i = 0; i < 5; i++) K.prop('propane_tank', i * 0.75, 0); K.prop('propane_tank', 0, 20); K.prop('propane_tank', 0, 22); K.box(-2, 20.9, 2, 21.1, 0, 2, 'wall'); });
+      const { s, log, H, P } = game(2); put(s, 1, -10, 0); put(s, 2, 9, 0);      // the other player stands 6 m beyond the last of the row, out of the first one's reach
+      const t0 = s.time; shoot(s, 1, 0, 'marksman'); go(s, 3);
+      const each = [0, 1, 2, 3, 4].map((k) => blasts(log, k)), last = Math.max(...each.map((b) => b[0]?.at ?? 1e9)) - t0;
+      if (each.some((b) => b.length !== 1) || last > 1.2 + 1e-6 || each.some((b) => b[0].by !== 1)) bad('a row of five: they went off ' + each.map((b) => b.length).join(', ') + ' times, the last ' + last.toFixed(2) + ' s after the hit that broke the first');
+      const hurt = log.dmg.filter((m) => m.id === 2);
+      if (!hurt.length || hurt.some((m) => m.by !== 1) || P(2).hp >= 100) bad('a soldier in reach of the last of the row only: hurt ' + hurt.length + ' times, to the account of ' + hurt.map((m) => m.by).join());
+      put(s, 1, 0, 10); shoot(s, 1, 5, 'marksman'); go(s, 3);
+      if (H[5].at !== GONE || H[6].at !== THERE || H[6].left !== GOODS.strength) bad('a cylinder behind a wall 2 m from one that went off ' + (H[6].at === THERE ? 'was hurt' : 'went off too'));
+      said.push('a chain: five cylinders 0.75 m apart go off once each, the last ' + last.toFixed(2) + ' s after the hit that broke the first, all to the first shooter\'s account; a wall between two stops it'); }
+
+    // gone and back
+    { yard((K) => K.prop('propane_tank', 0, 0));
+      const { s, log, H, P } = game(1), h = H[0], there = () => s.world.blocked(0, 0.02, 0, 1.8) && !!s.world.raycast(10, 0.3, 0, -1, 0, 0, 20, 'bullet');
+      put(s, 1, 20, 0); const was = there(); shoot(s, 1, 0, 'marksman'); go(s, 1);
+      const through = !s.world.raycast(10, 0.3, 0, -1, 0, 0, 20, 'bullet') && s.world.los(10, 0.3, 0, -10, 0.3, 0), stands = !s.world.blocked(0, 0.02, 0, 1.8), t1 = blasts(log, 0)[0].at;
+      if (!was || h.at !== GONE || !through || !stands) bad('after the blast the cylinder ' + (through ? '' : 'still stops a shot ') + (stands ? '' : 'is still in a soldier\'s way'));
+      go(s, GOODS.back + 2); const back = log.goods.find((m) => m.ev === 'back');
+      if (!back || Math.abs(back.at - t1 - GOODS.back) > TICK + 1e-6 || h.at !== THERE || h.left !== GOODS.strength || !there()) bad('with nobody near, the cylinder is back ' + (back ? (back.at - t1).toFixed(2) + ' s after its blast' : 'never') + (there() ? '' : ', and is no solid'));
+      shoot(s, 1, 0, 'marksman'); go(s, 1); put(s, 1, 10, 0); go(s, 120);      // again, with someone 10 m from the place
+      const held = h.at === GONE && log.goods.filter((m) => m.ev === 'back').length === 1;
+      put(s, 1, 20, 0); go(s, 1);
+      if (!held || h.at !== THERE || P(1).hp !== 100) bad('with someone within ' + GOODS.clear + ' m: ' + (held ? 'still gone after 120 s' : 'it came back beside them') + '; a second after they left it is ' + (h.at === THERE ? 'back' : 'still gone'));
+      shoot(s, 1, 0, 'marksman'); go(s, 1); const gone = h.at === GONE; s.restart(); const fresh = h.at === THERE && there() && log.goods.at(-1).ev === 'reset';
+      put(s, 1, 20, 0); go(s, 3); shoot(s, 1, 0, 'marksman'); go(s, 0.3); const hissing = h.at === HISS, n = blasts(log).length; s.restart(); go(s, 3);
+      if (!gone || !fresh || !hissing || h.at !== THERE || blasts(log).length !== n) bad('a new match: a hazard that was gone is ' + (fresh ? 'back' : 'not back') + ', one that hissed ' + (blasts(log).length === n ? 'does not go off' : 'goes off in the new match'));
+      said.push('gone and back: after the blast a shot passes through the place and a soldier stands in it; back after ' + GOODS.back + ' s, not while someone is within ' + GOODS.clear + ' m, within a second of their leaving, and at a new match'); }
+
+    // refused: beyond the weapon's range, behind a wall, already gone, sooner than the weapon fires
+    { yard((K) => { K.prop('propane_tank', -50, 0); K.prop('propane_tank', 20, 10); K.prop('propane_tank', 20, -20); K.prop('propane_tank', 0, 0); K.prop('propane_tank', 0, -10); K.box(15, 5, 25, 5.3, 0, 3, 'wall'); });
+      const { s, log, H, P } = game(1), odd = () => log.odd.join(', '); put(s, 1, 20, 0);
+      shoot(s, 1, 0, 'pistol'); shoot(s, 1, 0, 'pistol'); go(s, 1);      // 70 m off: the pistol reaches 55
+      shoot(s, 1, 1, 'carbine'); shoot(s, 1, 1, 'carbine');              // behind the wall
+      const kept = H[0].left === GOODS.strength && H[1].left === GOODS.strength && odd() === 'range 0, range 0, sight 1, sight 1';
+      go(s, 3); shoot(s, 1, 2, 'marksman'); go(s, 3); const n = log.odd.length; shoot(s, 1, 2, 'carbine');      // gone
+      const goneOdd = H[2].at === GONE && log.odd.slice(n).join() === 'gone 2';
+      go(s, 3); shoot(s, 1, 3, 'marksman'); shoot(s, 1, 4, 'marksman');      // two rounds of the marksman's rifle in one tick
+      const fast = H[3].at === HISS && H[4].at === THERE && H[4].left === GOODS.strength && log.odd.at(-1) === 'dropped';
+      go(s, 1); shoot(s, 1, 99, 'carbine'); s.handle(1, { t: 'fire', w: 'carbine', o: [20, PLAYER.eye, 0], e: [[0, 0, 0]], hits: [], g: 'x' }); s.handle(1, { t: 'fire', w: 'carbine', o: [20, PLAYER.eye, 0], e: [], hits: [], g: [[4], null, [4, 7]] });      // nonsense does no harm
+      go(s, 2);
+      const o = P(1).odd;
+      if (!kept || !goneOdd || !fast || blasts(log).length !== 2 || o.range !== 2 || o.sight !== 2 || o.gone !== 1 || o.dropped !== 1) bad('claims that cannot be: out of range and behind a wall ' + (kept ? 'refused' : 'NOT refused') + ', gone ' + (goneOdd ? 'refused' : 'NOT refused') + ', faster than the weapon ' + (fast ? 'refused' : 'NOT refused') + '; said as odd: ' + odd() + '; counted: ' + JSON.stringify(o));
+      if (H[4].at !== THERE || H[4].left !== GOODS.strength - WEAPONS.carbine.dmg) bad('a claim with no pellet named did not count as one round on the hazard it named, or nonsense did harm (' + H[4].left + ' left)');
+      said.push('refused, changing nothing, each with a line for the server\'s log: a hazard out of the weapon\'s range, behind a wall from the shooter\'s eye, already gone, or shot sooner than the weapon fires'); }
+
+    // joining while one is gone and one hisses
+    { yard((K) => { K.prop('propane_tank', 0, 0); K.prop('propane_tank', 30, 0); K.prop('propane_tank', -30, 0); });
+      const { s, log } = game(1); put(s, 1, 15, 12);
+      shoot(s, 1, 0, 'marksman'); go(s, 3); shoot(s, 1, 1, 'marksman'); go(s, 0.2);
+      s.addPlayer(2, 'Late'); const told = log.hi[2].goods; go(s, 1);
+      const saw = blasts(log, 1)[0];
+      if (!told || told.length !== 3 || told[0] !== -1 || !(told[1] > 0.4 && told[1] <= 0.55) || told[2] !== 0 || !log.hi[2].opts.goods) bad('who joins while one hazard is gone and one hisses is told ' + JSON.stringify(told));
+      if (!saw || !saw.to.includes(2) || !saw.to.includes(1)) bad('who joined during the hiss is not told of the blast with the others');
+      said.push('joining: who comes while one is gone and one hisses is told so (' + JSON.stringify(told) + '), and of the blast when the others are'); }
+
+    // a bot's bullet counts like a player's, whatever its skill
+    { yard((K) => K.prop('propane_tank', 0, 0));
+      const { s, log, H } = game(1, { skill: 'easy' }); put(s, 1, 30, 30);
+      const bot = s.addBot({ weapon: 'carbine' }), o = [8, PLAYER.eye, 0], d = [H[0].x - o[0], H[0].y - o[1], H[0].z - o[2]], l = Math.hypot(...d), aim = d.map((v) => v / l);
+      s.botFire(bot, o, aim, 0.55); const one = H[0].at === THERE; s.botFire(bot, o, aim, 0.55);
+      if (!one || H[0].at !== HISS || H[0].by !== bot.id) bad('a bot\'s carbine: after one round on a cylinder it ' + (one ? 'stands' : 'is broken') + ', after two it ' + (H[0].at === HISS ? 'hisses' : 'does not'));
+      go(s, 1); if (blasts(log, 0)[0]?.by !== bot.id) bad('a hazard a bot broke did not go off to its account');
+      said.push('a bot\'s bullet that ends on a hazard counts like a player\'s'); }
+  } finally { delete LEVELS.__goods; }
+  for (const line of said) console.log('  ' + line);
+
+  // ten minutes of bots on each match level with the option on, seeded: a hazard goes off only after a hiss and comes back
+  // before it goes off again, nobody is hurt through a solid, and the bots still score
+  for (const level of Object.values(LEVELS)) {
+    if (!level.flags) continue;
+    const rec = recommendedPlayers(level), hazards = levelHazards(level), where = level.name + ' with dangerous goods: ';
+    const bare = new World(levelColliders(level, true), level.killY); for (const b of bare.boxes) if (b.hazard >= 0) bare.switchBox(b.i, false);      // the level without its hazards: what is cover whatever has gone off
+    const state = hazards.map(() => THERE), n = { hiss: 0, blast: 0, back: 0, hurt: 0, kills: 0, byBlast: 0 }, back = seeded(20261211);
+    const m = new GameSim({ level: level.id, mode: 'dm', fill: rec.max, skill: 'normal', scoreLimit: 1e9, goods: true }, { send() {}, broadcast: (x) => {
+      if (x.t === 'kill') { n.kills++; if (x.w === 'blast') n.byBlast++; }
+      if (x.t !== 'goods') return;
+      const h = m.goods.list[x.k], was = state[x.k];
+      if (x.ev === 'hiss') { n.hiss++; if (was !== THERE) bad(where + 'hazard ' + x.k + ' hisses while it is ' + (was === GONE ? 'gone' : 'hissing')); state[x.k] = HISS; }
+      else if (x.ev === 'back') { n.back++; if (was !== GONE) bad(where + 'hazard ' + x.k + ' came back and was not gone'); state[x.k] = THERE; }
+      else if (x.ev === 'blast') {
+        n.blast++; if (was !== HISS) bad(where + 'hazard ' + x.k + ' went off ' + (was === GONE ? 'a second time without having come back' : 'without a hiss')); state[x.k] = GONE;
+        if (!h.box.off) bad(where + 'hazard ' + x.k + ' went off and is still a solid');
+        for (const [id, amt] of x.hit) {
+          const t = m.ents.get(id), k = t.flags & 1 ? 0.74 : 1; n.hurt++;
+          if (!bare.los(h.x, h.y, h.z, t.x, t.y + 1.2 * k, t.z, 'bullet') && !bare.los(h.x, h.y, h.z, t.x, t.y + 1.58 * k, t.z, 'bullet')) bad(where + t.name + ' was hurt through cover by hazard ' + x.k + ' at ' + m.time.toFixed(0) + ' s');
+          if (amt !== blastAt(Math.hypot(t.x - h.x, t.y + 1.2 * k - h.y, t.z - h.z), h.full, h.reach) || amt < 1) bad(where + 'hazard ' + x.k + ' hurt ' + t.name + ' by ' + amt + ', which is not what its distance gives');
+        }
+      }
+    } });
+    m.addPlayer(1, 'T');
+    if (m.goods.list.length !== hazards.length || m.goods.list.some((h) => !h.box)) bad(where + 'not every hazard has its box in the world');
+    const floor = watchFloor(m), secs = hazards.length ? 600 : 30, r = run(m, secs, floor.tick);
+    back();
+    console.log('  ' + level.name + ', ' + rec.max + ' players for ' + secs + ' s: ' + hazards.length + ' hazards, ' + n.hiss + ' broken, ' + n.blast + ' gone off, ' + n.back + ' back; ' + n.hurt + ' soldiers hurt by a blast, ' + n.byBlast + ' of ' + n.kills + ' kills by one; bots: ' + floor.say() + '; ' + r.ms.toFixed(2) + ' ms per tick');
+    if (!(n.kills > rec.max * secs / 180) || !floor.ok) bad(where + n.kills + ' kills' + (floor.ok ? '' : ', ' + floor.why()));
+    if (n.blast > n.hiss || n.back > n.blast) bad(where + n.hiss + ' broken, ' + n.blast + ' gone off, ' + n.back + ' back');
+  }
 }
 console.log(process.exitCode ? '\nFAILED' : '\nall checks passed');

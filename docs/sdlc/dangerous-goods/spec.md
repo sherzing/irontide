@@ -23,14 +23,16 @@ status: accepted 2026-12-03: the owner answered the grill's seven points (D-116)
    at least 10 in at least four places, by adding drums and cylinders; Breakers has them already and keeps its
    gas store of ten, the level's landmark and a chain. None stands within 6 m of a spawn point or a flag stand.
 4. **Setting one off.** A hazard has a strength of 40: two rounds of the carbine, the machine gun or the
-   pistol, one of the marksman's rifle, three pellets of the shotgun. Damage adds up and stays. When it is used
+   pistol, one of the marksman's rifle, three pellets of the shotgun, at any distance the weapon reaches (a round
+   does its weapon's full damage to a hazard, D-151). Damage adds up and stays. When it is used
    up the hazard hisses for 0.7 s, then blasts. Nothing that happens during the hiss changes it.
 5. **The blast.** From the hazard's middle: 100 damage within 2.5 m, falling in a straight line to
    nothing at 7 m; a fuel can 1.5 m and 4 m. A solid between the middle and a soldier's chest and head stops it
    wholly. It hurts everyone it reaches: the other side, the own side, the one who shot. An enemy killed counts
    for whoever broke the hazard, shown as "blast" in the kill feed; a death of one's own side or oneself counts
    for nobody. A hazard the blast reaches takes its damage too, and one broken that way hisses 0.25 s: a row
-   goes off as a ripple, all of it to the first shooter's account.
+   goes off as a ripple, all of it to the first shooter's account. A solid between two hazards stops that; the
+   hazards of a row are no cover to one another (D-151).
 6. **After.** The hazard is gone: not drawn, nothing to hit or to stand behind, a scorch mark on the
    ground. It stands there again 90 s later, or as soon after as nobody is within 12 m. A new match starts with
    all of them.
@@ -38,7 +40,8 @@ status: accepted 2026-12-03: the owner answered the grill's seven points (D-116)
    soldier; the sim checks it as it checks a hit (`humanFire`: the weapon's range, a clear line from the
    shooter's eye, the weapon's rate) and keeps the strength. A bot's bullet that ends on a hazard counts. The sim
    tells everyone of a hiss, of a blast with who is hurt, and of a hazard back; who joins is told the state of
-   each *(`hi`)*.
+   each *(`hi`)*. A fuel can is no solid; in a match with the option it stops a bullet, so that a shot can end
+   on it (D-151).
 8. **What one sees and hears.** The hiss: a flame from the valve and a whistle heard to 25 m. The blast: a flash,
    a ball of fire for under half a second, smoke for 3 s, a scorch mark, a shake within 12 m, and a bang louder
    than any gun, heard across the level. A soldier it kills is thrown away from it.

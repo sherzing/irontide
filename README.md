@@ -126,7 +126,8 @@ travels with it. A dry level (`weather: { rain: 0, wet: 0 }`) skips the reflecti
 ## Adding a level
 
 1. Copy one of the files in `shared/levels/` and change the geometry. A level is data: `solids` (boxes with a material),
-   `containers`, `props` (models from `shared/props.js`), `lights`, `decals`, `pickups`, `spawns`, `flags` (where each side's
+   `containers`, `props` (models from `shared/props.js`; one marked `hazard` there, a gas cylinder or a fuel can, goes off
+   when shot in a match opened with dangerous goods, and needs nothing more written), `lights`, `decals`, `pickups`, `spawns`, `flags` (where each side's
    flag stands in capture the flag: `[x, z]`, or `[x, z, y]` on a floor of its own; with `swapSides: true` the sides
    change bases with every new match), `killY` (below it a fall kills; -1.2 m when left out), `floors` (the heights of
    its storeys, when it has more than one: the tools then draw and count a floor at a time), `dressing`, `env`, `shots`,

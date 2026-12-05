@@ -224,6 +224,18 @@ needs neither a browser nor the assets goes into the workflow too.
   the attackers won: after a change to a bot, a weapon or a site, read that line. On screen: `node scripts/ui-shot.mjs
   out http://localhost:<port> sab` plays a round from its start to the blast and watches the next. A match in the page
   is `game.net.sim`: a script puts the player where a picture needs them (`sim.sab`).
+- **Dangerous goods** (`shared/goods.js`) is a match option, `opts.goods`, never a mission's. Which props are hazards
+  is `hazard` in `PROP_DEFS` (`shared/props.js`); `levelHazards(level)` lists a level's, and a hazard's number in that
+  list is how the sim and a client name it to each other. With the option the world is built from
+  `levelColliders(level, true)`: a hazard's box carries its number (`World.raycast` gives it back as `hazard`), a fuel
+  can, no solid otherwise, gets a box that stops bullets and nothing else, and a hazard that has gone off is taken out
+  of the world (`World.switchBox`) until it is back. The bots' grid is not rebuilt for it. Without the option none of
+  this is there: the colliders, and with them sim-test's seeded numbers, are what they were. A client names the
+  hazard its shot ended on (`g` in the `fire` message) and the sim judges that as it judges a hit on a soldier
+  (`Goods.claims`). sim-test plays the rules on a yard it builds for each case (`yard`) and then ten minutes of bots
+  a level with the option on: after a change to a level's hazards, read that line. In such a test leave a second
+  between two weapons of one shooter: the account that paces a player's fire (`pace`) is one for all their weapons,
+  and a shot it holds back lands a few ticks later.
 - **Storeys.** A level of several floors lists their heights as `floors` (Highrise, `shared/levels/highrise.js`).
   `node scripts/storeys.mjs <level>` counts what its plan gives: the floor of each storey, the ways and openings
   between each two, how open each floor is (the mean free line along it at chest height: a stack or a wall

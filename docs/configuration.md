@@ -20,7 +20,7 @@ node server/index.js --port 9000 --mode dm --fill 24 --skill hard
 
 `GET /status` returns the open rooms as JSON, one object each: `room` (its name), `mode`, `level`, `players` (the
 humans in it), `names` (their callsigns), `bots`, `max` (the cap), `recommended` (the level's suggested size) and
-`phase` (`play` or `end`). A match adds `left` (seconds), `score` (`[BLUE, RED]`: kills, or captures in capture the flag; the leader's kills in a
+`phase` (`play` or `end`), and `goods` (`true` when it is played with dangerous goods). A match adds `left` (seconds), `score` (`[BLUE, RED]`: kills, or captures in capture the flag; the leader's kills in a
 deathmatch) and `limit`; a Sabotage room has no `left`, and adds `round` and the rounds won as `score`; a co-op room
 adds `stage` and `stages` instead. Any web page may read it: the menu on
 another host lists this server's rooms when a player names it under Server.
@@ -51,6 +51,7 @@ it asks (every 3 s, every 15 s while the server does not answer) is `EVERY` and 
 | `round` | Round | Sabotage: the seconds a round lasts, 60–360. Default 240 |
 | `fill` | Fill to | Players that bots fill the room up to, 0–64 |
 | `level` | Level | Level id: `drydock`, `breakers`, `crosswind`, `ropewalk` or `highrise`. A co-op room always plays Drydock, the level with the mission |
+| `goods` | | `1`: the room is played with dangerous goods, in any mode but co-op. Anything else, or nothing: without |
 
 ## 3. Player
 
@@ -124,11 +125,14 @@ restart the server.
 | Where a level's two sites are | `sites` in the level's file under `shared/levels/`. `node scripts/sites.mjs <level> x,z x,z` prints what a pair is worth; `node scripts/sim-test.mjs` holds every level to `RULES` there |
 | What the sites and the charge look like, and how fast a set charge flashes and ticks | `CHARGE` in `client/src/charge.js` |
 | The view of a player who is down in Sabotage | `WATCH` in `client/src/game.js` |
+| Dangerous goods: a hazard's strength, the hiss, the blast's damage by distance, when a hazard comes back | `GOODS` in `shared/goods.js`; what a kind of hazard does differently (a fuel can's smaller blast) and the name a player reads: `KINDS` there |
+| Which props are hazards, and of which kind | `hazard` in a prop's entry in `PROP_DEFS` (`shared/props.js`). A plain barrel has none: it is cover |
+| What a blast does at a distance and behind cover, for dangerous goods and for the charge of Sabotage | `blastAt` and `reached` in `shared/blast.js` |
 | Weapons: damage, fire rate, magazine, pellets, reload, recoil, spread | `WEAPONS` in `shared/weapons.js`. `node scripts/ballistics.mjs` prints what the table does to a target |
 | How spread adds up; how fast a kick lands, how much of it sights and crouching leave, how fast the view comes back | `spreadOf` and `RECOIL` in `shared/weapons.js` |
 | What a player's shot can hit on a soldier | `HIT`, `HEAD` and `HEAD_R` in `client/src/characters.js` |
 | What a bot's shot can hit | `hitCharacter` in `shared/collision.js` |
-| Which shots the server refuses: rate, range, line of sight, and how far it trusts the client's own account | `humanFire` and `judge` in `shared/sim.js` |
+| Which shots the server refuses: rate, range, line of sight, and how far it trusts the client's own account | `humanFire` and `judge` in `shared/sim.js`; for a hit on a hazard, `Goods.claims` in `shared/goods.js` |
 | How many shots that arrive in one bunch the server accepts (a second's worth), and how fast it lets them out (twice the weapon's rate) | `credit` in `humanFire`, and `pace`, in `shared/sim.js` |
 | What the server logs as odd for a player, how often it looks, and how many messages a second a client may send | `ODD`, `LOOK` and `FLOOD` in `server/index.js` |
 | What a player's client reports to the server and how often; what counts as a slow frame or a late snapshot | `EVERY`, `SLOW` and `DRY` in `client/src/health.js` |
