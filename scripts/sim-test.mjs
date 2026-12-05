@@ -848,9 +848,11 @@ for (const level of Object.values(LEVELS)) {
     console.log('  the rim: ' + walks + ' runs outwards with jumps, from every face of every floor: ' + (out.length ? out.length + ' leave the map: ' + out.slice(0, 4).join('; ') : 'nobody leaves the map'));
     if (need.closed && out.length) bad(out.length + ' places where a soldier who runs and jumps outwards leaves the map: ' + out.slice(0, 4).join('; ')); }
 
-  // the bases: twenty matches of capture the flag, bots alone. BLUE starts every one of them at the lower base.
-  { const caps = [0, 0, 0]; let dry = 0, unfinished = 0;
-    for (let i = 0; i < 20; i++) {
+  // the bases: eighty matches of capture the flag, bots alone. BLUE starts every one of them at the lower base.
+  // Eighty, because twenty tell too little: four twenties on one plan gave the lower base 58, 62, 40 and 49% of the
+  // captures (53% of 211 together), and a mark of 40 to 60% on twenty failed or passed by the luck of the seed.
+  { const caps = [0, 0, 0], MATCHES = 80; let dry = 0, unfinished = 0;
+    for (let i = 0; i < MATCHES; i++) {
       const back = seeded(20261210 + i * 7919); let takes = 0;
       const s = new GameSim({ level: level.id, mode: 'ctf', fill: need.players, skill: 'normal' }, { send() {}, broadcast: (msg) => { if (msg.t === 'flag' && msg.ev === 'take') takes++; } });
       s.balanceBots(0);
@@ -858,7 +860,7 @@ for (const level of Object.values(LEVELS)) {
       back(); caps[1] += s.teamScore[1]; caps[2] += s.teamScore[2]; if (!takes) dry++; if (s.phase === 'play') unfinished++;
     }
     const all = caps[1] + caps[2], low = all ? caps[1] / all : 0;
-    console.log('  capture the flag, twenty matches of ' + need.players + ' bots: the lower base took ' + caps[1] + ' of ' + all + ' captures (' + Math.round(low * 100) + '%), the upper ' + caps[2] + '; ' + unfinished + ' matches ran their ten minutes out');
+    console.log('  capture the flag, ' + MATCHES + ' matches of ' + need.players + ' bots: the lower base took ' + caps[1] + ' of ' + all + ' captures (' + Math.round(low * 100) + '%), the upper ' + caps[2] + '; ' + unfinished + ' matches ran their ten minutes out');
     if (low < 0.4 || low > 0.6) bad('the lower base took ' + Math.round(low * 100) + '% of the captures: 40% to 60% is the mark');
     if (dry) bad(dry + ' matches of capture the flag saw no flag taken'); }
 }

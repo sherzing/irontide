@@ -262,7 +262,11 @@ needs neither a browser nor the assets goes into the workflow too.
   has no cell (a slot a soldier wide between a stair and a rail holds whoever steps off the stair, bot or player).
   Keep a gap between two things under 0.5 m or over 1.6 m. And a soldier stands on any top, however thin: a
   12 cm wall, a rail, a slab's edge flush with a wall's face. Below a place to drop from, keep the floor clear for
-  four metres or build what stands there up to the slab; let a hole reach 0.1 m under the wall it ends at; and close a
+  four metres or build what stands there up to the slab; let a hole reach 0.1 m under the wall it ends at; where a
+  stair or a ramp climbs beside a rail, make the rail's solid 0.25 m thicker towards the climber (`rail(..., over)`
+  in `shared/levels/highrise.js`), or the slab's edge behind the thin rail is a top he catches in a jump and stands
+  on in the air: a soldier lands on any top within a step above his feet that he touches, and pressed against a
+  thing he reaches a fifth of a metre past its face before he is pushed back; and close a
   stair's side with one screen as high as its head, never with a rail that follows its steps. `level-map` draws one plan a floor, `level-lines` the
   longest line on each floor and between floors. Whoever is above is quicker down than the other is up: a base on
   an upper floor wins more flags, and the plan has to give that back (D-143).

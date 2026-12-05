@@ -34,13 +34,18 @@ const flip = (s, v) => (s < 0 ? -v : v);
 const DIRS = { 'x+': 'x-', 'x-': 'x+', 'z+': 'z-', 'z-': 'z+' };
 const turned = (s, dir) => (s < 0 ? DIRS[dir] : dir);
 
+const LEDGE = 0.25;      // how far a slab's edge must lie behind what stops a soldier who climbs beside it, m
 /**
  * A rail: stops a soldier, not a bullet and not a look. From (x0, z0) to (x1, z1) along one axis, h m up from y. What
  * stops him is a solid that is not drawn; what is drawn is posts, two tubes, a toe board and a panel of mesh.
  */
-const rail = (x0, z0, x1, z1, y, h = 1.1) => {
-  const t = 0.04, alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0), o = { visible: false, bullet: false, sight: false, railing: true };
-  if (alongX) box(x0, z0 - t, x1, z0 + t, y, y + h, 'grid', o); else box(x0 - t, z0, x0 + t, z1, y, y + h, 'grid', o);
+const rail = (x0, z0, x1, z1, y, h = 1.1, over = 0) => {
+  // over: 1 or -1 when a stair or a ramp climbs beside the rail on that side of it (towards +z, or +x). There the
+  // solid is LEDGE m thicker. A soldier catches any top within a step above his feet that he touches, and pressed
+  // against a rail he reaches a fifth of a metre past its face before he is pushed back: with a thin rail on a slab's
+  // edge he caught that edge in a jump and stood on it in the air, and a bot that did stood there (floor-test).
+  const t = 0.04, alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0), o = { visible: false, bullet: false, sight: false, railing: true }, lo = t + (over < 0 ? LEDGE : 0), hi = t + (over > 0 ? LEDGE : 0);
+  if (alongX) box(x0, z0 - lo, x1, z0 + hi, y, y + h, 'grid', o); else box(x0 - lo, z0, x0 + hi, z1, y, y + h, 'grid', o);
   dress('guardrail', { a: [x0, z0], b: alongX ? [x1, z0] : [x0, z1], y, h });
 };
 /** A screen of mesh between two points along one axis, from y0 up to y1: a rail as high as it needs to be. */
@@ -197,17 +202,17 @@ for (const s of [1, -1]) {
   const r = (x0, z0, x1, z1, yy) => rail(flip(s, x0), flip(s, z0), flip(s, x1), flip(s, z1), yy);
   // the steel stair on the open edge: no rail on its outer side. Its notch is railed on the inner side and over its foot.
   { const st = flight(s, -16, 14.1, 'x+', 1.4, 13, 0.36, 'plate'), zi = flip(s, 13), zo = flip(s, 15);
-    rail(st.foot[0], zi, st.head[0], zi, up); rail(st.foot[0], Math.min(zi, zo), st.foot[0], Math.max(zi, zo), up); }
+    rail(st.foot[0], zi, st.head[0], zi, up, 1.1, Math.sign(zo - zi)); rail(st.foot[0], Math.min(zi, zo), st.foot[0], Math.max(zi, zo), up); }
   // the ramp of planks through its hole, walked as fine steps: railed on both long sides and over its foot
   { const st = flight(s, -13.6, -10.2, 'x+', 1.6, 16, 0.4, 'timber'), za = flip(s, -11.4), zb = flip(s, -9);
-    rail(st.foot[0], za, st.head[0], za, up); rail(st.foot[0], zb, st.head[0], zb, up); rail(st.foot[0], Math.min(za, zb), st.foot[0], Math.max(za, zb), up); }
+    rail(st.foot[0], za, st.head[0], za, up, 1.1, Math.sign(zb - za)); rail(st.foot[0], zb, st.head[0], zb, up, 1.1, Math.sign(za - zb)); rail(st.foot[0], Math.min(za, zb), st.foot[0], Math.max(za, zb), up); }
   // the wide ramp. The floor above looks down on its upper seven metres over a rail on three sides; its head is open.
   // Two formwork panels stand across it, one from each side, each 2 m of its 5: cover for whoever climbs. Each
   // reaches the slab above it: a top would hold whoever jumped onto it from higher up the ramp.
   { const zs = s > 0 ? 1 : -1, base = s > 0 ? F1 : F2, za = zs * (WIDE.z - WIDE.w / 2), zb = zs * (WIDE.z + WIDE.w / 2), stepAt = (x) => base + (RISE / WIDE.n) * Math.floor((x - WIDE.x0) / WIDE.run);
     stairs(WIDE.x0 + WIDE.run / 2, zs * WIDE.z, 'x+', WIDE.w, RISE, WIDE.n, 'ply', WIDE.run, base);
     for (const st of L.solids.slice(-WIDE.n)) st.tint = PLY;                                       // sheets of ply on a frame: pale, where sawn boards would stand as a dark wall at its high end
-    rail(WIDE.over, za, WIDE.x1, za, up); rail(WIDE.over, zb, WIDE.x1, zb, up); rail(WIDE.over, Math.min(za, zb), WIDE.over, Math.max(za, zb), up);
+    rail(WIDE.over, za, WIDE.x1, za, up, 1.1, Math.sign(zb - za)); rail(WIDE.over, zb, WIDE.x1, zb, up, 1.1, Math.sign(za - zb)); rail(WIDE.over, Math.min(za, zb), WIDE.over, Math.max(za, zb), up);
     for (const [x, from, to, top] of [[-3.25, za, za + zs * 2, up - T], [1.75, zb - zs * 2, zb, up + CLEAR]]) wall('z', x, Math.min(from, to), Math.max(from, to), stepAt(x), top, 0.12, 'formply');
     dress('nosing', { x0: WIDE.x0, z: zs * WIDE.z, w: WIDE.w, n: WIDE.n, run: WIDE.run, rise: RISE / WIDE.n, y0: base }); }
   // the well: railed on three sides and open at the end towards the middle, for whoever wants to drop. Below that end
@@ -227,7 +232,8 @@ for (const s of [1, -1]) {
 for (const e of [-1, 1]) {
   const xo = e * 24.4, xi = e * 22, lane = e < 0 ? [-24.4, -23.2] : [23.2, 24.4];
   for (const lv of [F1, F2, F3]) {
-    const holes = lv === F2 ? [[lane[0], -7, lane[1], -2.32]] : lv === F3 ? [[lane[0], 2.32, lane[1], 7]] : [];
+    const w0 = lane[0] - (e > 0 ? LEDGE : 0), w1 = lane[1] + (e < 0 ? LEDGE : 0);      // a flight's well reaches under the rail beside it: the boards end short of where a climber touches
+    const holes = lv === F2 ? [[w0, -7, w1, -2.32]] : lv === F3 ? [[w0, 2.32, w1, 7]] : [];
     slab(lv, Math.min(xo, xi), -9, Math.max(xo, xi), 9, holes, 'timber', { tint: BOARD }, 0.1);
   }
   // its outer face and both ends are closed by one screen of mesh from the lowest deck to above the highest rail: a rail

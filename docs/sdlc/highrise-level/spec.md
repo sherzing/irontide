@@ -110,8 +110,9 @@ it); `scripts/storeys.mjs`; `client/src/characters.js` and `crewkit.js` only if 
      (17 of 378 in the seeded match).
    - *The edge.* From every face of every floor and of the deck a soldier runs outwards for 3 s, jumping all the
      way (74 runs): afterwards he is alive and stands no lower than the lowest floor.
-   - *The bases.* Twenty seeded capture-the-flag matches with 18: each base takes 40 to 60% of all captures
-     (printed), and every match sees a take.
+   - *The bases.* Eighty seeded capture-the-flag matches with 18: each base takes 40 to 60% of all captures
+     (printed), and every match sees a take. Eighty, since twenty tell too little: on one and the same plan four
+     twenties gave the lower base 58, 62, 40 and 49% (D-159).
    - *Walks.* On foot, each side needs the same time to the middle floor's middle, give or take 2 s (printed).
 2. **`node scripts/floor-test.mjs`** ends with `floor ok` with the level included, and its perch list is empty.
 3. **`node scripts/level-lines.mjs highrise`**: no line from one base to the other.
