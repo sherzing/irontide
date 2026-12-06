@@ -8,16 +8,17 @@ import { reached, hurt, blastAt } from './blast.js';
  * strength: the damage a hazard takes before it goes off. A round does its weapon's `dmg` to it at any distance the
  * weapon reaches: two rounds of the carbine, one of the marksman's rifle, three pellets of the shotgun.
  * hiss: s between the hit that breaks a hazard and its blast; chain: the same for one that another's blast broke.
- * full, reach: the blast does 100 damage within `full` m of the hazard's middle and nothing beyond `reach` m.
+ * full, reach: the blast does 100 damage within `full` m of the hazard's middle and nothing beyond `reach` m (2.5 and
+ * 7 m as first built; the owner, having played it, wanted it about 40% wider, D-161; a fuel can grew by as much).
  * back: s after its blast a hazard stands there again, or as soon after as nobody is within `clear` m of it.
  */
-export const GOODS = { strength: 40, hiss: 0.7, chain: 0.25, full: 2.5, reach: 7, back: 90, clear: 12 };
+export const GOODS = { strength: 40, hiss: 0.7, chain: 0.25, full: 3.5, reach: 9.8, back: 90, clear: 12 };
 /** The kinds of hazard (`hazard` in PROP_DEFS): the name a player reads, and what a kind does differently from GOODS. */
 export const KINDS = {
   gas: { name: 'gas cylinder' },
   cart: { name: 'welding cart' },
   drum: { name: 'fuel drum' },
-  can: { name: 'fuel can', full: 1.5, reach: 4 },
+  can: { name: 'fuel can', full: 2.1, reach: 5.6 },
 };
 export const THERE = 0, HISS = 1, GONE = 2;      // a hazard: standing there, broken and about to go off, or gone until it comes back
 

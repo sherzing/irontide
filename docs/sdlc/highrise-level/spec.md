@@ -4,7 +4,8 @@ status: accepted 2026-12-03: the owner answered the grill's three points (D-126)
 build of the blockout (D-143): the scaffolds, the upper floor's rooms, where the upper stand is, and three of the
 bots' measures · changed 2026-12-05 by the owner after playing it (D-147): a net round every floor, nobody falls
 off the map; a wide ramp between each two floors to fight on · changed 2026-12-05 by the owner (D-149): open
-floors, with few things standing about · stage 3, the looks, built 2026-12-05 (D-150) · named Highrise 2026-12-05 (D-157) · bead irontide-r6g · needs
+floors, with few things standing about · stage 3, the looks, built 2026-12-05 (D-150) · named Highrise 2026-12-05 (D-157) · the owner played the finished level 2026-12-06: "highrise is good, ship it" (D-162); stage 4, the
+frame rate with twenty soldiers, is still to do · bead irontide-r6g · needs
 [floors](../floors/spec.md)
 
 ## Words

@@ -63,7 +63,7 @@ one is set. Bots carry, set, disarm and cover.
 **Dangerous goods** is an option of a match, off until it is ticked where the match is set up: with a quick match's
 options, or with what a new room is opened with. With it on, the gas cylinders, welding carts, fuel cans and red fuel
 drums of a level go off when shot. Two rounds of the carbine break one; it hisses for 0.7 s, a flame at its valve, and
-then its blast kills within 2.5 m and hurts out to 7 m (a fuel can: 1.5 m and 4 m): the other side, the own side and
+then its blast kills within 3.5 m and hurts out to 9.8 m (a fuel can: 2.1 m and 5.6 m): the other side, the own side and
 whoever shot, but nobody behind something solid. A hazard beside it follows. It is gone then, and stands there again
 after 90 s, once nobody is within 12 m. A red barrel with the yellow warning mark is a fuel drum; the blue barrels
 are plain cover. Bots do not aim at hazards, and their bullets count.

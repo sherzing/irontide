@@ -21,7 +21,7 @@ const MODES = { dm: 'Deathmatch', tdm: 'Team deathmatch', ctf: 'Capture the flag
 const WATCH = { after: 2.2, back: 2.7, up: 0.6, head: 1.55, ease: 9 };
 const FLAG_AT = ['home', 'held', 'down'];      // HOME, HELD, DOWN as the match header's pennants name them
 /** Dangerous goods: a blast shakes the view of a player within `shake` m; `loud`: its bang beside the charge of Sabotage (1); blasts within `row` s of each other are one row, drawn with less smoke each. */
-const BANG = { shake: 12, loud: 0.6, row: 0.12, full: 2.5 };
+const BANG = { shake: 17, loud: 0.6, row: 0.12, full: 2.5 };
 
 export class Game {
   constructor(ctx) {

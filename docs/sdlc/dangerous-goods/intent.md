@@ -1,6 +1,7 @@
 # Dangerous goods: intent
 
-status: accepted 2026-12-03: the owner answered the grill's seven points (D-116) · bead irontide-gii
+status: done 2026-12-06: built, played by the owner and shipped (D-160) · accepted 2026-12-03: the owner answered
+the grill's seven points (D-116) · bead irontide-gii
 
 ## Problem
 

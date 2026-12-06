@@ -13,7 +13,7 @@ const NONE = new THREE.Matrix4().makeScale(0, 0, 0);      // an instance that is
  * long each lasts, s, and how wide it gets, m. smoke: the same for what rolls up after it. sparks: how many fly.
  * flash: the size of the flash, the light it throws and for how long, s. scorch: the mark's width on the ground, m.
  */
-export const BLAST = { fire: { n: 5, life: [0.28, 0.46], wide: [2.2, 3] }, smoke: { n: 6, life: [2.2, 3], wide: [3, 4.2] }, sparks: 14, flash: { size: 3.4, light: 420, time: 0.14 }, scorch: 3.4 };
+export const BLAST = { fire: { n: 5, life: [0.28, 0.46], wide: [3.1, 4.2] }, smoke: { n: 6, life: [2.2, 3], wide: [4.2, 5.9] }, sparks: 14, flash: { size: 4.8, light: 420, time: 0.14 }, scorch: 4.8 };      // widths 40% up with the blast's reach (D-161)
 /** The flame of a hiss: parts a second, how fast they leave the valve, m/s, how long each lasts, s, and how wide it gets, m. */
 export const JET = { rate: 150, speed: [6, 10], life: [0.1, 0.2], wide: 0.3 };
 const PUFFS = 36;       // puffs of fire and smoke that may show at once; a row of ten hazards uses them all

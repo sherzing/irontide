@@ -942,19 +942,19 @@ console.log('\nDangerous goods: hazards that go off when shot, in a match opened
       said.push('once: the blast comes ' + GOODS.hiss + ' s after the breaking hit; hits during the hiss, a second blast and a second shooter in the same tick change nothing, the first has it'); }
 
     // the numbers, in the open; and a fuel can's
-    { const D = [1, 2.5, 4.75, 7, 7.5], want = [100, 100, 50, 0, 0];
+    { const D = [1, 3.5, 6.65, 9.8, 10.5], want = [100, 100, 50, 0, 0];
       yard((K) => { K.prop('propane_tank', 0, 0); K.prop('metal_jerrycan', 0, 25); });
       const { s, log, H, P } = game(6); put(s, 1, 20, 0);
       D.forEach((d, i) => { const r = planFor(H[0], d), a = i * 1.2566; put(s, i + 2, Math.sin(a) * r, Math.cos(a) * r); });
       shoot(s, 1, 0, 'marksman'); go(s, GOODS.hiss + 0.1);
       const hit = new Map(blasts(log, 0)[0]?.hit), got = D.map((d, i) => hit.get(i + 2) || 0), hp = D.map((d, i) => (P(i + 2).alive ? Math.round(P(i + 2).hp) : 0));
       if (got.join() !== want.join() || hp.join() !== want.map((v) => 100 - v).join()) bad('soldiers in the open at ' + D.join(', ') + ' m take ' + got.join(', ') + ' and are left with ' + hp.join(', '));
-      const C = [1.5, 2.75, 4]; go(s, 4); for (let i = 2; i <= 6; i++) put(s, i, 50, 30); put(s, 1, 20, 25);
+      const C = [2.1, 3.85, 5.6]; go(s, 4); for (let i = 2; i <= 6; i++) put(s, i, 50, 30); put(s, 1, 20, 25);
       C.forEach((d, i) => { const r = planFor(H[1], d); put(s, i + 2, r, 25); });
       const n0 = log.goods.length; shoot(s, 1, 1, 'marksman'); go(s, GOODS.hiss + 0.1);
       const canHit = new Map(log.goods.slice(n0).find((m) => m.ev === 'blast')?.hit), canGot = C.map((d, i) => canHit.get(i + 2) || 0);
       const can = s.world.boxes.find((b) => b.hazard === 1), stood = s.world.blocked(0, 0.02, 25, 1.8);
-      if (canGot.join() !== '100,50,0' || KINDS.can.full !== 1.5 || KINDS.can.reach !== 4) bad('a fuel can hurts soldiers at ' + C.join(', ') + ' m by ' + canGot.join(', '));
+      if (canGot.join() !== '100,50,0' || KINDS.can.full !== 2.1 || KINDS.can.reach !== 5.6 || GOODS.full !== 3.5 || GOODS.reach !== 9.8) bad('a fuel can hurts soldiers at ' + C.join(', ') + ' m by ' + canGot.join(', '));
       if (can.solid || can.sight || stood) bad('a fuel can is in a soldier\'s way with the option on');
       said.push('the numbers: soldiers in the open at ' + D.join(', ') + ' m take ' + got.join(', ') + '; a fuel can gives ' + canGot.join(', ') + ' at ' + C.join(', ') + ' m'); }
 
@@ -980,7 +980,7 @@ console.log('\nDangerous goods: hazards that go off when shot, in a match opened
 
     // a chain: five cylinders 0.75 m apart, all of it to the first shooter's account; a wall between two stops it
     { yard((K) => { for (let i = 0; i < 5; i++) K.prop('propane_tank', i * 0.75, 0); K.prop('propane_tank', 0, 20); K.prop('propane_tank', 0, 22); K.box(-2, 20.9, 2, 21.1, 0, 2, 'wall'); });
-      const { s, log, H, P } = game(2); put(s, 1, -10, 0); put(s, 2, 9, 0);      // the other player stands 6 m beyond the last of the row, out of the first one's reach
+      const { s, log, H, P } = game(2); put(s, 1, -10, 0); put(s, 2, 11, 0);      // the other player stands 8 m beyond the last of the row, out of the first one's reach
       const t0 = s.time; shoot(s, 1, 0, 'marksman'); go(s, 3);
       const each = [0, 1, 2, 3, 4].map((k) => blasts(log, k)), last = Math.max(...each.map((b) => b[0]?.at ?? 1e9)) - t0;
       if (each.some((b) => b.length !== 1) || last > 1.2 + 1e-6 || each.some((b) => b[0].by !== 1)) bad('a row of five: they went off ' + each.map((b) => b.length).join(', ') + ' times, the last ' + last.toFixed(2) + ' s after the hit that broke the first');
@@ -1077,9 +1077,17 @@ console.log('\nDangerous goods: hazards that go off when shot, in a match opened
     } });
     m.addPlayer(1, 'T');
     if (m.goods.list.length !== hazards.length || m.goods.list.some((h) => !h.box)) bad(where + 'not every hazard has its box in the world');
+    // a spawn point: every hazard that reaches it gone off at once leaves a soldier of full health alive there
+    let worst = 0;
+    for (const k of ['dm', 'team1', 'team2', 'base1', 'base2']) for (const p of level.spawns[k] || []) {
+      const y = p.y || level.bounds.groundY || 0; let sum = 0;
+      for (const h of m.goods.list) { const amt = blastAt(Math.hypot(p.x - h.x, y + 1.2 - h.y, p.z - h.z), h.full, h.reach); if (amt > 0 && (bare.los(h.x, h.y, h.z, p.x, y + 1.2, p.z, 'bullet') || bare.los(h.x, h.y, h.z, p.x, y + 1.58, p.z, 'bullet'))) sum += amt; }
+      worst = Math.max(worst, sum);
+      if (sum >= 100) bad(where + 'the hazards in reach of the spawn point at (' + p.x.toFixed(1) + ', ' + p.z.toFixed(1) + ') do ' + sum + ' together: whoever starts there can be killed before they move');
+    }
     const floor = watchFloor(m), secs = hazards.length ? 600 : 30, r = run(m, secs, floor.tick);
     back();
-    console.log('  ' + level.name + ', ' + rec.max + ' players for ' + secs + ' s: ' + hazards.length + ' hazards, ' + n.hiss + ' broken, ' + n.blast + ' gone off, ' + n.back + ' back; ' + n.hurt + ' soldiers hurt by a blast, ' + n.byBlast + ' of ' + n.kills + ' kills by one; bots: ' + floor.say() + '; ' + r.ms.toFixed(2) + ' ms per tick');
+    console.log('  ' + level.name + ', ' + rec.max + ' players for ' + secs + ' s: ' + hazards.length + ' hazards (all in reach of a spawn point do ' + worst + ' at the most), ' + n.hiss + ' broken, ' + n.blast + ' gone off, ' + n.back + ' back; ' + n.hurt + ' soldiers hurt by a blast, ' + n.byBlast + ' of ' + n.kills + ' kills by one; bots: ' + floor.say() + '; ' + r.ms.toFixed(2) + ' ms per tick');
     if (!(n.kills > rec.max * secs / 180) || !floor.ok) bad(where + n.kills + ' kills' + (floor.ok ? '' : ', ' + floor.why()));
     if (n.blast > n.hiss || n.back > n.blast) bad(where + n.hiss + ' broken, ' + n.blast + ' gone off, ' + n.back + ' back');
   }
