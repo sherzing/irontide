@@ -1,6 +1,6 @@
 # IRONTIDE
 
-Browser first-person shooter (three.js / WebGL2). Four levels, a training range and four ways to play:
+Browser first-person shooter (three.js / WebGL2). Five levels, a training range and four ways to play:
 
 | Level | Size | Suits | Setting |
 | --- | --- | --- | --- |

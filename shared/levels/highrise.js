@@ -397,6 +397,10 @@ export default {
   // With both stands as deep, twenty seeded matches of bots give the upper base 35 captures of 58; so, 28 of 56.
   flags: { 1: [-16.5, 0, F1], 2: [15, 0, F3] },
   swapSides: true,                                     // the upper base has the high ground: the sides change bases with every new match
+  // Sabotage: where the charge may be set. Both on the upper floor, by RED's base: the attackers start two floors
+  // below, and only up here are the defenders 4 to 10 s ahead of them (on the middle floor 1 to 4 s, on the lowest
+  // none). A by the head of the north-east stair, B in the south-east corner (node scripts/sites.mjs highrise).
+  sites: [{ id: 'A', x: 9, z: -12, y: F3 }, { id: 'B', x: 18, z: 12, y: F3 }],
   spawns: {
     dm: [
       spawn(-20, -12, 120, F1), spawn(-16, 11.5, 60, F1), spawn(6, 9.5, 180, F1), spawn(3, -11.5, 180, F1), spawn(20, 12, -60, F1), spawn(16, -11, -120, F1), spawn(-9.5, -4, 90, F1), spawn(9.5, 4, -90, F1),
