@@ -73,7 +73,7 @@ the record in `irontide.coach`) becomes the first player on the first load.
 | Graphics (`quality`) | `auto`, `uhd770`, `low`, `medium`, `high`, `ultra`. `auto` starts on a setting picked by the graphics chip's name and steps it down when the frame rate does not hold; the setting it is on is kept in `auto`. A setting chosen by name is never changed | `auto` |
 | Dynamic resolution (`dynres`) | `on`, `off` | `on` |
 | Frame rate readout (`perf`), also the P key and the pause screen | `off`, `on` | `off` |
-| Trace pauses and shots (`trace`), also on the pause screen: a frame that comes late, the pause screen opening without Esc, a wait for the server's snapshots and a shot that passed an enemy (with the reason) are shown in a corner; these and every shot, with where the shooter and the target stood, are written to the log of the server that served the page (`client/src/trace.js`, `client/src/shotlog.js`) | `off`, `on` | `off` |
+| Trace pauses and shots (`trace`), also on the pause screen: a frame that comes late, the mouse let go (the pause screen, with the keys, buttons and loss of focus the page saw around it), a wait for the server's snapshots and a shot that passed an enemy (with the reason) are shown in a corner; these, every change of the drawn size (with the governor's reason), what each load of a level cost (`client/src/loadcost.js`) and every shot, with where the shooter and the target stood, are written to the log of the server that served the page (`client/src/trace.js`, `client/src/shotlog.js`) | `off`, `on` | `off` |
 | Mouse sensitivity (`sens`) | 2–40 | 14 |
 | Invert mouse up / down (`invertY`) | `off`, `on` | `off` |
 | Aim (`aim`): how the key or button for Aim works | `toggle` (click on, click off), `hold` | `toggle` |
@@ -157,7 +157,7 @@ restart the server.
 | The default key of a control, or a new control | `ACTIONS` in `client/src/binds.js`; a key that can never be assigned: `refused` there |
 | Which setting a graphics chip starts on under Auto | `pickQuality` in `client/src/engine.js` |
 | The order Auto steps down in | `QUALITY_ORDER` in `client/src/engine.js` |
-| The frame rate the governor holds, the size of its steps | `BEAT` and `STEP` in `client/src/engine.js`; the rest of its timing in `Engine.adapt` |
+| The frame rate the governor holds, the size of its steps, the frames it leaves undrawn to ask whether the drawing is late | `BEAT`, `STEP` and `UNDRAWN` in `client/src/engine.js`; the rest of its timing in `Engine.adapt` |
 | The frame rates the UHD 770 setting must reach on that chip | `MEAN` and `STRETCH` in `scripts/rate-test.mjs` (a whole match under a 60 Hz clock); `BAR` in `scripts/cost.mjs` (what the chip can do with the frame-rate limit lifted) |
 | How far a picture may be off its reference before the look check fails | `FIELD` and `SAME` in `scripts/look-test.mjs` |
 | Textures and models to download | lists at the top of `scripts/fetch-assets.mjs` |

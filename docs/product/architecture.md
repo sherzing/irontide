@@ -27,7 +27,8 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   bots together (`MAX_PLAYERS`); each level recommends a smaller range.
 - **Who decides a hit.** The shooter's client tests its shot against capsules on the target's bones and claims the
   hit. The server refuses only what cannot be (`humanFire`) and logs a client that looks odd. Bots' shots are
-  decided in the sim against three upright volumes.
+  decided in the sim against three upright volumes. A bullet is instant and straight: it hits in the frame it is
+  fired, with no flight time and no drop (D-113 keeps it so for now).
 - **Levels are data** (`shared/levels/`). What a player can touch is a solid; `dressing` is looks only, built by the
   client.
 - **The client** renders and plays sound; it holds no rules. Sound is synthesised, weapons are modelled in code,
@@ -48,6 +49,10 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   shot with where the shooter and the target stood and, for one that passed an enemy, the reason. A hit the sim
   takes back is reported through `GameSim.odd` to its host: the page's trace in a solo mode, the server's log in
   multiplayer.
+- **A load's cost** (`client/src/loadcost.js`): when `loadLevel` ends, the page counts the seconds and reads from
+  the browser's record of each file (Resource Timing) what came over the wire and what came from its cache. The
+  line shows in the menu and on the pause screen, and with the trace on goes to the server's log with where the
+  seconds went. `node scripts/load-test.mjs` holds it against the browser's network record.
 - **Players** (`client/src/profiles.js`, the panel in `profileui.js`): several people take turns in one browser,
   each under a name with their own settings, controls, crew and coach record. The game works with one settings
   object; `profiles.js` says which part is the machine's (graphics, readouts, volume, the server's address) and
@@ -67,7 +72,11 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   ground (the lamp map) instead of kept as lights, the picture is at most 1536x864 pixels, edges are smoothed in the
   last pass. Slice: `docs/sdlc/office-graphics/`.
 - **The frame-rate governor** (`Engine.adapt`) counts the frames that missed the screen's beat and asks whether the
-  drawing is what is late before it draws smaller; what holds a frame back elsewhere changes nothing.
+  drawing is what is late before it draws smaller: where that is in doubt it leaves four frames undrawn and
+  looks, by the wall clock, whether the next comes sooner. What holds a frame back elsewhere changes nothing,
+  and a browser or screen that shows only every second beat sets the beat held. Under the pause screen it
+  does not judge: the browser blurs the picture there, and the size stays what the match left. Each change of
+  the size is a line in the trace. `node scripts/governor-test.mjs` runs it against machines made of numbers.
 - **Weathering** (stains, streaks, puddle shapes) is read from two noise textures the game draws once at start.
 - **Video memory.** A page keeps every level it has built, but only the one on screen holds the graphics card: a
   level left behind frees what only it draws, and a new sky frees the old (`built.free()`, `loadEnvironment`). One

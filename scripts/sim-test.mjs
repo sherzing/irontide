@@ -7,6 +7,7 @@ import { PLAYER, LEAN, leanBits, leanShift } from '../shared/collision.js';
 import { WEAPONS, WEAPON_ORDER, HEARD, CARRY, heard, carries } from '../shared/weapons.js';
 import { GAIT, SKILLS, skillAt } from '../shared/bots.js';
 import { CTF, HOME, HELD, DOWN } from '../shared/ctf.js';
+import { seeded, watchFloor } from './floor.mjs';
 
 const count = {};
 const tally = (m) => { count[m.t] = (count[m.t] || 0) + 1; };
@@ -15,7 +16,7 @@ const mk = (opts, loud = false) => new GameSim(opts, {
   broadcast: (m) => { tally(m); if (loud && ['mission', 'obj', 'match'].includes(m.t) && m.phase !== 'play') console.log('  >', JSON.stringify(m).slice(0, 140)); },
 });
 const fail = (msg) => { console.log('  FAIL', msg); process.exitCode = 1; };
-const run = (sim, seconds) => { const t0 = performance.now(); let ticks = 0; while (sim.phase === 'play' && ticks < 20 * seconds) { sim.tick(TICK); ticks++; } return { ticks, ms: (performance.now() - t0) / Math.max(1, ticks) }; };
+const run = (sim, seconds, each) => { const t0 = performance.now(); let ticks = 0; while (sim.phase === 'play' && ticks < 20 * seconds) { sim.tick(TICK); ticks++; each?.(); } return { ticks, ms: (performance.now() - t0) / Math.max(1, ticks) }; };
 
 for (const level of Object.values(LEVELS)) {
   const rec = recommendedPlayers(level);
@@ -63,11 +64,14 @@ for (const level of Object.values(LEVELS)) {
     if (!ok) fail(`${mode}: closest pair ${worst.toFixed(2)} m, badly placed ${misplaced}, duplicate names ${-names}`);
   }
 
-  // bots must find each other and stay on the floor
+  // Bots must find each other and stay on the floor (scripts/floor.mjs says what that means). The match is seeded, so
+  // that a failure repeats; node scripts/floor-test.mjs plays a hundred of them a level.
+  const back = seeded(20261202);
   const match = mk({ level: level.id, mode: 'dm', fill: rec.max, skill: 'normal', scoreLimit: 1e9 }); match.addPlayer(1, 'T');
-  const r = run(match, 180), es = [...match.ents.values()], kills = es.reduce((n, e) => n + e.kills, 0), off = es.filter((e) => e.bot && e.alive && !match.nav.walkable(e.x, e.z)).length;
-  console.log(`  dm with ${rec.max} players for 180 s: ${r.ms.toFixed(2)} ms per tick, ${kills} kills, bots off the floor ${off}`, kills > rec.max && off <= 1 ? 'OK' : '');
-  if (!(kills > rec.max) || off > 1) fail(`bot match: ${kills} kills, ${off} bots off the floor`);
+  const floor = watchFloor(match), r = run(match, 180, floor.tick), kills = [...match.ents.values()].reduce((n, e) => n + e.kills, 0);
+  back();
+  console.log(`  dm with ${rec.max} players for 180 s: ${r.ms.toFixed(2)} ms per tick, ${kills} kills, bots: ${floor.say()}`, kills > rec.max && floor.ok ? 'OK' : '');
+  if (!(kills > rec.max) || !floor.ok) fail(`bot match: ${kills} kills${floor.ok ? '' : `, ${floor.why()}`}`);
 }
 
 // ---- complete matches on the default level

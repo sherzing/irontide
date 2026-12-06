@@ -29,6 +29,13 @@ _Domain terms, one line each._
 - **Slide** — a crouch pressed in a sprint.
 - **Stand** — where a side's flag is at home in capture the flag. **Carrier** — the soldier who has a flag.
 - **Recommended size** — the player range a level suits, shown in the menu.
+- **Floor** — a storey of a level one can walk on, at its own height; the lowest is the ground floor. **Way** —
+  what joins two floors: a stair, a ramp, a hole to drop through.
+- **Perch** — a place a player can stand on and a bot cannot come to. The game is to have none.
+- **Dangerous goods** — a match option, off or on, that goes with any mode: with it on, hazards go off when shot.
+  **Hazard** — one such thing: a gas cylinder, a welding cart, a fuel can, a red fuel drum. **Hiss** — the
+  warning between the hit that breaks a hazard and its blast. **Blast** — damage to everyone near a point, less
+  with distance, none behind cover.
 
 ## The code
 
@@ -45,13 +52,25 @@ _Domain terms, one line each._
 - **UHD 770 setting** — the preset `uhd770`, made for the graphics built into Intel processors of office PCs.
 - **Dynamic resolution** — lowering the render resolution when frames get slow.
 - **Governor** — the part of the engine that does that: it counts frames that missed their beat and, when the
-  drawing is what is late, draws smaller, down to the preset's floor.
+  drawing is what is late, draws smaller, down to the preset's smallest size.
 - **Beat** — the screen's rhythm, 60 a second on most: a frame that misses its beat is shown one beat later.
-- **Floor** — the smallest size the governor may draw a preset at.
+- **Smallest size** — the fewest pixels the governor may draw a preset at (`floor` in a preset's options). Not
+  called "the floor" any more: a floor is a storey.
 - **Lamp map** — a map of a level's ground that says, for each spot, where its lamps are and how much light they
   give; the UHD 770 setting lights surfaces from it instead of from single lamps.
 - **Trace** — an option, off by default: what held a frame up, and every shot of the player, shown in a corner and
   written to the log of the server that served the page.
+- **Play time** — the time a player spends inside a match; the menu and a paused match against bots do not count.
+  **Play day** — a day on which a player was in at least one match.
+- **Player number** — a random number made once in a browser for one of its players, by which a server counts them.
+- **Room play**, **own play** — a match in a room on a server; a match that runs in the browser.
+- **Feedback** — what a player sends from inside the game: a kind, a text, and what the game adds by itself.
+- **Entry** — one piece of feedback as a server keeps it, with its **state**: sent, read, taken up, not now, done.
+- **Server owner** — whoever runs a server; on the owner's own server, the owner.
+- **Load cost** — what one load of a level took: the seconds, the megabytes downloaded, and how many of its files
+  the browser took from its cache. Shown in the menu and on the pause screen.
+- **First visit**, **repeat visit**, **return** — a level opened by a browser that holds none of its files; the page
+  opened again by a browser that holds them; a level opened again by a page that built it before, in the same visit.
 - **Shot record** — the trace's lines about shots: where the shooter and the target stood, what the shot did, and why
   it passed an enemy (the spread, cover, or the aim).
 - **Odd line** — a line in the server's log about a client whose shots or sound look wrong.
@@ -72,6 +91,8 @@ _Domain terms, one line each._
   rests; with the sight up a burst lands like the carbine's, a held trigger opens up.
 - **Put aside** — a weapon that is in the code and in nobody's hands and on no key (the submachine gun).
 - **Play-test** — a scripted match in a headless browser that must end with `errors: 0`.
+- **Blockout** — a level in plain blocks, with everything that can be touched and nothing that is only looks:
+  what the owner plays before a level gets its looks.
 - **Live port** — where friends play the build of `main`. **Preview port** — where unmerged work is shown.
 - **Deploy** — `main` built and the live server restarted, on the owner's word.
 - **Hand-back** — the end of a run: where to try it, what was checked, what was not, what needs a decision.

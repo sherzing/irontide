@@ -157,6 +157,7 @@ magazine well in the same place, so the hand poses in `viewmodel.js` fit each of
 
 ```bash
 node scripts/sim-test.mjs                      # every level: spawn checks, full-match placement, a bot match; then complete matches and the campaign (no browser)
+node scripts/floor-test.mjs                    # a hundred seeded bot matches a level: does every bot stay on the floor (no browser, three minutes)
 node scripts/net-test.mjs ws://localhost:8787  # joins 64 clients, checks the 65th is refused
 node scripts/ballistics.mjs                    # what the weapons do to a target, and what the server makes of honest shots (no browser)
 node scripts/play-test.mjs /tmp/shot "http://localhost:8787/?auto=dm&bots=6&level=breakers"   # drives a match in headless Chromium

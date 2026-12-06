@@ -18,7 +18,7 @@ export class Game {
   constructor(ctx) {
     Object.assign(this, ctx);        // engine, fx, audio, vm, hud, chars, flags, settings, binds, ensureLevel(id) -> {level, built}
     this.active = false; this.held = new Set(); this.aimOn = false; this.look = { x: 0, y: 0 };      // held: the keys and buttons that are down · aimOn: click-to-aim is on
-    this.firePressed = false; this.roster = new Map(); this.debugInput = null;
+    this.firePressed = false; this.fireAt = 0; this.roster = new Map(); this.debugInput = null;
     this.bindInput();
   }
 
@@ -64,14 +64,14 @@ export class Game {
       if (this.paused) return;
       if (this.binds.action(e.code)) e.preventDefault();      // a bound key is the game's during a match, where the browser lets a page have it
       if (e.repeat) return;
-      this.down(e.code);
+      this.down(e.code, e.timeStamp);
     });
     addEventListener('keyup', (e) => this.held.delete(e.code));
     addEventListener('blur', () => this.letGo());
     canvas.addEventListener('mousedown', (e) => {
       if (!this.active || this.paused) return;
       if (document.pointerLockElement !== canvas) { canvas.requestPointerLock?.()?.catch?.(() => {}); return; }
-      this.down('Mouse' + e.button);
+      this.down('Mouse' + e.button, e.timeStamp);
     });
     addEventListener('mouseup', (e) => this.held.delete('Mouse' + e.button));
     addEventListener('contextmenu', (e) => e.preventDefault());
@@ -86,10 +86,11 @@ export class Game {
     addEventListener('wheel', (e) => { if (this.active && !this.paused) this.cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });      // always, whatever is bound
   }
   /** A key or a button went down in a match: it is held from now, and what its action does at once happens. */
-  down(input) {
+  /** at: when the key or button went down, on performance.now()'s clock (an event's timeStamp). */
+  down(input, at = 0) {
     this.held.add(input);
     const a = this.binds.action(input); if (!a) return;
-    if (a === 'fire') this.firePressed = true;
+    if (a === 'fire') { this.firePressed = true; this.fireAt = at; }
     else if (a === 'aim') { if (this.settings.aim !== 'hold') this.aimOn = !this.aimOn; }      // click to aim and click again to stop, or hold (Settings)
     else if (a === 'reload') this.startReload();
     else if (a === 'sprint') this.dropAim();
@@ -319,7 +320,8 @@ export class Game {
     ends.push([end.x, end.y, end.z].map((v) => Math.round(v * 100) / 100)); if (victim) hits.push([victim.id, zone, p]);
     rec?.push([dir.x, dir.y, dir.z, best, victim ? 'flesh' : surf]);
     }
-    if (rec) this.shots.shot(me.weapon, o, cam, rec, hits, spread, this.stance(ads, speed), speed);      // before the shot is sent: what the rules refuse of it comes after its own line
+    if (rec) this.shots.shot(me.weapon, o, cam, rec, hits, spread, this.stance(ads, speed), speed, this.firePressed && this.fireAt ? performance.now() - this.fireAt : null);      // before the shot is sent: what the rules refuse of it comes after its own line
+    this.fireAt = 0;
     if (!w.bolt) { const ej = this.vm.ejectWorld(_n); this.fx.shell(ej, V().set(1.6 + Math.random(), 1.6 + Math.random(), 0.3 * Math.random()).applyQuaternion(cam.quaternion).add(me.vel), me.pos.y); }
     else me.bolt = 0;
     this.audio.shot(me.weapon);

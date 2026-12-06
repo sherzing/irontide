@@ -179,6 +179,10 @@ button.who b { max-width: calc(var(--px) * 230); overflow: hidden; text-overflow
 /* which build this page came from: the server's GET /version (main.js) */
 .buildtag { position: absolute; right: calc(var(--px) * 34); bottom: calc(var(--px) * 18); margin: 0; font: 500 calc(var(--px) * 10.5) var(--f-mono); letter-spacing: 0.12em; color: var(--mute); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
 .buildtag:empty { display: none; }
+/* what the last load cost (loadcost.js): on the build's line at the menu's lower edge, and under the pause screen's buttons */
+.buildtag.loadcost { right: auto; left: calc(var(--px) * 86); letter-spacing: 0.06em; }
+.loadnote { margin: calc(var(--px) * 16) 0 0; font: 500 calc(var(--px) * 10.5) / 1.5 var(--f-mono); letter-spacing: 0.06em; color: var(--mute); }
+.loadnote:empty { display: none; }
 
 .drawer { position: absolute; top: calc(var(--px) * 54); right: 0; bottom: 0; width: calc(var(--px) * 520); padding: calc(var(--px) * 34) calc(var(--px) * 38) calc(var(--px) * 34); background: var(--panel); backdrop-filter: blur(16px); border-left: 1px solid var(--line); transform: translateX(104%); transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); visibility: hidden; overflow-y: auto; }
 .drawer.open { transform: none; visibility: visible; }

@@ -237,6 +237,8 @@ class Char {
     }
     return zone ? { t: best, zone } : null;
   }
+  /** His chest's place in the world, as he stands on the screen: what the shot record measures "his middle" from (a runner's chest is ahead of his feet). */
+  middle(out) { this.body.root.updateMatrixWorld(true); const m = this.body.bones.Spine2.matrixWorld.elements; return out.set(m[12], m[13], m[14]); }
   /**
    * How near a ray passes him, for the trace's shot record (shotlog.js): { off, t, zone } with off the metres between the ray
    * and the nearest of his hit volumes (0: it hits), or null when that is more than `most`.

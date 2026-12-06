@@ -23,6 +23,7 @@ A change is finished when every check its files touch is **green**.
 | Touched | Check | Green |
 | --- | --- | --- |
 | `shared/` | `node scripts/sim-test.mjs` | Exit code 0 |
+| `shared/bots.js`, `shared/nav.js`, or where a level's solids stand | `node scripts/floor-test.mjs` (three minutes) | It ends with `floor ok` |
 | `server/`, or a message between client and server | Restart the server, then `node scripts/net-test.mjs ws://localhost:<port>` | It reports the cap connected and one more player rejected, at 20 snapshots a second |
 | `shared/weapons.js`, a hit volume, or `humanFire` in `shared/sim.js` | `node scripts/ballistics.mjs` | Exit code 0 |
 | `install.sh`, `scripts/package.mjs` | `npm run package`, then `sh release/install.sh --from release/irontide.tar.gz --dir <new folder> --port <free port> --service none` | The first prints `started and joined OK`; the second exits 0 and prints `is installed in <new folder>` |
@@ -34,10 +35,11 @@ A change is finished when every check its files touch is **green**.
 | What the browser stores and for whom: `client/src/profiles.js`, `client/src/profileui.js`, the settings code at the top of `client/src/main.js`, the record's place in `client/src/coach.js`, a new setting (say in `FIELDS` whether it is a player's or the machine's) | `npm run build`, then `node scripts/profiles-test.mjs <free port>` (it starts its own server; five minutes) | It prints `profiles ok` |
 | The controls: `client/src/binds.js`, `client/src/bindui.js`, the input code of `client/src/game.js` (`bindInput`, `down`, `act`), or a text with a key's mark in it (`{reload}`) | `npm run build`, then `node scripts/keys-test.mjs <free port>` (it starts its own server) | It prints `keys ok` |
 | Loading a level or a sky (`loadLevel` in `client/src/main.js`, `client/src/levelbuild.js`, `loadEnvironment` in `client/src/engine.js`), or anything that keeps textures or render targets | `npm run build`, then `node scripts/vram-test.mjs http://localhost:<port>` (four minutes) | It prints `vram ok` |
+| The frame-rate governor (`Engine.adapt`, `steady`, `undrawn` or `newGov` in `client/src/engine.js`) | `node scripts/governor-test.mjs` (no browser, a second), then the row below; and on a machine that holds a setting at 60 frames a second, `npm run build`, restart the server and `node scripts/rate-test.mjs http://localhost:<port> q=auto gpu="<a chip Auto gives that setting>" secs=75 cap=2@30` | It prints `governor ok`, and the rate test `rate ok` |
 | A graphics setting (`QUALITY`, `pickQuality` or the governor in `client/src/engine.js`), the weathering or lamp code in `client/src/materials.js`, a level's lamps or its lamp map (`client/src/levelbuild.js`), the Graphics choice in `client/src/main.js` | `npm run build`, restart the server, then `node scripts/look-test.mjs http://localhost:<port>`, the same with `from=high`, and `node scripts/pick-test.mjs http://localhost:<port>` (about four minutes each) | They print `look ok` and `pick ok` |
 | What the UHD 770 setting costs: a surface's shader, a pass of the frame, the preset itself | On a machine with an Intel UHD Graphics 770: `node scripts/cost.mjs <url> level=all runs=uhd770,uhd770-floor bar=1`, then `node scripts/rate-test.mjs <url> level=all bar=1` (ten minutes each) | Exit code 0, and `rate ok` |
 | `client/src/audio.js`, or a new sound | `npm run build`, then `node scripts/sound-test.mjs http://localhost:<port>` (a minute) | Exit code 0 |
-| What a first visit downloads or compiles: `scripts/optimize-assets.mjs`, an asset, a loader, a material or shader, a render pass | `npm run build`, restart the server, then `node scripts/load-test.mjs http://localhost:<port>` | Exit code 0 |
+| What a load costs, or what the game says it cost: `scripts/optimize-assets.mjs`, an asset, a loader, a material or shader, a render pass, `client/src/loadcost.js`, the order of `loadLevel` in `client/src/main.js`, the cache lines the server sends with a file (`server/index.js`) | `npm run build`, restart the server, then `node scripts/load-test.mjs http://localhost:<port> ropewalk` (a minute). It prints a first visit, a repeat visit and a return; put the three lines into the hand-back | Exit code 0 |
 
 ## Run & reach
 
@@ -64,6 +66,11 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   `sh release/install.sh --from release/irontide.tar.gz --dir ~/irontide --port 5185 --service user`: it keeps the
   settings, replaces the release and restarts the service. Then check `/version`, run the net-test against 5185 and
   play a short scripted match against it.
+- **A release names `HEAD`.** `scripts/package.mjs` labels the build with `HEAD`'s commit, and adds `+changes` when
+  the tree is not clean. Where the worktree cannot be put on `main`, pack from a second checkout:
+  `git worktree add --detach <folder> origin/main`, link `node_modules` into it, make `<folder>/public` and copy
+  `public/assets` into it (a link there would be packed as a link), `npm --prefix <folder> run package`, install
+  from `<folder>/release/`, then `git worktree remove --force <folder>`.
 
 ## Gotchas
 
@@ -85,6 +92,10 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   id) that the client fills with the player's own. A new action is one line in `ACTIONS`. A browser reports five
   mouse buttons; the side buttons mean "back" and "forward" to it, and `main.js` keeps them from it in a match and
   while the Controls panel is open.
+- **A browser's cache.** A browser script's browser keeps its cache in memory, as a private window does, and such a
+  cache takes no large file: a repeat visit fetches the sky and the heaviest textures again (13 MB of Ropewalk's 57).
+  To measure what an installed browser does, give it a profile on disk: `launch({ profile: <folder> })` in
+  `scripts/browser.mjs`, as `load-test` does.
 - **Frame rates.** Measure with `&dr=0`, because dynamic resolution hides the cost, and report the GPU and the
   quality preset with the number. `&perf=1` (in play: P) shows all of it on screen: frames a second, the slowest of
   the last 240 frames, the resolution drawn, the preset and the GPU (`client/src/perf.js`).
@@ -105,8 +116,14 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   `ssh -R <port>:localhost:<port> <machine> 'node scripts/cost.mjs http://localhost:<port> …'`.
 - **Graphics settings.** Graphics is `auto` by default: `pickQuality` (`client/src/engine.js`) picks a preset by
   the chip's name, `?gpu=<name>` pretends another chip, and the governor (`Engine.adapt`) steps the setting down
-  when the smallest size does not hold the frame rate. It lowers nothing before it has timed two frames to their
-  end and found the drawing late: a slow game, or a browser capped at 30 a second, is left alone. `uhd770` keeps
+  when the smallest size does not hold the frame rate. It lowers nothing before it knows that the drawing is what
+  is late: where that is in doubt, it leaves four frames undrawn and looks whether the next comes sooner. (Do
+  not time a frame by reading a pixel back: that waits for the screen, and read 30 ms for a frame the chip drew
+  in 12. And time such things by the wall clock: the time `requestAnimationFrame` hands over jumps from beat to
+  beat, so frames that come every 26 ms read 33, 17, 33.) A slow game is left alone; a browser that shows 30 a
+  second sets the beat held, and the picture stays as it was. What the governor does it says in the trace
+  (`drawn smaller: 81% -> 66% of its size | …`), and `rate-test`'s `cap=2@30` is a browser that begins to show
+  every second frame only. `uhd770` keeps
   no lamp as a light: a level draws its lamps into a map of its ground (`lampMap` in `client/src/levelbuild.js`)
   and every lit material reads it (`lampLight` in `client/src/materials.js`, put in through three.js's
   `onBeforeCompile` for materials that have no shader code of their own). A built level follows a change of
@@ -121,20 +138,30 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   runs then agree within 1 %. `ref=write` makes the current pictures the reference: only once the owner has
   looked at the sheets. `before=<other build's url>` compares two builds instead.
 - **Pauses.** The option Trace pauses and shots (`&trace=1`) times each part of every frame (`trace.lap(...)` in the loop in
-  `main.js` and in `Game.frame`). A frame more than 80 ms late, the pause screen opening without Esc, and in
+  `main.js` and in `Game.frame`). A frame more than 80 ms late, the mouse let go (the pause screen), and in
   multiplayer a snapshot more than 250 ms late show in a corner and go to the log of the server that served the page,
   as `[trace <id>] <seconds into the match> <level> <mode>: frame <ms> | <part> <ms> ... | outside the game <ms> | <what
   changed>`. "Outside the game" is time no lap covers: the browser, the driver, garbage collection. Read the live
   game's with `journalctl --user -u irontide | grep trace`. Quietly it also logs each match start (levels kept,
   textures) and the frame rate every 10 s, and loudly a lost WebGL context. A line about a moment in a match ends
   with where the player stood and looked.
+- **The mouse let go.** A page is not told why a browser ends the mouse lock, and a browser may keep the press of
+  Esc to itself. So the line for it says only what the page saw: `pause screen: the mouse was let go: <the one
+  reading it is sure of> | before: <keys, buttons, changes of the window in the 1.5 s before> | after: <the same in
+  the 0.7 s after> | held: <...> | the mouse had been held for <s>`. To find what lets go without being asked,
+  compare such a line with one where Esc was pressed on purpose. `trace-test.mjs` lets go by script.
 - **"That should have hit."** The same option logs every shot of the player (`client/src/shotlog.js`):
   `[trace <id>] <s> <level> <mode>: <weapon> from <eye x,y,z> looking <yaw>°/<pitch>° | hit <name>'s <part> at <m>
   m (he at <feet x,y,z>, ...)` or `| missed <name> at <m> m (...): <reason> | <stance>, spread <°>`. The reasons:
   the aim was on him and the spread took the bullet past (by how many cm); something stopped the bullet in front
   of him (what, how far in front: cover right at him that is not drawn is a level bug); the aim was beside him
-  (by how many cm and drawn pixels: under one pixel, the picture could not show it). A miss near an enemy also
-  shows in the corner. Every 10 s a line sums the shots up. A hit the rules take back (`GameSim.odd`) is a line of
+  (by how many cm and drawn pixels: under one pixel, the picture could not show it). Where he walks across the
+  line of the aim at 1 m/s or more, a hit or a miss also says `aim <cm> behind his middle (<ms> at <m/s> across)`,
+  or `ahead of`: measured from his chest, and as the time he takes to walk that far. A player whose shots are
+  all behind by the same few tens of ms is late, not wide (a screen shows a frame some 30 to 50 ms after it is
+  drawn; the game itself tests a shot in the frame the press is handled, against the soldiers as last drawn).
+  The first round of a pull ends with `| button pressed <ms> ms before`. A miss near an enemy also shows in the
+  corner. Every 10 s a line sums the shots up. A hit the rules take back (`GameSim.odd`) is a line of
   its own with where both sides had the two players: `the game took back a hit ...` in a solo mode, and
   `[room <name>] ! <id> <name>: a hit on ... refused: out of sight | ...` written by a multiplayer server itself
   (the first 5 a player between two looks, then counted). For a party: every player opens the game with
@@ -205,6 +232,12 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   glance aside (`GAIT`). The soldier model has only forward strides, so the client turns his legs the way he
   travels and his waist to where he looks (`TWIST` in `client/src/characters.js`, players included); without that
   he walks like a crab. `node scripts/sim-test.mjs` checks the paces and that the view turns without a jolt.
+- **Bots and the grid.** Bots walk on a grid of half-metre cells (`shared/nav.js`) that keeps a margin from every
+  solid, so a bot whose route brushes a wall is beside the grid for a moment, and that is no fault. A fault is a bot
+  that stays there or is far from it: `scripts/floor.mjs` says what counts (5 s, 1.5 m), sim-test judges one seeded
+  match a level by it, and `node scripts/floor-test.mjs` plays a hundred. A failure names its seed, and
+  `seeds=1 from=<seed> level=<id>` plays that match again. A bot that judges a step by the grid must also know what
+  to do when it stands beside it: one that only refused steps stood still at a window for as long as it saw someone.
 - **Flags.** Capture the flag is `shared/ctf.js`: the rules (`Flags.tick`) and where each bot of a side is wanted
   (`Flags.order`, which `botThink` follows). The client only draws what the `flag` messages say (`client/src/flags.js`,
   `Game.onFlag`). A level takes part by naming two stands (`flags`); without them a `ctf` room plays team deathmatch.
