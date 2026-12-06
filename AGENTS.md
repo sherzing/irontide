@@ -91,7 +91,9 @@ needs neither a browser nor the assets goes into the workflow too.
   `vite.config.js`.
 - **Headless.** The browser scripts drive Playwright's Linux Chromium on the machine's GPU
   (`scripts/browser.mjs`). On a machine without a GPU set `SWIFT=1`: the pictures are right, the frame rates mean
-  nothing.
+  nothing. A line on stderr that begins `browser.mjs: this account can open no graphics chip` means the same has
+  happened unasked (after a restart the account may have lost the chip): `trace-test`, `rate-test` and load times
+  are not to be believed until it is gone.
 - **Scripting a match.** `?auto=dm|tdm|ctf|sab|campaign|range|multi` skips the menu. `window.__irontide` exposes `game`, `engine`,
   `settings` and `chars`. `game.debugInput = { yaw, pitch, keys: ['KeyW'], fire, ads }` plays for you; its `keys` are
   the codes of the default keys, whatever the player has bound.
