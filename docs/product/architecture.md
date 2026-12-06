@@ -38,6 +38,22 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   is put aside. The machine gun differs from the rest in three numbers of its own: what a crouch leaves of its
   spread and kick (a crouch stands in for its bipod), how far a held trigger opens its cone, and how much later a
   bot brings it onto a target.
+- **A mode with jobs** is one class beside the sim: `Flags` (`shared/ctf.js`) for capture the flag, `Sabotage`
+  (`shared/sabotage.js`) for the mode of rounds. The sim holds one while its mode is that; the class keeps the
+  state, says what happened in messages of its own, and gives each bot its job through `order()`, which
+  `shared/bots.js` carries out without knowing the mode. Sabotage adds what no mode had: rounds inside a match, a
+  life that lasts one round, a start in which nobody moves, and a soldier who joins and waits. A blast is one function
+  (`shared/blast.js`), written for the charge and for anything else that goes off. The client draws what the class
+  says (`flags.js`, `charge.js`) and holds none of its rules; a player who is down in Sabotage is given the view from
+  behind a soldier of their side.
+- **A match option** is one class beside the sim as well: `Goods` (`shared/goods.js`), held while a match was opened
+  with dangerous goods, in any mode but a mission. Which props are hazards is said in the prop catalogue
+  (`shared/props.js`). With the option a hazard's box in the collision world says which hazard it is, so a bullet that
+  ends on one is known the same way to a bot, to a page and to the sim; a page names the hazard with its shot and the
+  sim judges that as it judges a hit on a soldier. A hazard that went off is taken out of the world, on the sim's side
+  and on each page's, and put back when it stands there again; the bots' grid is not rebuilt. Without the option
+  none of this exists and the world is built as it always was. The blue steel barrel collides as the red one, the fuel drum,
+  does, so a level turns one into the other without a match that has the option off noticing.
 - **The coach** is a menu mode and lives in the client: `coachui.js`
   (its menu mode and the report), `coach.js` (reads the player's view and shots and the match's messages through
   three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). It changes one
@@ -71,6 +87,11 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   name is left alone. `uhd770` is for the graphics built into office PCs: lamps are read from a map of the level's
   ground (the lamp map) instead of kept as lights, the picture is at most 1536x864 pixels, edges are smoothed in the
   last pass. Slice: `docs/sdlc/office-graphics/`.
+- **A wrong first pick must cost seconds.** `pickQuality` knows few chips by name and starts the rest on High; what
+  keeps that playable is the governor's way down. A frame of over a quarter of a second is left out as a pause only
+  while it stands alone: three in a row are the machine's pace. And where a frame would take over two and a half
+  beats even at a setting's smallest size, the picture goes there at once and the setting is given up at once
+  (D-164: a small card on a 3840x2160 screen showed 3 frames a second for 34 s before the first step).
 - **The frame-rate governor** (`Engine.adapt`) counts the frames that missed the screen's beat and asks whether the
   drawing is what is late before it draws smaller: where that is in doubt it leaves four frames undrawn and
   looks, by the wall clock, whether the next comes sooner. What holds a frame back elsewhere changes nothing,

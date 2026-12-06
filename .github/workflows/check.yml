@@ -1,0 +1,34 @@
+# What runs on every pull request: the checks that need no browser and none of the downloaded assets.
+# Bots play here: sim-test runs seeded matches on every level and in every mode, floor-test hundreds more.
+# Frame rates and looks are not judged here; AGENTS.md says where they are.
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  sim:
+    name: Bots play seeded matches
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: The rules, the levels and seeded matches of bots
+        run: node scripts/sim-test.mjs
+      - name: Hundreds of matches, no bot beside its grid
+        run: node scripts/floor-test.mjs
+      - name: The weapons
+        run: node scripts/ballistics.mjs
+      - name: The frame-rate governor
+        run: node scripts/governor-test.mjs
+      - name: A server, the cap of connections and one too many
+        run: |
+          node server/index.js --port 8787 &
+          for i in $(seq 1 30); do curl -sf localhost:8787/status > /dev/null && break; sleep 1; done
+          node scripts/net-test.mjs ws://localhost:8787 | tee net.txt
+          grep -q "connected: true | player [0-9]* rejected: true" net.txt

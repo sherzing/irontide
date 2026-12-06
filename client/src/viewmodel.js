@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { WEAPONS } from '../../shared/weapons.js';
 import { Spring, damp, makeTrack, evalTrack, makeTextures, pbrMaterial, vmProject, VM_SCALE, VM_RIM, makeHand, loadHandAsset, gripPose } from './vmkit.js';
+import { Reticle } from './reticle.js';
 import { G } from './globals.js';
 import { buildCarbine, CARBINE_DIM } from './vmcarbine.js';
 import { buildSmg, SMG_DIM } from './vmsmg.js';
@@ -336,6 +337,7 @@ export class ViewModel {
     const skin = await loadHandAsset();
     this.hands = { R: makeHand(glove, false, skin), L: makeHand(glove, true, skin) };
     this.lensMat = lensMaterial();
+    this.reticle = new Reticle(this.engine);                           // the same reticle over the picture, where the picture is drawn smaller than the screen (reticle.js)
     // ---- guns modelled in code
     for (const [k, build] of Object.entries(MODELLED)) {
       const d = DEFS[k], c = build(gun); if (c.lens) c.lens.material = this.lensMat;
@@ -528,5 +530,7 @@ export class ViewModel {
     // muzzle flash
     this.flash.visible = this.flashT > 0 && !s.hidden && w === this.current;
     if (this.flash.visible) { this.toCamera(w.muzzle, this.flash.position); this.flash.scale.setScalar((this.flashSize || w.flash) * VM_SCALE.value); this.light.position.copy(this.flash.position); }
+    // the reticle: the lens's own, or with the sights up on a picture drawn small, the one over the picture; never both
+    if (this.reticle) this.lensMat.uniforms.uOn.value = 1 - this.reticle.draw(w.lens && !s.hidden && w === this.current && this.root.visible ? w.lens : null, a);
   }
 }

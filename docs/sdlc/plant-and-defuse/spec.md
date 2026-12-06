@@ -1,11 +1,13 @@
 # Plant and defuse: spec
 
-status: draft 2026-12-02, written before the grill's first round: every point marked **Q1** to **Q8** is my
-recommendation and waits for the owner's answer · bead irontide-j29
+status: accepted 2026-12-04: the owner answered the grill's eight points (D-134): a round of four minutes that
+a room can set, and the name kept for now · changed with the build of the bots: what is asked of the sites and
+of the bots' matches (D-140) · bead irontide-j29
 
 ## Words
 
-- **Sabotage** — the mode's name in the game, `sab` in the code (**Q7**).
+- **Sabotage** — the mode's name in the game, `sab` in the code. Kept for now: the owner may change it, so the
+  name shown is written in one place.
 - **Round** — one attempt: everyone starts, nobody comes back, one side wins it. A match is rounds.
 - **Attackers, defenders** — the two jobs. BLUE attacks first; the sides swap jobs at half.
 - **Charge** — what the attackers carry, one a round. **Site** — one of two places, A and B, where it may be set.
@@ -15,15 +17,17 @@ recommendation and waits for the owner's answer · bead irontide-j29
 
 ## What changes
 
-1. **A match** (**Q2**). The first side to win 6 rounds wins, so at most 11 are played. After round 5 the sides
+1. **A match**. The first side to win 6 rounds wins, so at most 11 are played. After round 5 the sides
    swap jobs and bases. There is no match clock; the room list shows the rounds won.
-2. **A round** (**Q1**, **Q2**). Everyone stands at their base with full health and ammunition. For 3 s they can
-   look and cannot move or fire. Then the round runs for up to 1:45. Who goes down stays down and watches.
-   Health comes back after 5 s without a hit, as in every mode (**Q8**).
+2. **A round**. Everyone stands at their base with full health and ammunition. For 3 s they can
+   look and cannot move or fire. Then the round runs for up to 4:00, or for the time the room was opened with,
+   1:00 to 6:00: a setting of the room like its fill, and one of a quick match (the owner: "time maybe
+   configurable, let's see 4 minutes"). Who goes down stays down and watches.
+   Health comes back after 5 s without a hit, as in every mode.
 3. **The charge.** One attacker has it at the start, a player before a bot. It lies where its carrier falls,
    moved onto open floor as a dropped flag is, and any attacker who walks over it has it. Defenders cannot touch
    it. Attackers see where it is.
-4. **Sites** (**Q5**). Two a level, each a circle of 3 m marked on the ground, shown to both sides on the screen
+4. **Sites**. Two a level, each a circle of 3 m marked on the ground, shown to both sides on the screen
    and the compass.
 5. **Setting.** The carrier, standing on the ground inside a site, holds Interact for 3.5 s; a bar fills.
    Letting go, leaving the circle, firing or going down empties it. Once it is set everyone is told where, and
@@ -39,20 +43,21 @@ recommendation and waits for the owner's answer · bead irontide-j29
    - the last of both go down in the same tick with no charge set: defenders.
 
    With the charge set, attackers who are all down have not lost: the round goes on to the fuse or the disarm.
-8. **The blast** (**Q8**) kills within 8 m and hurts out to 14 m, less with distance, nothing behind cover. It is
+8. **The blast** kills within 8 m and hurts out to 14 m, less with distance, nothing behind cover. It is
    the blast of [dangerous goods](../dangerous-goods/spec.md), built once.
-9. **Watching** (**Q4**). The view follows a living soldier of one's own side from behind; fire and aim step to
+9. **Watching**. The view follows a living soldier of one's own side from behind; fire and aim step to
    the next and the one before. The scores, the kill feed and the chat work as always. With one's side all down
    the view stays where the last one fell. Nobody watches through the other side's eyes.
 10. **Coming and going.** Who joins during a round watches it and plays the next. If the carrier leaves, the
     charge lies where they stood. Before each round the sides are evened: bots fill up to the room's fill, and a
     bot changes sides before a player does.
-11. **Bots** (**Q6**) get orders as in capture the flag *(`Flags.order`)*, and set and disarm in the same time
+11. **Bots** get orders as in capture the flag *(`Flags.order`)*, and set and disarm in the same time
     and under the same rules as a player.
-    - *Attackers:* the carrier makes for a site, the further one from where defenders were last seen; others go
-      ahead of it. It sets when no enemy is in its sight. After that they hold places that see the charge.
-    - *Defenders:* they split between the sites and all go to the site of a set charge. The nearest disarms
-      when nobody is in its sight, the others cover it.
+    - *Attackers:* the carrier makes for a site and stops for nobody; the others go ahead of it. Once a round
+      they turn to the further site from where defenders were seen. It sets while no enemy within 16 m is in
+      its sight and nothing hits it. A charge on the ground is fetched. A set one is held from places that see it.
+    - *Defenders:* half at each site, and all to the site of a set charge. The nearest disarms, under the same
+      rule, or whatever happens once the fuse leaves no time; the others cover it.
 12. **Screen and sound.** The round's clock and, after a set, the fuse; rounds won and soldiers left for each
     side; the sites' markers; "You carry the charge"; the bar; a line at the round's end that says why it ended.
     A set charge ticks from where it lies, faster towards the end; there are cues for set, disarmed, the blast,
@@ -69,8 +74,8 @@ Code: a new `shared/sabotage.js` (the charge, the sites, set, disarm, the rounds
 
 ## Stages
 
-1. Rounds and the rules in the sim, played by scripts. 2. Bots. 3. Screen, sound and watching. 4. Sites on the
-four levels and the mode in the menu.
+1. Rounds and the rules in the sim, played by scripts. 2. Bots, and the sites on the four levels they need.
+3. Screen, sound and watching. 4. The mode in the menu.
 
 ## Acceptance
 
@@ -82,6 +87,8 @@ four levels and the mode in the menu.
      wins. 5.9 s and let go: still armed. Two defenders holding: 6 s, not 3.
    - *Endings.* Each line of point 7, the tie included, gives the round to the side named.
    - *One life.* Nobody who went down is back before the next round; then everyone is, at full health.
+   - *The round's time.* With nothing asked a round with no charge set ends at 4:00; in a room opened with 2:00
+     at 2:00; 0:30 and 9:00 are taken as 1:00 and 6:00.
    - *Half.* After round 5 the jobs and the bases have swapped. The match ends at 6 rounds won and starts anew.
    - *The charge dropped.* It lies on open floor; an attacker picks it up; a defender walks over it and nothing
      happens; a carrier who falls off the level leaves it where they last stood.
@@ -89,11 +96,13 @@ four levels and the mode in the menu.
      charge lies there. All players of a side leave: bots stand in from the next round.
    - *The other modes.* The sections for deathmatch, team deathmatch, capture the flag and the campaign print
      what they print today.
-   - *Bots.* Ten seeded matches a level: no charge set outside a site, no second charge, no soldier who is down
-     setting or disarming, no round without one of the endings. Every match has at least 3 sets, 1 disarm and
-     1 blast. Attackers win between 35% and 65% of all rounds on each level (printed).
-   - *Sites.* Each match level: two, on open floor with 3 m of room, at least 25 m apart, out of sight of both
-     bases' spawn points; on foot attackers need 12 to 22 s to either, defenders 4 to 10 s less (printed).
+   - *Bots.* Ten seeded matches a level, bots alone: no charge set outside a site, no second charge, no soldier
+     who is down setting or disarming, no round without one of the endings, every match won at six. On each
+     level attackers win 35% to 65% of the rounds, a charge is set in a quarter of them or more, and 5 or more
+     are disarmed; in the forty matches one or more goes off (printed).
+   - *Sites* (`node scripts/sites.mjs`). Each match level: two, with 2 m of open floor about the middle and
+     four fifths of the circle open, 25 m apart or more, seen from no spawn point of the attackers within
+     120 m; at a run the defenders are there 4 to 10 s before the attackers (printed).
 2. **`node scripts/net-test.mjs`**: in a `sab` room one client sets and a second is told and sees the fuse; the
    second disarms; `/status` shows the round won; a third who joins during a round is a watcher until the next.
 3. **`node scripts/keys-test.mjs`** prints `keys ok`: no action is added, and Interact's second slot sets a

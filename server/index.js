@@ -1,6 +1,6 @@
 // IRONTIDE dedicated server: serves the built client (dist/) and hosts WebSocket rooms.
 // Each room runs one authoritative GameSim (shared/sim.js). Up to MAX_PLAYERS (64) players per room.
-//   node server/index.js [--port 8787] [--mode tdm|dm|ctf|campaign] [--fill 12] [--skill normal] [--level drydock]
+//   node server/index.js [--port 8787] [--mode tdm|dm|ctf|sab|campaign] [--fill 12] [--skill normal] [--level drydock]
 //   node server/index.js --check     prints the settings it would start with and exits (1 if one is unusable)
 import { createHash } from 'node:crypto';
 import http from 'node:http';
@@ -20,7 +20,9 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const PORT = +arg('port', 8787);
 const ROOM_LEVELS = Object.keys(LEVELS).filter((id) => !LEVELS[id].training);      // a training level is played alone, from the menu
 const DEFAULTS = { mode: arg('mode', 'tdm'), fill: +arg('fill', 12), skill: arg('skill', 'normal'), level: arg('level', DEFAULT_LEVEL) };
-const MODES = ['dm', 'tdm', 'ctf', 'campaign'];
+const MODES = ['dm', 'tdm', 'ctf', 'sab', 'campaign'];
+/** What a room of this mode plays on this level: a level without flag stands, or without sites, plays team deathmatch. */
+const plays = (mode, level) => ((mode === 'ctf' && !LEVELS[level].flags) || (mode === 'sab' && !LEVELS[level].sites) ? 'tdm' : mode);
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
 let BUILD = { version: 'dev' };                   // a packaged release carries build.json (scripts/package.mjs)
@@ -36,7 +38,10 @@ const unusable = [
   !ROOM_LEVELS.includes(DEFAULTS.level) && `level "${DEFAULTS.level}" (${ROOM_LEVELS.join(', ')})`,
 ].filter(Boolean);
 if (unusable.length) { console.error(`Unusable setting: ${unusable.join('; ')}`); process.exit(CONFIG); }
-if (process.argv.includes('--check')) { console.log(`settings OK: port ${PORT}, mode ${DEFAULTS.mode}, fill ${DEFAULTS.fill}, skill ${DEFAULTS.skill}, level ${DEFAULTS.level}`); process.exit(0); }
+if (process.argv.includes('--check')) {
+  const real = plays(DEFAULTS.mode, DEFAULTS.level), note = real === DEFAULTS.mode ? '' : ` (${DEFAULTS.level} has no ${DEFAULTS.mode === 'ctf' ? 'flag stands' : 'sites'}: its rooms play ${real})`;
+  console.log(`settings OK: port ${PORT}, mode ${DEFAULTS.mode}${note}, fill ${DEFAULTS.fill}, skill ${DEFAULTS.skill}, level ${DEFAULTS.level}`); process.exit(0);
+}
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.sky': 'application/octet-stream', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp', '.avif': 'image/avif', '.ico': 'image/x-icon' };
 
 // Files that shrink in transit are sent packed: the code to a third, models to about two thirds. Textures, skies and
@@ -153,7 +158,7 @@ function oddLine(room, id, ws, sums = false) {
     if (h.ping >= ODD.ping || parts.length) parts.push(`ping ${h.ping} ms`);
   }
   if (sums) {
-    if (d('dead') || d('gone')) parts.push(`${d('dead')} shots after their own death, ${d('gone')} hits on a target already down`);
+    if (d('dead') || d('gone')) parts.push(`${d('dead')} shots after their own death, ${d('gone')} hits on a target already down or a hazard already gone`);
     if (o.reports) parts.push(`${o.snd} ms of sound not played`, `${o.cut} sounds left out for being too many`, `${o.slow} frames over 100 ms, at worst ${o.fps} a second`, `${o.dry} snapshots late, the longest wait ${o.gap} ms`, `ping up to ${o.ping} ms`);
   }
   return parts.length ? `[room ${room.name}] ${sums ? 'sums for' : '!'} ${id} ${e?.name || ''}: ${parts.join(' · ')}` : '';
@@ -165,24 +170,27 @@ function getRoom(name, q) {
   const fill = Math.max(0, Math.min(MAX_PLAYERS, Number.isFinite(+q.get('fill')) && q.get('fill') !== null ? +q.get('fill') : DEFAULTS.fill));
   const level = ROOM_LEVELS.includes(q.get('level')) ? q.get('level') : DEFAULTS.level;
   r = { name, clients: new Map() };
-  r.sim = new GameSim({ mode, fill, skill: DEFAULTS.skill, level }, {
+  const round = Number.isFinite(+q.get('round')) && q.get('round') ? +q.get('round') : undefined;      // Sabotage: the seconds a round lasts; the sim keeps it between 1:00 and 6:00
+  const goods = q.get('goods') === '1';             // dangerous goods: the first player decides, as with the level and the mode
+  r.sim = new GameSim({ mode, fill, skill: DEFAULTS.skill, level, round, goods }, {
     send: (id, m) => { const ws = r.clients.get(id); if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); },
     broadcast: (m, except) => {
       const s = JSON.stringify(m);
       for (const [id, ws] of r.clients) if (id !== except && ws.readyState === 1) { if (ws.bufferedAmount < 1 << 20) ws.send(s); else ws.odd.unsent++; }      // over 1 MB waiting: the connection is not taking them
     },
-    odd: (kind, e, m, t, end) => {                           // GameSim.odd: a shot of a human delayed or refused
-      if (kind !== 'sight' && kind !== 'range' && kind !== 'dropped') return;      // the others take nothing from the shooter; the look counts them
+    odd: (kind, e, m, t, end) => {                           // GameSim.odd: a shot of a human delayed or refused. t: the soldier it would have hit, or the hazard (it has a kind)
+      if (kind !== 'sight' && kind !== 'range' && kind !== 'dropped' && !(kind === 'gone' && t?.kind)) return;      // the others take nothing from the shooter; the look counts them
       const ws = r.clients.get(e.id); if (!ws || (ws.said = (ws.said || 0) + 1) > SAID) return;
       const p = (v) => (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite) ? v.map((x) => Math.round(x * 100) / 100).join(',') : '?');
-      const what = kind === 'dropped' ? `a shot refused: more than the ${clean(m?.w, 12)} fires` : `a hit on ${t.id} ${clean(t.name, 16)} refused: out of ${kind}`;
+      const what = kind === 'dropped' ? `a shot refused: more than the ${clean(m?.w, 12)} fires`
+        : `a hit on ${t.kind ? `hazard ${t.k}, a ${t.name},` : `${t.id} ${clean(t.name, 16)}`} refused: ${kind === 'gone' ? 'it had gone off' : `out of ${kind}`}`;
       const target = t ? ` | the target stands at ${p([t.x, t.y, t.z])}, ${Math.round(Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z))} m away${end ? `, the bullet landed at ${p(end)}` : ''}` : '';
       console.log(`[room ${r.name}] ! ${e.id} ${e.name || ''}: ${what} | ${clean(m?.w, 12)} fired from ${p(m?.o)}, the server has them standing at ${p([e.x, e.y, e.z])}${target}`);
     },
   });
   rooms.set(name, r);
   const rec = recommendedPlayers(LEVELS[level]);
-  console.log(`[room ${name}] created (${mode}, fill ${fill}, ${level}: suits ${rec.min}-${rec.max} players, cap ${MAX_PLAYERS})`);
+  console.log(`[room ${name}] created (${r.sim.mode}${r.sim.mode === mode ? '' : `, asked for ${mode}`}${r.sim.goods ? ', dangerous goods' : ''}, fill ${fill}, ${level}: suits ${rec.min}-${rec.max} players, cap ${MAX_PLAYERS})`);
   return r;
 }
 

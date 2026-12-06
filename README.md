@@ -8,14 +8,22 @@ Browser first-person shooter (three.js / WebGL2). Four levels, a training range 
 | **Breakers** | medium, 120 × 108 m | 12–32 players | Shipbreaking beach at noon: a freighter hauled up the tidal flat and half cut apart |
 | **Crosswind** | large, 240 × 232 m | 24–64 players | Coastal airfield on a cold clear morning: hangars, apron, a closed runway with a wreck on it |
 | **Ropewalk** | medium, 116 × 82 m | 8–24 players | Harbour quarter on a clear afternoon: streets and lanes between the fish quay and the goods yard, an 84 m rope shed, a market square |
+| **Highrise** | three floors of 44 × 30 m | 12–20 players | A tower under construction, twelve floors up: three open floors in a bare frame, with stairs, two wide ramps, wells and a net round every floor, a working deck above and the harbour sixty metres below |
 
 - **Training** – "Firing Line", a range that teaches the weapons in six steps and then stays open: every weapon, endless ammunition, targets that get back up, steel plates that show where the rounds land
-- **Quick match** – deathmatch, team deathmatch or capture the flag against 1–63 bots (three skill levels) on any level
+- **Quick match** – deathmatch, team deathmatch, capture the flag or Sabotage against 1–63 bots (three skill levels) on any level
 - **Campaign** – "Low Tide", a six-objective mission on Drydock (also playable co-op via multiplayer)
 - **Multiplayer** – dedicated WebSocket server, rooms of up to **64 players**, bots fill empty slots; the first player picks the level
 
 Five weapons, all carried at once and picked with the number keys. Every key and mouse button named here is the
 default: the menu's Controls panel puts any action on any key, or on a mouse's side buttons.
+
+A browser keeps some keys to itself. In a window on Linux and Windows Ctrl+W closes the tab, and Ctrl is crouch and
+W forward. So a match is played in full screen there (Settings: **Full screen in a match**, on by default on Linux
+and Windows, off on a Mac): in full screen a Chromium browser (Chrome, Brave, Edge) hands those keys to the game. Esc
+leaves full screen together with the mouse, Resume takes both again. In a window, and in Firefox, the browser asks
+before a match's page is closed, reloaded or left ("Leave site?"; Cancel goes on playing). C crouches as well. A
+roll of the wheel is the game's in a match, also with Ctrl held.
 
 Several people can take turns in one browser. The menu's **Playing as** lists the players: each has a name, and
 their own callsign, mouse settings, controls, crew and coach record. A player can be saved to a file and added from
@@ -44,6 +52,22 @@ falls drops the flag; an enemy can pick it up, one of its own side sends it home
 home by itself. Three captures win, or the lead when the ten minutes are up. Kills count for the player, not for the side.
 Markers and the compass show where both flags are, also on an enemy's back. Bots guard, attack, carry and escort.
 
+**Sabotage** is played in rounds, BLUE attacking first; the first side to win six rounds wins, and after round 5 the
+sides swap jobs and bases. Everyone has one life a round: who goes down watches their own side from behind until the
+next. One attacker carries the charge. Inside one of the two sites, A or B, they hold Interact for 3.5 s to set it;
+from then it goes off after 40 s, unless a defender beside it holds Interact for 6 s. A round goes to the attackers
+when the charge goes off or every defender is down, and to the defenders when they disarm it, when the round's time
+runs out with no charge set (four minutes, or what the room was opened with), or when every attacker is down before
+one is set. Bots carry, set, disarm and cover.
+
+**Dangerous goods** is an option of a match, off until it is ticked where the match is set up: with a quick match's
+options, or with what a new room is opened with. With it on, the gas cylinders, welding carts, fuel cans and red fuel
+drums of a level go off when shot. Two rounds of the carbine break one; it hisses for 0.7 s, a flame at its valve, and
+then its blast kills within 3.5 m and hurts out to 9.8 m (a fuel can: 2.1 m and 5.6 m): the other side, the own side and
+whoever shot, but nobody behind something solid. A hazard beside it follows. It is gone then, and stands there again
+after 90 s, once nobody is within 12 m. A red barrel with the yellow warning mark is a fuel drum; the blue barrels
+are plain cover. Bots do not aim at hazards, and their bullets count.
+
 Eight crews decide what a soldier wears, four for each side: Harbour Watch, Cutter Crew, Clearance Divers and Bar Pilots on
 BLUE; Wreckers, Night Shift, Dead Freight and Low Tide Runners on RED. A player picks one for each side under **Crew** in
 the menu; bots are dealt crews of their side. A crew is looks only (`shared/crews.js`).
@@ -64,10 +88,10 @@ first visit downloads and where its time goes.
 
 Development: `npm run dev` (Vite with hot reload + game server; Vite proxies `/ws` to port 8787).
 
-Server options: `node server/index.js --port 8787 --mode tdm|dm|ctf|campaign --fill 12 --skill easy|normal|hard --level drydock|breakers|crosswind|ropewalk`.
+Server options: `node server/index.js --port 8787 --mode tdm|dm|ctf|sab|campaign --fill 12 --skill easy|normal|hard --level drydock|breakers|crosswind|ropewalk|highrise`.
 Other machines join by opening `http://<your-ip>:8787` (or entering `<your-ip>:8787` under Multiplayer → Server).
-The first player into a room decides its mode, level and bot fill. The menu's Multiplayer options list the open rooms: level, mode,
-who is in each and how far the match is; a click on one joins it. The list is `GET /status`, read every 3 seconds.
+The first player into a room decides its mode, level and bot fill, and whether it is played with dangerous goods. The menu's Multiplayer options list the open rooms: level, mode,
+who is in each, how far the match is, and a mark on a room with dangerous goods; a click on one joins it, as it is. The list is `GET /status`, read every 3 seconds.
 
 Installing a packaged release on another machine, with no build there: [INSTALL.md](INSTALL.md). `npm run package` makes the release.
 Hosting it for other people, with hardware requirements: [docs/server-setup.md](docs/server-setup.md).
@@ -78,8 +102,8 @@ Every setting and where it lives: [docs/configuration.md](docs/configuration.md)
 | Path | What |
 | --- | --- |
 | `shared/` | Engine-agnostic game core used by both browser and server: collision, navigation grid, weapons and what a shot does (`weapons.js`), bot AI, crews (`crews.js`), the authoritative `GameSim`, level data |
-| `shared/levels/` | Levels as plain data (`drydock.js`, `breakers.js`, `crosswind.js`, `ropewalk.js`, the training range `range.js`), authoring helpers (`kit.js`), registry (`index.js`) |
-| `client/src/` | Renderer + post chain (`engine.js`), level builder (`levelbuild.js`), instanced containers (`containers.js`), scenery builders (`dressing.js`, `dressing-yard.js`, `dressing-airfield.js`, `dressing-town.js`), surface shaders (`materials.js`), the sky reader (`sky.js`), rain (`rain.js`), FX, first-person weapons (`viewmodel.js`, `vmkit.js`, `vmparts.js` and one file per gun: `vmcarbine.js`, `vmsmg.js`, `vmshotgun.js`, `vmsniper.js`, `vmpistol.js`), soldiers (`characters.js`), what each crew wears (`crewkit.js`) and how they fall when killed (`ragdoll.js`), HUD (`hud.js`, `ui.css`), the frame-rate readout (`perf.js`), the menu's room list (`rooms.js`), session (`game.js`), transports (`net.js`) |
+| `shared/levels/` | Levels as plain data (`drydock.js`, `breakers.js`, `crosswind.js`, `ropewalk.js`, `highrise.js`, the training range `range.js`), authoring helpers (`kit.js`), registry (`index.js`) |
+| `client/src/` | Renderer + post chain (`engine.js`), level builder (`levelbuild.js`), instanced containers (`containers.js`), scenery builders (`dressing.js`, `dressing-yard.js`, `dressing-airfield.js`, `dressing-town.js`, `dressing-site.js`), surface shaders (`materials.js`), the sky reader (`sky.js`), rain (`rain.js`), FX, first-person weapons (`viewmodel.js`, `vmkit.js`, `vmparts.js` and one file per gun: `vmcarbine.js`, `vmsmg.js`, `vmshotgun.js`, `vmsniper.js`, `vmpistol.js`), soldiers (`characters.js`), what each crew wears (`crewkit.js`) and how they fall when killed (`ragdoll.js`), HUD (`hud.js`, `ui.css`), the frame-rate readout (`perf.js`), the menu's room list (`rooms.js`), session (`game.js`), transports (`net.js`) |
 | `server/index.js` | Static file server (compresses code and models in transit) + WebSocket rooms, one `GameSim` per room |
 | `install.sh`, `scripts/package.mjs` | The installer for a packaged release, and the script that packs one into `release/` |
 | `assets-src/`, `public/assets/` | The downloaded textures, models and skies, and what `scripts/optimize-assets.mjs` builds from them for the game. Neither is in git |
@@ -99,7 +123,8 @@ When a match has more players than the level has spawn points, players are place
 
 Each frame: sun shadow map → planar reflection of everything above the ground plane (wet asphalt, puddles) → the scene
 into an MSAA HDR target with a depth texture → ambient occlusion from that depth → ray-marched sun shafts through the
-shadow map plus lamp glow (half resolution) → composite with height fog → bloom → filmic tone map and grade.
+shadow map plus lamp glow (half resolution) → composite with height fog → nets and mesh, drawn over the haze → bloom →
+filmic tone map and grade.
 Rain streaks and splash rings are GPU-instanced and use a top-down "cover" height map built from the level, so it stays
 dry under roofs. Settings has four quality presets and a dynamic-resolution switch that lowers the render resolution
 when frames get slow (the HUD's bottom-left line shows fps and the current resolution scale).
@@ -109,21 +134,33 @@ travels with it. A dry level (`weather: { rain: 0, wet: 0 }`) skips the reflecti
 ## Adding a level
 
 1. Copy one of the files in `shared/levels/` and change the geometry. A level is data: `solids` (boxes with a material),
-   `containers`, `props` (models from `shared/props.js`), `lights`, `decals`, `pickups`, `spawns`, `flags` (where each side's
-   flag stands in capture the flag), `dressing`, `env`, `shots`,
+   `containers`, `props` (models from `shared/props.js`; one marked `hazard` there, a gas cylinder or a fuel can, goes off
+   when shot in a match opened with dangerous goods, and needs nothing more written), `lights`, `decals`, `pickups`, `spawns`, `flags` (where each side's
+   flag stands in capture the flag: `[x, z]`, or `[x, z, y]` on a floor of its own; with `swapSides: true` the sides
+   change bases with every new match), `killY` (below it a fall kills; -1.2 m when left out), `floors` (the heights of
+   its storeys, when it has more than one: the tools then draw and count a floor at a time), `dressing`, `env`, `shots`,
    `players` (the match size it suits), `pitch` (the menu's line about it) and optionally a `campaign` (stages of type
    `reach`, `eliminate`, `interact`, `defend`; a training level also uses `score`, which counts practice targets dropped,
    and `free`, which never ends). `training: true` makes it the level behind the menu's Training mode and keeps it out of
    the level pickers (`shared/levels/range.js`).
 2. Register it in `shared/levels/index.js`.
+   `spawns` holds `dm`, `team1` and `team2`; a level whose bases for capture the flag are not where its sides start in
+   team deathmatch adds `base1` and `base2`.
 3. `node scripts/sim-test.mjs` checks it: open spawn points, a full match placed cleanly, bots that find each other.
+   `node scripts/storeys.mjs <id>` reports a level of several floors: the floor each storey has, the ways and the
+   openings between each two, spawn points beside a fall, and places that would hold a soldier for good.
    `node scripts/level-lines.mjs <id>` reports what the layout does to a team match: whether the bases see each other,
    the longest clear line, and how far each side walks to every pickup.
+   `node scripts/hazards.mjs <id>` lists what goes off in a match with dangerous goods, place by place: a match level
+   has ten hazards or more in four places or more, none within 6 m of a spawn point or a flag stand. The red barrel
+   (`Barrel_01`) is a fuel drum and a hazard; the blue ones (`barrel_03`, `Barrel_02`) are plain, and stand where a
+   spawn point is near.
 
 The kit (`shared/levels/kit.js`) has `box`, `rbox`, `wall` (with door and window openings), `stairs`, `container`, `prop`,
-`decal`, `light`, `pickup`, `spawn(x, z, facing)` — facing is a compass bearing, 90 = east — and `frame(x, z, yaw)`,
+`decal`, `light`, `pickup`, `spawn(x, z, facing, y)` — facing is a compass bearing, 90 = east; `y` is the floor the
+point is on, the ground when left out — and `frame(x, z, yaw)`,
 which gives the same helpers in a turned coordinate system (Breakers' hull, Crosswind's aircraft).
-Ground is flat: bots walk only at the level's `groundY`, so a raised floor is a place for players, not bots.
+Bots walk the ground and every raised floor a stair leads to; a floor only a jump reaches is a place for players alone.
 Lay ground materials as tiles that meet edge to edge; two overlapping floors flicker at a distance.
 
 `dressing` is visual-only scenery placed with `dress(type, {...})` from the kit and built by `client/src/dressing.js`:
@@ -132,13 +169,17 @@ Lay ground materials as tiles that meet edge to edge; two overlapping floors fli
 `lifeboat`, `shelter`, `winch`, `crawlerCrane`, `mounds`; the airfield set `hangar`, `aircraft`, `vehicle`, `tower`,
 `radome`, `latticeMast`, `fence`, `fuelTanks`, `windsock`, `sandbags`, `approach`, `treeline`, `ridge`, `taxiSign`; and the
 harbour-quarter set `roof`, `facade`, `arch`, `ropeworks`, `marketHall`, `pump`, `boat`, `gallery`, `netRack`, `iceStacks`,
-`rails`, `quay`, `coils`, `bales`, `casks`, `carts`, `stalls`.
+`rails`, `quay`, `coils`, `bales`, `casks`, `carts`, `stalls`; and the building-site set `siteNet`, `guardrail`, `scaffold`,
+`towerCrane`, `hoist`, `rebar`, `rebarLine`, `rebarMat`, `siteStack`, `festoon`, `storeys`, `nosing`, `formBeams`, `yokes`, `trim`.
+Any item takes `lift`: the whole of it so many metres up or, below zero, down (a harbour sixty metres under a tower's floors).
 It never collides — give anything the player can touch a solid
 (`{ visible: false }` hides the collider when the dressing provides the look, as the gantry crane does).
 
 `env` sets the mood: `hdri`, `sunAzimuth`, `sunElevation`, sun colour and intensity, `fog` (colour away from and toward
 the sun, density, height falloff), `shafts` (volumetric sun shafts and lamp glow), `weather: { rain, wet }`, `water`,
-`bloom` and `grade`. A dry, clear level is just `weather: { rain: 0, wet: 0 }` and a lower fog density.
+`bloom` and `grade`. A dry, clear level is just `weather: { rain: 0, wet: 0 }` and a lower fog density. Two more for a level
+that needs them: `air: { wind, sea }`, how loud the wind and the sea's wash are beside a yard at the water (1 each), and
+`roofLight: [r, g, b]`, what a floor under a roof keeps of the sky's light (it cannot see the blue overhead).
 `shots` are the slow camera moves shown behind the menu.
 
 A street level is written house by house: `house(x0, z0, x1, z1, height, look, ridge)` in `shared/levels/ropewalk.js` makes the

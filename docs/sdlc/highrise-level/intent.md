@@ -2,6 +2,16 @@
 
 status: accepted 2026-12-03: the owner answered the grill's three points (D-126) · bead irontide-r6g
 
+Changed by the owner 2026-12-05, after playing the blockout (D-147): the edge is not there to fall from. A net
+hangs round every floor, as on a building site, and nobody falls off the map. And between the floors there are
+wide ramps to fight on, besides the stairs.
+
+Added by the owner 2026-12-05, after playing it with the net (D-149): "There is a lot of clutter. CS1.6
+de_vertigo has a bit more open spaces, which makes it a bit more playable." So the floors are open plates. Cover
+is the frame itself (columns, the core, the ramps) and a few big things, each standing where it is somebody's
+cover; not many small things everywhere. The reference is taken for that principle, as before, not for its plan.
+The text below stands as it was accepted. The level is named Highrise (the owner, 2026-12-05, D-157).
+
 ## Problem
 
 No level is built in floors. With [floors](../floors/intent.md) the game can have them, and bots can walk them,
@@ -24,6 +34,8 @@ setting many games share. The plan, the name and the look of this one are the ga
 3. **Its stairs are places to fight for**: some open to every side, some with rails, each with a head that
    overlooks its foot.
 4. **The three match modes play on it.** In capture the flag each side starts on a floor of its own.
+   (Added 2026-12-05, D-149:) **Its floors are open**: on each a soldier has a clear line of 8 m or more ahead on
+   average, where the first plan had 6 to 9.
 5. **It is played as plain blocks first**, and gets its looks once the owner has found the plan good.
 
 ## Guardrails

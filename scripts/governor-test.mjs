@@ -19,8 +19,10 @@ const ok = (cond, msg) => { console.log(`  ${cond ? 'ok  ' : 'FAIL'} ${msg}`); i
  * timer: the browser tells the chip's own time · start: the setting Auto begins on · hz: the screen
  * clear(t): at second t nothing lies over the match; false while the pause screen is up (main.js tells the engine: Engine.watching)
  * over: ms that the pause screen, lying over the picture, adds to one frame in four, drawn or not
+ * auto: false for a setting chosen by name, which the game never changes · stall(t): ms a frame at second t takes on
+ * top of everything, drawn or not (a shader compiled, a texture went to the chip)
  */
-function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, timer = false, start = 'high', secs = 120, hz = 60, clear = () => true, over = 0 }) {
+function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, timer = false, start = 'high', secs = 120, hz = 60, clear = () => true, over = 0, auto = true, stall = () => 0 }) {
   const e = Object.create(Engine.prototype), beat = 1000 / hz;
   Object.assign(e, { gov: newGov(), dyn: 1, dynMin: 0.55, dynamic: true, time: 0, said: [] });
   let setting = start, asks = 0, seed = 7, drawn = 0, sec = 0, late = 0, frames = 0, wasEmpty = false;
@@ -29,7 +31,7 @@ function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, time
   e.fit = () => { e.dyn = Math.max(e.dynMin, Math.min(1, e.dyn)); };
   e.onGovern = (text) => { e.said.push(`${e.time.toFixed(1)} s ${text}`); };
   // as main.js does under Auto, and Engine.setQuality after it
-  e.onStruggle = () => { const at = QUALITY_ORDER.indexOf(setting); if (at <= 0) return; setting = QUALITY_ORDER[at - 1]; went.push(setting); e.dyn = 1; e.settle(2); };
+  e.onStruggle = () => { const at = QUALITY_ORDER.indexOf(setting); if (!auto || at <= 0) return; setting = QUALITY_ORDER[at - 1]; went.push(setting); e.dyn = 1; e.settle(2); };
   // As a browser does it: a frame starts when the work of the one before is done, and not before the next beat the
   // browser shows; what the page is told as the frame's time is the screen's beat before that, so frames that come
   // every 26 ms read 33, 17, 33 on the frame clock.
@@ -37,7 +39,7 @@ function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, time
   e.wallNow = () => T;
   while (e.time < secs) {
     const period = shows(e.time) * beat, was = ts;
-    T = Math.max(T + before + drawn, (Math.floor(was / period + 1e-6) + 1) * period) + rnd() * 0.2;
+    T = Math.max(T + before + drawn + stall(e.time), (Math.floor(was / period + 1e-6) + 1) * period) + rnd() * 0.2;
     ts = Math.floor(T / beat + 1e-6) * beat;
     const gap = ts - was, playing = clear(e.time);
     e.watching = playing;
@@ -57,6 +59,7 @@ function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, time
   const span = (a, b) => rows.filter((r) => r.t > a && r.t <= b);
   return { setting, dyn: e.dyn, went, asks, rows, said: e.said, beat: e.gov.beat * 1000,
     at: (t) => rows[Math.min(rows.length, t) - 1],
+    left: (name) => rows.find((r, i) => i > 0 && r.setting !== name && rows[i - 1].setting === name)?.t ?? Infinity,      // the second in which that setting was given up
     late: (a, b) => { const s = span(a, b); return s.reduce((n, r) => n + r.late, 0) / s.length; },
     asksIn: (a, b) => askedAt.filter((t) => t > a && t <= b).length };
 }
@@ -74,6 +77,31 @@ for (const timer of [false, true]) {
   ok(r.went.join() === 'medium,low' && r.setting === 'low', `${timer ? 'with' : 'without'} the chip's timer: Auto steps down to the setting it holds: Low (went ${r.went.join(', ') || 'nowhere'})`);
   ok(r.dyn > 0.56 && r.late(110, 150) < 0.15, `and holds 60 a second there above its smallest size: ${pc(r.dyn)} (${Math.round(r.late(110, 150) * 100)} % of the frames late in the last 40 s)`);
 }
+
+// The owner's second machine, 2026-12-06 (irontide-ddk): a small workstation card on a 4K screen under Auto, which
+// started it on High. Its trace: a frame every 270 ms on High at full size, about 80 ms on Medium at its smallest
+// size, 60 a second on Low at its smallest. A frame of over a quarter of a second counted as a pause, so nothing was
+// judged: 3 frames a second for 34 s, and Low only after 53 s.
+const FAR = { ultra: 400, high: 270, medium: 150, low: 26, uhd770: 9 };
+console.log('\nA setting far too dear: every frame takes over a quarter of a second (irontide-ddk)');
+for (const timer of [false, true]) {
+  const r = run(`far too dear, timer ${timer}`, { cost: FAR, timer, secs: 90 });
+  ok(r.left('high') <= 8, `${timer ? 'with' : 'without'} the chip's timer: High is given up within 8 s (in second ${r.left('high')})`);
+  ok(r.went.join() === 'medium,low' && r.left('medium') <= 14, `and Low is the setting within 14 s (went ${r.went.join(', ') || 'nowhere'}, Medium given up in second ${r.left('medium')})`);
+  ok(r.late(60, 90) < 0.15, `where 60 a second are held (${Math.round(r.late(60, 90) * 100)} % of the frames late in the last 30 s, at ${pc(r.dyn)})`);
+}
+{ const r = run('far too dear, chosen by name', { cost: FAR, auto: false, secs: 30 });
+  ok(r.setting === 'high' && r.at(8).dyn <= 0.56, `High chosen by name stays, and is drawn at its smallest size within 8 s (${r.setting} at ${pc(r.at(8).dyn)})`); }
+{ const r = run('slower than one frame a second', { cost: { ...FAR, high: 1500, medium: 800 }, secs: 60 });
+  ok(r.setting === 'low' && r.left('high') <= 20, `a machine that shows a frame every 1.5 s leaves High too (${r.setting}, High given up in second ${r.left('high')})`); }
+
+console.log('\nFrames that stall, on a machine with room to spare');
+{ const r = run('one long frame', { cost: { ...COST, high: 8 }, stall: (t) => (t >= 20 && t < 20.02 ? 1800 : 0), secs: 60 });
+  ok(r.setting === 'high' && r.dyn === 1 && r.asks === 0, `one frame of 1.8 s (shaders compiled) changes nothing (${r.setting}, ${pc(r.dyn)}, asked ${r.asks} times)`); }
+{ const r = run('a second of long frames', { cost: { ...COST, high: 8 }, stall: (t) => (t >= 20 && t < 21 ? 300 : 0), secs: 60 });
+  ok(r.setting === 'high' && r.dyn === 1 && r.asks === 0, `a second of frames of 300 ms each (textures to the chip) changes nothing (${r.setting}, ${pc(r.dyn)}, asked ${r.asks} times)`); }
+{ const r = run('long frames outside the drawing', { cost: { ...COST, high: 8 }, stall: (t) => (t >= 20 ? 300 : 0), secs: 60 });
+  ok(r.setting === 'high' && r.dyn === 1, `frames of 300 ms each that no drawing causes leave the picture as it is (${r.setting}, ${pc(r.dyn)})`); }
 
 console.log('\nA quick machine whose browser shows 30 a second from the start (D-68)');
 { const r = run('30 from the start', { cost: { ...COST, high: 4 }, shows: () => 2, secs: 90 });

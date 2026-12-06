@@ -34,6 +34,7 @@ A change is finished when every check its files touch is **green**.
 | A weapon's `reload` or `drawTime` in `shared/weapons.js`, its reload clip or its `cues` in `client/src/viewmodel.js`, a reload sound in `client/src/audio.js`, `startReload` or `switchWeapon` in `client/src/game.js` | `npm run build`, restart the server, then `node scripts/reload-test.mjs http://localhost:<port> <weapon>` | It prints `reload ok` |
 | What the browser stores and for whom: `client/src/profiles.js`, `client/src/profileui.js`, the settings code at the top of `client/src/main.js`, the record's place in `client/src/coach.js`, a new setting (say in `FIELDS` whether it is a player's or the machine's) | `npm run build`, then `node scripts/profiles-test.mjs <free port>` (it starts its own server; five minutes) | It prints `profiles ok` |
 | The controls: `client/src/binds.js`, `client/src/bindui.js`, the input code of `client/src/game.js` (`bindInput`, `down`, `act`), or a text with a key's mark in it (`{reload}`) | `npm run build`, then `node scripts/keys-test.mjs <free port>` (it starts its own server) | It prints `keys ok` |
+| `client/src/reticle.js`, a sight's lens or `lensMaterial` in `client/src/viewmodel.js` | With the dev server or a build: `node scripts/reticle-test.mjs <url> [out prefix]` | It prints `reticle ok`, and with an out prefix you have opened the pictures it saved |
 | Loading a level or a sky (`loadLevel` in `client/src/main.js`, `client/src/levelbuild.js`, `loadEnvironment` in `client/src/engine.js`), or anything that keeps textures or render targets | `npm run build`, then `node scripts/vram-test.mjs http://localhost:<port>` (four minutes) | It prints `vram ok` |
 | The frame-rate governor (`Engine.adapt`, `steady`, `undrawn` or `newGov` in `client/src/engine.js`) | `node scripts/governor-test.mjs` (no browser, a second), then the row below; and on a machine that holds a setting at 60 frames a second, `npm run build`, restart the server and `node scripts/rate-test.mjs http://localhost:<port> q=auto gpu="<a chip Auto gives that setting>" secs=75 cap=2@30` | It prints `governor ok`, and the rate test `rate ok` |
 | A graphics setting (`QUALITY`, `pickQuality` or the governor in `client/src/engine.js`), the weathering or lamp code in `client/src/materials.js`, a level's lamps or its lamp map (`client/src/levelbuild.js`), the Graphics choice in `client/src/main.js` | `npm run build`, restart the server, then `node scripts/look-test.mjs http://localhost:<port>`, the same with `from=high`, and `node scripts/pick-test.mjs http://localhost:<port>` (about four minutes each) | They print `look ok` and `pick ok` |
@@ -72,6 +73,14 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   `public/assets` into it (a link there would be packed as a link), `npm --prefix <folder> run package`, install
   from `<folder>/release/`, then `git worktree remove --force <folder>`.
 
+## CI
+
+`.github/workflows/check.yml` runs on every pull request and on `main`: the checks of the Green table that need no
+browser and none of the downloaded assets (`sim-test`, `floor-test`, `ballistics`, `governor-test`, a server and
+`net-test`). Bots play there: seeded matches on every level and in every mode. It judges no frame rate and no
+picture, so the browser rows of the table are still run here before a hand-back. A check added to the table that
+needs neither a browser nor the assets goes into the workflow too.
+
 ## Gotchas
 
 - **Stale.** The server serves `dist/` and keeps `shared/` in memory. After a `client/` change, rebuild. After a
@@ -82,8 +91,10 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   `vite.config.js`.
 - **Headless.** The browser scripts drive Playwright's Linux Chromium on the machine's GPU
   (`scripts/browser.mjs`). On a machine without a GPU set `SWIFT=1`: the pictures are right, the frame rates mean
-  nothing.
-- **Scripting a match.** `?auto=dm|tdm|ctf|campaign|range|multi` skips the menu. `window.__irontide` exposes `game`, `engine`,
+  nothing. A line on stderr that begins `browser.mjs: this account can open no graphics chip` means the same has
+  happened unasked (after a restart the account may have lost the chip): `trace-test`, `rate-test` and load times
+  are not to be believed until it is gone.
+- **Scripting a match.** `?auto=dm|tdm|ctf|sab|campaign|range|multi` skips the menu. `window.__irontide` exposes `game`, `engine`,
   `settings` and `chars`. `game.debugInput = { yaw, pitch, keys: ['KeyW'], fire, ads }` plays for you; its `keys` are
   the codes of the default keys, whatever the player has bound.
 - **Controls.** What a key or a mouse button does is the player's choice: `client/src/binds.js` holds the actions
@@ -136,7 +147,10 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   the UHD 770 setting, and compares each picture's 4x4 field colours with `scripts/look-ref.json`. It stops the
   level's clock and loads the game's dice, since a blinking lamp or a swinging sign moved a field by 20 %; two
   runs then agree within 1 %. `ref=write` makes the current pictures the reference: only once the owner has
-  looked at the sheets. `before=<other build's url>` compares two builds instead.
+  looked at the sheets, and on a graphics chip (pictures drawn in software were 9 % off it on High, with 12 %
+  allowed). `before=<other build's url>` compares two builds instead. The four places are the open floor nearest
+  each quarter of a level, by the bots' grid: a prop set down on one moves the place and the whole picture with
+  it (a fuel drum moved Drydock's first by 2 m), so a place that fails in many fields has moved.
 - **Pauses.** The option Trace pauses and shots (`&trace=1`) times each part of every frame (`trace.lap(...)` in the loop in
   `main.js` and in `Game.frame`). A frame more than 80 ms late, the mouse let go (the pause screen), and in
   multiplayer a snapshot more than 250 ms late show in a corner and go to the log of the server that served the page,
@@ -149,7 +163,22 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   Esc to itself. So the line for it says only what the page saw: `pause screen: the mouse was let go: <the one
   reading it is sure of> | before: <keys, buttons, changes of the window in the 1.5 s before> | after: <the same in
   the 0.7 s after> | held: <...> | the mouse had been held for <s>`. To find what lets go without being asked,
-  compare such a line with one where Esc was pressed on purpose. `trace-test.mjs` lets go by script.
+  compare such a line with one where Esc was pressed on purpose. `trace-test.mjs` lets go by script. A change of
+  size in such a line says what it was and is (`1600x900 -> 1500x900`; `the page's zoom or screen changed: ... at
+  1.5 -> ... at 1.65`; `..., as it was` for a window that only lost and got its place), and a roll of the wheel is
+  named.
+- **The browser's own keys.** On Linux and Windows Ctrl+W closes the tab, Ctrl+Shift+W the window, Ctrl+Shift+Q the
+  browser, and a page in a window is never shown these keys: with Ctrl for crouch, a player closes the game by
+  walking. It reads like a crash and is none: Chrome's profile says `exit_type: Normal` and nothing is in the
+  system's log. So `main.js` makes the browser ask while a match is on (`beforeunload`), and the trace writes
+  `the browser was told to close or leave the page | before: ... | held: Left Ctrl`. A script cannot press such a
+  key: the browser's debugging interface hands keys to the page, past the browser's shortcuts, and headless Chromium
+  closes a page without the question, so `keys-test.mjs` asks by a reload. Playwright answers the question itself
+  when a script listens for no dialog, so a script may leave a match as before. In full screen Chromium shows a
+  page every key but its own exit and F11 before it acts (`IsReservedCommandOrKey`), and `Game.bindInput` keeps
+  what is pressed with Ctrl: hence the setting Full screen in a match (`enterFull` in `main.js`). A browser grants
+  full screen only from a click or a key, so a match begun with `?auto=` or `playLocal()` from a script stays in
+  the window; a script that clicks Drop in gets full screen (`?full=0` turns it off).
 - **"That should have hit."** The same option logs every shot of the player (`client/src/shotlog.js`):
   `[trace <id>] <s> <level> <mode>: <weapon> from <eye x,y,z> looking <yaw>°/<pitch>° | hit <name>'s <part> at <m>
   m (he at <feet x,y,z>, ...)` or `| missed <name> at <m> m (...): <reason> | <stance>, spread <°>`. The reasons:
@@ -184,9 +213,92 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   so) and how far each side walks to the middle of each lane (equal is right).
 - **Timber.** A tint multiplies a texture, and the planks of `wood` are dark: tinted, or in shade on a dry level,
   they go black. Use `timber` (the same planks, lighter) with a pale tint, and `matte` for painted joinery.
-- **Ground** is flat tiles that meet edge to edge. Overlapping floors flicker at a distance, and bots walk only at
-  `groundY`.
-- **`dress(type, {...})`** overwrites `type` with an option of that name; scenery options use `kind`.
+- **Ground** is flat tiles that meet edge to edge. Overlapping floors flicker at a distance.
+- **Floors.** Bots walk the ground and every floor a stair leads to (`shared/nav.js`). Two cells are joined when a
+  soldier walks from one to the other and back, asked of `World.moveCharacter`, so a stair is a way when its steps
+  are ones a soldier takes (0.5 m at most), and a ledge of 0.6 m is none. From an edge without a rail the grid
+  leads down only. A place takes a height: `nav.walkable(x, z, y)`, `nav.path(ax, az, bx, bz, ay, by)`; without
+  one the ground is meant, as before. sim-test prints each level's raised floors and their cells: a floor that is
+  missing there has a stair no soldier climbs, or no room to stand. A spawn point, a flag stand and a pick-up take
+  a height too and are placed on that floor.
+- **Sabotage** (`shared/sabotage.js`: rounds, one life a round, a charge and two sites; the name a player reads is
+  `NAME` there, in one place, because it may change). A level plays it when it has `sites`; where a pair of them is
+  good is a rule, not a taste: `node scripts/sites.mjs <level> x,z x,z` prints a pair's numbers before it is written
+  into the level, and sim-test holds every level to `RULES` there. Bots get their jobs from `Sabotage.order`
+  (`SAB_BOTS` tunes them); sim-test plays ten matches of bots alone on each level (`selfPlay`) and prints how often
+  the attackers won: after a change to a bot, a weapon or a site, read that line. On screen: `node scripts/ui-shot.mjs
+  out http://localhost:<port> sab` plays a round from its start to the blast and watches the next. A match in the page
+  is `game.net.sim`: a script puts the player where a picture needs them (`sim.sab`).
+- **Dangerous goods** (`shared/goods.js`) is a match option, `opts.goods`, never a mission's. Which props are hazards
+  is `hazard` in `PROP_DEFS` (`shared/props.js`); `levelHazards(level)` lists a level's, and a hazard's number in that
+  list is how the sim and a client name it to each other. With the option the world is built from
+  `levelColliders(level, true)`: a hazard's box carries its number (`World.raycast` gives it back as `hazard`), a fuel
+  can, no solid otherwise, gets a box that stops bullets and nothing else, and a hazard that has gone off is taken out
+  of the world (`World.switchBox`) until it is back. The bots' grid is not rebuilt for it. Without the option none of
+  this is there: the colliders, and with them sim-test's seeded numbers, are what they were. A client names the
+  hazard its shot ended on (`g` in the `fire` message) and the sim judges that as it judges a hit on a soldier
+  (`Goods.claims`). sim-test plays the rules on a yard it builds for each case (`yard`) and then ten minutes of bots
+  a level with the option on: after a change to a level's hazards, read that line. In such a test leave a second
+  between two weapons of one shooter: the account that paces a player's fire (`pace`) is one for all their weapons,
+  and a shot it holds back lands a few ticks later.
+  A page draws what the `goods` messages say (`Game.onGoods`): a hazard that is gone is one instance of its model
+  not drawn (`built.showProp`), with its box out of the page's own world too. Judge the looks with a server running:
+  `node scripts/ui-shot.mjs out http://localhost:<port> goods` (`LEVEL=`, `KIND=gas|cart|can|drum`) breaks a hazard
+  beside a bot and saves the hiss, the blast, the body thrown, the scorch mark and the hazard back, then a row going
+  off where the level has one; `BASE=http://localhost:<port> node scripts/death-strip.mjs out.jpg weapon=blast`
+  films a body thrown. Two things the pictures taught: one particle of `FX.emit` is a soft point, 255 pixels at the
+  most on some chips and faint, so a ball of fire and smoke are a few sprites (`FX.puff`); and smoke has to be
+  black, because a grey has the brightness of the ground behind it and cannot be seen on it. A script that puts a
+  bot outside the level gives it a place that is no number, and the next sight line stops the match.
+  On a level, the red barrel with the yellow mark (`Barrel_01`) is the fuel drum and a hazard; the blue ones are
+  plain: `barrel_03` of steel, `Barrel_02` of plastic. (The names say nothing of the colours: look at a picture.)
+  `node scripts/hazards.mjs <level>` lists a level's hazards place by place with the distance to the nearest spawn
+  point or flag stand, and sim-test holds every match level to `RULES` there: ten or more, in four places or more,
+  none within 6 m of a spawn point or a stand (on a level of several floors: on its own floor). Where a red barrel would stand nearer, a
+  blue one stands: the box of `barrel_03` is `Barrel_01`'s to the last bit, so one made the other changes nothing
+  for a match without the option, and the seeded checks stay as they were. Any other change to what stands on a level plays every seeded match of
+  sim-test anew, and two of its checks rest on few matches: one bot match a level (a bot that stands still beside
+  the grid while it sees someone trips it now and then; floor-test plays a hundred) and ten Sabotage matches a
+  level (the attackers' share swings by six points either way; forty matches say what a change did).
+- **Storeys.** A level of several floors lists their heights as `floors` (Highrise, `shared/levels/highrise.js`).
+  `node scripts/storeys.mjs <level>` counts what its plan gives: the floor of each storey, the ways and openings
+  between each two, how open each floor is (the mean free line along it at chest height: a stack or a wall
+  shortens it, and sim-test holds Highrise to 8 m), spawn points beside a fall that kills, and **traps**: places where a soldier fits and the grid
+  has no cell (a slot a soldier wide between a stair and a rail holds whoever steps off the stair, bot or player).
+  Keep a gap between two things under 0.5 m or over 1.6 m. And a soldier stands on any top, however thin: a
+  12 cm wall, a rail, a slab's edge flush with a wall's face. Below a place to drop from, keep the floor clear for
+  four metres or build what stands there up to the slab; let a hole reach 0.1 m under the wall it ends at; where a
+  stair or a ramp climbs beside a rail, make the rail's solid 0.25 m thicker towards the climber (`rail(..., over)`
+  in `shared/levels/highrise.js`), or the slab's edge behind the thin rail is a top he catches in a jump and stands
+  on in the air: a soldier lands on any top within a step above his feet that he touches, and pressed against a
+  thing he reaches a fifth of a metre past its face before he is pushed back; and close a
+  stair's side with one screen as high as its head, never with a rail that follows its steps. `level-map` draws one plan a floor, `level-lines` the
+  longest line on each floor and between floors. Whoever is above is quicker down than the other is up: a base on
+  an upper floor wins more flags, and the plan has to give that back (D-143).
+  The net nobody leaves the map over (`net` in the level) is one solid with `visible: false` and cords drawn with
+  `collide: false`: the sky and the daylight come through. To the grid it is a wall, where a rail is not: what
+  stood 1.2 m from a rail now leaves a strip no bot walks, and `storeys.mjs` names it. `storeys.mjs` also gives each
+  way's width as bots walk it (a ramp built 5 m wide reads 5.0; a stair 1.4 m wide 1.5). The grid keeps a place to
+  stand on a slab inside a solid 0.6 to 1.1 m high that stands on it, such as a gentle stair's lower steps
+  (irontide-cqy); `perch.mjs` skips a place where no soldier stands.
+- **Bots' numbers.** sim-test holds the mean kills of five seeded matches a level (`BEFORE`). A change that is
+  meant to move a bot's aim, sight or way moves them: write the new numbers there and say why in the commit. Any
+  other change must leave them within a tenth.
+- **Perches.** `node scripts/perch.mjs <level>` lists the places a player reaches by a jump and a bot cannot. The
+  game is to have no safe perch (D-117): after adding a crate, a stack or a roof, run it, and close a new perch off
+  or give it a way up that a soldier walks.
+- **`dress(type, {...})`** overwrites `type` with an option of that name; scenery options use `kind`. Every item takes
+  `lift`: the whole of it that many metres up or down.
+- **Nets and mesh** are see-through sheets with sky behind them. Drawn with the scene they take the haze of whatever
+  lies behind them and fade out before the horizon; so a scenery builder asks for one with `k.veil(...)` and the
+  engine draws it after the haze (`engine.veil`, `VEIL` in `client/src/dressing-site.js`). Such a sheet tests itself
+  against the scene's depth, casts no shadow and takes no haze of its own. Its threads are worked out per pixel and
+  go over into an even tone where a mesh is smaller than a pixel: keep that when changing the pattern, or it flickers.
+- **Building site.** `client/src/dressing-site.js` holds the tower's scenery, and `ply` and `formply` in
+  `client/src/materials.js` are painted on a canvas, not downloaded (`PAINTED`). A stack, a rail or a net on Highrise
+  is one solid that is not drawn (`visible: false`) and the scenery that fills it: change the solid, and the look
+  follows from the same call (`stack`, `rail`, `net` in `shared/levels/highrise.js`). A lamp there glows and is no
+  light: a light under one slab would shine through it onto the soldiers above.
 - **Looking at a level.** `client/dev.html?level=<id>&p=x,y,z&yaw=&pitch=` is a free camera;
   `node scripts/level-map.mjs out.png <id>` draws the plan.
 - **Weapons** are modelled in code on one skeleton (`client/src/vmparts.js`). Keep a gun's pistol grip, trigger and
@@ -209,6 +321,11 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   `cleanProfile`, which gives the default for what it cannot read: add the new setting there, with its range.
   Entries are written in one fixed order of keys, so the same settings always give the same stored text; the test
   compares texts. `window.__irontide.profiles` is the store in a page.
+- **The reticle is drawn in two places.** The lens draws it (`lensMaterial` in `client/src/viewmodel.js`), at the size
+  the picture is drawn at. With the sights up on a picture drawn smaller than the screen (the UHD 770 setting, or any
+  setting once the governor shrinks it) `client/src/reticle.js` draws the same reticle over the picture, at the
+  screen's own resolution, and the lens keeps its glass only. Change the shape in both, by the numbers in `RETICLE`.
+  A script that reads the game's own canvas (`aim-lab sights`) sees only the lens's; a page screenshot sees both.
 - **Aim.** A shot leaves the screen's centre along the view of the frame it is fired in. Spread, recoil and its way
   back are functions in `shared/weapons.js`, used by the client and by `node scripts/ballistics.mjs`, which prints
   what a weapon table does to a target and fails when a held trigger stops hitting or the view stops coming back.

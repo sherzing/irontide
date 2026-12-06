@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loadModel } from './levelbuild.js';
 import { canvasTex } from './materials.js';
 import { G, blankTexture } from './globals.js';
-import { Ragdoll, SHOVE } from './ragdoll.js';
+import { Ragdoll, SHOVE, LIFT } from './ragdoll.js';
 import { raySphere, rayCapsule, CROUCH_SCALE, LEAN, leanOf, SLIDE, SLIDING } from '../../shared/collision.js';
 import { CREWS } from '../../shared/crews.js';
 import { repaint, kitFor, hang } from './crewkit.js';
@@ -252,12 +252,12 @@ class Char {
     for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2, m = this.hit(o, d, maxT, mid); if (m) { hi = mid; h = m; } else lo = mid; }
     return { off: hi, t: h.t, zone: h.zone };
   }
-  /** Killed. from: where the shot came from ({x, z}) when somebody fired one; weapon: its id; head: a head shot. */
+  /** Killed. from: where the shot came from ({x, z}) when somebody fired one, or where the blast was; weapon: its id, or 'blast'; head: a head shot. */
   die(from, weapon, head) {
     if (!this.alive || this.body.dead) return;
     this.alive = false;
     let dir = null;
-    if (from) { const dx = this.pos.x - from.x, dz = this.pos.z - from.z, l = Math.hypot(dx, dz) || 1; dir = [dx / l, 0.1, dz / l]; }
+    if (from) { const dx = this.pos.x - from.x, dz = this.pos.z - from.z, l = Math.hypot(dx, dz) || 1; dir = [dx / l, LIFT[weapon] ?? LIFT.shot, dz / l]; }
     this.body.die({ vx: this.vx, vz: this.vz, dir, power: SHOVE[weapon] || 0, head: !!head });
   }
   /** coarse: out of view or far away — the pose is then only refreshed on `tick` frames. */

@@ -123,7 +123,7 @@ for (const s of [-1, 1]) {
   box(s * 36.6 - 1.1, -40.5, s * 36.6 + 1.1, -39.0, 0, 1.7, 'steel', { visible: false });      // the laying machine at each end
   bale(s * 23.5, -34.5, 2.6, 1.6, 1.4); bale(s * 23.3, -34.5, 1.3, 1.5, 0.7);
   coil(s * 10.5, -34.3, 5); coil(s * 9.2, -34.5, 3); coil(s * 31.5, -39.8, 4);
-  prop('wooden_military_crate', s * 5.2, -39.7, 4); prop('wooden_military_crate', s * 5.3, -39.75, -3, { y: 0.41 }); prop('wooden_crate_02', s * 6.6, -39.6, 80); prop('Barrel_01', s * 4.2, -40, 0);
+  prop('wooden_military_crate', s * 5.2, -39.7, 4); prop('wooden_military_crate', s * 5.3, -39.75, -3, { y: 0.41 }); prop('wooden_crate_02', s * 6.6, -39.6, 80); prop(s > 0 ? 'barrel_03' : 'Barrel_01', s * 4.2, -40, 0);      // the red barrel (Barrel_01) is a fuel drum, a hazard; a blue one where a spawn point is within 6 m (node scripts/hazards.mjs ropewalk)
   prop('Barrel_02', s * 13.8, -40.1, 0); prop('Barrel_02', s * 14.5, -40, 30);
   light(s * 28, 3.5, -37, 0xffcf96, 26, 15, { priority: 2 }); light(s * 9, 3.5, -37, 0xffcf96, 26, 15, { priority: 2 });
 }
@@ -138,7 +138,7 @@ for (const s of [-1, 1]) {
   light(x(37.5), 2.8, -17, 0xffd9a8, 18, 10, { priority: 1 });
 }
 prop('steel_frame_shelves_01', -37.6, -23.2, 0); prop('Barrel_01', -42.6, -11.2, 0); prop('Barrel_02', -42.7, -12.1, 20); prop('wooden_crate_02', -41.4, -10.9, 80); prop('cardboard_box_01', -39, -20.3, 10, { y: 1.05 });
-prop('lifebuoy', -43.55, -13.6, 90, { y: 1.9 }); prop('metal_jerrycan', -33.2, -22.6, 30); prop('metal_tool_chest', -38, -20.3, 0, { y: 1.05 });
+prop('lifebuoy', -43.55, -13.6, 90, { y: 1.9 }); prop('metal_jerrycan', -34.45, -23.35, 30); prop('metal_tool_chest', -38, -20.3, 0, { y: 1.05 });
 prop('utility_box_02', 42.9, -11.4, -90); prop('wooden_military_crate', 40.6, -23, 0); prop('wooden_military_crate', 40.5, -22.95, 6, { y: 0.41 }); prop('hand_truck', 33, -22.8, 160); prop('cement_bag', 42.4, -13.4, 0); prop('cement_bag', 42.45, -13.45, 8, { y: 0.18 });
 box(36.4, -16.2, 38.6, -14, 0, 0.3, 'plate');                             // the weighing platform
 box(38.9, -15.6, 39.3, -14.6, 0, 2.2, 'steel', { tint: '#4a5a4a' });      // and its scale column
@@ -171,14 +171,14 @@ prop('street_lamp_01', -14.6, 12.6, 45); prop('street_lamp_01', 14.6, -15.6, 225
 pallets(-9.5, 12.6, 8, 5); pallets(13.4, 5.6, 80, 4);
 
 // ---------------------------------------------------------------- streets and lanes: what you can get behind
-cart(-35.5, -2.6, 4); bale(-25.5, 0.9, 1.6, 1.2, 1.3, 8); prop('Barrel_01', -40.6, 1.3, 0); prop('Barrel_02', -41.4, 1.2, 0); prop('wooden_crate_02', -21.4, -3.4, 10); prop('wooden_crate_02', -21.3, -3.35, 96, { y: 0.47 });
-cart(36.5, 2.6, 184); bale(24, -0.9, 1.6, 1.2, 1.3, -8); prop('Barrel_01', 40.6, -1.3, 0); prop('barrel_03', 41.4, -1.2, 0); prop('wooden_military_crate', 20.6, 3.4, 4); prop('wooden_military_crate', 20.7, 3.35, -5, { y: 0.41 });
+cart(-35.5, -2.6, 4); bale(-25.5, 0.9, 1.6, 1.2, 1.3, 8); prop('barrel_03', -40.6, 1.3, 0); prop('Barrel_02', -41.4, 1.2, 0); prop('wooden_crate_02', -21.4, -3.4, 10); prop('wooden_crate_02', -21.3, -3.35, 96, { y: 0.47 });
+cart(36.5, 2.6, 184); bale(24, -0.9, 1.6, 1.2, 1.3, -8); prop('barrel_03', 40.6, -1.3, 0); prop('barrel_03', 41.4, -1.2, 0); prop('wooden_military_crate', 20.6, 3.4, 4); prop('wooden_military_crate', 20.7, 3.35, -5, { y: 0.41 });
 cask(-30.2, -26.5, 90); prop('Barrel_02', -27.6, -9.2, 0); prop('Barrel_02', -27.7, -8.3, 0); prop('trashbag', -30.5, -5, 0);
 cask(30.2, -26.5, 90); prop('Barrel_01', 27.6, -8.6, 0); prop('wooden_crate_02', 27.7, -7.4, 5); prop('trashbag', 30.5, -3, 0);
-prop('wooden_crate_02', -2, -26, 90); prop('wooden_crate_02', -1.95, -26.05, 84, { y: 0.47 }); prop('Barrel_01', 2, -23, 0); prop('Barrel_01', 1.9, -22.1, 0); pallets(-1.8, -29.6, 90, 6);
+prop('wooden_crate_02', -2, -26, 90); prop('wooden_crate_02', -1.95, -26.05, 84, { y: 0.47 }); prop('barrel_03', 2, -23, 0); prop('Barrel_01', 1.9, -22.1, 0); pallets(-1.8, -29.6, 90, 6);
 prop('Barrel_02', -22.9, 8.2, 0); prop('wooden_military_crate', -25.5, 13.6, 90); prop('trashbag', -25.6, 4, 0);
-prop('Barrel_01', 22.9, 10.2, 0); prop('wooden_crate_02', 25.6, 15, 0); prop('trashbag', 25.6, 6, 0);
-prop('wooden_crate_02', -38, 28.6, 0); prop('Barrel_02', -41, 31.4, 0); prop('Barrel_02', -40.2, 31.5, 0); prop('wooden_military_crate', 38, 31.4, 0); prop('Barrel_01', 41, 28.6, 0);
+prop('barrel_03', 22.9, 10.2, 0); prop('wooden_crate_02', 25.6, 15, 0); prop('trashbag', 25.6, 6, 0);
+prop('wooden_crate_02', -38, 28.6, 0); prop('Barrel_02', -41, 31.4, 0); prop('Barrel_02', -40.2, 31.5, 0); prop('wooden_military_crate', 38, 31.4, 0); prop('barrel_03', 41, 28.6, 0);
 prop('cardboard_box_01', 5.5, 20, 0); prop('wooden_crate_02', 8.4, 16.4, 90);
 light(-13, 2.6, 32, 0xffcf96, 20, 9, { priority: 2 }); light(13, 2.6, 32, 0xffcf96, 20, 9, { priority: 2 }); light(7, 2.8, 18, 0xffcf96, 20, 9, { priority: 2 }); light(0, 2.9, -18.7, 0xffcf96, 16, 8, { priority: 1 });
 
@@ -215,7 +215,7 @@ const ice = [];
 const iceStack = (x, z, w, d, h) => { ice.push([x, z, w, d, h]); box(x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0, h, 'painted', { visible: false }); };
 iceStack(24, 30.9, 1.6, 2.8, 1.9); iceStack(18.4, 24, 2.4, 1.6, 1.5); iceStack(29.6, 35.4, 2.4, 1.6, 1.2); iceStack(19, 36, 3, 1.4, 1.0); iceStack(29.4, 23.2, 1.6, 2.6, 1.5);
 dress('iceStacks', { at: ice });
-prop('hand_truck', 30.6, 26.6, -90); prop('Barrel_01', 17.4, 28.6, 0); prop('wooden_crate_02', 22.6, 36.8, 0); prop('metal_jerrycan', 26.2, 21.3, 40);
+prop('hand_truck', 30.6, 26.6, -90); prop('barrel_03', 17.4, 28.6, 0); prop('wooden_crate_02', 22.6, 36.8, 0); prop('metal_jerrycan', 25.7, 21.05, 40);
 light(24, 3.6, 22.8, 0xcfe4ff, 20, 11, { priority: 2 }); light(24, 3.6, 35.4, 0xcfe4ff, 20, 11, { priority: 2 });
 
 // ---------------------------------------------------------------- the quay (west): boats up for paint, fish boxes, the harbour beyond
@@ -225,7 +225,7 @@ dress('boat', { x: QBOAT[0], z: QBOAT[1], yaw: QBOAT[2], len: 8.6, beam: 2.9, co
 container(-47.8, -1, 90, '#31485c'); pallets(-47.8, -4.6, 0, 12); pallets(-47.8, 2.6, 4, 12);      // set down across the mouth of Market Street: the square does not see the quay
 cart(-48.4, 12.4, 80); bale(-53.4, 25, 2.4, 1.4, 1.2, 86); cask(-47.2, -8.4, 0); coil(-55.6, -6.6, 4); coil(-54.4, -7.4, 2);
 pallets(-51.6, 3.4, 4, 7); pallets(-51.5, 4.4, -3, 5); pallets(-47, 36.6, 90, 6); bale(-55, 11.6, 2.4, 1.4, 1.2, 4);
-prop('plastic_crate_01', -50.4, 3.2, 0); prop('plastic_crate_01', -50.3, 3.7, 20); prop('plastic_crate_01', -50.35, 3.4, 8, { y: 0.26 }); prop('Barrel_01', -56.6, -39.6, 0); prop('Barrel_02', -55.8, -40, 0);
+prop('plastic_crate_01', -50.4, 3.2, 0); prop('plastic_crate_01', -50.3, 3.7, 20); prop('plastic_crate_01', -50.35, 3.4, 8, { y: 0.26 }); prop('barrel_03', -56.6, -39.6, 0); prop('Barrel_02', -55.8, -40, 0);
 prop('ocean_buoy', -55.4, 33.6, 0); prop('lifebuoy', -44.12, 14.4, 90, { y: 1.5 }); prop('street_lamp_01', -45, -3.6, 0); prop('street_lamp_01', -45, 30.6, 0); prop('old_tyre', -56.6, -16, 0, { lay: true });
 prop('wooden_military_crate', -46.4, 22.6, 90); prop('wooden_crate_02', -45.4, 23.4, 10); prop('concrete_road_barrier', -49.6, -16.4, 80);
 for (const z of [-36, -24, -12, 0, 12, 24, 36]) rbox(-57.2, z, 0.42, 0.42, 0, 0.62, 0, 'steel', { visible: false });
@@ -351,6 +351,7 @@ export default {
     { from: [-8, 1.6, 25], to: [-4.5, 1.7, 26.5], look: [6, 3, 36], fov: 60, dur: 15 },
   ],
   flags: { 1: [-44, -1], 2: [44, 1] },      // capture the flag: where BLUE's and RED's flag stand, [x, z], on open floor in front of their spawn points
+  sites: [{ id: 'A', x: 12, z: 1 }, { id: 'B', x: 20, z: 30 }],      // Sabotage: where the charge may be set, on the half of RED's base (node scripts/sites.mjs ropewalk)
   spawns: {
     dm: [
       spawn(-55, -36, 120), spawn(-49, -18, 90), spawn(-54, 0, 90), spawn(-50, 17, 90), spawn(-55, 37, 60),

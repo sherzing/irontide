@@ -3,8 +3,9 @@
 // and checks that each is caught with the right part, shown on screen, and posted to the server (answered 204); that
 // the match start and a frame-rate summary are logged; that a mouse let go leaves a line with the keys, the buttons and
 // the loss of focus around it (nothing, keys and a side button, Esc, focus lost after, Esc coming up after, twice in a
-// row); that each load of a level is a line with what it cost (client/src/loadcost.js); and, last, that a lost WebGL
-// context is caught and posted.
+// row); that the browser told to close the page in a match leaves a line with what was held, and that a roll of the
+// wheel and a change of size are named; that each load of a level is a line with what it cost (client/src/loadcost.js); that a graphics setting chosen
+// in the settings is a line; and, last, that a lost WebGL context is caught and posted.
 import { launch } from './browser.mjs';
 const base = process.argv[2] || 'http://localhost:5178';
 const { browser, page, errors } = await launch();
@@ -74,11 +75,39 @@ if (pauses.length !== 7) fails.push(`seven times the mouse was let go, ${pauses.
 if (pauses.some((e) => e.text.length > 400)) fails.push(`a line is longer than the 400 characters a server keeps: ${Math.max(...pauses.map((e) => e.text.length))}`);
 for (const e of pauses.slice(0, 5)) console.log('caught:', e.text);
 await resume();
+// The browser told to close or leave the page in a match (Ctrl+W is crouch and forward): the page asks to stay, and a
+// line says what was held. A key the browser keeps to itself never reaches the page, so the held ones are all it has.
+await page.keyboard.down('ControlLeft'); await page.waitForTimeout(60);
+const stays = await page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+await page.keyboard.up('ControlLeft');
+const left = await page.evaluate(() => window.__irontide.trace.log.filter((e) => e.kind === 'leave'));
+if (!stays) fails.push('told to close in a match, the page does not ask to stay');
+if (left.length !== 1 || !/^the browser was told to close or leave the page \|.* held: Left Ctrl/.test(left[0].text) || !(left[0].held || []).includes('Left Ctrl')) fails.push(`told to close with Left Ctrl held leaves no line that says so: ${left.map((e) => e.text).join(' / ') || 'no line'}`);
+for (const e of left) console.log('caught:', e.text);
+// A roll of the wheel and a change of the window's size before the mouse is let go: both named, the size with what it was and is.
+await page.waitForTimeout(1700);
+await page.keyboard.down('ControlLeft'); await page.mouse.move(640, 360); await page.mouse.wheel(0, 120); await page.keyboard.up('ControlLeft');
+await page.setViewportSize({ width: 1500, height: 900 }); await page.waitForTimeout(150);
+await letGo(); p = await line();
+if (!has(p.before, 'wheel rolled with Ctrl')) fails.push(`a roll of the wheel with Ctrl held before the mouse was let go is not named: ${p.text}`);
+if (!(p.before || []).some((x) => x.startsWith('the window changed its size: 1600x900 -> 1500x900'))) fails.push(`a change of the window's size does not say from what to what: ${p.text}`);
+if ((p.text || '').length > 400) fails.push(`that line is longer than the 400 characters a server keeps: ${p.text.length}`);
+console.log('caught:', p.text);
+const zoomed = await page.evaluate(() => [innerWidth, devicePixelRatio]);
+if (zoomed[0] !== 1500 || zoomed[1] !== 1) fails.push(`Ctrl and the wheel zoomed the page: ${zoomed[0]} wide at ${zoomed[1]}`);
+await page.setViewportSize({ width: 1600, height: 900 }); await resume();
 // What the frame-rate governor says of a change of the drawn size is a line too (what it says when, `node scripts/governor-test.mjs` checks).
 await page.evaluate(() => window.__irontide.engine.onGovern?.('drawn smaller: 100% -> 81% of its size | said by the test', { from: 1, to: 0.81 }));
 const sized = await page.evaluate(() => window.__irontide.trace.log.filter((e) => e.kind === 'size'));
 if (!sized.some((e) => /said by the test$/.test(e.text))) fails.push(`the governor's line did not reach the trace (${sized.length} lines of its kind)`);
 for (const e of sized) console.log('caught:', e.text);
+// A graphics setting chosen in the settings is a line as well: a match that ran on a setting nobody remembers choosing
+// can then be read back (irontide-ddk: a trace began on the UHD 770 setting and the match in it ran under Auto).
+await page.evaluate(() => document.querySelector('.seg[data-opt="quality"] button[data-v="uhd770"]').click());
+await page.waitForFunction(() => window.__irontide.engine.qualityName === 'uhd770', null, { timeout: 30000 }).catch(() => {});
+const chosen = await page.evaluate(() => window.__irontide.trace.log.filter((e) => e.kind === 'setting'));
+if (!chosen.some((e) => /^graphics setting chosen in the settings: UHD 770/.test(e.text) && e.to === 'uhd770' && e.preset === 'uhd770')) fails.push(`a graphics setting chosen in the settings leaves no line that says so (${chosen.map((e) => e.text).join(' / ') || 'no line of its kind'})`);
+for (const e of chosen) console.log('caught:', e.text);
 const errorsBefore = errors.length;                                                    // the lost context below may make the browser complain
 await page.evaluate(() => window.__irontide.engine.renderer.getContext().getExtension('WEBGL_lose_context').loseContext());
 await page.waitForTimeout(1500);
@@ -87,6 +116,7 @@ const lost = sent.find((e) => e.kind === 'gpu');
 if (!lost) fails.push('the lost WebGL context was not posted');
 if (!sent.some((e) => e.kind === 'pause' && Array.isArray(e.before))) fails.push('the lines for the mouse let go were not posted');
 if (!sent.some((e) => e.kind === 'size')) fails.push('the governor\'s line was not posted');
+if (!sent.some((e) => e.kind === 'setting' && /chosen in the settings/.test(e.text))) fails.push('the line for a chosen graphics setting was not posted');
 const loadsSent = sent.filter((e) => e.kind === 'load');
 if (!loadsSent.some((e) => e.level === 'drydock' && e.seconds > 0 && /^load: Drydock loaded in [\d.]+ s.* MB downloaded · \d+ of \d+ files from this browser's cache.* \| .*shaders and textures to the graphics card [\d.]+ s.* \| preset /.test(e.text))) fails.push(`no line for the load of the level was posted (${loadsSent.map((e) => e.text).join(' // ') || 'none'})`);
 if (loadsSent.some((e) => e.text.length > 400)) fails.push('a load\'s line is longer than the 400 characters a server keeps');

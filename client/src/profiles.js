@@ -27,20 +27,24 @@ export const FIELDS = ['name', 'sens', 'invertY', 'aim', 'fov', 'mode', 'q', 'c'
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 const one = (v, list, d) => (list.includes(v) ? v : d);
+// Full screen in a match starts on where Ctrl with a letter is a browser's key (Linux, Windows): there Ctrl+W, crouch
+// and forward, closes the tab of a page in a window. On a Mac those keys are Cmd's, and the setting starts off.
+const FULL = /Mac|iPhone|iPad/i.test(globalThis.navigator?.platform || '') ? 'off' : 'on';
 const text = (v, max, d) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : d);
 const level = (v) => (typeof v === 'string' && Object.hasOwn(LEVELS, v) && !LEVELS[v].training ? v : DEFAULT_LEVEL);
 const same = (a, b) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
 const anyName = () => 'Player' + ((Math.random() * 900 + 100) | 0);
 
 /** A player's settings read from anything: what cannot be read gets the game's default. */
+const ROUNDS = ['60', '120', '180', '240', '300', '360'];      // Sabotage: the seconds a round may last, as the menu offers them
 export function cleanProfile(raw, callsign) {
   const s = isObj(raw) ? raw : {}, q = isObj(s.q) ? s.q : {}, c = isObj(s.c) ? s.c : {}, m = isObj(s.m) ? s.m : {}, look = isObj(s.look) ? s.look : {};
   const out = {
     name: text(s.name, NAME_MAX, callsign), sens: num(s.sens, 2, 40, 14), invertY: one(s.invertY, ON, 'off'), aim: one(s.aim, ['toggle', 'hold'], 'toggle'), fov: num(s.fov, 60, 100, 78),
     mode: one(s.mode, MODES, 'quick'),
-    q: { mode: one(q.mode, ['dm', 'tdm', 'ctf'], 'dm'), level: level(q.level), bots: Math.round(num(q.bots, 1, MAX_PLAYERS - 1, 9)), skill: one(q.skill, SKILLS, 'normal') },
+    q: { mode: one(q.mode, ['dm', 'tdm', 'ctf', 'sab'], 'dm'), round: one(String(q.round), ROUNDS, '240'), level: level(q.level), bots: Math.round(num(q.bots, 1, MAX_PLAYERS - 1, 9)), skill: one(q.skill, SKILLS, 'normal'), goods: one(q.goods, ON, 'off') },      // goods: dangerous goods, unticked until the player ticks it
     c: { skill: one(c.skill, SKILLS, 'normal') },
-    m: { room: text(m.room, 24, 'public'), mode: one(m.mode, ['dm', 'tdm', 'ctf', 'campaign'], 'tdm'), level: level(m.level), fill: Math.round(num(m.fill, 0, MAX_PLAYERS, 12)) },
+    m: { room: text(m.room, 24, 'public'), mode: one(m.mode, ['dm', 'tdm', 'ctf', 'sab', 'campaign'], 'tdm'), round: one(String(m.round), ROUNDS, '240'), level: level(m.level), fill: Math.round(num(m.fill, 0, MAX_PLAYERS, 12)), goods: one(m.goods, ON, 'off') },
     look: { b: one(look.b, crewsOf(1), crewsOf(1)[0]), r: one(look.r, crewsOf(2), crewsOf(2)[0]), d: one(look.d, ['b', 'r'], 'b') },
   };
   const keys = isObj(s.keys) ? new Binds(s.keys).stored() : null;      // the controls: only what can be read, and only what differs from the defaults
@@ -53,7 +57,7 @@ function cleanMachine(raw) {
   return {
     v: 2, quality: !s.v && s.quality === 'high' ? 'auto' : text(s.quality, 16, 'auto'),      // "high" from before there was an "Auto" was the default, never a choice
     auto: isObj(s.auto) && typeof s.auto.gpu === 'string' && typeof s.auto.q === 'string' ? { gpu: s.auto.gpu.slice(0, 200), q: s.auto.q.slice(0, 16) } : null,
-    dynres: one(s.dynres, ON, 'on'), perf: one(s.perf, ON, 'off'), trace: one(s.trace, ON, 'off'), volume: num(s.volume, 0, 100, 80),
+    dynres: one(s.dynres, ON, 'on'), perf: one(s.perf, ON, 'off'), trace: one(s.trace, ON, 'off'), full: one(s.full, ON, FULL), volume: num(s.volume, 0, 100, 80),
     server: typeof s.server === 'string' ? s.server.slice(0, 200) : isObj(s.m) && typeof s.m.server === 'string' ? s.m.server.slice(0, 200) : '',
   };
 }

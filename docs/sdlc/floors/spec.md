@@ -14,8 +14,11 @@ irontide-7r5
 
 1. **The grid in layers.** The grid bots walk on is built from a level's solids, as today, but a place on the
    plan may hold several cells above each other: one wherever a soldier can stand with room for his height.
-   Cells beside each other join when their heights differ by no more than a step (0.5 m), so a stair joins two
-   floors by itself. A hole or an edge joins downwards only, where the drop ends on a cell. Asking the grid for
+   Cells beside each other join when a soldier walks from one to the other and back, asked of the game's own
+   movement: a stair joins two floors by itself when its steps are ones a soldier takes (D-137: the stairs
+   there are rise 0.36 m on a run of 0.3 m, more than a step from one cell to the next). The ground before a
+   stair's first steps gets a cell of its own. A hole or an edge without a rail joins downwards only, to the
+   nearest cell a soldier reaches from where he lands. Asking the grid for
    open floor, the nearest cell, a clear line or a route takes a height and gives one. The largest joined part
    is kept, as today.
 2. **Bots.** A route may lead over stairs and down a drop. Where a bot saw or heard someone is kept with its
@@ -32,8 +35,9 @@ irontide-7r5
    (3.2 m) and the roof of its operations block (4.3 m), the net loft on Ropewalk (2.8 m). Bots go there on
    their rounds and after a soldier they saw there.
 6. **The perch list.** A check lists, for each level, every place of 1 m² or more that a soldier can
-   stand on, that is not on the bots' grid, and that a jump (1.1 m up) reaches from the grid. This slice does
-   not close them; each becomes a bead: close it off, or give it a way up.
+   stand on, that is not on the bots' grid, and that a jump (1.1 m up) reaches from the grid, also over other
+   such places. This slice does not close them. A level's perches become one bead, with the command that
+   lists them (D-138: there are 157, most the top of a crate): close it off, or give it a way up.
 7. **The fall.** The height below which a fall kills becomes the level's own; it is one number for every level
    today.
 8. **The screen.** A marker or a compass pin for something more than 2 m above or below shows an arrow up or
@@ -51,7 +55,8 @@ Code: `shared/nav.js` (layers), `shared/bots.js` and `shared/ctf.js` (heights wh
 ## Stages
 
 1. The grid in layers and bots on it, on the levels there are. 2. Placing, sides that swap, the fall, the perch
-list. 3. The screen, the looks, the tools.
+list. 3. The screen, and a casing's floor. 4. The tools, with the blockout of the first level that has floors
+above each other; the lamp maps and the wet ground with its looks (D-139). Steps 1 to 3 are built.
 
 ## Acceptance
 
@@ -62,7 +67,8 @@ list. 3. The screen, the looks, the tools.
    - *Up after him.* A bot on the ground that saw a soldier on the gallery, who then steps out of sight, stands
      on the gallery within 20 s; the same from the gallery down.
    - *Under him.* A bot that saw a soldier on the gallery does not stop on the spot under it.
-   - *Off the edge.* A bot pushed off a gallery is on the grid of the floor below within 2 s and walks on.
+   - *Off the edge.* A bot pushed off a gallery is down within 2 s, and within 6 s more it is on the grid of the
+     floor below and walking on (it may land on a crate beside the edge, and steps off it).
    - *Placing.* A full match on every level: nobody inside a solid, on a floor other than their spawn point's,
      or closer than 0.6 m to another.
    - *Flags.* A stand given a height is on that floor; a flag dropped on a gallery lies on the gallery; one
@@ -70,8 +76,9 @@ list. 3. The screen, the looks, the tools.
    - *Sides that swap.* On a test level that says so: after a match the sides start at each other's base; after
      the next they are back. On a level that does not say so, nothing swaps.
    - *The perch list* is printed for every level and is the same on a second run.
-   - *The old numbers.* Each level's seeded bot match has as many kills as before this slice, give or take a
-     tenth, and a tick with 64 bots on Crosswind stays under 1 ms.
+   - *The old numbers.* Five seeded bot matches a level have, on average, as many kills as the same five had
+     before this slice, give or take a tenth (one match alone swings by a sixth). A tick with 64 bots on
+     Crosswind stays under 1 ms, and its grid is built in under 0.5 s.
 2. **`node scripts/floor-test.mjs`** ends with `floor ok` on every level: a bot counts as on the floor when it
    is on the grid of the floor it stands on.
 3. **Capture the flag** as today: the seeded matches on every level see their takes.

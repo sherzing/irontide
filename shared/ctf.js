@@ -19,20 +19,44 @@ export const HOME = 0, HELD = 1, DOWN = 2;      // where a flag is: on its stand
 const r2 = (v) => Math.round(v * 100) / 100;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+/**
+ * Where something dropped at (x, y, z) comes to lie: there, on the floor of the grid under it; in the air or beside
+ * the grid, where its carrier last stood on the grid (`stood`), or else on the nearest cell of that height. With
+ * `fell` (it went off the level) only where the carrier last stood will do. null: nowhere.
+ */
+/** A walkable spot within r m of p, on p's floor: p itself when twelve tries find none. */
+export function spotNear(nav, p, r) {
+  for (let i = 0; i < 12; i++) { const a = Math.random() * 6.2832, d = Math.sqrt(Math.random()) * r, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (nav.walkable(x, z, p.y)) return { x, z, y: p.y }; }
+  return { x: p.x, z: p.z, y: p.y };
+}
+export function restOn(nav, x, y, z, stood, fell = false) {
+  const k = fell ? -1 : nav.cellAt(x, z, y, 0.6);
+  if (k >= 0) return { x, y: nav.yOf(k), z };
+  if (stood) return { x: stood.x, y: stood.y, z: stood.z };
+  if (fell) return null;
+  const n = nav.nearest(x, z, y);
+  return n < 0 ? null : nav.center(n);
+}
+
 export class Flags {
   constructor(sim) {
     this.sim = sim;
-    const F = sim.level.flags, y = sim.level.bounds.groundY || 0;
-    const flag = (team) => ({ team, home: { x: F[team][0], y, z: F[team][1] }, x: F[team][0], y, z: F[team][1], at: HOME, by: 0, until: 0 });
+    const flag = (team) => ({ team, home: { x: 0, y: 0, z: 0 }, x: 0, y: 0, z: 0, at: HOME, by: 0, until: 0, stood: null });      // stood: where its carrier last stood on the grid
     this.list = [null, flag(1), flag(2)];      // by team: 1 BLUE's flag, 2 RED's
+    this.place();
   }
-  /** Both flags as a client needs them: [where, carrier's id, x, y, z] for BLUE's and for RED's. */
-  state() { return [1, 2].map((t) => { const f = this.list[t]; return [f.at, f.by, r2(f.x), r2(f.y), r2(f.z)]; }); }
+  /** Puts each side's stand where its base is in this match (GameSim.base), and its flag on it. A stand is [x, z] on the ground, or [x, z, y] on a floor of its own. */
+  place() {
+    const sim = this.sim, F = sim.level.flags, ground = sim.level.bounds.groundY || 0;
+    for (const t of [1, 2]) { const s = F[sim.base(t)], f = this.list[t]; f.home = { x: s[0], y: s[2] ?? ground, z: s[1] }; this.home(f); }
+  }
+  /** Both flags as a client needs them: [where, carrier's id, x, y, z, and its stand's x, y, z] for BLUE's and for RED's. */
+  state() { return [1, 2].map((t) => { const f = this.list[t]; return [f.at, f.by, r2(f.x), r2(f.y), r2(f.z), r2(f.home.x), r2(f.home.y), r2(f.home.z)]; }); }
   /** The id of the flag e carries (1 or 2), or 0. */
   carried(e) { for (const t of [1, 2]) { const f = this.list[t]; if (f.at === HELD && f.by === e.id) return t; } return 0; }
   /** Tells everyone what happened to a flag: ev is 'take', 'drop', 'back' (returned), 'cap' or 'reset'; by: who did it, 0 for nobody. */
   tell(f, ev, by, more) { this.sim.out.broadcast({ t: 'flag', f: f.team, ev, by, at: f.at, p: [r2(f.x), r2(f.y), r2(f.z)], ...more }); }
-  home(f) { f.at = HOME; f.by = 0; f.x = f.home.x; f.y = f.home.y; f.z = f.home.z; }
+  home(f) { f.at = HOME; f.by = 0; f.stood = null; f.x = f.home.x; f.y = f.home.y; f.z = f.home.z; }
   reset() { for (const t of [1, 2]) { this.home(this.list[t]); this.tell(this.list[t], 'reset', 0); } }
 
   /** Once a sim tick while a match is played. */
@@ -42,7 +66,11 @@ export class Flags {
       const f = this.list[t];
       if (f.at === HELD) {
         const c = sim.ents.get(f.by);
-        if (c && c.alive) { f.x = c.x; f.y = c.y; f.z = c.z; } else this.drop(f, c, now);      // the carrier fell or left the match
+        if (c && c.alive) {
+          f.x = c.x; f.y = c.y; f.z = c.z;
+          const k = c.grounded === false ? -1 : sim.nav.cellAt(c.x, c.z, c.y);      // a bot in the air stands nowhere; a player's own browser moves them, and the grid says whether there is floor
+          if (k >= 0) f.stood = { x: c.x, y: sim.nav.yOf(k), z: c.z };
+        } else this.drop(f, c, now);                             // the carrier fell or left the match
       } else if (f.at === DOWN && now >= f.until) { this.home(f); this.tell(f, 'back', 0); }
     }
     for (const e of sim.ents.values()) {
@@ -62,23 +90,23 @@ export class Flags {
       }
     }
   }
-  /** The flag falls where its carrier c did. Into the sea, or with no floor near: straight home. A spot bots cannot walk to: the nearest they can. */
+  /**
+   * The flag falls where its carrier c did, on the floor c stood on. Into the sea: straight home. In the air, or on a
+   * spot bots cannot walk to: where the carrier last stood on the grid, or else the nearest cell of that height.
+   */
   drop(f, c, now) {
     const sim = this.sim, nav = sim.nav, by = c ? c.id : f.by;
-    if (c) { f.x = c.x; f.z = c.z; }
+    if (c) { f.x = c.x; f.y = c.y; f.z = c.z; }
     if (c && c.y < sim.world.killY + 1) { this.home(f); this.tell(f, 'back', 0); return; }
-    if (!nav.walkable(f.x, f.z) || (c && Math.abs(c.y - f.home.y) > 1.2)) { const k = nav.nearest(f.x, f.z); if (k < 0) { this.home(f); this.tell(f, 'back', 0); return; } const p = nav.center(k); f.x = p.x; f.z = p.z; }
-    f.y = f.home.y; f.at = DOWN; f.by = 0; f.until = now + CTF.back;
+    const p = restOn(nav, f.x, f.y, f.z, f.stood);
+    if (!p) { this.home(f); this.tell(f, 'back', 0); return; }
+    f.x = p.x; f.y = p.y; f.z = p.z;
+    f.at = DOWN; f.by = 0; f.stood = null; f.until = now + CTF.back;
     this.tell(f, 'drop', by);
   }
 
   // ------------------------------------------------------------------ bots
-  /** A walkable spot within r m of p. */
-  near(p, r) {
-    const nav = this.sim.nav;
-    for (let i = 0; i < 12; i++) { const a = Math.random() * 6.2832, d = Math.sqrt(Math.random()) * r, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (nav.walkable(x, z)) return { x, z }; }
-    return { x: p.x, z: p.z };
-  }
+  near(p, r) { return spotNear(this.sim.nav, p, r); }
   /**
    * Where bot e is wanted now: { key, x, z, press, run } to go there (press: also with an enemy in sight; run: at a
    * sprint all the way), or { key, patrol: {x, z}, r } to walk about near a spot. `key` names the job; when it changes
@@ -86,7 +114,7 @@ export class Flags {
    */
   order(e) {
     const sim = this.sim, ai = e.ai, own = this.list[e.team], their = this.list[3 - e.team];
-    const go = (key, p, press = false, run = true) => ({ key, x: p.x, z: p.z, press, run });
+    const go = (key, p, press = false, run = true) => ({ key, x: p.x, z: p.z, y: p.y, press, run });      // y: the floor it is on
     if (their.at === HELD && their.by === e.id) return go('home', own.home, true);
     const mates = []; for (const o of sim.ents.values()) if (o.bot && o.team === e.team) mates.push(o);
     /** How many mates are nearer to p than e is. */
