@@ -147,7 +147,10 @@ needs neither a browser nor the assets goes into the workflow too.
   the UHD 770 setting, and compares each picture's 4x4 field colours with `scripts/look-ref.json`. It stops the
   level's clock and loads the game's dice, since a blinking lamp or a swinging sign moved a field by 20 %; two
   runs then agree within 1 %. `ref=write` makes the current pictures the reference: only once the owner has
-  looked at the sheets. `before=<other build's url>` compares two builds instead.
+  looked at the sheets, and on a graphics chip (pictures drawn in software were 9 % off it on High, with 12 %
+  allowed). `before=<other build's url>` compares two builds instead. The four places are the open floor nearest
+  each quarter of a level, by the bots' grid: a prop set down on one moves the place and the whole picture with
+  it (a fuel drum moved Drydock's first by 2 m), so a place that fails in many fields has moved.
 - **Pauses.** The option Trace pauses and shots (`&trace=1`) times each part of every frame (`trace.lap(...)` in the loop in
   `main.js` and in `Game.frame`). A frame more than 80 ms late, the mouse let go (the pause screen), and in
   multiplayer a snapshot more than 250 ms late show in a corner and go to the log of the server that served the page,
