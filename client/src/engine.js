@@ -31,9 +31,13 @@ export const QUALITY_ORDER = ['uhd770', 'low', 'medium', 'high', 'ultra'];
  * The setting a machine starts on under "Auto", by the name its graphics chip gives the browser. Only a first guess:
  * the governor steps it down when it does not hold (Engine.adapt), and some browsers hide the name (Brave says
  * "Brave", Safari "Apple GPU"): those start on High like every chip not listed here.
+ * SMALL: NVIDIA's small workstation cards and entry cards. One of them, a T400 on a 3840x2160 screen, drew High every
+ * 270 ms and held 60 a second on Low (irontide-ddk); the others are listed for being of its class, not measured.
  */
+const SMALL = /\b(T(400|500|550|600|1000|1200|2000)|P(400|520|600|620|1000)|GT ?\d{3,4}M?|MX ?\d{3}|NVS ?\d+)\b/;
 export function pickQuality(chip) {
   const n = String(chip || '');
+  if (/NVIDIA|GeForce|Quadro/i.test(n) && SMALL.test(n)) return 'low';
   if (/Intel/i.test(n) && !/Arc/i.test(n)) return /Iris|Xe Graphics|\((RPL|ADL)-P\)/i.test(n) ? 'low' : 'uhd770';      // built into the processor: the 96-unit ones hold Low, the rest (UHD, HD) get their own setting
   if (/Apple M1(?! (Pro|Max|Ultra))/.test(n)) return 'medium';
   return 'high';
@@ -258,6 +262,8 @@ const BEAT = 1 / 60;        // s: the frame rate the governor holds, and the scr
 const STEP = 0.9;           // the drawn size goes down and up in steps of this, each way of the picture
 const SECOND = 1;           // s: the governor judges the frames of each second together
 const UNDRAWN = 4;          // frames the governor leaves undrawn to see whether the drawing is what makes frames late
+const LONG = 0.25;          // s: a frame that took longer is a pause or a hitch and tells nothing, unless the two before it took as long: then it is the machine's pace
+const LOST = 2.5;           // beats: a frame that takes longer at a setting's smallest size shows 20 a second or fewer there, and the setting is given up at once
 /** How a frame's drawing time goes with the picture, from one size to another (each a share of the full side): about a third of a frame does not grow with it. */
 const grown = (from, to) => 0.3 + 0.7 * (to * to) / (from * from);
 const ms1 = (s) => Math.round(s * 10000) / 10;      // seconds as ms with one decimal, for what the governor says
@@ -272,7 +278,7 @@ const ms1 = (s) => Math.round(s * 10000) / 10;      // seconds as ms with one de
  * slower: the beats of the screen to one held, where that is more than its own · okDyn: the size that last held the
  * screen's own beat (0: not known)
  */
-export const newGov = () => ({ beat: BEAT, last: 0, wall: 0, wsum: 0, gaps: new Float32Array(120), n: 0, t: 0, frames: 0, missed: 0, clean: 0, floorT: 0, hold: 0, upAt: 0, wait: 60, tried: 0, gpu: 0, gpuN: 0, probe: 0, asked: 0, quick: Infinity, drawing: null, askedAt: -1e9, wasSlow: false, limit: Infinity, before: 0, slowT: 0, slower: 0, okDyn: 0 });
+export const newGov = () => ({ beat: BEAT, last: 0, wall: 0, wsum: 0, gaps: new Float32Array(120), n: 0, long: 0, t: 0, frames: 0, missed: 0, clean: 0, floorT: 0, hold: 0, upAt: 0, wait: 60, tried: 0, gpu: 0, gpuN: 0, probe: 0, asked: 0, quick: Infinity, drawing: null, askedAt: -1e9, wasSlow: false, limit: Infinity, before: 0, slowT: 0, slower: 0, okDyn: 0 });
 
 export class Engine {
   /** qualityName: a preset's name, or a function that gets the WebGL context and returns one (main.js picks by the chip's name). */
@@ -580,6 +586,13 @@ export class Engine {
    *    from High to the lowest setting in 13 s.)
    *  - late, and it is the drawing: one STEP smaller, two when half the frames are late; at the smallest size for
    *    5 s, `onStruggle` is told (main.js may step the setting down).
+   *    Far too late for steps: where a frame would take over LOST beats even at the smallest size, going by what it
+   *    takes now, the picture goes to that size at once; and where it does take that long there, `onStruggle` is told
+   *    at once. (A small workstation card that Auto had started on High at 3840x2160 drew a frame every 270 ms. Until
+   *    irontide-ddk a frame of over a quarter of a second counted as a pause and was left out, every one of them:
+   *    3 frames a second for 34 s before the first step, and 53 s until the setting it holds.)
+   *  A frame of over LONG s is a pause or a hitch (the tab came back, shaders compiled) and is left out, unless the
+   *  two frames before it took as long: three in a row are the machine's pace, and are judged like any others.
    *  - late, not the drawing, and every frame on the same later beat for 3 s: that beat is all the screen or the
    *    browser shows, and it is the one held from then on (30 a second, say). Nothing is asked for it any more, and
    *    the picture goes back at once to the size that held the screen's own beat before. It is not grown past what
@@ -602,7 +615,8 @@ export class Engine {
     if (g.away) { g.away = false; this.settle(1); }                          // the match goes on: count anew, and look away while the mouse is taken again
     const gap = g.last ? (now - g.last) / 1000 : 0; g.last = now;
     const wall = this.wallNow(), took = g.wall ? (wall - g.wall) / 1000 : gap; g.wall = wall;      // what the frame before took by the wall clock
-    if (!this.dynamic || gap <= 0 || gap > 0.25) return;                    // off, the first frame, or a pause: nothing to learn
+    if (!this.dynamic || gap <= 0) return;                                  // off, or the first frame: nothing to learn
+    if (gap > LONG) { if (++g.long < 3) return; } else g.long = 0;          // a pause or a hitch: nothing to learn either. The third in a row and those after it are how this machine draws
     if (g.hold > 0) { g.hold -= gap; return; }
     if (g.asked) {                                                           // frames are being left undrawn: how soon does the next one come?
       if (g.asked++ > 1) g.quick = Math.min(g.quick, took);                  // the first undrawn frame may still wait for the chip to finish the one before
@@ -619,7 +633,7 @@ export class Engine {
     }
     const want = g.beat * Math.max(1, Math.round(BEAT / g.beat)), beat = want * 1000;
     g.t += gap; g.frames++; g.wsum += took; if (gap > want * 1.4) g.missed++;
-    if (g.t < SECOND) return;
+    if (g.t < SECOND || g.frames < 2) return;                               // two frames at the least: one frame of a second or more is judged with the next
     const n = g.frames, share = g.missed / n, slow = share >= 0.1 && g.missed >= 2, tight = g.missed > 1;
     const ref = g.wsum / n;                                                  // what a frame took in the middle, by the wall clock
     g.t = g.frames = g.missed = g.wsum = 0;
@@ -642,8 +656,12 @@ export class Engine {
       g.clean = g.slowT = 0;
       if (g.gpuN) g.limit = Math.min(g.limit, g.gpu);                         // the chip's time at which frames were late: a step up must stay under it
       if (g.tried && this.time - g.tried < 4) { g.upAt = this.time + g.wait; g.wait = Math.min(g.wait * 2, 480); g.tried = 0; }      // the step up did it
-      if (!atFloor) { next = Math.max(this.dynMin, this.dyn * (share >= 0.5 ? STEP * STEP : STEP)); g.floorT = 0; why = g.quick < Infinity ? `a frame every ${ms1(ref)} ms, and with nothing drawn one comes in ${ms1(g.quick)} ms` : `${Math.round(share * 100)}% of the frames late, the others on the beat`; }
-      else if ((g.floorT += SECOND) >= 5) {
+      const far = ref * (atFloor ? 1 : grown(this.dyn, this.dynMin)) > want * LOST;      // what a frame takes at the smallest size, or would by what it takes now: too long for steps
+      if (!atFloor) {
+        next = far ? this.dynMin : Math.max(this.dynMin, this.dyn * (share >= 0.5 ? STEP * STEP : STEP)); g.floorT = 0;
+        why = far ? `a frame every ${ms1(ref)} ms: straight to the smallest size, where one would still take ${ms1(ref * grown(this.dyn, this.dynMin))} ms`
+          : g.quick < Infinity ? `a frame every ${ms1(ref)} ms, and with nothing drawn one comes in ${ms1(g.quick)} ms` : `${Math.round(share * 100)}% of the frames late, the others on the beat`;
+      } else if (far || (g.floorT += SECOND) >= 5) {
         if (none && this.time - g.askedAt > 12) { ask(); return; }            // a setting is given up for good: not on an answer older than the way down
         g.floorT = 0; this.onStruggle?.(); why = 'the setting below starts as small as the one given up';      // a new setting comes at full size (setQuality): back to where this one was
       }

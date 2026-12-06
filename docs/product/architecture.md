@@ -87,6 +87,11 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   name is left alone. `uhd770` is for the graphics built into office PCs: lamps are read from a map of the level's
   ground (the lamp map) instead of kept as lights, the picture is at most 1536x864 pixels, edges are smoothed in the
   last pass. Slice: `docs/sdlc/office-graphics/`.
+- **A wrong first pick must cost seconds.** `pickQuality` knows few chips by name and starts the rest on High; what
+  keeps that playable is the governor's way down. A frame of over a quarter of a second is left out as a pause only
+  while it stands alone: three in a row are the machine's pace. And where a frame would take over two and a half
+  beats even at a setting's smallest size, the picture goes there at once and the setting is given up at once
+  (D-164: a small card on a 3840x2160 screen showed 3 frames a second for 34 s before the first step).
 - **The frame-rate governor** (`Engine.adapt`) counts the frames that missed the screen's beat and asks whether the
   drawing is what is late before it draws smaller: where that is in doubt it leaves four frames undrawn and
   looks, by the wall clock, whether the next comes sooner. What holds a frame back elsewhere changes nothing,

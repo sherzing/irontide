@@ -4,8 +4,8 @@
 // the match start and a frame-rate summary are logged; that a mouse let go leaves a line with the keys, the buttons and
 // the loss of focus around it (nothing, keys and a side button, Esc, focus lost after, Esc coming up after, twice in a
 // row); that the browser told to close the page in a match leaves a line with what was held, and that a roll of the
-// wheel and a change of size are named; that each load of a level is a line with what it cost (client/src/loadcost.js); and, last, that a lost WebGL
-// context is caught and posted.
+// wheel and a change of size are named; that each load of a level is a line with what it cost (client/src/loadcost.js); that a graphics setting chosen
+// in the settings is a line; and, last, that a lost WebGL context is caught and posted.
 import { launch } from './browser.mjs';
 const base = process.argv[2] || 'http://localhost:5178';
 const { browser, page, errors } = await launch();
@@ -101,6 +101,13 @@ await page.evaluate(() => window.__irontide.engine.onGovern?.('drawn smaller: 10
 const sized = await page.evaluate(() => window.__irontide.trace.log.filter((e) => e.kind === 'size'));
 if (!sized.some((e) => /said by the test$/.test(e.text))) fails.push(`the governor's line did not reach the trace (${sized.length} lines of its kind)`);
 for (const e of sized) console.log('caught:', e.text);
+// A graphics setting chosen in the settings is a line as well: a match that ran on a setting nobody remembers choosing
+// can then be read back (irontide-ddk: a trace began on the UHD 770 setting and the match in it ran under Auto).
+await page.evaluate(() => document.querySelector('.seg[data-opt="quality"] button[data-v="uhd770"]').click());
+await page.waitForFunction(() => window.__irontide.engine.qualityName === 'uhd770', null, { timeout: 30000 }).catch(() => {});
+const chosen = await page.evaluate(() => window.__irontide.trace.log.filter((e) => e.kind === 'setting'));
+if (!chosen.some((e) => /^graphics setting chosen in the settings: UHD 770/.test(e.text) && e.to === 'uhd770' && e.preset === 'uhd770')) fails.push(`a graphics setting chosen in the settings leaves no line that says so (${chosen.map((e) => e.text).join(' / ') || 'no line of its kind'})`);
+for (const e of chosen) console.log('caught:', e.text);
 const errorsBefore = errors.length;                                                    // the lost context below may make the browser complain
 await page.evaluate(() => window.__irontide.engine.renderer.getContext().getExtension('WEBGL_lose_context').loseContext());
 await page.waitForTimeout(1500);
@@ -109,6 +116,7 @@ const lost = sent.find((e) => e.kind === 'gpu');
 if (!lost) fails.push('the lost WebGL context was not posted');
 if (!sent.some((e) => e.kind === 'pause' && Array.isArray(e.before))) fails.push('the lines for the mouse let go were not posted');
 if (!sent.some((e) => e.kind === 'size')) fails.push('the governor\'s line was not posted');
+if (!sent.some((e) => e.kind === 'setting' && /chosen in the settings/.test(e.text))) fails.push('the line for a chosen graphics setting was not posted');
 const loadsSent = sent.filter((e) => e.kind === 'load');
 if (!loadsSent.some((e) => e.level === 'drydock' && e.seconds > 0 && /^load: Drydock loaded in [\d.]+ s.* MB downloaded · \d+ of \d+ files from this browser's cache.* \| .*shaders and textures to the graphics card [\d.]+ s.* \| preset /.test(e.text))) fails.push(`no line for the load of the level was posted (${loadsSent.map((e) => e.text).join(' // ') || 'none'})`);
 if (loadsSent.some((e) => e.text.length > 400)) fails.push('a load\'s line is longer than the 400 characters a server keeps');

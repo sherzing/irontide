@@ -3,7 +3,8 @@
 // Each case starts from a given stored state (localStorage "irontide") with a graphics chip's name handed to the page
 // (?gpu=<name>, see pickQuality in client/src/engine.js), and checks the setting in use, what the menu shows and what
 // the game said. "Slow drawing" makes every frame's drawing take 24 ms, so that at 60 Hz every frame misses its beat;
-// "slow game" does the same outside the drawing, which no graphics setting could help.
+// "slow game" does the same outside the drawing, which no graphics setting could help. Drawing that takes 280 ms a
+// frame is a setting far too dear for the machine: 3 frames a second, which the game must not sit through (irontide-ddk).
 import { launch } from './browser.mjs';
 
 const base = process.argv[2];
@@ -28,16 +29,16 @@ const state = () => page.evaluate(() => {
   return { preset: w.engine.qualityName, setting: w.settings.quality, button: on?.dataset.v, badge: on?.querySelector('[data-auto]')?.textContent || '', said: n.classList.contains('hidden') ? '' : n.textContent,
     stored: JSON.parse(localStorage.getItem('irontide') || 'null'), dyn: +w.engine.dyn.toFixed(2) };
 });
-/** A quick match on the lightest level, with every frame late for `secs` s: in the drawing, or outside it. */
-async function slow(secs, where) {
+/** A quick match on the lightest level, with every frame late for `secs` s: in the drawing, or outside it. ms: what is added to a frame. */
+async function slow(secs, where, ms = 24) {
   await page.evaluate(() => window.__irontide.playLocal({ mode: 'dm', level: 'breakers', fill: 2, skill: 'easy' }));
   await page.waitForFunction(() => window.__irontide.game.me?.alive);
-  await page.evaluate((where) => {
-    const w = window.__irontide, stall = () => { const t = performance.now(); while (performance.now() - t < 24); };
+  await page.evaluate(([where, ms]) => {
+    const w = window.__irontide, stall = () => { const t = performance.now(); while (performance.now() - t < ms); };
     if (where === 'drawing') { const draw = w.engine.draw.bind(w.engine); let frame = -1; w.engine.draw = (s, c) => { if (frame !== w.engine.frame) { frame = w.engine.frame; stall(); } return draw(s, c); }; }
     else { const f = w.game.frame.bind(w.game); w.game.frame = (dt) => { stall(); return f(dt); }; }
     setInterval(() => { const me = w.game.me; if (me) me.hp = 1e9; }, 500);
-  }, where);
+  }, [where, ms]);
   await page.waitForTimeout(secs * 1000);
   return state();
 }
@@ -57,6 +58,10 @@ check('first start on an Apple M1', await open(null, 'Apple M1'), { preset: 'med
 check('first start on an Apple M1 Pro', await open(null, 'Apple M1 Pro'), { preset: 'high', setting: 'auto', said: '' });
 check('first start on a graphics card', await open(null, 'NVIDIA GeForce RTX 3060/PCIe/SSE2'), { preset: 'high', setting: 'auto', badge: 'High', said: '' });
 check('first start with the name hidden', await open(null, 'unknown'), { preset: 'high', setting: 'auto', said: '' });
+check('first start on a small workstation card (irontide-ddk)', await open(null, 'NVIDIA T400 4GB/PCIe/SSE2'), { preset: 'low', setting: 'auto', badge: 'Low', said: /Low/ });
+check('first start on that card as Windows names it', await open(null, 'NVIDIA T400 4GB'), { preset: 'low', setting: 'auto', said: /Low/ });
+check('first start on an entry card', await open(null, 'NVIDIA GeForce GT 1030/PCIe/SSE2'), { preset: 'low', setting: 'auto', said: /Low/ });
+check('first start on a GTX, which is no GT', await open(null, 'NVIDIA GeForce GTX 1660 SUPER/PCIe/SSE2'), { preset: 'high', setting: 'auto', said: '' });
 // ---- what was stored before there was an Auto
 check('"high" stored by an older version, on a UHD 770: it was the default, so Auto', await open({ quality: 'high', sens: 20 }, UHD), { preset: 'uhd770', setting: 'auto', said: /UHD 770/ });
 check('… the second start says nothing', await open(undefined, UHD), { preset: 'uhd770', setting: 'auto', said: '' });
@@ -75,6 +80,9 @@ check('… then High chosen in the menu, 24 s of slow drawing: it stays High', a
 await open(undefined, 'unknown');
 await page.evaluate(() => document.querySelector('#drawer-settings .seg[data-opt="quality"] button[data-v="auto"]').click());
 check('… then Auto chosen again: picked for the chip anew', await state(), { preset: 'high', setting: 'auto', badge: 'High' });
+await open(null, 'unknown');
+const far = check('Auto on a chip without a name, 12 s of drawing that takes 280 ms a frame: High is given up, and said so', await slow(12, 'drawing', 280), { setting: 'auto', said: SAID });
+if (far.preset === 'high') fails.push('after 12 s at 3 frames a second the setting was still High');
 await open(null, 'Mesa Intel(R) Graphics (RPL-P)');                      // starts on Low, which any test machine draws quickly
 check('Auto on Low, 16 s of a slow game with the drawing quick: nothing changes, the picture stays full size', await slow(16, 'game'), { preset: 'low', setting: 'auto', dyn: 1, said: '' });
 
