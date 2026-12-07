@@ -1,8 +1,9 @@
 # Lying down and resting a weapon: spec
 
-status: draft. The grill's first round is answered (2026-12-02, D-108 to D-110): the purpose, the turning, the
-room, resting, the key, the order, the looks and how it is judged stand. Open in the second round: the numbers
-(**Q11**) and the machine gun in a crouch (**Q12**) · bead irontide-016
+status: split 2026-12-07 on the owner's word (D-172) into [resting a weapon](../rest-weapon/spec.md) and
+[lying down](../lying-down/spec.md), never accepted as one; kept as history, and not edited again. Before the
+split: a draft, the grill's first round answered (2026-12-02, D-108 to D-110), open in the second the numbers
+(**Q11**) and the machine gun in a crouch (**Q12**) · beads irontide-t34, irontide-016
 
 ## Words
 
