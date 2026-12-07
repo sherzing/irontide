@@ -96,7 +96,10 @@ needs neither a browser nor the assets goes into the workflow too.
   are not to be believed until it is gone.
 - **Scripting a match.** `?auto=dm|tdm|ctf|sab|campaign|range|multi` skips the menu. `window.__irontide` exposes `game`, `engine`,
   `settings` and `chars`. `game.debugInput = { yaw, pitch, keys: ['KeyW'], fire, ads }` plays for you; its `keys` are
-  the codes of the default keys, whatever the player has bound.
+  the codes of the default keys, whatever the player has bound. `auto=multi` opens its room with the mode the menu
+  last held (team deathmatch in a new browser) and takes only `level` and `goods` from the address: to check a room
+  of another mode on a server, join it with a WebSocket client as `scripts/net-test.mjs` does, and read the server's
+  log for the mode that ran.
 - **Controls.** What a key or a mouse button does is the player's choice: `client/src/binds.js` holds the actions
   and their defaults, the Controls panel (`client/src/bindui.js`) changes them. The game asks for an action
   (`game.act('reload')`), never for a key, and a text that names a key carries a mark (`{reload}`, `{use}`, a weapon's
