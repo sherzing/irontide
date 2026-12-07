@@ -1,11 +1,11 @@
-// Sabotage (plant and defuse): the rounds of a match, the charge, the two sites, and how a round ends
-// (docs/sdlc/plant-and-defuse/spec.md). GameSim holds one Sabotage while its mode is 'sab'; a client draws what
-// state() and the 'sab' messages say. The mode's name is kept for now and may change: NAME is the one place it is
-// written for a player to read.
+// Sabotage (plant and defuse): the charge, the two sites, and how a round ends (docs/sdlc/plant-and-defuse/spec.md),
+// on the rounds of shared/rounds.js. GameSim holds one Sabotage while its mode is 'sab'; a client draws what state()
+// and the 'sab' messages say. The mode's name is kept for now and may change: NAME is the one place it is written
+// for a player to read.
 import { PLAYER } from './collision.js';
-import { crewFor } from './crews.js';
 import { restOn, spotNear } from './ctf.js';
 import { blast } from './blast.js';
+import { Rounds, FREEZE, LIVE, OVER } from './rounds.js';
 
 export const NAME = 'Sabotage';
 /**
@@ -19,7 +19,7 @@ export const NAME = 'Sabotage';
  */
 export const SAB = { win: 6, half: 5, freeze: 3, round: 240, least: 60, most: 360, over: 5, site: 3, set: 3.5, fuse: 40, disarm: 6, reach: 1.2, touch: 1.4, kill: 8, hurt: 14 };
 export const HELD = 1, DOWN = 2, SET = 3, GONE = 0;      // the charge: on a soldier, on the ground, set at a site, or no more (gone off, or disarmed)
-export const FREEZE = 'freeze', LIVE = 'live', OVER = 'over';
+export { FREEZE, LIVE, OVER };
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -36,51 +36,39 @@ export const SAB_BOTS = { calm: 16, push: 14, lead: 9, about: 8, helpers: 2, ret
 /** The round time a room asked for, in s: within least..most, the mode's own when it asked for none. */
 export const roundTime = (asked) => (Number.isFinite(+asked) && asked !== null && asked !== '' && +asked > 0 ? Math.max(SAB.least, Math.min(SAB.most, Math.round(+asked))) : SAB.round);
 
-export class Sabotage {
+export class Sabotage extends Rounds {
   constructor(sim) {
-    this.sim = sim;
+    super(sim, SAB, roundTime(sim.opts.round));
     const ground = sim.level.bounds.groundY || 0;
     this.sites = sim.level.sites.map((s, i) => ({ id: s.id || 'AB'[i], x: s.x, y: s.y ?? ground, z: s.z }));
-    this.time = roundTime(sim.opts.round);
     this.reset(false);
   }
-  /** A new match: no rounds won, BLUE attacks, round 1 begins. */
-  reset(tell = true) {
-    this.round = 0; this.attack = 1; this.won = [0, 0, 0];
-    // The sites lie by base 2, so whoever attacks starts at base 1: BLUE at the bases as built. A match passes the half
-    // once and ends with the bases swapped; left so, the next one would start the attackers beside the sites.
-    this.sim.swapped = false;
+  /** A new match: BLUE attacks. The sites lie by base 2, so whoever attacks starts at base 1: BLUE at the bases as built. */
+  fresh() {
+    this.attack = 1;
     this.charge = { at: GONE, by: 0, x: 0, y: 0, z: 0, site: '', stood: null, setBy: 0 };
     this.act = { who: 0, kind: '', t: 0 }; this.sentP = -1;
-    this.begin(tell);
   }
-  get live() { return this.stage === LIVE; }
-  get frozen() { return this.stage === FREEZE; }
   defend() { return 3 - this.attack; }
   /** What a client needs to draw the mode: see the 'sab' message. */
   state() {
-    const c = this.charge, a = this.act;
-    return { round: this.round, attack: this.attack, stage: this.stage, left: Math.max(0, Math.ceil(this.left)), time: this.time, won: this.won.slice(1), win: SAB.win,
+    const c = this.charge, a = this.act, b = this.base();
+    return { round: b.round, attack: this.attack, stage: b.stage, left: b.left, time: b.time, won: b.won, win: b.win,
       sites: this.sites.map((s) => [s.id, r2(s.x), r2(s.y), r2(s.z)]), charge: [c.at, c.by, r2(c.x), r2(c.y), r2(c.z), c.site], act: [a.who, a.kind, r2(this.progress())] };
   }
-  tell(ev, more) { this.sim.out.broadcast({ t: 'sab', ev, ...this.state(), ...more }); }
   progress() { const a = this.act; return a.who ? Math.min(1, a.t / (a.kind === 'set' ? SAB.set : SAB.disarm)) : 0; }
-  alive(team) { let n = 0; for (const e of this.sim.ents.values()) if (e.alive && e.team === team) n++; return n; }
 
-  /** A round begins: the sides are evened, everyone stands at their base with full health, and one attacker has the charge. */
-  begin(tell = true) {
-    const sim = this.sim;
-    this.round++; this.stage = FREEZE; this.until = sim.time + SAB.freeze; this.left = this.time; this.why = '';
+  /** After the half the sides swap jobs and bases. */
+  swap() { this.attack = 3 - this.attack; super.swap(); }
+  /** A round begins: the attackers' bots choose the site they go for. */
+  opening() {
     this.act = { who: 0, kind: '', t: 0 };
-    if (this.round === SAB.half + 1) { this.attack = 3 - this.attack; sim.swapped = !sim.swapped; }      // the sides swap jobs and bases
-    if (sim.humans() > 0 || sim.opts.selfPlay) sim.balanceBots(0);      // bots fill up to the room's fill, as in every mode once someone plays (selfPlay: a check's match of bots alone)
-    this.plan = { site: (Math.random() * this.sites.length) | 0, spot: null, at: 0, turned: false };      // the attackers' bots: the site they go for
-    this.even();
-    for (const e of sim.ents.values()) { e.alive = false; e.wait = false; }      // everyone leaves the floor first, then is placed again
-    for (const e of sim.ents.values()) sim.spawn(e);
+    this.plan = { site: (Math.random() * this.sites.length) | 0, spot: null, at: 0, turned: false };
+  }
+  /** Everyone stands at their base: one attacker has the charge. */
+  placed() {
     this.charge.site = ''; this.charge.stood = null; this.charge.setBy = 0; this.charge.at = GONE; this.charge.by = 0;
     this.hand(false);
-    if (tell) this.tell('round');
   }
   /** The charge goes to an attacker who is in the round, a player before a bot. With nobody to take it there is none yet. */
   hand(tell = true) {
@@ -88,17 +76,6 @@ export class Sabotage {
     const carrier = pick(side.filter((e) => !e.bot)) || pick(side), c = this.charge;
     c.at = carrier ? HELD : GONE; c.by = carrier ? carrier.id : 0;
     if (carrier) { c.x = carrier.x; c.y = carrier.y; c.z = carrier.z; if (tell) this.tell('take', { by: carrier.id }); }
-  }
-  /** Before a round: a side with two or more soldiers over the other gives one up, a bot before a player, the newest first. */
-  even() {
-    const sim = this.sim, of = (t) => [...sim.ents.values()].filter((e) => e.team === t);
-    for (let guard = 0; guard < 64; guard++) {
-      const a = of(1), b = of(2); if (Math.abs(a.length - b.length) < 2) return;
-      const from = a.length > b.length ? a : b, to = a.length > b.length ? 2 : 1;
-      const e = from.filter((x) => x.bot).pop() || from.pop();
-      e.team = to; e.crew = crewFor(to, e.look);
-      sim.out.broadcast({ t: 'side', id: e.id, team: e.team, crew: e.crew });
-    }
   }
   /** The charge falls where its carrier c stood, as a dropped flag does: on the grid, or where they last stood on it. */
   drop(c) {
@@ -113,14 +90,8 @@ export class Sabotage {
   }
   /** A soldier leaves the match (a player, or a bot taken out for one): the charge they carried lies where they stood. */
   leaves(e) { if (this.charge.at === HELD && this.charge.by === e.id && !this.frozen) this.drop(e); if (this.act.who === e.id) this.act = { who: 0, kind: '', t: 0 }; }      // before a round has started it is handed on instead (tick)
-  /** The round is over: the side that won it, and why, in words a player reads. */
-  end(team, why) {
-    const sim = this.sim;
-    this.stage = OVER; this.until = sim.time + SAB.over; this.why = why; this.act = { who: 0, kind: '', t: 0 };
-    this.won[team]++; sim.teamScore[team] = this.won[team];
-    this.tell('over', { winner: team, why });
-    if (this.won[team] >= SAB.win) sim.endMatch();
-  }
+  /** A round is decided: nobody sets or disarms any more. */
+  closing() { this.act = { who: 0, kind: '', t: 0 }; }
 
   // ------------------------------------------------------------------ bots
   near(p, r) { return spotNear(this.sim.nav, p, r); }
@@ -190,18 +161,18 @@ export class Sabotage {
     return far(e, mine) > B.post + 2 ? go('to' + mine.id, mine) : about('at' + mine.id, mine, B.post);
   }
 
+  /**
+   * Once a tick while a round has not started. Soldiers come and go then (a bot makes room for a player who joins): the
+   * charge is with an attacker who is there, and with a player as soon as the attackers have one.
+   */
+  waiting() {
+    const sim = this.sim, ch = this.charge, holder = ch.at === HELD ? sim.ents.get(ch.by) : null, fits = holder && holder.alive && holder.team === this.attack;
+    if (!fits || (holder.bot && [...sim.ents.values()].some((e) => e.alive && !e.bot && e.team === this.attack))) this.hand();
+  }
   /** Once a sim tick while a match is played. */
   tick(now, dt) {
     const sim = this.sim, ch = this.charge;
-    if (this.stage === FREEZE) {
-      // Soldiers come and go while a round has not started (a bot makes room for a player who joins): the charge is with an
-      // attacker who is there, and with a player as soon as the attackers have one.
-      const holder = ch.at === HELD ? sim.ents.get(ch.by) : null, fits = holder && holder.alive && holder.team === this.attack;
-      if (!fits || (holder.bot && [...sim.ents.values()].some((e) => e.alive && !e.bot && e.team === this.attack))) this.hand();
-      if (now >= this.until && this.alive(1) && this.alive(2)) { this.stage = LIVE; this.tell('live'); }      // a round does not start against nobody: it waits for a soldier on each side
-      return;
-    }
-    if (this.stage === OVER) { if (now >= this.until && sim.phase === 'play') this.begin(); return; }
+    if (!this.running(now)) return;
 
     // ---- the charge
     if (ch.at === HELD) {
@@ -254,6 +225,6 @@ export class Sabotage {
     if (!set && att === 0) return this.end(this.defend(), def === 0 ? 'The last of both sides went down together, and no charge was set.' : 'Every attacker is down.');
     if (def === 0) return this.end(this.attack, 'Every defender is down.');
     if (!set && this.left <= 0) return this.end(this.defend(), 'Time ran out with no charge set.');
-    if (sim.tickN % 20 === 0) sim.out.broadcast({ t: 'sab', ev: 'clock', left: Math.max(0, Math.ceil(this.left)), stage: this.stage });
+    this.clock();
   }
 }
