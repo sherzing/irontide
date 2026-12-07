@@ -46,6 +46,12 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   (`shared/blast.js`), written for the charge and for anything else that goes off. The client draws what the class
   says (`flags.js`, `charge.js`) and holds none of its rules; a player who is down in Sabotage is given the view from
   behind a soldier of their side.
+- **Rounds** are a class of their own, `Rounds` (`shared/rounds.js`): the start in which nobody moves, the life
+  that lasts a round, the pause after it, the bases that swap and the sides evened before each. `Sabotage` extends
+  it with the charge, the sites and the jobs; `OneLife` (`shared/onelife.js`), held while team deathmatch was opened
+  with the setting One life, extends it with nothing but how a round ends: a side all down, or the numbers when the
+  time is up, and a drawn round when they are equal. The sim asks `rounds` for everything the two share. A match of
+  rounds has no match clock, and its score is rounds won.
 - **A match option** is one class beside the sim as well: `Goods` (`shared/goods.js`), held while a match was opened
   with dangerous goods, in any mode but a mission. Which props are hazards is said in the prop catalogue
   (`shared/props.js`). With the option a hazard's box in the collision world says which hazard it is, so a bullet that

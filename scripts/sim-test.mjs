@@ -21,6 +21,7 @@ import { levelColliders, levelHazards } from '../shared/props.js';
 import { GOODS, KINDS, THERE, HISS, GONE } from '../shared/goods.js';
 import { blastAt } from '../shared/blast.js';
 import { hazardFacts, hazardShort, RULES as GOODS_RULES, LATER as GOODS_LATER } from './hazards.mjs';
+import { ONE, oneLifeTime } from '../shared/onelife.js';
 
 const count = {};
 const tally = (m) => { count[m.t] = (count[m.t] || 0) + 1; };
@@ -772,6 +773,123 @@ console.log('\nSabotage: the sites of each level, and ten matches of bots on eac
   }
   if (blasts < 1) bad('no charge went off in any of the levels\' matches');      // rare by the rules: with every defender down the round is over before the fuse is
   console.log('  ' + said.join(' · '));
+}
+// ---- One life: team deathmatch in rounds, as a setting (docs/sdlc/elimination/spec.md, Acceptance 1)
+console.log('\nOne life: team deathmatch in rounds, a life a round');
+{
+  const bad = (m) => fail('One life: ' + m), said = [], back = seeded(20261211);
+  try {
+    /** A match of the setting on Drydock with players 1, 3, ... on BLUE and 2, 4, ... on RED; s.got: what the rounds said. */
+    const game = (n = 2, opts = {}) => {
+      const got = [], s = new GameSim({ level: 'drydock', mode: 'tdm', oneLife: true, fill: 0, ...opts }, { send() {}, broadcast: (m) => { if (m.t === 'sab' && m.ev !== 'clock') got.push(m); } });
+      s.got = got; for (let i = 1; i <= n; i++) s.addPlayer(i, 'P' + i); return s;
+    };
+    const P = (s, id) => s.ents.get(id), go = (s, secs) => { for (let k = 0; k < Math.round(secs / TICK); k++) s.tick(TICK); };
+    const live = (s) => { let n = 0; while (s.one.stage !== LIVE && s.phase === 'play' && n++ < 400) s.tick(TICK); return s.one.stage === LIVE; };      // through what is left of a round's end and the next round's start
+    const down = (s, ...ids) => { for (const id of ids) s.kill(P(s, id), null, 'test', false); };
+    const won = (s) => s.one.won.slice(1).join(':'), last = (s) => s.got[s.got.length - 1] || {};
+    /** Plays one round to its end: `who` goes down (1: all of BLUE, 2: all of RED, 0: everyone at once). */
+    const round = (s, who) => { if (!live(s)) return false; down(s, ...[...s.ents.values()].filter((e) => e.alive && (!who || e.team === who)).map((e) => e.id)); s.tick(TICK); return true; };
+
+    // off is off: without the setting there are no rounds, and no mode but team deathmatch takes it
+    { const plain = new GameSim({ level: 'drydock', mode: 'tdm', fill: 0 }, { send() {}, broadcast() {} }), sab = new GameSim({ level: 'drydock', mode: 'sab', oneLife: true, fill: 0 }, { send() {}, broadcast() {} }), dm = new GameSim({ level: 'drydock', mode: 'dm', oneLife: true, fill: 0 }, { send() {}, broadcast() {} });
+      if (plain.one || plain.rounds || plain.status().oneLife !== false || plain.opts.scoreLimit !== 50) bad('team deathmatch without the setting has rounds');
+      if (sab.one || sab.rounds !== sab.sab || sab.status().oneLife) bad('Sabotage took the setting');
+      if (dm.one || dm.rounds || dm.opts.oneLife) bad('deathmatch took the setting');
+      const s = game(2); if (!s.one || s.rounds !== s.one || s.status().oneLife !== true || s.status().limit !== ONE.win || s.opts.scoreLimit !== ONE.win) bad('team deathmatch with the setting does not say so: ' + JSON.stringify(s.status()));
+      if ([undefined, 100, 240, 999].map(oneLifeTime).join() !== [ONE.round, ONE.least, 240, ONE.most].join()) bad('a round\'s time is not held to ' + ONE.least + ' to ' + ONE.most + ' s');
+      said.push('off unless asked for, in team deathmatch only; a round lasts ' + ONE.round + ' s, or ' + ONE.least + ' to ' + ONE.most); }
+
+    // a life: who goes down stays down, and is back at full health at their base when the next round begins
+    { const s = game(4); if (P(s, 1).team !== 1 || P(s, 2).team !== 2 || P(s, 3).team !== 1 || P(s, 4).team !== 2) bad('four players are not two a side');
+      if (s.one.stage !== FREEZE || s.one.round !== 1) bad('a match does not begin with round 1 at its start');
+      const x0 = P(s, 1).x; s.handle(1, { t: 'st', p: [x0 + 2, P(s, 1).y, P(s, 1).z], yw: 1, pt: 0, f: 0, w: 'carbine' });
+      if (P(s, 1).x !== x0) bad('a soldier moved during the start of a round');
+      live(s); P(s, 1).hp = 40; down(s, 1); go(s, 10);
+      if (P(s, 1).alive) bad('a soldier who went down was back 10 s later');
+      if (s.one.stage !== LIVE) bad('the round ended with soldiers of both sides up');
+      down(s, 3); s.tick(TICK);
+      if (s.one.stage !== OVER || won(s) !== '0:1' || last(s).ev !== 'over' || last(s).winner !== 2 || !/BLUE is down/.test(last(s).why)) bad('with all of BLUE down the round is not RED\'s: ' + won(s) + ', ' + last(s).why);
+      const hp = P(s, 2).hp; s.damage?.(P(s, 2), 50, P(s, 4), 'test'); if (P(s, 2).hp !== hp) bad('a soldier was hurt after the round was decided');
+      live(s); const S = LEVELS.drydock.spawns, home = S.base1 || S.team1, near = Math.min(...home.map((p) => Math.hypot(p.x - P(s, 1).x, p.z - P(s, 1).z)));
+      if (!P(s, 1).alive || P(s, 1).hp !== 100 || !P(s, 3).alive || s.one.round !== 2 || near > 1) bad('the next round does not start everyone at their base with full health');
+      if (s.teamScore[2] !== 1 || P(s, 2).kills !== 0) bad('the match\'s score is not the rounds won');
+      said.push('who goes down stays down until the next round'); }
+
+    // how a round ends
+    { let s = game(2); round(s, 0);
+      if (s.one.stage !== OVER || won(s) !== '0:0' || last(s).winner !== 0 || !/drawn/.test(last(s).why)) bad('both last soldiers down in one tick is not a drawn round: ' + won(s) + ', ' + last(s).why);
+      s = game(6); live(s); down(s, 2, 4); s.one.left = 0.04; go(s, 0.1);
+      if (won(s) !== '1:0' || !/BLUE has 3 left, RED 1/.test(last(s).why)) bad('time up with 3 against 1 is not the 3\'s round: ' + won(s) + ', ' + last(s).why);
+      s = game(4); live(s); s.one.left = 0.04; go(s, 0.1);
+      if (s.one.stage !== OVER || won(s) !== '0:0' || last(s).winner !== 0 || !/2 left on each side/.test(last(s).why)) bad('time up with 2 against 2 is not a drawn round: ' + won(s) + ', ' + last(s).why);
+      s = game(2); live(s); const t = s.one.left; go(s, 5); if (Math.abs(t - s.one.left - 5) > 0.1) bad('a round\'s clock does not run');
+      said.push('a round goes to the side still up, or with more up at time; equal numbers, or both down together, is a drawn round'); }
+
+    // the match: six rounds win it; the bases swap after the fifth; eleven rounds at the most
+    { let s = game(2); const S = LEVELS.drydock.spawns, at = (e, list) => Math.min(...list.map((p) => Math.hypot(p.x - e.x, p.z - e.z))) < 1, b1 = S.base1 || S.team1, b2 = S.base2 || S.team2;
+      for (let i = 1; i <= 5; i++) { live(s); if (!at(P(s, 1), b1) || s.swapped) bad('in round ' + i + ' BLUE does not start at its own base'); round(s, 2); }
+      if (s.phase !== 'play' || won(s) !== '5:0') bad('five rounds won ended the match, or were not counted: ' + won(s));
+      live(s); if (!at(P(s, 1), b2) || !at(P(s, 2), b1)) bad('the sides do not swap bases after the fifth round');
+      round(s, 2);
+      if (s.phase !== 'end' || won(s) !== '6:0' || s.matchMsg().winner !== 'BLUE team') bad('six rounds won do not end the match for BLUE: ' + s.phase + ', ' + won(s));
+      s = game(2); for (let i = 0; i < 5; i++) round(s, 2); for (let i = 0; i < 5; i++) round(s, 1);
+      if (s.phase !== 'play' || won(s) !== '5:5' || s.one.round !== 10) bad('ten rounds, five each, ended the match: ' + s.phase + ' ' + won(s));
+      round(s, 0);
+      if (s.phase !== 'end' || s.one.round !== 11 || s.matchMsg().winner !== 'Draw') bad('eleven rounds with five each and one drawn are not a drawn match: ' + s.phase + ', round ' + s.one.round + ', ' + s.matchMsg().winner);
+      s = game(2); for (let i = 0; i < 4; i++) round(s, 1); for (let i = 0; i < 6; i++) round(s, 0); if (s.phase !== 'play') bad('ten rounds with six drawn ended the match'); round(s, 0);
+      if (s.phase !== 'end' || s.matchMsg().winner !== 'RED team') bad('after eleven rounds the side with more of them does not have the match: ' + s.matchMsg().winner);
+      s.tick(TICK); const r0 = s.one.round; go(s, 13); if (s.phase !== 'play' || s.one.round !== 1 || won(s) !== '0:0' || s.swapped) bad('the next match does not start at round 1 with nothing won and the bases as built (was round ' + r0 + ')');
+      said.push('six rounds win a match, the bases swap after five, eleven rounds at the most'); }
+
+    // the last 30 s: everyone still up is shown, once a round, and bots go for the nearest
+    { let s = game(4); live(s); s.one.left = ONE.show + 1; go(s, 0.5);
+      if (s.one.shown || s.one.state().shown || s.got.some((m) => m.ev === 'show')) bad('everyone is shown with more than ' + ONE.show + ' s left');
+      go(s, 1);
+      if (!s.one.shown || s.one.state().shown !== 1 || s.got.filter((m) => m.ev === 'show').length !== 1) bad('with ' + ONE.show + ' s left not everyone is shown, or it is said more than once');
+      round(s, 1); live(s); if (s.one.shown) bad('the next round starts with everyone shown');
+      s = new GameSim({ level: 'crosswind', mode: 'tdm', oneLife: true, fill: 8 }, { send() {}, broadcast() {} }); s.addPlayer(1, 'P1'); live(s);
+      go(s, 2); const before = [...s.ents.values()].filter((e) => e.bot && e.alive && e.ai.order).length;
+      s.one.left = ONE.show - 1; go(s, 2);
+      const bots = [...s.ents.values()].filter((e) => e.bot && e.alive), hunting = bots.filter((e) => /^hunt/.test(e.ai.order?.key || ''));
+      if (before) bad('bots have orders before a round\'s last ' + ONE.show + ' s');
+      if (!bots.length || hunting.length !== bots.length) bad('in the last ' + ONE.show + ' s ' + hunting.length + ' of ' + bots.length + ' bots go for the nearest soldier of the other side');
+      else { const b = bots[0], foe = s.ents.get(+b.ai.order.key.slice(4)), nearest = [...s.ents.values()].filter((e) => e.alive && e.team !== b.team).sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) + Math.abs(p.y - b.y) * 2 - Math.hypot(q.x - b.x, q.z - b.z) - Math.abs(q.y - b.y) * 2)[0]; if (!foe || foe.team === b.team || foe !== nearest) bad('a bot does not go for the nearest of the other side'); }
+      said.push('in a round\'s last ' + ONE.show + ' s everyone is shown and bots go for the nearest'); }
+
+    // coming and going
+    { let s = game(2); live(s); s.addPlayer(3, 'P3');
+      if (P(s, 3).alive || !P(s, 3).wait) bad('a player who joins while a round runs is on the floor at once');
+      round(s, 2); live(s); if (!P(s, 3).alive || s.one.round !== 2) bad('a player who joined during a round does not play the next');
+      s.removePlayer(2); s.tick(TICK);
+      if (s.one.stage !== OVER || last(s).winner !== 1) bad('when the last soldier of a side leaves, the round does not end for the other side');
+      live(s); if (P(s, 1).team === P(s, 3).team || s.one.round !== 3) bad('two players left on one side are not evened into one against one for the next round');
+      s = game(2); live(s); s.removePlayer(2); s.tick(TICK); go(s, ONE.over + ONE.freeze + 2);
+      if (s.one.stage !== FREEZE || s.one.round !== 2) bad('a round started against nobody');
+      said.push('who joins during a round plays the next; a side that is left alone has the round'); }
+    console.log('  ' + said.join('; '), process.exitCode ? '' : 'OK');
+  } finally { back(); }
+
+  // bots alone: five seeded matches on each match level with the fewest players it suits, where the sides are the
+  // hardest to find: both sides win rounds, and the clock ends few of them
+  const lines = [];
+  for (const level of Object.values(LEVELS)) {
+    if (level.training) continue;
+    const rec = recommendedPlayers(level), w = [0, 0, 0], by = { clock: 0, down: 0 }; let rounds = 0, mins = 0, unfinished = 0;
+    for (let i = 0; i < 5; i++) {
+      const back = seeded(20261212 + i * 7919);
+      const m = new GameSim({ level: level.id, mode: 'tdm', oneLife: true, fill: rec.min, skill: 'normal', selfPlay: true }, { send() {}, broadcast: (msg) => { if (msg.t === 'sab' && msg.ev === 'over') { rounds++; w[msg.winner]++; by[/^Time/.test(msg.why) ? 'clock' : 'down']++; } } });
+      m.balanceBots(0); m.one.reset();
+      let k = 0; for (; k < 20 * 60 * 45 && m.phase === 'play'; k++) m.tick(TICK);
+      back(); mins += k / 1200; if (m.phase === 'play') unfinished++;
+    }
+    const decided = w[1] + w[2], low = decided ? Math.min(w[1], w[2]) / decided : 0;
+    lines.push(`${level.name} with ${rec.min}: ${rounds} rounds, BLUE ${w[1]}, RED ${w[2]}, drawn ${w[0]}, ${by.clock} ended by the clock (${Math.round(by.clock / Math.max(1, rounds) * 100)}%), ${(mins / 5).toFixed(0)} min a match`);
+    if (unfinished) bad(level.name + ': ' + unfinished + ' of 5 matches of bots did not end in 45 minutes');
+    if (low < 0.3) bad(level.name + ': one side wins ' + Math.round(low * 100) + '% of the rounds that are won: 30% is the least');
+    if (by.clock * 4 > rounds) bad(level.name + ': the clock ends ' + by.clock + ' of ' + rounds + ' rounds: 1 in 4 is the most');
+  }
+  console.log('  bots alone, five matches a level: ' + lines.join(' · '));
 }
 // ---- a level of several floors (docs/sdlc/highrise-level/spec.md): the plan, the stairs, the bots, the edge, the bases
 // What the spec asks of each such level: the ways between each two floors, the openings in all, the share of the floor each storey has.

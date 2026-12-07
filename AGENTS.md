@@ -234,6 +234,14 @@ needs neither a browser nor the assets goes into the workflow too.
   the attackers won: after a change to a bot, a weapon or a site, read that line. On screen: `node scripts/ui-shot.mjs
   out http://localhost:<port> sab` plays a round from its start to the blast and watches the next. A match in the page
   is `game.net.sim`: a script puts the player where a picture needs them (`sim.sab`).
+- **Rounds** (`shared/rounds.js`) are what Sabotage and One life share: the freeze, a life that lasts the round,
+  the pause after it, the bases that swap, the sides evened. A mode of rounds extends `Rounds`, ends a round with
+  `end(team, why)` (team 0: drawn) and is what the sim calls `sim.rounds`; ask `sim.rounds` for what holds in both
+  and `sim.sab` or `sim.one` for what one of them has alone. Both speak to the client in `sab` messages, and the
+  client keeps either as `game.sab` (`game.sab.one` says which). **One life** (`shared/onelife.js`, `ONE`) is team
+  deathmatch with the setting `oneLife`: no jobs, and its bots take orders only in a round's last seconds. sim-test
+  plays five matches of bots alone on each level with the fewest players it suits and prints who won and how many
+  rounds the clock ended. On screen: `node scripts/ui-shot.mjs out http://localhost:<port> onelife` (`LEVEL=<id>`).
 - **Dangerous goods** (`shared/goods.js`) is a match option, `opts.goods`, never a mission's. Which props are hazards
   is `hazard` in `PROP_DEFS` (`shared/props.js`); `levelHazards(level)` lists a level's, and a hazard's number in that
   list is how the sim and a client name it to each other. With the option the world is built from

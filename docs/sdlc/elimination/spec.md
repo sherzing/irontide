@@ -1,7 +1,8 @@
 # One life: spec
 
-status: draft 2026-12-07, written from the grill's answers (D-142, D-144, D-175); the owner has said to build it
-(D-174) and has not read this page yet · bead irontide-doj · the [intent](intent.md) · stands on
+status: built 2026-12-07, to be played by the owner (bead irontide-doj.5). Written from the grill's answers (D-142,
+D-144, D-175); the owner has said to build it (D-174) and has not read this page yet; what the build settled is
+D-177 · bead irontide-doj · the [intent](intent.md) · stands on
 [Sabotage](../plant-and-defuse/spec.md), whose rounds it uses
 
 ## Words
@@ -24,8 +25,9 @@ status: draft 2026-12-07, written from the grill's answers (D-142, D-144, D-175)
    - the time is up: the side with more soldiers up has it; equal numbers is a drawn round.
    Five seconds later the next round begins. The banner says who has the round and why, with the numbers.
 4. **The time.** 3:00 unless set: 3:00, 4:00, 5:00 or 6:00 in the menus, 180 to 360 s by `round=`.
-5. **The last 30 s.** Every soldier still up shows on everyone's compass, own side and other, and the HUD says
-   so once. Bots go for the nearest soldier of the other side.
+5. **The last 30 s.** Every soldier still up shows on everyone's compass, own side and other, in their side's
+   colour with the distance, and the HUD says so once. Bots go for the nearest soldier of the other side; before
+   that they have no orders and fight as in team deathmatch.
 6. **The match.** The first side to win six rounds has it. The sides swap bases after the fifth round. After
    the eleventh round the side with more rounds has the match, and equal rounds is a drawn match.
 7. **The score.** The match's score is rounds won. A soldier's kills and deaths count on their own line as
@@ -54,13 +56,14 @@ and its bots' orders) and `shared/onelife.js`; `shared/sim.js`; `shared/bots.js`
    - *The last 30 s.* From 30 s before the end the state says everyone is shown; before, it does not.
    - *Coming and going.* A player who joins while a round runs is down until the next. When the last soldier of
      a side leaves, the round ends.
-   - *Bots alone,* five seeded matches on each match level with the level's players: both sides win rounds,
-     each at least 30% of those that are won; the share that the clock ends is printed, and is at most 1 in 4
+   - *Bots alone,* five seeded matches on each match level with the fewest players the level suits, where the
+     sides are the hardest to find: both sides win rounds, each at least 30% of those that are won; the share that the clock ends is printed, and is at most 1 in 4
      on every level (if a level misses it, the number and what was done go into `decided.md`).
 2. **`node scripts/net-test.mjs`** passes, and a room opened with `onelife=1` says so in `/status`.
-3. **The browser.** `play-test` with `?auto=tdm&onelife=1` on Drydock and on Topside: `errors: 0`, with a
-   picture of a round's banner and of the watching view; `ui-shot` of the menu with the checkbox, and of the room
-   list with a room that has it. Every picture opened.
+3. **The browser.** `play-test` with `?auto=tdm&onelife=1` on Drydock and on Topside: `errors: 0`.
+   `ui-shot ... onelife` on both (`LEVEL=<id>`): the menu with the checkbox and the round's time, a round's start,
+   its last seconds with everyone on the compass, the watching view, the banners of a round won and of a drawn
+   round, the match's end at six; `ui-shot ... rooms`: the room list with a room that has it. Every picture opened.
 4. **By hand, the owner.** A match with bots: going down means watching until the round ends; a round that runs
    to the clock shows everyone in its last 30 s; the match ends at six. Then: keep, change or drop.
 

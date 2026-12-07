@@ -170,9 +170,10 @@ function getRoom(name, q) {
   const fill = Math.max(0, Math.min(MAX_PLAYERS, Number.isFinite(+q.get('fill')) && q.get('fill') !== null ? +q.get('fill') : DEFAULTS.fill));
   const level = ROOM_LEVELS.includes(q.get('level')) ? q.get('level') : DEFAULTS.level;
   r = { name, clients: new Map() };
-  const round = Number.isFinite(+q.get('round')) && q.get('round') ? +q.get('round') : undefined;      // Sabotage: the seconds a round lasts; the sim keeps it between 1:00 and 6:00
+  const round = Number.isFinite(+q.get('round')) && q.get('round') ? +q.get('round') : undefined;      // Sabotage and One life: the seconds a round lasts; the sim keeps it between 1:00 (One life: 3:00) and 6:00
   const goods = q.get('goods') === '1';             // dangerous goods: the first player decides, as with the level and the mode
-  r.sim = new GameSim({ mode, fill, skill: DEFAULTS.skill, level, round, goods }, {
+  const oneLife = q.get('onelife') === '1';         // One life, a setting of team deathmatch: likewise; the sim ignores it in every other mode
+  r.sim = new GameSim({ mode, fill, skill: DEFAULTS.skill, level, round, goods, oneLife }, {
     send: (id, m) => { const ws = r.clients.get(id); if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); },
     broadcast: (m, except) => {
       const s = JSON.stringify(m);
@@ -190,7 +191,7 @@ function getRoom(name, q) {
   });
   rooms.set(name, r);
   const rec = recommendedPlayers(LEVELS[level]);
-  console.log(`[room ${name}] created (${r.sim.mode}${r.sim.mode === mode ? '' : `, asked for ${mode}`}${r.sim.goods ? ', dangerous goods' : ''}, fill ${fill}, ${level}: suits ${rec.min}-${rec.max} players, cap ${MAX_PLAYERS})`);
+  console.log(`[room ${name}] created (${r.sim.mode}${r.sim.mode === mode ? '' : `, asked for ${mode}`}${r.sim.one ? ', one life' : ''}${r.sim.goods ? ', dangerous goods' : ''}, fill ${fill}, ${level}: suits ${rec.min}-${rec.max} players, cap ${MAX_PLAYERS})`);
   return r;
 }
 

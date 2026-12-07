@@ -61,6 +61,13 @@ when the charge goes off or every defender is down, and to the defenders when th
 runs out with no charge set (four minutes, or what the room was opened with), or when every attacker is down before
 one is set. Bots carry, set, disarm and cover.
 
+**One life** is an option of team deathmatch, off until it is ticked where the match is set up. With it on, the match
+is played in rounds and everyone has one life a round: who goes down watches their own side until the next. A round
+goes to the side that still has someone up; when its time runs out (three minutes, or what the match was opened
+with), to the side with more soldiers up, and with equal numbers it is drawn and counts for nobody. In a round's last
+30 seconds everyone still up shows on the compass, and bots go for the nearest. The first side to win six rounds wins;
+the sides swap bases after round 5, and after eleven rounds the side with more of them has the match.
+
 **Dangerous goods** is an option of a match, off until it is ticked where the match is set up: with a quick match's
 options, or with what a new room is opened with. With it on, the gas cylinders, welding carts, fuel cans and red fuel
 drums of a level go off when shot. Two rounds of the carbine break one; it hisses for 0.7 s, a flame at its valve, and
@@ -91,8 +98,8 @@ Development: `npm run dev` (Vite with hot reload + game server; Vite proxies `/w
 
 Server options: `node server/index.js --port 8787 --mode tdm|dm|ctf|sab|campaign --fill 12 --skill easy|normal|hard --level drydock|breakers|crosswind|ropewalk|highrise|topside`.
 Other machines join by opening `http://<your-ip>:8787` (or entering `<your-ip>:8787` under Multiplayer → Server).
-The first player into a room decides its mode, level and bot fill, and whether it is played with dangerous goods. The menu's Multiplayer options list the open rooms: level, mode,
-who is in each, how far the match is, and a mark on a room with dangerous goods; a click on one joins it, as it is. The list is `GET /status`, read every 3 seconds.
+The first player into a room decides its mode, level and bot fill, and whether it is played with dangerous goods and, in team deathmatch, with One life. The menu's Multiplayer options list the open rooms: level, mode
+("Team deathmatch · One life" where it is on), who is in each, how far the match is, and a mark on a room with dangerous goods; a click on one joins it, as it is. The list is `GET /status`, read every 3 seconds.
 
 Installing a packaged release on another machine, with no build there: [INSTALL.md](INSTALL.md). `npm run package` makes the release.
 Hosting it for other people, with hardware requirements: [docs/server-setup.md](docs/server-setup.md).

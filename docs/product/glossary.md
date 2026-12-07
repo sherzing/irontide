@@ -32,7 +32,7 @@ _Domain terms, one line each._
   charge.
 - **Round** — one attempt inside a match: everyone starts, nobody comes back, one side wins it. **Watching** — what
   a soldier who is down does until the round ends. **One life** — a setting of team deathmatch: it is played in
-  rounds, and who goes down stays down until the next.
+  rounds, and who goes down stays down until the next. **Drawn round** — a round that counts for neither side.
 - **Sabotage** — the mode in which one side sets a charge and the other stops it, in rounds; the name may change.
   **Attackers**, **defenders** — the two jobs; they swap at half. **Charge** — what the attackers carry, one a
   round. **Site** — one of two places, A and B, where it may be set. **Set** — to arm the charge at a site.

@@ -21,12 +21,13 @@ function entry(r) {
     phase: r.phase === 'end' ? 'end' : 'play', timed: typeof r.left === 'number', left: num(r.left), limit: num(r.limit),
     score: Array.isArray(r.score) ? [num(r.score[0]), num(r.score[1])] : num(r.score), stage: num(r.stage), stages: num(r.stages), round: num(r.round),
     goods: r.goods === true,                                // the room plays with dangerous goods
+    oneLife: r.oneLife === true,                            // team deathmatch in rounds, a life a round
   };
 }
 /** How far along a room's match is, in a few words. */
 function progress(r) {
   if (r.mode === 'campaign') return r.stages ? (r.phase === 'end' ? 'Mission complete' : `Objective ${r.stage} of ${r.stages}`) : '';
-  if (r.mode === 'sab') return Array.isArray(r.score) ? (r.phase === 'end' ? 'Match over · the next one starts' : `Blue ${r.score[0]} · Red ${r.score[1]} · round ${r.round}, first to ${r.limit}`) : '';      // rounds, and no match clock
+  if (r.mode === 'sab' || r.oneLife) return Array.isArray(r.score) ? (r.phase === 'end' ? 'Match over · the next one starts' : `Blue ${r.score[0]} · Red ${r.score[1]} · round ${r.round}, first to ${r.limit}`) : '';      // rounds, and no match clock
   if (!r.timed) return '';
   if (r.phase === 'end') return 'Match over · the next one starts';
   return `${(r.mode === 'tdm' || r.mode === 'ctf') && Array.isArray(r.score) ? `Blue ${r.score[0]} · Red ${r.score[1]}` : `Lead ${num(r.score)} of ${r.limit}`} · ${clock(r.left)} left`;
@@ -97,7 +98,7 @@ export class RoomList {
     for (const [room, row] of this.rows) if (!keep.has(room)) { row.b.remove(); this.rows.delete(room); }
     shown.forEach((r, i) => {
       const row = this.rows.get(r.room) || this.row(r.room), full = r.players >= r.max;
-      const text = { level: LEVELS[r.level]?.name || r.level, mode: MODE[r.mode], who: [`Room ${r.room}`, count(r.players, 'player'), r.bots ? count(r.bots, 'bot') : ''].filter(Boolean).join(' · '),
+      const text = { level: LEVELS[r.level]?.name || r.level, mode: MODE[r.mode] + (r.oneLife ? ' · One life' : ''), who: [`Room ${r.room}`, count(r.players, 'player'), r.bots ? count(r.bots, 'bot') : ''].filter(Boolean).join(' · '),
         goods: r.goods ? '◆ Dangerous goods' : '', names: r.names.join(', '), state: progress(r), join: full ? 'Full' : 'Join' };
       for (const k in text) if (row[k].textContent !== text[k]) row[k].textContent = text[k];
       row.b.disabled = full;
