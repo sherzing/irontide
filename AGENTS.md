@@ -265,7 +265,9 @@ needs neither a browser nor the assets goes into the workflow too.
   sim-test anew, and two of its checks rest on few matches: one bot match a level (a bot that stands still beside
   the grid while it sees someone trips it now and then; floor-test plays a hundred) and ten Sabotage matches a
   level (the attackers' share swings by six points either way; forty matches say what a change did).
-- **Storeys.** A level of several floors lists their heights as `floors` (Highrise, `shared/levels/highrise.js`).
+- **Storeys.** A level of several floors lists their heights as `floors` (Highrise, `shared/levels/highrise.js`;
+  Topside, `shared/levels/topside.js`, built with the slab, rail, screen and grating of `shared/levels/storeys.js`).
+  What sim-test asks of each is one line of `STOREY_NEEDS` in `scripts/sim-test.mjs`.
   `node scripts/storeys.mjs <level>` counts what its plan gives: the floor of each storey, the ways and openings
   between each two, how open each floor is (the mean free line along it at chest height: a stack or a wall
   shortens it, and sim-test holds Highrise to 8 m), spawn points beside a fall that kills, and **traps**: places where a soldier fits and the grid
@@ -280,6 +282,18 @@ needs neither a browser nor the assets goes into the workflow too.
   stair's side with one screen as high as its head, never with a rail that follows its steps. `level-map` draws one plan a floor, `level-lines` the
   longest line on each floor and between floors. Whoever is above is quicker down than the other is up: a base on
   an upper floor wins more flags, and the plan has to give that back (D-143).
+- **Stairs and the bots' grid.** The grid's cells are half a metre (`shared/nav.js`), and a flight is a way only if a
+  bot finds a cell on its first steps. Three things keep a flight out of the grid without a word: a first step of
+  exactly 0.3 m (neither ground nor a floor above it: give a flight thirteen steps, not twelve, for 3.6 m); a foot
+  that lies so that the first cell is more than 0.75 m up (put the foot's edge 0.1 m before a cell's middle, as
+  `FOOT` in `shared/levels/topside.js`); and less than 1 m clear between what closes its sides (a rail with `over`
+  bulges 0.29 m into the stair: put walls and screens outside the flight's width). `node scripts/storeys.mjs
+  <level>` counts the ways; a flight that is missing there is one of the three.
+- **Grating** (`grating` in `shared/levels/storeys.js`) is a floor one sees and shoots through, and so do the bots: a
+  blast goes through it too, so a hazard under a bay counts against the spawn points above. It is drawn bar by bar
+  (`client/src/dressing-rig.js`), because the `grid` texture is opaque. Between two floors that share few openings
+  it is what makes one fight of them: Topside's four bays took the kills between its two large floors from 6 of
+  219 to 130 of 1250.
   The net nobody leaves the map over (`net` in the level) is one solid with `visible: false` and cords drawn with
   `collide: false`: the sky and the daylight come through. To the grid it is a wall, where a rail is not: what
   stood 1.2 m from a rail now leaves a strip no bot walks, and `storeys.mjs` names it. `storeys.mjs` also gives each

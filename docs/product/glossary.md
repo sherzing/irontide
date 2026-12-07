@@ -6,7 +6,7 @@ _Domain terms, one line each._
 
 ## The game
 
-- **Level** — a place to play, written as data: Drydock, Breakers, Crosswind, Ropewalk, Highrise, and the training
+- **Level** — a place to play, written as data: Drydock, Breakers, Crosswind, Ropewalk, Highrise, Topside, and the training
   range. **Blockout** — a level in plain blocks, with everything that can be touched and nothing that is only looks.
 - **Mode** — how a match is won: deathmatch (`dm`), team deathmatch (`tdm`), capture the flag (`ctf`), campaign.
 - **Quick match** — a match against bots that runs entirely in the browser.

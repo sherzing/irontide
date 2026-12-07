@@ -550,7 +550,7 @@ console.log('\nFloors: every floor a stair reaches is in the grid, and bots walk
   // several floors: a bot shoots at a head when only the head shows, and goes round by its route when the floor ends
   // before it. Before that, and before floors, the five gave Drydock 189, Breakers 190, Crosswind 299, Ropewalk 112.
   // A change that is meant to move these numbers writes the new ones here and says so; any other must leave them.
-  const BEFORE = { drydock: 187.6, breakers: 185.2, crosswind: 305.2, ropewalk: 126.8, highrise: 128.4, range: 34.0 }, lines = [];
+  const BEFORE = { drydock: 187.6, breakers: 185.2, crosswind: 305.2, ropewalk: 126.8, highrise: 128.4, topside: 75.0, range: 34.0 }, lines = [];
   for (const level of Object.values(LEVELS)) {
     const rec = recommendedPlayers(level); let sum = 0, ms = 0;
     for (let i = 0; i < 5; i++) {
@@ -778,7 +778,14 @@ console.log('\nSabotage: the sites of each level, and ten matches of bots on eac
 // wide: between each two of the storeys one way is at least this wide, m, as bots walk it, and seen along: a way to fight on, not a pipe.
 // closed: nobody leaves the map over a floor's rim. ramp: of the bots' kills, the least that have the shooter or the one hit on a wide way.
 // open: how open each storey is at the least: the mean free line along it at chest height, m (scripts/storeys.mjs). Stacks and walls shorten it.
-const STOREY_NEEDS = { highrise: { ways: [5, 5, 2], openings: 6, share: 0.25, storeys: 3, players: 18, wide: 3.5, closed: true, ramp: 1, open: 8 } };
+// share: one number for every storey, or one for each. time: the share of the bots' time each storey has at the least (0.15
+// where none is given); some: floors the bots only have to come to. walks: false where the bases lie on different floors and
+// the walk to the middle of one of them says nothing: the eighty matches judge the bases. fall: the rim is open (not closed);
+// whoever leaves over it is down by a fall and it is nobody's point, tried at the cell nearest [x, z] going [dx, dz].
+const STOREY_NEEDS = {
+  highrise: { ways: [5, 5, 2], openings: 6, share: 0.25, storeys: 3, players: 18, wide: 3.5, closed: true, ramp: 1, open: 8 },
+  topside: { ways: [5, 2], openings: 4, share: [0.3, 0.4], storeys: 2, players: 10, time: 0.2, some: [2], walks: false, fall: { at: [16, 17.5], dir: [0, 1] } },      // docs/sdlc/topside-level/spec.md
+};
 for (const level of Object.values(LEVELS)) {
   const need = STOREY_NEEDS[level.id]; if (!level.floors || !need) continue;
   console.log('\n' + level.name + ': floors, ways, openings, the edge and the bases');
@@ -787,7 +794,7 @@ for (const level of Object.values(LEVELS)) {
   // the plan
   facts.between.forEach((p, i) => { if (p.ways.length < need.ways[i]) bad(p.ways.length + ' ways between the floors at ' + p.from + ' m and ' + p.to + ' m: ' + need.ways[i] + ' is the least'); });
   const openings = facts.between.reduce((n, p) => n + p.openings.length, 0); if (openings < need.openings) bad(openings + ' openings: ' + need.openings + ' is the least');
-  for (const s of facts.floors.slice(0, need.storeys)) if (s.share < need.share) bad('the floor at ' + s.y + ' m has ' + Math.round(s.share * 100) + '% of the floor: ' + need.share * 100 + '% is the least');
+  facts.floors.slice(0, need.storeys).forEach((s, i) => { const least = Array.isArray(need.share) ? need.share[i] : need.share; if (s.share < least) bad('the floor at ' + s.y + ' m has ' + Math.round(s.share * 100) + '% of the floor: ' + least * 100 + '% is the least'); });
   if (need.open) for (const s of facts.floors.slice(0, need.storeys)) if (s.sees < need.open) bad('the floor at ' + s.y + ' m is too closed: a free line of ' + s.sees.toFixed(1) + ' m on average, ' + need.open + ' m is the least');
   if (facts.edgy.length) bad(facts.edgy.length + ' spawn points within 2 m of a fall that kills');
   if (facts.seen.length) bad(facts.seen.length + ' pairs of spawn points of the two sides see each other');
@@ -797,7 +804,7 @@ for (const level of Object.values(LEVELS)) {
   if (need.wide) facts.between.slice(0, need.storeys - 1).forEach((p) => { if (!p.ways.some((w) => w.wide >= need.wide && w.sees)) bad('no way ' + need.wide + ' m wide or more between the floors at ' + p.from + ' m and ' + p.to + ' m: the widest is ' + Math.max(0, ...p.ways.map((w) => w.wide)).toFixed(1) + ' m'); });
   const onWide = (e) => wideWays.some((w) => e.y > w.a + 0.3 && e.y < w.b - 0.3 && e.x >= w.box.x0 && e.x <= w.box.x1 && e.z >= w.box.z0 && e.z <= w.box.z1);
   // the walks
-  if (Math.abs(facts.walks[0] - facts.walks[1]) > 2) bad('to the middle of the middle floor BLUE runs ' + facts.walks[0].toFixed(1) + ' s and RED ' + facts.walks[1].toFixed(1) + ' s: more than 2 s apart');
+  if (need.walks !== false && Math.abs(facts.walks[0] - facts.walks[1]) > 2) bad('to the middle of the middle floor BLUE runs ' + facts.walks[0].toFixed(1) + ' s and RED ' + facts.walks[1].toFixed(1) + ' s: more than 2 s apart');
 
   // the bots: ten minutes of deathmatch, bots alone
   { const back = seeded(20261209), kills = [], floorT = F.map(() => 0), still = new Map(); let total = 0, worst = 0, between = 0, ramp = 0;
@@ -820,7 +827,8 @@ for (const level of Object.values(LEVELS)) {
     const all = floorT.reduce((a, b) => a + b, 0), shares = floorT.map((v) => v / all);
     console.log('  bots, ' + need.players + ' of them for ten minutes: ' + total + ' kills, ' + between + ' of them between floors, ' + ramp + ' with the shooter or the one hit on a wide way; their time by floor ' + shares.map((v, i) => F[i] + ' m ' + Math.round(v * 100) + '%').join(', ') + '; the longest anyone stood still with nobody in sight ' + worst.toFixed(1) + ' s');
     if (total <= need.players) bad(total + ' kills in ten minutes with ' + need.players + ' bots');
-    for (let i = 0; i < need.storeys; i++) if (shares[i] < 0.15) bad('bots spend ' + Math.round(shares[i] * 100) + '% of their time on the floor at ' + F[i] + ' m: 15% is the least');
+    for (let i = 0; i < need.storeys; i++) if (shares[i] < (need.time ?? 0.15)) bad('bots spend ' + Math.round(shares[i] * 100) + '% of their time on the floor at ' + F[i] + ' m: ' + (need.time ?? 0.15) * 100 + '% is the least');
+    for (const i of need.some || []) if (!(floorT[i] > 0)) bad('no bot came to the floor at ' + F[i] + ' m in ten minutes');
     if (between * 10 < total) bad(between + ' of ' + total + ' kills are between floors: 1 in 10 is the least');      // it was 1 in 8 while the floors were closed in: with them open (D-149) there are more kills, and the more are on one floor
     if (need.ramp && ramp < need.ramp) bad(ramp + ' kills on a wide way in ten minutes: ' + need.ramp + ' is the least');
     if (worst > 10) bad('a bot stood still for ' + worst.toFixed(1) + ' s with nobody in sight'); }
@@ -828,7 +836,9 @@ for (const level of Object.values(LEVELS)) {
   // the rim: nobody leaves the map. At every face of every floor, and of the deck, a soldier who runs outwards and jumps
   // all the way is alive afterwards and stands no lower than the lowest floor: a net stands there. (A drop inside,
   // from one floor to the next, is no way out.)
-  { const s = mk({ level: level.id, mode: 'dm', fill: 1 }); s.addPlayer(1, 'T'); const e = s.ents.get(1), out = [];
+  // Where the rim is open (need.fall) it is the other way round: who leaves is down by a fall, at once and as nobody's
+  // point, and nobody is left alive below the lowest floor.
+  { const said = [], s = new GameSim({ level: level.id, mode: 'dm', fill: 1 }, { send() {}, broadcast: (m) => { if (m.t === 'kill') said.push(m); } }); s.addPlayer(1, 'T'); const e = s.ents.get(1), out = [], odd = []; let fell = 0;
     const cells = s.nav.open.map((k) => s.nav.center(k));
     const run = (c, dx, dz) => {
       const pos = { x: c.x, y: c.y + 0.02, z: c.z }, vel = { x: 0, y: 0, z: 0 }; let g = true; e.alive = true; e.hp = 100; e.x = c.x; e.y = pos.y; e.z = c.z;
@@ -836,7 +846,10 @@ for (const level of Object.values(LEVELS)) {
         const go = k < 3 * 60 ? 4.6 : 0; vel.x = dx * go; vel.z = dz * go; if (g && go) vel.y = 6.6; vel.y -= 20 / 60;
         g = s.world.moveCharacter(pos, vel, 1 / 60, PLAYER.height, g).grounded; s.handle(1, { t: 'st', p: [pos.x, pos.y, pos.z], yw: 0, pt: 0, f: 0, w: 'carbine' }); if (k % 3 === 0) s.tick(TICK);
       }
-      if (!e.alive || pos.y < F[0] - 0.5) out.push(`from (${c.x.toFixed(1)}, ${c.z.toFixed(1)}) at ${c.y.toFixed(0)} m towards ${dx ? (dx > 0 ? 'east' : 'west') : dz > 0 ? 'south' : 'north'}`);
+      const where = `from (${c.x.toFixed(1)}, ${c.z.toFixed(1)}) at ${c.y.toFixed(0)} m towards ${dx ? (dx > 0 ? 'east' : 'west') : dz > 0 ? 'south' : 'north'}`, last = said.pop(); said.length = 0;
+      if (!e.alive || pos.y < F[0] - 0.5) out.push(where);
+      if (!e.alive && last && last.w === 'fall' && last.by === e.id && last.k === 0) fell++; else if (!e.alive || pos.y < F[0] - 0.5) odd.push(where + (e.alive ? ': alive below the lowest floor' : ': down, and not by a fall that is nobody\'s point'));
+      return !e.alive;
     };
     let walks = 0;
     for (const fy of F) {
@@ -846,7 +859,15 @@ for (const level of Object.values(LEVELS)) {
         for (const c of new Set([rim[0], rim[Math.floor(rim.length / 4)], rim[Math.floor(rim.length / 2)], rim[Math.floor(rim.length * 3 / 4)], rim[rim.length - 1]])) { run(c, dx, dz); walks++; }
       }
     }
-    console.log('  the rim: ' + walks + ' runs outwards with jumps, from every face of every floor: ' + (out.length ? out.length + ' leave the map: ' + out.slice(0, 4).join('; ') : 'nobody leaves the map'));
+    if (need.fall) {
+      const [fx, fz] = need.fall.at, [dx, dz] = need.fall.dir, low = cells.filter((c) => Math.abs(c.y - F[0]) <= 0.3), c = low.reduce((b, q) => (Math.hypot(q.x - fx, q.z - fz) < Math.hypot(b.x - fx, b.z - fz) ? q : b)), before = out.length;
+      const down = run(c, dx, dz); walks++; out.length = before;      // this one is meant to leave
+      const points = [...s.ents.values()].reduce((n, q) => n + q.kills, 0);
+      console.log('  the rim, open: ' + walks + ' runs outwards with jumps, from every face of every floor and off the open edge at (' + c.x.toFixed(1) + ', ' + c.z.toFixed(1) + '): ' + fell + ' down by a fall, ' + points + ' points given for them, ' + odd.length + ' that end otherwise' + (odd.length ? ': ' + odd.slice(0, 4).join('; ') : ''));
+      if (!down) bad('a soldier who walks off the open edge at (' + c.x.toFixed(1) + ', ' + c.z.toFixed(1) + ') is not down');
+      if (odd.length) bad(odd.length + ' runs over the rim end otherwise than down by a fall: ' + odd.slice(0, 4).join('; '));
+      if (points) bad(points + ' points given for falls');
+    } else console.log('  the rim: ' + walks + ' runs outwards with jumps, from every face of every floor: ' + (out.length ? out.length + ' leave the map: ' + out.slice(0, 4).join('; ') : 'nobody leaves the map'));
     if (need.closed && out.length) bad(out.length + ' places where a soldier who runs and jumps outwards leaves the map: ' + out.slice(0, 4).join('; ')); }
 
   // the bases: eighty matches of capture the flag, bots alone. BLUE starts every one of them at the lower base.

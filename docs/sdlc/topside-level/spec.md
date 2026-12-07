@@ -15,18 +15,24 @@ shipped since the draft · bead irontide-ctv · the [intent](intent.md) · stand
    long lines. The **helideck** on the cabins' roof: small, and the high ground.
 2. **The size.** About 50 by 36 m on the plan, the main floor 3.6 m above the cellar floor and the helideck
    3.4 m above that. It suits 4 to 12 players.
-3. **Ways.** At least five between the cellar and the main floor: two stair towers 1.6 m wide with rails, a
-   ramp, a hatch that is a way down only, and an open stair along the outside that is quick and in everyone's
-   sight. Two up to the helideck.
-4. **Openings.** At least four: a well through the middle of both floors, a walkway of grating that holds a
-   soldier and stops neither a look nor a bullet (as the railings do today), the hatch, and the edges.
+3. **Ways.** At least five between the cellar and the main floor: two stair towers 1.6 m wide between plate
+   walls (a rail's solid left the bots' grid too little of the width: D-176), a ramp, a hatch that is a way down
+   only, and an open stair along the outside at each end that is quick and in everyone's sight. Two up to the
+   helideck.
+4. **Openings.** At least four: a well through the middle of both floors, the hatch, and the edges. And
+   grating, which holds a soldier and stops neither a look nor a bullet (as the railings do today), for players
+   and bots alike: a gallery along the main floor's south edge and four bays of the main floor over the cellar
+   floor's lanes. The bays came with the build: without them the two large floors hardly fought each other
+   (D-176).
 5. **Falling.** Off the platform is into the water and counts as a fall does today: down, and nobody's point.
-   From one floor to the next costs nothing.
+   From one floor to the next costs nothing. The rim has a rail 1.1 m high, which stops a walk and not a jump:
+   who jumps over it is in the water.
 6. **Capture the flag** (D-125). One base on the cellar floor, one on the main floor, at opposite ends;
    the sides swap bases with every new match. Deathmatch and team deathmatch start soldiers on both large
    floors.
-7. **Sabotage.** Two sites, A and B, placed by `node scripts/sites.mjs topside` and its rules. A level
-   without sites would play team deathmatch in a Sabotage room and not say so.
+7. **Sabotage.** Two sites, A and B, placed by `node scripts/sites.mjs topside` and its rules: A on the cellar
+   floor in the corner by the boat landing, B on the main floor between the cabins and the mud logger's unit,
+   26 m apart (D-176). A level without sites would play team deathmatch in a Sabotage room and not say so.
 8. **Dangerous goods.** What a drilling platform keeps that goes off when shot: gas cylinders, drums of fuel.
    Placed by the rules of `node scripts/hazards.mjs topside`.
 
@@ -35,7 +41,8 @@ listed.
 
 ## Stages
 
-1. The blockout with all checks of the sim. 2. The owner plays it. 3. The looks.
+1. The blockout with all checks of the sim. 2. The owner plays it. 3. The looks, and with them `look-test` and
+`rate-test` of the acceptance: a blockout has no look to keep, and its frame rate is not the level's.
 
 ## Acceptance
 
