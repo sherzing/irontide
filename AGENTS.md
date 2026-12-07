@@ -224,7 +224,9 @@ needs neither a browser nor the assets goes into the workflow too.
 - **Sabotage** (`shared/sabotage.js`: rounds, one life a round, a charge and two sites; the name a player reads is
   `NAME` there, in one place, because it may change). A level plays it when it has `sites`; where a pair of them is
   good is a rule, not a taste: `node scripts/sites.mjs <level> x,z x,z` prints a pair's numbers before it is written
-  into the level, and sim-test holds every level to `RULES` there. Bots get their jobs from `Sabotage.order`
+  into the level (`x,z,y` on a level of floors: a site there has `y`, its floor's height), and sim-test holds every
+  level to `RULES` there. The sites lie by base 2 and whoever attacks starts at base 1: `Sabotage.reset` puts the
+  bases back at every new match, because a match ends with them swapped. Bots get their jobs from `Sabotage.order`
   (`SAB_BOTS` tunes them); sim-test plays ten matches of bots alone on each level (`selfPlay`) and prints how often
   the attackers won: after a change to a bot, a weapon or a site, read that line. On screen: `node scripts/ui-shot.mjs
   out http://localhost:<port> sab` plays a round from its start to the blast and watches the next. A match in the page

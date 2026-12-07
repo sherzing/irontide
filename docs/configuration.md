@@ -123,7 +123,7 @@ restart the server.
 | Sabotage: the rounds that win, the round's time and its limits, the start, the site's size, the times to set and to disarm, the fuse, the blast | `SAB` in `shared/sabotage.js` |
 | Sabotage: the name a player reads | `NAME` in `shared/sabotage.js` |
 | Sabotage: what the bots do (how near an enemy stops a bot from setting or disarming, when the carrier runs, how many fetch a dropped charge, where defenders stand) | `SAB_BOTS` in `shared/sabotage.js` |
-| Where a level's two sites are | `sites` in the level's file under `shared/levels/`. `node scripts/sites.mjs <level> x,z x,z` prints what a pair is worth; `node scripts/sim-test.mjs` holds every level to `RULES` there |
+| Where a level's two sites are | `sites` in the level's file under `shared/levels/`. `node scripts/sites.mjs <level> x,z x,z` prints what a pair is worth (`x,z,y` on a level of floors, where a site has `y`, its floor's height); `node scripts/sim-test.mjs` holds every level to `RULES` there |
 | What the sites and the charge look like, and how fast a set charge flashes and ticks | `CHARGE` in `client/src/charge.js` |
 | The view of a player who is down in Sabotage | `WATCH` in `client/src/game.js` |
 | Dangerous goods: a hazard's strength, the hiss, the blast's damage by distance, when a hazard comes back | `GOODS` in `shared/goods.js`; what a kind of hazard does differently (a fuel can's smaller blast) and the name a player reads: `KINDS` there |

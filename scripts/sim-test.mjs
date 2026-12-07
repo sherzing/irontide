@@ -669,6 +669,7 @@ console.log('\nSabotage: rounds, the charge and the two sites');
         quiet.broadcast = () => {};
         go(s, 12.2);
         if (s.phase !== 'play' || s.sab.round !== 1 || won(s) !== '0:0' || s.sab.attack !== 1) bad('after a match no new one begins at round 1 with BLUE attacking');
+        if (blueBase() !== first) bad('in a new match BLUE attacks from base ' + blueBase() + ', the one beside the sites: the attackers start at base ' + first + ' in every match');
         said.push('one life a round; after round 5 the sides swap jobs and bases; six rounds win, and a new match begins'); }
 
       // the charge on the ground; coming and going
@@ -769,7 +770,7 @@ console.log('\nSabotage: the sites of each level, and ten matches of bots on eac
     if (n.disarms < 5) bad(level.name + ': ' + n.disarms + ' charges disarmed in ten matches: 5 is the least');
     blasts += n.blasts;
   }
-  if (blasts < 1) bad('no charge went off in forty matches');      // rare by the rules: with every defender down the round is over before the fuse is
+  if (blasts < 1) bad('no charge went off in any of the levels\' matches');      // rare by the rules: with every defender down the round is over before the fuse is
   console.log('  ' + said.join(' · '));
 }
 // ---- a level of several floors (docs/sdlc/highrise-level/spec.md): the plan, the stairs, the bots, the edge, the bases

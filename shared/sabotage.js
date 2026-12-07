@@ -47,6 +47,9 @@ export class Sabotage {
   /** A new match: no rounds won, BLUE attacks, round 1 begins. */
   reset(tell = true) {
     this.round = 0; this.attack = 1; this.won = [0, 0, 0];
+    // The sites lie by base 2, so whoever attacks starts at base 1: BLUE at the bases as built. A match passes the half
+    // once and ends with the bases swapped; left so, the next one would start the attackers beside the sites.
+    this.sim.swapped = false;
     this.charge = { at: GONE, by: 0, x: 0, y: 0, z: 0, site: '', stood: null, setBy: 0 };
     this.act = { who: 0, kind: '', t: 0 }; this.sentP = -1;
     this.begin(tell);
