@@ -1,6 +1,7 @@
 // A play session: local player controller, weapons, and the client side of the sim protocol.
 import * as THREE from 'three';
 import { World, PLAYER, LEAN, leanBits, SLIDE, SLIDING } from '../../shared/collision.js';
+import { HOLD } from './characters.js';
 import { levelColliders, levelHazards } from '../../shared/props.js';
 import { GOODS, KINDS } from '../../shared/goods.js';
 import { BLAST, JET } from './fx.js';
@@ -462,13 +463,15 @@ export class Game {
 
   remoteFire(m) {
     this.audio.shot(m.w, [m.o[0], m.o[1], m.o[2]]);
+    this.chars.get(m.id)?.fired();                          // his rifle comes up
     const quiet = !!WEAPONS[m.w]?.quiet;                    // a silenced weapon: no mark on the compass, no flash, no tracer
     if (!quiet && this.me && (this.me.team === 0 || this.roster.get(m.id)?.team !== this.me.team)) this.hud.gunfire(m.o[0], m.o[2]);
     m.e.forEach((end, i) => this.remoteShot(m, end, i, quiet));      // one entry per pellet
   }
   remoteShot(m, end, i, quiet = false) {
     const o = _a.set(m.o[0], m.o[1], m.o[2]), e = _b.set(...end), dir = _c.copy(e).sub(o), len = dir.length() || 1; dir.divideScalar(len);
-    const muzzle = _d.copy(o).addScaledVector(dir, 0.75); muzzle.y -= 0.1;
+    const [mr, mu, ma] = HOLD.muzzle, hl = Math.hypot(dir.x, dir.z) || 1, low = this.chars.get(m.id)?.flags & 1;      // the mouth of the rifle the others see at his shoulder
+    const muzzle = _d.copy(o).addScaledVector(dir, ma); muzzle.x -= dir.z / hl * mr; muzzle.z += dir.x / hl * mr; muzzle.y += low ? HOLD.muzzleLow : mu;
     if (i === 0 && !quiet) this.fx.flash(muzzle, 0.55, 22);
     if (i % 2 === 0 && !quiet) this.fx.tracer(muzzle, e);
     const h = this.world?.raycast(o.x, o.y, o.z, dir.x, dir.y, dir.z, len + 0.3, 'bullet');

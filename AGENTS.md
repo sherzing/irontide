@@ -372,6 +372,12 @@ needs neither a browser nor the assets goes into the workflow too.
   browser, with `npx vite --port 5177`: `node scripts/aim-lab.mjs volumes out.jpg` paints what a shot hits over
   the soldier, `sights out.png` shows each sight against the screen's centre, `lag` measures a shot trailing a
   turning view (0 is right).
+- **Rifle.** A soldier the others see does not carry his rifle in a swinging hand: it is placed before his right
+  shoulder in one of three holds (at aim, ready, carried at a run; `HOLD` in `client/src/characters.js`) and both arms
+  are bent to reach it. A bot shows "sights up" (bit 16 of the state flags) while it has someone in sight. A shot
+  through an arm into the body is a body shot. With `npx vite --port 5177`: `node scripts/aim-lab.mjs rifle out.jpg`
+  shows each hold from three sides and fails when the rifle of a soldier with his sights up is more than 3° off his
+  view or a hand does not reach it. A change to a hold moves the arms' hit volumes: look at `volumes` too.
 - **Lean.** Q and E move a player's view to the side (`LEAN` in `shared/collision.js`) and bend the soldier the
   others see (`LEAN_POSE` in `client/src/characters.js`); the lean travels in the state flags (`leanBits`). His head
   must be where the leaning view is, or a player shoots from where nobody can hit him. With `npx vite --port 5177`:

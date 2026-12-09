@@ -15,7 +15,8 @@ const TEAM_CSS = ['#e8e2d0', '#7fb8ff', '#ff8a70'];
 const _view = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _sphere = new THREE.Sphere(new THREE.Vector3(), 3);
 /**
  * What a player's shot can hit: the soldier as he is drawn. Capsules between his joints, [from, to, radius in metres, zone],
- * and a ball round his head. Arms count as legs. Judge a change with `node scripts/aim-lab.mjs volumes out.jpg`.
+ * and a ball round his head. Arms count as legs, but a shot that goes on into the body is a body shot: the arms of a
+ * soldier who holds a rifle are before his chest. Judge a change with `node scripts/aim-lab.mjs volumes out.jpg`.
  */
 const HIT = [
   ['Hips', 'Spine2', 0.18, 'body'], ['Spine2', 'Neck', 0.15, 'body'], ['LeftArm', 'RightArm', 0.135, 'body'], ['LeftUpLeg', 'RightUpLeg', 0.14, 'body'],
@@ -59,6 +60,37 @@ function turn(bone, parent, angle, out, axis = FWD) {
 }
 const LINGER = 12, SINK = 1.6, MAX_LYING = 10;      // seconds a body lies, seconds it takes to sink away, bodies left lying at once
 const lerpAngle = (a, b, t) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * t; };
+
+/**
+ * How a soldier holds his rifle (irontide-9xq). The rifle is not in a hand that swings with the stride: it lies before his
+ * right shoulder, and both arms reach for it. Three holds, blended: `aim` (the butt at the shoulder and the rifle along
+ * his view: he has fired, has his sights up, or slides), `ready` (standing and walking: the muzzle down before him) and
+ * `run` (carried low across the body). at: where the rifle's middle is from the right shoulder joint, m: to his right, up,
+ * back. left, up: how the rifle is turned from his view, degrees. pitch: how much of his looking up and down it takes.
+ * fore: where the left wrist holds the rifle, in the rifle's own frame. elbow: where each elbow points (right arm, left).
+ * rise, fall: how fast the rifle comes up to aim and goes down again, 1/s. after: seconds it stays up after a shot.
+ * muzzle: the rifle's mouth at aim from his eye, m: to his right, up, ahead: where his shot's flash and tracer start
+ * (muzzleLow: up, for a crouched soldier, whose eye is nearer his shoulder). The left hand holds the rifle at `fore`,
+ * or as far along it as the arm reaches: a soldier who runs turns his shoulders with every stride.
+ * Judge a change with `node scripts/aim-lab.mjs rifle out.jpg`.
+ */
+export const HOLD = {
+  aim: { at: [-0.08, -0.02, -0.2], left: 0, up: 0, pitch: 1 },
+  ready: { at: [-0.13, -0.17, -0.16], left: 18, up: -34, pitch: 0.4 },
+  run: { at: [-0.2, -0.2, -0.17], left: 58, up: -22, pitch: 0 },
+  fore: [0, -0.035, -0.17], elbow: [[0.5, -1, 0.3], [-0.45, -1, 0.1]],
+  rise: 14, fall: 5, after: 1.2, muzzle: [0.1, -0.21, 0.83], muzzleLow: -0.02,
+};
+const GRIP_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.45, 0.1, -1.5)).invert();      // the right hand in the rifle's frame, as the rifle used to sit in it
+const GRIP_AT = new THREE.Vector3(0.02, -0.09, -0.03).applyQuaternion(GRIP_Q);                      // and the right wrist there, m
+const _p0 = new THREE.Vector3(), _p1 = new THREE.Vector3(), _p2 = new THREE.Vector3(), _p3 = new THREE.Vector3(), _p4 = new THREE.Vector3(), _p5 = new THREE.Vector3(), _p6 = new THREE.Vector3();
+const _g0 = new THREE.Quaternion(), _g1 = new THREE.Quaternion(), _g2 = new THREE.Quaternion(), _g3 = new THREE.Quaternion(), _g4 = new THREE.Quaternion(), _g5 = new THREE.Quaternion(), _eu = new THREE.Euler(0, 0, 0, 'YXZ');
+/** A hold's turn and place in the soldier's own frame. turn: his view to the left of the way he is drawn, rad; pitch: his view up, rad; S: the right shoulder joint. */
+function holdAt(h, turn, pitch, S, P, Q) {
+  Q.setFromEuler(_eu.set(pitch * h.pitch, turn, 0));                   // the frame his view gives the hold
+  P.fromArray(h.at).applyQuaternion(Q).add(S);
+  return Q.multiply(_g5.setFromEuler(_eu.set(h.up * RAD, h.left * RAD, 0)));
+}
 
 // The third-person rifle: built once and shared by every soldier, merged into one mesh per material
 // (a full match is 63 of them, drawn again in the shadow and reflection passes).
@@ -104,6 +136,13 @@ class Body {
     model.updateMatrixWorld(true); this.frame = new THREE.Quaternion(); bones.Hips.parent.matrixWorld.decompose(_v, this.frame, _s); this.units = 1 / _s.x;
     this.bent = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot'].map((n) => ({ bone: bones[n], q: new THREE.Quaternion(), p: new THREE.Vector3() }));      // what lean() and slide() move
     this.column = ['Head', 'Neck', 'Spine2', 'Spine1', 'Spine', 'Hips'].map((n) => bones[n]); this.frameAt = _v.clone();
+    // each arm: its three bones, how long the two between shoulder, elbow and wrist are (m), which way each points in its
+    // own frame, how each is turned at rest, and the bones from the shoulder joint up to the hips
+    this.arms = ['Right', 'Left'].map((side) => {
+      const up = bones[side + 'Arm'], fore = bones[side + 'ForeArm'], hand = bones[side + 'Hand'];
+      return { up, fore, hand, l1: fore.position.length() / this.units, l2: hand.position.length() / this.units, a1: fore.position.clone().normalize(), a2: hand.position.clone().normalize(),
+        q0: [up, fore, hand].map((b) => b.quaternion.clone()), chain: [side + 'Shoulder', 'Spine2', 'Spine1', 'Spine', 'Hips'].map((n) => bones[n]), short: 0 };
+    });
     this.leant = false;
   }
   /** Where the middle of the soldier's head is in his own frame, metres: x to his right, y up from his feet, -z ahead. Worked out from the joints, which each turn and place the next. */
@@ -114,6 +153,53 @@ class Body {
   }
   /** How far to his right the middle of his head is, metres. */
   headSide() { return this.headAt(_v).x; }
+  /** Where a bone's joint is in the soldier's own frame (m), and how the bone before it is turned there. chain: the bones from that one up to the hips. */
+  jointAt(bone, chain, pos, quat) {
+    pos.copy(bone.position);
+    for (const b of chain) pos.applyQuaternion(b.quaternion).add(b.position);
+    pos.applyQuaternion(this.frame).divideScalar(this.units).add(this.frameAt);
+    quat.copy(this.frame); for (let i = chain.length - 1; i >= 0; i--) quat.multiply(chain[i].quaternion);
+  }
+  /**
+   * Bends an arm so that its wrist is at `to` (own frame, m) with the elbow towards `pole`. S: the shoulder joint, Qp: how
+   * the bone before it is turned. Leaves how the forearm is turned in `out`, and in arm.short how far the wrist stays short.
+   */
+  reach(arm, S, Qp, to, pole, out) {
+    const d = _p3.copy(to).sub(S), full = d.length() || 1e-6, c = Math.min(full, (arm.l1 + arm.l2) * 0.985); d.divideScalar(full);
+    const x = (arm.l1 * arm.l1 - arm.l2 * arm.l2 + c * c) / (2 * c), h = Math.sqrt(Math.max(0, arm.l1 * arm.l1 - x * x));
+    const E = _p4.copy(pole).addScaledVector(d, -pole.dot(d)).normalize().multiplyScalar(h).addScaledVector(d, x).add(S), W = _p5.copy(S).addScaledVector(d, c);
+    _g0.copy(Qp).multiply(arm.q0[0]);                                   // the upper arm as it is at rest, then turned the short way to the elbow
+    _g1.setFromUnitVectors(_p6.copy(arm.a1).applyQuaternion(_g0), _p3.copy(E).sub(S).normalize()).multiply(_g0);
+    arm.up.quaternion.copy(_g0.copy(Qp).invert()).multiply(_g1);
+    _g0.copy(_g1).multiply(arm.q0[1]);                                  // and the forearm, to the wrist
+    out.setFromUnitVectors(_p6.copy(arm.a2).applyQuaternion(_g0), _p3.copy(W).sub(E).normalize()).multiply(_g0);
+    arm.fore.quaternion.copy(_g0.copy(_g1).invert()).multiply(out);
+    arm.short = full - c;
+  }
+  /**
+   * Puts the rifle where he holds it and both hands on it (HOLD). aim, run: 0 to 1, how much of each hold; pitch: his view
+   * up, rad; turn: his view to the left of the way the whole soldier is turned, rad (what twist() gave back); kick: 0 to 1,
+   * a shot's push. After twist(), lean() and slide(): the shoulders are where those put them.
+   */
+  hold(aim = 0, run = 0, pitch = 0, turn = 0, kick = 0) {
+    const [R, L] = this.arms, g = this.gun, P = g.position, Q = g.quaternion;
+    this.jointAt(R.up, R.chain, _p0, _g2); this.jointAt(L.up, L.chain, _p1, _g3);
+    holdAt(HOLD.ready, turn, pitch, _p0, P, Q);
+    if (run > 0.001) { const q = holdAt(HOLD.run, turn, pitch, _p0, _p2, _g4); P.lerp(_p2, run); Q.slerp(q, run); }
+    if (aim > 0.001) { const q = holdAt(HOLD.aim, turn, pitch, _p0, _p2, _g4); P.lerp(_p2, aim); Q.slerp(q, aim); }
+    if (kick > 0.001) { P.add(_p2.set(0, 0.004 * kick, 0.03 * kick).applyQuaternion(Q)); Q.multiply(_g4.setFromEuler(_eu.set(0.035 * kick, 0, 0))); }
+    _g4.setFromEuler(_eu.set(0, turn, 0));                              // the elbows point down and out, whichever way he looks
+    this.reach(R, _p0, _g2, _p2.copy(GRIP_AT).applyQuaternion(Q).add(P), _p6.fromArray(HOLD.elbow[0]).applyQuaternion(_g4).clone(), _g2);
+    R.hand.quaternion.copy(_g2).invert().multiply(Q).multiply(GRIP_Q);  // the right hand as it always held the rifle
+    const far = (L.l1 + L.l2) * 0.98; let f = HOLD.fore[2];             // the left hand as far along the rifle as it reaches
+    for (let i = 0; i < 4 && _p2.set(HOLD.fore[0], HOLD.fore[1], f).applyQuaternion(Q).add(P).distanceTo(_p1) > far; i++) f += 0.05;
+    this.reach(L, _p1, _g3, _p2, _p0.fromArray(HOLD.elbow[1]).applyQuaternion(_g4), _g3);
+    L.hand.quaternion.copy(L.q0[2]);
+  }
+  /** For the bench: how far the rifle is off the way `aim` (own frame, unit), degrees, and how far each wrist is short of its hold, cm. */
+  holdOff(aim) {
+    return { off: _p0.set(0, 0, -1).applyQuaternion(this.gun.quaternion).angleTo(aim) / RAD, right: this.arms[0].short * 100, left: this.arms[1].short * 100, arm: (this.arms[0].l1 + this.arms[0].l2) * 100 };
+  }
   /** Notes the pose the mixer wrote, before twist(), lean() or slide() change it: unlean() puts it back. */
   keep() { for (const s of this.bent) { s.q.copy(s.bone.quaternion); s.p.copy(s.bone.position); } this.leant = true; }
   /** Turns the body from the waist by t radians to his left, a third at each spine joint (TWIST). After keep(). */
@@ -162,7 +248,7 @@ class Body {
     if (this.crew !== look.id) { for (const k of this.kit) k.removeFromParent(); this.kit = look.kit.map(([bone, geo]) => hang(this.bones[bone], geo)); this.crew = look.id; }
     for (const m of this.meshes) m.boundingSphere.radius = this.owner.reach;
     for (const [b, p, q] of this.pose0) { b.position.copy(p); b.quaternion.copy(q); }
-    const g = this.gun; this.bones.RightHand.add(g); g.scale.setScalar(100); g.position.set(-2, 9, 3); g.rotation.set(1.45, 0.1, -1.5);
+    this.root.add(this.gun); this.gun.scale.setScalar(1); this.hold();      // the rifle is placed in the soldier's own frame, and his hands on it (HOLD)
     this.w = { Idle: 1, Walk: 0, Run: 0 }; for (const k in this.act) this.act[k].setEffectiveWeight(this.w[k]);
     this.dead = false; this.deadT = 0; this.animT = 0; this.leant = false;
     this.root.scale.set(1, 1, 1); this.loose.position.y = 0; this.root.visible = this.loose.visible = false;
@@ -203,6 +289,7 @@ class Char {
     this.tag.scale.set(1.5, 1.5, 1); this.tag.visible = false; owner.engine.fx.add(this.tag);
     this.buf = []; this.alive = false; this.flags = 0; this.pitch = 0; this.lean = 0; this.slide = 0; this.twist = 0; this.speed = 0; this.vx = 0; this.vz = 0; this.placed = false;
     this.pos = new THREE.Vector3(); this.yaw = 0; this.hp = 100; this.weapon = 0;
+    this.aim = 0; this.run = 0; this.aimT = 0; this.kick = 0;        // how he holds his rifle (HOLD): at aim and carried, 0 to 1; seconds it stays up; a shot's push
   }
   push(t, s) {
     this.buf.push({ t, x: s[1], y: s[2], z: s[3], yaw: s[4], pitch: s[5], flags: s[6] });
@@ -229,13 +316,13 @@ class Char {
     _head.fromArray(HEAD).applyMatrix4(b.Head.matrixWorld);
     let t = raySphere(o.x, o.y, o.z, d.x, d.y, d.z, _head.x, _head.y, _head.z, HEAD_R + pad);
     if (t >= 0 && t < maxT) return { t, zone: 'head' };                          // through the head is a head shot, whatever else is in line
-    let best = maxT, zone = null;
+    let best = maxT, zone = null, through = false;
     for (const [from, to, r, z] of HIT) {
       const A = b[from].matrixWorld.elements, B = b[to].matrixWorld.elements;
       t = rayCapsule(o.x, o.y, o.z, d.x, d.y, d.z, A[12], A[13], A[14], B[12], B[13], B[14], r + pad);
-      if (t >= 0 && t < best) { best = t; zone = z; }
+      if (t >= 0 && t < maxT) { if (z === 'body') through = true; if (t < best) { best = t; zone = z; } }
     }
-    return zone ? { t: best, zone } : null;
+    return zone ? { t: best, zone: through ? 'body' : zone } : null;      // through the body is a body shot, whatever arm is in line: he holds his rifle before his chest
   }
   /** His chest's place in the world, as he stands on the screen: what the shot record measures "his middle" from (a runner's chest is ahead of his feet). */
   middle(out) { this.body.root.updateMatrixWorld(true); const m = this.body.bones.Spine2.matrixWorld.elements; return out.set(m[12], m[13], m[14]); }
@@ -252,6 +339,8 @@ class Char {
     for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2, m = this.hit(o, d, maxT, mid); if (m) { hi = mid; h = m; } else lo = mid; }
     return { off: hi, t: h.t, zone: h.zone };
   }
+  /** He fired: the rifle comes up, or stays up, and kicks. */
+  fired() { this.aimT = HOLD.after; this.kick = 1; }
   /** Killed. from: where the shot came from ({x, z}) when somebody fired one, or where the blast was; weapon: its id, or 'blast'; head: a head shot. */
   die(from, weapon, head) {
     if (!this.alive || this.body.dead) return;
@@ -272,7 +361,7 @@ class Char {
     const px = this.pos.x, pz = this.pos.z;
     this.pos.set(a.x + (c.x - a.x) * k, a.y + (c.y - a.y) * k, a.z + (c.z - a.z) * k);
     this.yaw = lerpAngle(a.yaw, c.yaw, Math.min(1, k)); this.pitch = a.pitch + (c.pitch - a.pitch) * Math.min(1, k); this.flags = c.flags;
-    if (!this.placed) { this.placed = true; this.speed = this.vx = this.vz = 0; this.lean = leanOf(this.flags); this.slide = 0; this.twist = 0; }      // just put down somewhere: that was not a movement
+    if (!this.placed) { this.placed = true; this.speed = this.vx = this.vz = 0; this.lean = leanOf(this.flags); this.slide = 0; this.twist = 0; this.aim = this.flags & 16 ? 1 : 0; this.run = 0; this.aimT = 0; this.kick = 0; }      // just put down somewhere: that was not a movement
     else {
       const inv = 1 / Math.max(dt, 1e-3), ease = Math.min(1, dt * 8), vx = (this.pos.x - px) * inv, vz = (this.pos.z - pz) * inv;
       this.speed += (Math.min(Math.hypot(vx, vz), 9) - this.speed) * ease; this.vx += (vx - this.vx) * ease; this.vz += (vz - this.vz) * ease;
@@ -292,6 +381,10 @@ class Char {
     for (const n of ['Idle', 'Walk', 'Run']) { w[n] += (tw[n] - w[n]) * Math.min(1, dt * 9); act[n]?.setEffectiveWeight(w[n]); }
     if (act.Walk) act.Walk.timeScale = THREE.MathUtils.clamp(s / 1.7, 0.6, 1.8);
     if (act.Run) act.Run.timeScale = THREE.MathUtils.clamp(s / 4.2, 0.8, 1.5);
+    // the rifle: up while he fires, has his sights up or slides; carried low at a run; ready before him otherwise
+    const up = this.aimT > 0 || this.flags & 16 || sliding ? 1 : 0;
+    this.aimT = Math.max(0, this.aimT - dt); this.kick = Math.max(0, this.kick - dt * 9);
+    this.aim += (up - this.aim) * Math.min(1, dt * (up ? HOLD.rise : HOLD.fall)); this.run += ((s >= 3.4 && !up ? 1 : 0) - this.run) * Math.min(1, dt * 7);
     body.animT += dt;
     this.lean += (leanOf(this.flags) - this.lean) * Math.min(1, dt * 16);
     if (!coarse || tick) {
@@ -302,6 +395,7 @@ class Char {
       if (twisted || leaning || slid) body.keep();
       if (twisted) body.twist(-this.twist);                              // the legs turned by this.twist with the whole soldier: the waist gives it back
       if (leaning) body.lean(this.lean); else if (slid) body.slide(this.slide);      // a slider does not lean
+      body.hold(this.aim, this.run, this.pitch, -this.twist, this.kick);
     }
     this.tag.visible = showTag;
     if (showTag) { const side = this.lean * LEAN.reach; this.tag.position.set(this.pos.x + Math.cos(this.yaw) * side, this.pos.y + (crouch ? 1.75 : 2.2), this.pos.z - Math.sin(this.yaw) * side); }      // over his head, also when he leans
@@ -359,7 +453,7 @@ export class Characters {
       face: (a) => { turn = a; },
       frame: (dt, spin = 0.6) => {
         if (canvas.clientWidth && (canvas.clientWidth !== w || canvas.clientHeight !== h)) { w = canvas.clientWidth; h = canvas.clientHeight; r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-        turn += dt * spin; body.root.rotation.y = turn + Math.PI; body.mixer.update(dt);      // the model looks along -z: turned round, he faces the camera
+        turn += dt * spin; body.root.rotation.y = turn + Math.PI; body.mixer.update(dt); body.hold();      // the model looks along -z: turned round, he faces the camera
         const lamps = G.tLampCol.value; G.tLampCol.value = blankTexture;      // he stands in no level: its lamp map (materials.js) is not his light
         r.render(scene, cam); G.tLampCol.value = lamps;
       },
