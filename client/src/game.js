@@ -5,7 +5,7 @@ import { HOLD } from './characters.js';
 import { levelColliders, levelHazards } from '../../shared/props.js';
 import { GOODS, KINDS } from '../../shared/goods.js';
 import { BLAST, JET } from './fx.js';
-import { WEAPONS, WEAPON_ORDER, spreadOf, newRecoil, kick, recoilStep, recoilPulled, REST, restAhead, restEye } from '../../shared/weapons.js';
+import { WEAPONS, WEAPON_ORDER, spreadOf, newRecoil, kick, recoilStep, recoilPulled, REST, restAhead, restEye, restLean } from '../../shared/weapons.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
 import { HELD, DOWN } from '../../shared/ctf.js';
 import { NAME as SAB_NAME, SAB, HELD as C_HELD, DOWN as C_DOWN, SET as C_SET, FREEZE, LIVE } from '../../shared/sabotage.js';
@@ -58,7 +58,7 @@ export class Game {
     this.me = {
       id, alive: false, hp: 100, team: 0, pos: V(), vel: V(), yaw: 0, pitch: 0, grounded: true, crouch: false, eye: PLAYER.eye, stepOff: 0,
       weapon: 'carbine', ammo: {}, reload: null, nextFire: 0, rec: newRecoil(), bolt: -1, stepDist: 0, surf: 'concrete',
-      rested: false, stillT: 0, restYaw: 0, restEye: 0,                  // PROTOTYPE: the bipod stands on something (REST in shared/weapons.js)
+      rested: false, perched: false, stillT: 0, restYaw: 0, restEye: 0, restFwd: 0, fwd: 0,                  // PROTOTYPE: the bipod stands on something (REST in shared/weapons.js)
       deadT: 0, killer: '', use: false, lastShot: -9, shake: 0, roll: 0, bob: 0, fov: this.settings.fov,
       lean: 0, leanOff: 0, airT: 0,                         // lean: -1 (left) to 1 (right), where the keys have it; leanOff: metres the head is to the right; airT: seconds off the ground
       slide: 0, slideX: 0, slideZ: 0, slideAt: -9, sprinting: false,      // slide: seconds of slide left (SLIDE); slideX, slideZ: the way it goes; slideAt: when the last one ended
@@ -516,11 +516,17 @@ export class Game {
    * Crouched under something, the view goes no higher than there is room for.
    */
   restAt() {
-    const me = this.me, top = restAhead(this.world, me.pos.x, me.pos.y, me.pos.z, me.yaw, PLAYER.radius);
-    return restEye(top, me.crouch && !this.world.canStand(me.pos.x, me.pos.y, me.pos.z) ? PLAYER.crouchHeight - 0.1 : PLAYER.eye);
+    const me = this.me, at = (this.restSpot ||= { near: 0, fwd: 0 }), top = restAhead(this.world, me.pos.x, me.pos.y, me.pos.z, me.yaw, PLAYER.radius, at);
+    const eye = restEye(top, me.crouch && !this.world.canStand(me.pos.x, me.pos.y, me.pos.z) ? PLAYER.crouchHeight - 0.1 : PLAYER.eye);
+    if (eye) {                                                 // forward to the top's edge, and no further than the head has room
+      const fwd = restLean(at.near), sy = Math.sin(me.yaw), cy = Math.cos(me.yaw); let free = fwd + 0.25;
+      if (fwd > 0) for (const kind of ['solid', 'sight']) { const h = this.world.raycast(me.pos.x, me.pos.y + eye - 0.06, me.pos.z, -sy, 0, -cy, free, kind); if (h) free = h.t; }
+      at.fwd = Math.max(0, free - 0.25);
+    }
+    return eye;
   }
-  /** PROTOTYPE. The pose the others see: a rested soldier is as high as his rest, whatever the crouch key says. */
-  crouched() { const me = this.me; return me.rested ? me.eye < (PLAYER.crouchEye + PLAYER.eye) / 2 : me.crouch; }
+  /** PROTOTYPE. The pose the others see: a soldier with his weapon on a rest is as high as the rest, whatever the crouch key says. */
+  crouched() { const me = this.me; return me.perched ? me.eye < (PLAYER.crouchEye + PLAYER.eye) / 2 : me.crouch; }
   tryFire(now) {
     const me = this.me, w = WEAPONS[me.weapon], a = me.ammo[me.weapon];
     if (me.reload || this.vm.drawT < 1 || now < me.nextFire || me.bolt >= 0) return;
@@ -638,18 +644,24 @@ export class Game {
       me.stepOff += (0 - me.stepOff) * Math.min(1, dt * 14);
       const speed = Math.hypot(v.x, v.z);
       if (me.grounded && !sliding) { me.stepDist += speed * dt; const stride = sprint ? 2.5 : 2.0; if (me.stepDist > stride) { me.stepDist = 0; this.audio.step(me.surf, null, me.crouch ? 0.4 : sprint ? 1.2 : 0.8); } }
-      me.eye += ((me.slide > 0 ? SLIDE.eye : me.rested ? me.restEye : me.crouch ? PLAYER.crouchEye : PLAYER.eye) - me.eye) * Math.min(1, dt * 12);      // rested, the view is with the weapon on its rest
+      me.eye += ((me.slide > 0 ? SLIDE.eye : me.perched ? me.restEye : me.crouch ? PLAYER.crouchEye : PLAYER.eye) - me.eye) * Math.min(1, dt * 12);      // on a rest, the view is with the weapon
+      me.fwd += ((me.perched ? me.restFwd : 0) - me.fwd) * Math.min(1, dt * 12);
       // PROTOTYPE, a rested weapon: no key. The bipod sets itself when the sights are up, the player has stood still for
-      // REST.still s and a rest is before them; a step, or the view turned past the arc, lifts it at once. What the
-      // kick has moved the view by is not the player's turning, and does not count.
+      // REST.still s and a rest is before them. Two things, apart: `perched`, the weapon lies on the top and the view is
+      // with it, for as long as there is a top the way the player looks; `rested`, the bipod is set and the weapon steady.
+      // A turn past the arc takes `rested` until the weapon has been still again, and leaves the view where it is; a
+      // step, the sights down, or no top ahead takes both. What the kick has moved the view by is not the player's
+      // turning, and does not count.
       {
-        const can = !!w.rest && this.adsWanted && this.vm.adsT > 0.5 && me.grounded && !sliding && speed < REST.slow, was = me.rested;
+        const can = !!w.rest && this.adsWanted && this.vm.adsT > 0.5 && me.grounded && !sliding && speed < REST.slow, was = me.perched;
         const ownYaw = me.yaw - me.rec.side, ownPitch = me.pitch - me.rec.up, level = ownPitch <= REST.up && ownPitch >= -REST.down;
         me.stillT = can ? me.stillT + dt : 0;
         const eye = can && level ? this.restAt() : 0;                  // where the view would be with the weapon on the rest ahead, or 0
-        if (me.rested) { if (!eye || Math.abs(Math.atan2(Math.sin(ownYaw - me.restYaw), Math.cos(ownYaw - me.restYaw))) > REST.arc) { me.rested = false; me.stillT = 0; } else me.restEye = eye; }
-        else if (eye && me.stillT >= REST.still) { me.rested = true; me.restYaw = ownYaw; me.restEye = eye; }
-        if (me.rested !== was) this.audio.click(me.rested ? 'boltback' : 'boltup');
+        if (me.rested && (!eye || Math.abs(Math.atan2(Math.sin(ownYaw - me.restYaw), Math.cos(ownYaw - me.restYaw))) > REST.arc)) { me.rested = false; me.stillT = 0; }
+        if (!me.rested && eye && me.stillT >= REST.still) { me.rested = true; me.restYaw = ownYaw; }
+        me.perched = !!eye && (me.rested || me.perched);
+        if (me.perched) { me.restEye = eye; me.restFwd = this.restSpot.fwd; }
+        if (me.perched !== was) this.audio.click(me.perched ? 'boltback' : 'boltup');
       }
       // the head follows the keys to the side, eased, and stops short of whatever is beside it
       {
@@ -677,7 +689,7 @@ export class Game {
       me.shake = Math.max(0, me.shake - dt * 4);
       const sh = me.shake * me.shake * 0.012, shp = (Math.random() - 0.5) * sh, shy = (Math.random() - 0.5) * sh;
       const lean = me.leanOff / LEAN.reach, roll = me.roll - LEAN.roll * lean;
-      cam.position.set(me.pos.x + cy * me.leanOff, me.pos.y + me.eye + me.stepOff + bobY - this.vm.landT * 0.05 - LEAN.drop * Math.abs(lean) * me.eye / PLAYER.eye, me.pos.z - sy * me.leanOff);
+      cam.position.set(me.pos.x + cy * me.leanOff - sy * me.fwd, me.pos.y + me.eye + me.stepOff + bobY - this.vm.landT * 0.05 - LEAN.drop * Math.abs(lean) * me.eye / PLAYER.eye, me.pos.z - sy * me.leanOff - cy * me.fwd);      // me.fwd: forward onto a rest
       cam.rotation.set(me.pitch + shp, me.yaw + shy, roll);
       if (Math.abs(cam.fov - me.fov) > 0.01) { cam.fov = me.fov; cam.updateProjectionMatrix(); }
       if (fireHeld && !this.ended && !(this.sab && this.sab.stage !== LIVE)) this.tryFire(now);      // in Sabotage nobody fires before a round runs or after it is decided
@@ -685,7 +697,7 @@ export class Game {
       // recoil: a shot's kick lands over the next frames and comes back once the trigger rests
       const [kp, ky] = recoilStep(w, me.rec, dt, now - me.lastShot);
       if (kp || ky) { me.pitch = clamp(me.pitch + kp, -1.5, 1.5); me.yaw += ky; cam.rotation.set(me.pitch + shp, me.yaw + shy, roll); }
-      this.vm.update({ dt, speed, grounded: me.grounded, ads: this.adsWanted, sprint, look: this.look, reload: me.reload ? me.reload.t / me.reload.dur : -1, bolt: me.bolt, hidden: this.scoped, rested: me.rested });
+      this.vm.update({ dt, speed, grounded: me.grounded, ads: this.adsWanted, sprint, look: this.look, reload: me.reload ? me.reload.t / me.reload.dur : -1, bolt: me.bolt, hidden: this.scoped, rested: me.perched });
       this.look.x = this.look.y = 0;
 
       // ---- net
@@ -700,7 +712,7 @@ export class Game {
       const a = me.ammo[me.weapon];
       if (this.level.training) this.hud.rangeCard(this.card[me.weapon] || { name: w.name, shots: 0, hits: 0, head: 0, last: 0 });
       this.hud.setAmmo(a.mag, a.res, w.name, w.slot, a.mag <= w.mag * 0.25, { size: w.mag, reload: me.reload ? me.reload.t / me.reload.dur : -1, ammo: me.ammo });
-      this.hud.setRested(me.rested);
+      this.hud.setRested(me.rested, me.perched);
       const px = Math.tan(spreadOf(w, this.stance(this.vm.adsT, speed))) * (innerHeight / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
       this.hud.setCrosshair(Math.max(3, px), this.vm.adsT < 0.5 && !sprint && !me.reload);
     } else if (this.sab && (me.deadT += dt) > (me.fall ? WATCH.after : 0) && this.watchFrame(dt)) {

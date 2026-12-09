@@ -351,6 +351,7 @@ button.who b { max-width: calc(var(--px) * 230); overflow: hidden; text-overflow
 #rested { position: absolute; left: 50%; top: 64%; transform: translate(-50%, 0) scale(0.92); opacity: 0; transition: opacity 0.12s, transform 0.12s; display: flex; align-items: center; gap: calc(var(--px) * 8);
   padding: calc(var(--px) * 5) calc(var(--px) * 12); background: rgba(8, 14, 12, 0.62); border-left: 2px solid #9be28a; color: #9be28a; font-size: calc(var(--px) * 13); letter-spacing: 0.22em; text-transform: uppercase; }
 #rested.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#rested.seat { opacity: 0.4; transform: translate(-50%, 0) scale(1); }      /* on the rest, the bipod being set again after a turn */
 #rested i { position: relative; width: calc(var(--px) * 18); height: calc(var(--px) * 12); border-top: 2px solid #9be28a; }
 #rested i::before, #rested i::after { content: ''; position: absolute; top: 0; width: 2px; height: 100%; background: #9be28a; }
 #rested i::before { left: 22%; transform: rotate(18deg); transform-origin: top; }

@@ -4,7 +4,7 @@
 import { GameSim, TICK, MAX_PLAYERS } from '../shared/sim.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../shared/levels/index.js';
 import { PLAYER, LEAN, leanBits, leanShift } from '../shared/collision.js';
-import { WEAPONS, WEAPON_ORDER, HEARD, CARRY, heard, carries, REST, restAhead, restEye } from '../shared/weapons.js';
+import { WEAPONS, WEAPON_ORDER, HEARD, CARRY, heard, carries, REST, restAhead, restEye, restLean } from '../shared/weapons.js';
 import { GAIT, SKILLS, skillAt } from '../shared/bots.js';
 import { CTF, HOME, HELD, DOWN } from '../shared/ctf.js';
 import { seeded, watchFloor } from './floor.mjs';
@@ -914,10 +914,10 @@ console.log('\nOne life: team deathmatch in rounds, a life a round');
   }
   console.log('  bots alone, five matches a level: ' + lines.join(' · '));
 }
-// ---- Resting a weapon, the prototype's rule (docs/sdlc/rest-weapon/spec.md, point 2; D-180, D-182)
+// ---- Resting a weapon, the prototype's rule (docs/sdlc/rest-weapon/spec.md, point 2; D-180, D-182, D-183)
 console.log('\nResting a weapon (prototype): the tops a bipod stands on, and where the view is then');
 {
-  const bad = (m) => fail('Resting: ' + m), D = Math.PI / 180, near = (a, b) => Math.abs(a - b) < 0.006;
+  const bad = (m) => fail('Resting: ' + m), D = Math.PI / 180, near = (a, b) => Math.abs(a - b) < 0.006, near_ = near;
   // a soldier at the origin looking north, and one block before them with its top h over the floor
   const yard = (h) => new World([{ c: [0, -0.5, 0], h: [6, 0.5, 6] }, { c: [0, h / 2, -1.0], h: [1.5, h / 2, 0.3] }]);
   const got = [];
@@ -939,9 +939,20 @@ console.log('\nResting a weapon (prototype): the tops a bipod stands on, and whe
     if (hit) bad(`a level shot from a rested weapon hits its own rest at ${hit} of the heights`);
     console.log(`  a top ${lo} to ${hi} m over the floor rests a weapon, crouched or standing; the view rides ${REST.over} m over it and a level shot clears it`);
   }
-  for (const [top, room, want] of [[0.7, PLAYER.eye, 0.98], [1.11, PLAYER.eye, 1.39], [1.34, PLAYER.eye, PLAYER.eye], [1.57, PLAYER.eye, PLAYER.eye], [1.6, PLAYER.eye, 0], [0, PLAYER.eye, 0], [1.0, 1.15, 1.15], [1.12, 1.15, 0]])
+  for (const [top, room, want] of [[0.7, PLAYER.eye, 0.7 + REST.over], [1.11, PLAYER.eye, 1.11 + REST.over], [1.45, PLAYER.eye, PLAYER.eye], [1.57, PLAYER.eye, PLAYER.eye], [1.6, PLAYER.eye, 0], [0, PLAYER.eye, 0], [1.0, 1.15, 1.15], [1.12, 1.15, 0]])
     if (!near(restEye(top, room), want)) bad(`on a top of ${top} m with room for the eye up to ${room} m the view is at ${restEye(top, room)}, not at ${want}`);
   if (restAhead(yard(2.2), 0, 0, 0, 0, PLAYER.radius) || restAhead(yard(3), 0, 0, 0, 0, PLAYER.radius)) bad('a wall over the head rests a weapon');
+  // where the top begins, and how far the view goes forward to it: the feet of the bipod are to stand on it (D-183)
+  {
+    const at = { near: 0 }; restAhead(yard(1.1), 0, 0, 0, 0, PLAYER.radius, at);      // the block's near face is 0.7 m before the soldier
+    if (Math.abs(at.near - 0.7) > 0.015) bad(`a top that begins 0.70 m before the soldier is said to begin at ${at.near.toFixed(3)} m`);
+    const close = new World([{ c: [0, -0.5, 0], h: [6, 0.5, 6] }, { c: [0, 0.55, -PLAYER.radius - 0.3], h: [1.5, 0.55, 0.3] }]);      // pressed against it
+    restAhead(close, 0, 0, 0, 0, PLAYER.radius, at);
+    if (at.near > PLAYER.radius + 0.05) bad(`pressed against a top, it is said to begin ${at.near.toFixed(3)} m away`);
+    for (const [near, want] of [[0.3, 0], [REST.edge, 0], [REST.edge + 0.1, 0.1], [0.7, Math.min(REST.lean, 0.7 - REST.edge)], [5, REST.lean]])
+      if (!near_(restLean(near), want)) bad(`for a top that begins ${near} m away the view goes ${restLean(near)} m forward, not ${want}`);
+    if (REST.lean > PLAYER.radius) bad(`the view goes up to ${REST.lean} m forward onto a rest: further than a soldier is wide, his head would leave his body`);
+  }
   // the owner's two sessions of 2026-12-09 on Crosswind: inside the sandbag position (walls 1.1 m), and knelt behind a
   // road barrier (1.11 m), where a crouched eye at 1.05 m is under the top: no rest then, and the rounds went into it
   const cw = new World(levelColliders(LEVELS.crosswind, false), LEVELS.crosswind.killY);

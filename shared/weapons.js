@@ -71,22 +71,33 @@ export function damageAt(w, dist, zone) {
  * soldier stands on: a barrier, a hide, a wall's top, crouched or standing alike. The weapon goes onto the top and the
  * view with it, `over` m above the top (never above a standing soldier's eye): behind a hide of 1.1 m a crouched
  * soldier looked at the hide and shot into it, and a standing one fired from half a metre over it with a bipod that
- * stood on nothing (D-182). Turning the view more than `arc` to a side, or looking further up or down than `up` and
- * `down`, lifts it. slow: m/s that is no step. clear: the least the eye is over the top when it cannot go `over`.
+ * stood on nothing (D-182). And the view goes forward until the top's near edge is `edge` m before it, by `lean` m at
+ * the most: then the bipod's feet, which are 0.6 m before the eye, stand on the top and not in the air before it.
+ * Turning the view more than `arc` to a side takes the steadiness until the weapon has been still again; the view
+ * stays where it is, on the top, as long as there is a top the way the soldier looks (D-183: in a corner of sandbags
+ * the view fell to the crouched soldier's and came up again with every turn). Looking further up or down than `up`
+ * and `down`, or a step, takes the weapon off. slow: m/s that is no step. clear: the least the eye is over the top
+ * when it cannot go `over`.
  */
-export const REST = { still: 0.3, tops: [0.7, 1.57], over: 0.28, clear: 0.05, ahead: 0.8, arc: 30 * D, up: 25 * D, down: 20 * D, slow: 0.3 };
+export const REST = { still: 0.3, tops: [0.7, 1.57], over: 0.24, clear: 0.05, ahead: 0.8, edge: 0.4, lean: 0.3, arc: 30 * D, up: 25 * D, down: 20 * D, slow: 0.3 };
 /**
  * PROTOTYPE. The rest before a soldier: how high its top is over their feet, m, or 0 for none. world: the level's
- * solids; x, feet, z: where the soldier stands; yaw: the way they look; radius: the soldier's.
+ * solids; x, feet, z: where the soldier stands; yaw: the way they look; radius: the soldier's. at (optional): an
+ * object that takes `near`, how far before the soldier the top begins, m.
  */
-export function restAhead(world, x, feet, z, yaw, radius) {
-  const sy = Math.sin(yaw), cy = Math.cos(yaw), [lo, hi] = REST.tops, EDGE = 0.005, from = feet + hi + EDGE;      // EDGE: a top at either end of the stretch counts
-  for (let d = radius + 0.04; d <= REST.ahead + 0.02; d += 0.08) {
-    const f = world.floorAt(x - sy * d, from, z - cy * d, hi - lo + 2 * EDGE);
-    if (f !== null && f < from - 1e-4) return f - feet;      // not what the look-down starts inside of: a wall higher than the stretch
+export function restAhead(world, x, feet, z, yaw, radius, at = null) {
+  const sy = Math.sin(yaw), cy = Math.cos(yaw), [lo, hi] = REST.tops, EDGE = 0.005, from = feet + hi + EDGE, STEP = 0.08;      // EDGE: a top at either end of the stretch counts
+  const top = (d) => { const f = world.floorAt(x - sy * d, from, z - cy * d, hi - lo + 2 * EDGE); return f !== null && f < from - 1e-4 ? f - feet : 0; };      // not what the look-down starts inside of: a wall higher than the stretch
+  for (let d = radius + 0.04, first = true; d <= REST.ahead + 0.02; d += STEP, first = false) {
+    const t = top(d);
+    if (!t) continue;
+    if (at) { let a = d - STEP, b = d; if (!first) for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (top(m)) b = m; else a = m; } at.near = b; }
+    return t;
   }
   return 0;
 }
+/** PROTOTYPE. How far forward the view goes with the weapon on a top that begins `near` m before the soldier, m. */
+export const restLean = (near) => Math.min(REST.lean, Math.max(0, near - REST.edge));
 /** PROTOTYPE. How high over the feet the eye is with the weapon on a top `top` m over them, where the eye may go no higher than `room`; 0 if the top is too high for that. */
 export const restEye = (top, room) => (top > 0 && top + REST.clear <= room + 1e-6 ? Math.min(room, top + REST.over) : 0);
 /** Half-angle of the cone a shot leaves in, radians. s: { ads: 0..1 sights up, speed: m/s, bloom: rad, air, crouch, rested } */
