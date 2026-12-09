@@ -14,8 +14,11 @@ numbers (**Q1**) and the machine gun crouched in the open (**Q2**) · bead iront
 1. **Who rests.** The machine gun and the marksman's rifle. The rifle is exact from any stance, so on it a rest
    shows and changes nothing a script can measure.
 2. **When.** No key and nothing to hold. The bipod sets itself when the player has the sights up, has not moved
-   for 0.3 s, and a rest is there: the top of a solid 5 to 35 cm below the eye and within 0.8 m in front,
-   crouched or standing.
+   for 0.3 s, and a rest is there: the top of a solid within 0.8 m in front, 0.70 to 1.00 m over the floor for a
+   crouched soldier and 1.00 to 1.57 m for a standing one, who bends to it. No height between is left out: most
+   hides are 1.1 m high, and a crouched soldier cannot see over them (D-180; the first rule, 5 to 35 cm below
+   the eye in either stance, left out 1.00 to 1.27 m, and the owner's first try found no rest). Standing where
+   only a crouched soldier's rest is, the screen says "crouch to rest".
 3. **The numbers** (**Q1**; [numbers.md](../prone-and-rest/numbers.md) says what they do in rounds that land).
 
    | | Standing | Crouched | Rested |
@@ -54,15 +57,19 @@ Code: `shared/weapons.js` (the factors); `client/src/game.js` (finding a rest, t
      up. One step, or a turn of 35°, and it is not; 0.3 s still, and it is again.
    - *Not wanted.* Without the sights up: never. Walking past the barrier with the sights up: never.
    - *No bipod.* With the carbine: never.
-   - *Height.* Behind a top 1.5 m high: not crouched, but standing. Behind a top at the eye's own height: never.
+   - *Height.* Behind a top 1.5 m high: not crouched, but standing. Behind a hide 1.1 m high: standing, and not
+     crouched. Standing behind the barrier: never, and the screen says "crouch to rest". Behind a top at the
+     eye's own height: never.
    - *Half-way.* Changing weapon or reloading lifts the bipod; the pause screen leaves it; a rested player who
      is killed falls as any other.
    - *Seen by others.* A second player's browser gets "rested" with the first one's state.
 3. **How much of a level it reaches.** `node scripts/level-rests.mjs <level>` prints how many places offer a rest
    crouched and standing, and how many of them look down 40 m or more. It never fails; it is the number the
    owner's judgement starts from.
-4. **Nothing else moved.** `sim-test` and `net-test` pass; `shot-test` prints `shots ok`; `play-test` prints
-   `errors: 0` on Drydock and Ropewalk; the machine gun crouched in the open prints today's numbers.
+4. **Nothing else moved.** `sim-test` passes, and holds the rule to its heights: one stretch for each stance,
+   nothing left out between them, and no low solid of a level that rests a weapon for nobody. `net-test` passes;
+   `shot-test` prints `shots ok`; `play-test` prints `errors: 0` on Drydock and Ropewalk; the machine gun
+   crouched in the open prints today's numbers.
 5. **By hand, the owner.** On Drydock: the machine gun rested on a barrier keeps a held belt on a doorway 40 m
    away; one step loses the rest; it never sets when it is not wanted. Then the owner says whether
    [lying down](../lying-down/intent.md) is built.

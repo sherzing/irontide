@@ -4,7 +4,7 @@ import { World, PLAYER, LEAN, leanBits, SLIDE, SLIDING } from '../../shared/coll
 import { levelColliders, levelHazards } from '../../shared/props.js';
 import { GOODS, KINDS } from '../../shared/goods.js';
 import { BLAST, JET } from './fx.js';
-import { WEAPONS, WEAPON_ORDER, spreadOf, newRecoil, kick, recoilStep, recoilPulled, REST } from '../../shared/weapons.js';
+import { WEAPONS, WEAPON_ORDER, spreadOf, newRecoil, kick, recoilStep, recoilPulled, REST, restAhead } from '../../shared/weapons.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
 import { HELD, DOWN } from '../../shared/ctf.js';
 import { NAME as SAB_NAME, SAB, HELD as C_HELD, DOWN as C_DOWN, SET as C_SET, FREEZE, LIVE } from '../../shared/sabotage.js';
@@ -512,14 +512,7 @@ export class Game {
    * eye (REST.below), within REST.ahead m the way they look. Crouched that is a barrier, standing a container's edge
    * or a wall chest high.
    */
-  restAt() {
-    const me = this.me, sy = Math.sin(me.yaw), cy = Math.cos(me.yaw), eye = me.pos.y + me.eye, [near, far] = REST.below;
-    for (let d = PLAYER.radius + 0.04; d <= REST.ahead + 0.02; d += 0.08) {
-      const f = this.world.floorAt(me.pos.x - sy * d, eye - near, me.pos.z - cy * d, far - near);
-      if (f !== null && f >= eye - far - 1e-3 && f > me.pos.y + 0.4) return true;
-    }
-    return false;
-  }
+  restAt() { const me = this.me; return restAhead(this.world, me.pos.x, me.pos.y, me.pos.z, me.yaw, me.eye, me.crouch, PLAYER.radius) > 0; }
   tryFire(now) {
     const me = this.me, w = WEAPONS[me.weapon], a = me.ammo[me.weapon];
     if (me.reload || this.vm.drawT < 1 || now < me.nextFire || me.bolt >= 0) return;
@@ -648,6 +641,8 @@ export class Game {
         if (me.rested) { if (!can || !level || Math.abs(Math.atan2(Math.sin(ownYaw - me.restYaw), Math.cos(ownYaw - me.restYaw))) > REST.arc || !this.restAt()) { me.rested = false; me.stillT = 0; } }
         else if (can && level && me.stillT >= REST.still && this.restAt()) { me.rested = true; me.restYaw = ownYaw; }
         if (me.rested !== was) this.audio.click(me.rested ? 'boltback' : 'boltup');
+        // standing where only a crouched soldier's rest is (a barrier under 1 m): the screen says so, or the player waits for a rest that never comes
+        me.restHint = !me.rested && can && level && !me.crouch && me.stillT >= REST.still && restAhead(this.world, me.pos.x, me.pos.y, me.pos.z, me.yaw, PLAYER.crouchEye, true, PLAYER.radius) > 0;
       }
       // the head follows the keys to the side, eased, and stops short of whatever is beside it
       {
@@ -698,7 +693,7 @@ export class Game {
       const a = me.ammo[me.weapon];
       if (this.level.training) this.hud.rangeCard(this.card[me.weapon] || { name: w.name, shots: 0, hits: 0, head: 0, last: 0 });
       this.hud.setAmmo(a.mag, a.res, w.name, w.slot, a.mag <= w.mag * 0.25, { size: w.mag, reload: me.reload ? me.reload.t / me.reload.dur : -1, ammo: me.ammo });
-      this.hud.setRested(me.rested);
+      this.hud.setRested(me.rested, !!me.restHint);
       const px = Math.tan(spreadOf(w, this.stance(this.vm.adsT, speed))) * (innerHeight / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
       this.hud.setCrosshair(Math.max(3, px), this.vm.adsT < 0.5 && !sprint && !me.reload);
     } else if (this.sab && (me.deadT += dt) > (me.fall ? WATCH.after : 0) && this.watchFrame(dt)) {

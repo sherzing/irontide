@@ -346,7 +346,8 @@ button.who b { max-width: calc(var(--px) * 230); overflow: hidden; text-overflow
 #ammo::before { background: radial-gradient(ellipse at 100% 100%, rgba(4, 7, 9, 0.6), rgba(4, 7, 9, 0) 70%); }
 #ammo .w { display: flex; gap: calc(var(--px) * 10); }
 #ammo .w .mode { color: var(--acc-hi); }
-#ammo .w .mode.rested::after { content: ' · rested'; color: #9be28a; }      /* PROTOTYPE (docs/sdlc/rest-weapon/spec.md) */
+#ammo .w .mode.rested::after { content: ' · rested'; color: #9be28a; }
+#ammo .w .mode.resthint::after { content: ' · crouch to rest'; color: #d8c98a; }      /* PROTOTYPE (docs/sdlc/rest-weapon/spec.md) */
 #ammo .n { display: flex; align-items: flex-end; gap: calc(var(--px) * 10); margin-top: calc(var(--px) * 2); }
 #ammo .mag { font: 700 calc(var(--px) * 86) / 0.82 var(--f-head); font-variant-numeric: tabular-nums; }
 #ammo .res { padding-bottom: calc(var(--px) * 4); font: 500 calc(var(--px) * 30) / 1 var(--f-head); color: var(--dim); font-variant-numeric: tabular-nums; }

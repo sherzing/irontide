@@ -49,7 +49,7 @@ export class Hud {
     const lit = Math.ceil(v / 10); for (let i = 0; i < 10; i++) d.hpSeg[i].classList.toggle('off', i >= lit);
   }
   /** PROTOTYPE (docs/sdlc/rest-weapon/spec.md): the mark by the weapon's name while its bipod stands on something. */
-  setRested(on) { if (this.c.rested === on) return; this.c.rested = on; this.d.wmode.classList.toggle('rested', on); }
+  setRested(on, hint = false) { if (this.c.rested === on && this.c.restHint === hint) return; this.c.rested = on; this.c.restHint = hint; this.d.wmode.classList.toggle('rested', on); this.d.wmode.classList.toggle('resthint', hint && !on); }      // hint: it would rest if the player crouched
   /** x (optional): { size: magazine capacity, reload: 0..1 or -1, ammo: {weapon:{mag,res}} for the other-weapons line } */
   setAmmo(mag, res, name, slot, low, x) {
     const d = this.d, am = this.am, key = WEAPON_ORDER.find((k) => WEAPONS[k].slot === slot) || WEAPON_ORDER[0], W = WEAPONS[key], size = x?.size ?? W.mag;

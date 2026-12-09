@@ -4,7 +4,7 @@
 import { GameSim, TICK, MAX_PLAYERS } from '../shared/sim.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../shared/levels/index.js';
 import { PLAYER, LEAN, leanBits, leanShift } from '../shared/collision.js';
-import { WEAPONS, WEAPON_ORDER, HEARD, CARRY, heard, carries } from '../shared/weapons.js';
+import { WEAPONS, WEAPON_ORDER, HEARD, CARRY, heard, carries, restAhead } from '../shared/weapons.js';
 import { GAIT, SKILLS, skillAt } from '../shared/bots.js';
 import { CTF, HOME, HELD, DOWN } from '../shared/ctf.js';
 import { seeded, watchFloor } from './floor.mjs';
@@ -890,6 +890,48 @@ console.log('\nOne life: team deathmatch in rounds, a life a round');
     if (by.clock * 4 > rounds) bad(level.name + ': the clock ends ' + by.clock + ' of ' + rounds + ' rounds: 1 in 4 is the most');
   }
   console.log('  bots alone, five matches a level: ' + lines.join(' · '));
+}
+// ---- Resting a weapon, the prototype's rule (docs/sdlc/rest-weapon/spec.md, point 1; D-180)
+console.log('\nResting a weapon (prototype): the heights a bipod stands on');
+{
+  const bad = (m) => fail('Resting: ' + m), D = Math.PI / 180;
+  // a soldier at the origin looking north, and one block before them with its top h over the floor
+  const behind = (h, eye, crouch) => restAhead(new World([{ c: [0, -0.5, 0], h: [6, 0.5, 6] }, { c: [0, h / 2, -1.0], h: [1.5, h / 2, 0.3] }]), 0, 0, 0, 0, eye, crouch, PLAYER.radius) > 0;
+  const rows = [];
+  for (let cm = 40; cm <= 200; cm += 2) rows.push([cm / 100, behind(cm / 100, PLAYER.crouchEye, true), behind(cm / 100, PLAYER.eye, false)]);
+  const span = (k) => { const got = rows.filter((r) => r[k]).map((r) => r[0]); return got.length ? [got[0], got[got.length - 1], got.length === Math.round((got[got.length - 1] - got[0]) * 50) + 1] : null; };
+  const down = span(1), up = span(2);
+  if (!down || !up) bad('a soldier never rests a weapon: crouched ' + JSON.stringify(down) + ', standing ' + JSON.stringify(up));
+  else {
+    if (!down[2] || !up[2]) bad('the heights a weapon rests on are not one stretch: crouched ' + down + ', standing ' + up);
+    if (down[0] > 0.72 || down[1] < 0.98 || down[1] > 1.0) bad(`a crouched soldier rests on tops of ${down[0]} to ${down[1]} m, not of 0.70 to 1.00`);
+    if (up[1] < 1.55 || up[1] > 1.57) bad(`a standing soldier rests on tops up to ${up[1]} m, not up to 1.57 (5 cm under the eye)`);
+    // the fault of D-180: between what a crouched soldier rests on and what a standing one does, nothing may be left out
+    if (up[0] > down[1] + 0.021) bad(`no soldier rests a weapon on a top between ${down[1]} and ${up[0]} m: crouched one cannot see over it, standing it is too low`);
+    if (up[0] < down[1] - 0.021) bad(`a standing soldier rests on a top of ${up[0]} m, which is a crouched soldier's (${down[0]} to ${down[1]})`);
+    console.log(`  a top rests a weapon: crouched ${down[0]} to ${down[1]} m over the floor, standing ${up[0]} to ${up[1]} m`);
+  }
+  if (behind(PLAYER.eye, PLAYER.eye, false) || behind(2.2, PLAYER.eye, false) || behind(PLAYER.crouchEye, PLAYER.crouchEye, true)) bad('a top at the eye\'s height or over it rests a weapon');
+  // the owner's session of 2026-12-09: the machine gun, sights up, standing inside the sandbag position on Crosswind (walls 1.1 m)
+  const cw = new World(levelColliders(LEVELS.crosswind, false), LEVELS.crosswind.killY);
+  for (const [x, z, yaw] of [[-18.76, 76.89, 250], [-21.37, 76.73, 60]]) if (!(restAhead(cw, x, 0, z, yaw * D, PLAYER.eye, false, PLAYER.radius) > 0)) bad(`standing at ${x}, ${z} on Crosswind behind the sandbags, looking ${yaw}°: no rest`);
+  // and how much of each level's low cover that is: solids with a top a soldier could rest on, by who can
+  const said = [];
+  for (const [id, lv] of Object.entries(LEVELS)) {
+    if (lv.training) continue;
+    const boxes = levelColliders(lv, false), w = new World(boxes, lv.killY); let c = 0, s = 0, none = 0;
+    for (const b of boxes) {
+      if (b.solid === false) continue;
+      const top = b.c[1] + b.h[1], yaw = b.yaw || 0, co = Math.cos(yaw), si = Math.sin(yaw); let floor = null;
+      for (const [dx, dz] of [[b.h[0] + 0.5, 0], [-b.h[0] - 0.5, 0], [0, b.h[2] + 0.5], [0, -b.h[2] - 0.5]]) { const f = w.floorAt(b.c[0] + dx * co + dz * si, top - 0.02, b.c[2] - dx * si + dz * co, 1.75); if (f !== null && f < top - 0.3 && (floor === null || f > floor)) floor = f; }
+      if (floor === null) continue;
+      const h = Math.round((top - floor) * 100) / 100; if (h < 0.7 || h > 1.57) continue;
+      if (down && h >= down[0] - 0.005 && h <= down[1] + 0.005) c++; else if (up && h >= up[0] - 0.005 && h <= up[1] + 0.005) s++; else none++;
+    }
+    said.push(`${lv.name} ${c} crouched, ${s} standing${none ? `, ${none} NEITHER` : ''}`);
+    if (none) bad(`${lv.name}: ${none} solids with a top between 0.70 and 1.57 m rest a weapon for nobody`);
+  }
+  console.log('  low solids a weapon rests on: ' + said.join(' · '));
 }
 // ---- a level of several floors (docs/sdlc/highrise-level/spec.md): the plan, the stairs, the bots, the edge, the bases
 // What the spec asks of each such level: the ways between each two floors, the openings in all, the share of the floor each storey has.

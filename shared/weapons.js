@@ -69,8 +69,23 @@ export function damageAt(w, dist, zone) {
  * PROTOTYPE (docs/sdlc/rest-weapon/spec.md). A weapon with a bipod (`rest` in its table) rests by itself: sights up,
  * `still` s without a step, and the top of a solid `below` m under the eye within `ahead` m in front. Turning the view
  * more than `arc` to a side, or looking further up or down than `up` and `down`, lifts it. slow: m/s that is no step.
+ * bend: standing, a soldier bends to a top as far as this under the eye. Crouched that makes tops of 0.70 to 1.00 m
+ * over the floor, standing of 1.00 to 1.57 m, and no height between them is left out: a crouched soldier cannot see
+ * over a hide of 1.1 m, and most hides are that high (D-180).
  */
-export const REST = { still: 0.3, below: [0.05, 0.35], ahead: 0.8, arc: 30 * D, up: 25 * D, down: 20 * D, slow: 0.3 };
+export const REST = { still: 0.3, below: [0.05, 0.35], bend: 0.62, ahead: 0.8, arc: 30 * D, up: 25 * D, down: 20 * D, slow: 0.3 };
+/**
+ * PROTOTYPE. Is there a rest before a soldier: how far ahead its edge is, m, or 0. world: the level's solids; x, feet, z:
+ * where the soldier stands; yaw: the way they look; eye: how high the view is over the feet; radius: the soldier's.
+ */
+export function restAhead(world, x, feet, z, yaw, eye, crouch, radius) {
+  const sy = Math.sin(yaw), cy = Math.cos(yaw), e = feet + eye, near = REST.below[0], far = crouch ? REST.below[1] : REST.bend, EDGE = 0.005;      // EDGE: a top at either end of the stretch counts
+  for (let d = radius + 0.04; d <= REST.ahead + 0.02; d += 0.08) {
+    const f = world.floorAt(x - sy * d, e - near + EDGE, z - cy * d, far - near + 2 * EDGE);
+    if (f !== null && f > feet + 0.4) return d;
+  }
+  return 0;
+}
 /** Half-angle of the cone a shot leaves in, radians. s: { ads: 0..1 sights up, speed: m/s, bloom: rad, air, crouch, rested } */
 export function spreadOf(w, s) {
   let a = w.spread + (w.adsSpread - w.spread) * s.ads + w.moveSpread * Math.min(1, s.speed / 4.5) * (1 - s.ads * 0.6) + s.bloom * (1 - s.ads * 0.75);

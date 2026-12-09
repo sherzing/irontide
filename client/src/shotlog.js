@@ -59,9 +59,10 @@ export class ShotLog {
     const g = this.game, me = g.me, w = WEAPONS[id], n = this.n, now = performance.now() / 1000;
     _aim.set(0, 0, -1).applyQuaternion(cam.quaternion);
     const head = `${id} from ${at(o.x, o.y, o.z)} looking ${turn(me.yaw)}°/${Math.round(me.pitch * deg)}°`;
-    const stance = `${st.ads > 0.5 ? 'sights up' : 'from the hip'}, ${speed < 0.3 ? 'standing' : `moving ${r1(speed)} m/s`}${st.crouch ? ', crouched' : ''}${st.air ? ', in the air' : ''}, spread ${r2(spread * deg)}°${press != null ? ` | button pressed ${Math.round(press)} ms before` : ''}`;
+    const stance = `${st.ads > 0.5 ? 'sights up' : 'from the hip'}, ${speed < 0.3 ? 'standing' : `moving ${r1(speed)} m/s`}${st.crouch ? ', crouched' : ''}${st.rested ? ', rested' : ''}${st.air ? ', in the air' : ''}, spread ${r2(spread * deg)}°${press != null ? ` | button pressed ${Math.round(press)} ms before` : ''}`;
     const link = g.net && !g.net.local ? ` | ping ${Math.round(g.net.ping || 0)} ms, soldiers drawn ${Math.round(g.interp * 1000)} ms behind` : '';
     const data = { w: id, o: [r2(o.x), r2(o.y), r2(o.z)], yaw: turn(me.yaw), pitch: Math.round(me.pitch * deg), spread: r2(spread * deg), ads: st.ads > 0.5, speed: r1(speed) };
+    if (st.rested) data.rested = true;                       // PROTOTYPE (docs/sdlc/rest-weapon/spec.md): the bipod stood on something
     if (press != null) data.click = Math.round(press);
     let what, why, note = '', show = false;                   // note: the line's middle without the places, for the screen
     n.shots++;
