@@ -302,7 +302,18 @@ needs neither a browser nor the assets goes into the workflow too.
   (`client/src/dressing-rig.js`), because the `grid` texture is opaque. Between two floors that share few openings
   it is what makes one fight of them: Topside's four bays took the kills between its two large floors from 6 of
   219 to 130 of 1250.
-  The net nobody leaves the map over (`net` in the level) is one solid with `visible: false` and cords drawn with
+- **Platform.** Topside's scenery is the platform set (`client/src/dressing-rig.js`), and it fills the blocks the
+  plan was played with. A block that is a house is `house(...)` in `shared/levels/topside.js`: the solid drawn as
+  sheet, and `rigHouse` lays doors, vents, glass and names on its faces (lists of `[face, along, ...]`, faces
+  `n`, `e`, `s`, `w`). What a builder draws whole is a solid with `visible: false`: the drill string under
+  `riser`, a pipe rack under `pipeRack`, a `manifold`. `storeyKit(kit, { rail, screen })` gives every rail and
+  screen of the level its look. A flight that stands free takes `treads` with `sides`: a stair's own flanks are
+  plate pulled long and read as brick through a mesh. On a floor in low sun `paint` shines white as snow;
+  `painted` stays dull. Nothing drawn comes within a stride of a rail at a floor's height: what looks like a
+  place to step to is a solid, or it is not there. And the looks move no solid:
+  `node scripts/solids.mjs <level> vs=<a copy of the repo before the change>` prints `same`
+  (`git archive <commit> shared | tar -x -C <folder>` makes the copy).
+- **Nets.** The net nobody leaves the map over (`net` in the level) is one solid with `visible: false` and cords drawn with
   `collide: false`: the sky and the daylight come through. To the grid it is a wall, where a rail is not: what
   stood 1.2 m from a rail now leaves a strip no bot walks, and `storeys.mjs` names it. `storeys.mjs` also gives each
   way's width as bots walk it (a ramp built 5 m wide reads 5.0; a stair 1.4 m wide 1.5). The grid keeps a place to

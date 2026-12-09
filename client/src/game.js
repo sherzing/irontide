@@ -596,7 +596,7 @@ export class Game {
       }
       this.crouchHeld = wantCrouch;
       const sliding = me.slide > 0;
-      if (wantCrouch || sliding) me.crouch = true; else if (me.crouch && !this.world.blocked(me.pos.x, me.pos.y, me.pos.z, PLAYER.height)) me.crouch = false;
+      if (wantCrouch || sliding) me.crouch = true; else if (me.crouch && this.world.canStand(me.pos.x, me.pos.y, me.pos.z)) me.crouch = false;
       const w = WEAPONS[me.weapon];
       this.adsWanted = adsHeld && !me.reload && this.vm.drawT > 0.6;
       const sprint = !frozen && this.act('sprint') && f > 0 && !this.adsWanted && !me.crouch && !me.reload && now - me.lastShot > 0.25;

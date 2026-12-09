@@ -2,12 +2,13 @@
 // gratings. Written for Topside from what Highrise found out the hard way (its own copies are in highrise.js still).
 //   const { slab, rail, screen, grating } = storeyKit(createKit());
 // What stops a soldier is a solid; what is drawn of a rail or a grating is asked for with dress() and built by the
-// client (guardrail in dressing-site.js, grating in dressing-rig.js).
+// client (guardrail in dressing-site.js, grating in dressing-rig.js). look: how this level's rails are drawn, as
+// options of that guardrail: { rail: {...} } for a rail, { screen: {...} } for one taller than 1.3 m.
 
 /** How far a slab's edge must lie behind what stops a soldier who climbs beside it, m (see rail's `over`). */
 export const LEDGE = 0.25;
 
-export function storeyKit({ box, dress }) {
+export function storeyKit({ box, dress }, look = {}) {
   /**
    * A slab with its top at y over [x0, x1] x [z0, z1], left out over each hole [hx0, hz0, hx1, hz1]. It is laid as
    * strips that meet edge to edge, never one over another.
@@ -34,7 +35,7 @@ export function storeyKit({ box, dress }) {
   const rail = (x0, z0, x1, z1, y, h = 1.1, over = 0) => {
     const t = 0.04, alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0), o = { visible: false, bullet: false, sight: false, railing: true }, lo = t + (over < 0 ? LEDGE : 0), hi = t + (over > 0 ? LEDGE : 0);
     if (alongX) box(Math.min(x0, x1), z0 - lo, Math.max(x0, x1), z0 + hi, y, y + h, 'grid', o); else box(x0 - lo, Math.min(z0, z1), x0 + hi, Math.max(z0, z1), y, y + h, 'grid', o);
-    dress('guardrail', { a: [x0, z0], b: alongX ? [x1, z0] : [x0, z1], y, h });
+    dress('guardrail', { a: [x0, z0], b: alongX ? [x1, z0] : [x0, z1], y, h, ...(h > 1.3 ? look.screen : look.rail) });
   };
   /** A screen of mesh between two points along one axis, from y0 up to y1: a rail as high as it needs to be. */
   const screen = (x0, z0, x1, z1, y0, y1, over = 0) => rail(x0, z0, x1, z1, y0, y1 - y0, over);
