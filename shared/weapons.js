@@ -27,6 +27,7 @@ export const WEAPONS = {
     mag: 200, reserve: 200, reload: 6.5, range: 120, falloff: [30, 80, 0.6],
     spread: 2.8 * D, adsSpread: 0.15 * D, moveSpread: 2.4 * D, bloom: 0.2 * D, maxBloom: 3.6 * D,
     recoil: [0.56 * D, 0.26 * D], climb: 1.3 * D, adsFov: 52, adsTime: 0.38, drawTime: 0.8, crouch: [0.5, 0.6], slow: 0.18,
+    rest: [0.4, 0.4],            // PROTOTYPE (docs/sdlc/rest-weapon/spec.md): [spread, kick] its bipod leaves of them when it stands on something (REST), in place of the stance's
   },
   // pellets: one trigger pull throws this many shots inside the spread cone; dmg is per pellet
   shotgun: {
@@ -39,7 +40,7 @@ export const WEAPONS = {
     slot: 3, name: 'Kestrel .338', auto: false, rpm: 46, dmg: 88, head: 2.2, legs: 0.8,
     mag: 5, reserve: 30, reload: 3.0, range: 250, falloff: [80, 200, 0.85],
     spread: 3.2 * D, adsSpread: 0.02 * D, moveSpread: 2.5 * D, bloom: 0, maxBloom: 0,
-    recoil: [2.4 * D, 0.5 * D], climb: 4 * D, adsFov: 22, adsTime: 0.3, drawTime: 0.6, bolt: true,
+    recoil: [2.4 * D, 0.5 * D], climb: 4 * D, adsFov: 22, adsTime: 0.3, drawTime: 0.6, bolt: true, rest: [0.4, 0.4],
   },
   pistol: {
     slot: 4, name: 'P-9 Silenced', auto: false, rpm: 420, dmg: 30, head: 1.7, legs: 0.8, quiet: 8,
@@ -64,10 +65,17 @@ export function damageAt(w, dist, zone) {
 }
 
 // ---- aim: what a shot does. One copy for the client, its crosshair and scripts/ballistics.mjs -----------------------
-/** Half-angle of the cone a shot leaves in, radians. s: { ads: 0..1 sights up, speed: m/s, bloom: rad, air, crouch } */
+/**
+ * PROTOTYPE (docs/sdlc/rest-weapon/spec.md). A weapon with a bipod (`rest` in its table) rests by itself: sights up,
+ * `still` s without a step, and the top of a solid `below` m under the eye within `ahead` m in front. Turning the view
+ * more than `arc` to a side, or looking further up or down than `up` and `down`, lifts it. slow: m/s that is no step.
+ */
+export const REST = { still: 0.3, below: [0.05, 0.35], ahead: 0.8, arc: 30 * D, up: 25 * D, down: 20 * D, slow: 0.3 };
+/** Half-angle of the cone a shot leaves in, radians. s: { ads: 0..1 sights up, speed: m/s, bloom: rad, air, crouch, rested } */
 export function spreadOf(w, s) {
   let a = w.spread + (w.adsSpread - w.spread) * s.ads + w.moveSpread * Math.min(1, s.speed / 4.5) * (1 - s.ads * 0.6) + s.bloom * (1 - s.ads * 0.75);
   if (s.air) a += 0.05;
+  if (s.rested && w.rest) return a * w.rest[0];
   return s.crouch ? a * (w.crouch?.[0] ?? 0.75) : a;
 }
 /** land, back: 1/s the kick reaches the view and leaves it again. ads, crouch: what they leave of the kick (a weapon's own `crouch` goes first). */
@@ -77,8 +85,8 @@ const rest = (w) => (w.auto ? 60 / w.rpm + 0.04 : 0.1);
 /** A player's recoil: p, y = kick still to land; up, side = kick in the view that will come back; sum, drift = what this burst has kicked so far. */
 export const newRecoil = () => ({ p: 0, y: 0, up: 0, side: 0, sum: 0, drift: 0, bloom: 0 });
 /** One shot. The view climbs w.climb in a burst and then only wobbles; the side kick pulls back towards the middle. */
-export function kick(w, r, ads, crouch, rnd = Math.random) {
-  const k = (ads > 0.5 ? RECOIL.ads : 1) * (crouch ? w.crouch?.[1] ?? RECOIL.crouch : 1), full = w.recoil[0] * k * (0.85 + rnd() * 0.3), room = w.climb * k - r.sum;
+export function kick(w, r, ads, crouch, rnd = Math.random, rested = false) {
+  const k = (ads > 0.5 ? RECOIL.ads : 1) * (rested && w.rest ? w.rest[1] : crouch ? w.crouch?.[1] ?? RECOIL.crouch : 1), full = w.recoil[0] * k * (0.85 + rnd() * 0.3), room = w.climb * k - r.sum;
   const up = room > full ? full : room + (rnd() - 0.5) * 0.4 * full, side = (rnd() - 0.5) * 2 * w.recoil[1] * k - r.drift * 0.25;
   r.p += up; r.sum += up; r.y += side; r.drift += side;
   r.bloom = Math.min(w.maxBloom, r.bloom + w.bloom);

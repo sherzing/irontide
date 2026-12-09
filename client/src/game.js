@@ -4,7 +4,7 @@ import { World, PLAYER, LEAN, leanBits, SLIDE, SLIDING } from '../../shared/coll
 import { levelColliders, levelHazards } from '../../shared/props.js';
 import { GOODS, KINDS } from '../../shared/goods.js';
 import { BLAST, JET } from './fx.js';
-import { WEAPONS, WEAPON_ORDER, spreadOf, newRecoil, kick, recoilStep, recoilPulled } from '../../shared/weapons.js';
+import { WEAPONS, WEAPON_ORDER, spreadOf, newRecoil, kick, recoilStep, recoilPulled, REST } from '../../shared/weapons.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
 import { HELD, DOWN } from '../../shared/ctf.js';
 import { NAME as SAB_NAME, SAB, HELD as C_HELD, DOWN as C_DOWN, SET as C_SET, FREEZE, LIVE } from '../../shared/sabotage.js';
@@ -57,6 +57,7 @@ export class Game {
     this.me = {
       id, alive: false, hp: 100, team: 0, pos: V(), vel: V(), yaw: 0, pitch: 0, grounded: true, crouch: false, eye: PLAYER.eye, stepOff: 0,
       weapon: 'carbine', ammo: {}, reload: null, nextFire: 0, rec: newRecoil(), bolt: -1, stepDist: 0, surf: 'concrete',
+      rested: false, stillT: 0, restYaw: 0,                  // PROTOTYPE: the bipod stands on something (REST in shared/weapons.js)
       deadT: 0, killer: '', use: false, lastShot: -9, shake: 0, roll: 0, bob: 0, fov: this.settings.fov,
       lean: 0, leanOff: 0, airT: 0,                         // lean: -1 (left) to 1 (right), where the keys have it; leanOff: metres the head is to the right; airT: seconds off the ground
       slide: 0, slideX: 0, slideZ: 0, slideAt: -9, sprinting: false,      // slide: seconds of slide left (SLIDE); slideX, slideZ: the way it goes; slideAt: when the last one ended
@@ -505,7 +506,20 @@ export class Game {
     return Math.max(0, free - LEAN.pad);
   }
   /** What spreadOf needs to know of the player. A slide shoots like a walk: its speed would spoil the aim, and it is no steady crouch. */
-  stance(ads, speed) { const me = this.me, slide = me.slide > 0; return { ads, speed: slide ? Math.min(speed, 4.6) : speed, bloom: me.rec.bloom, air: !me.grounded, crouch: me.crouch && !slide }; }
+  stance(ads, speed) { const me = this.me, slide = me.slide > 0; return { ads, speed: slide ? Math.min(speed, 4.6) : speed, bloom: me.rec.bloom, air: !me.grounded, crouch: me.crouch && !slide, rested: me.rested }; }
+  /**
+   * PROTOTYPE (docs/sdlc/rest-weapon/spec.md). Is there a rest before the player: the top of a solid a little under the
+   * eye (REST.below), within REST.ahead m the way they look. Crouched that is a barrier, standing a container's edge
+   * or a wall chest high.
+   */
+  restAt() {
+    const me = this.me, sy = Math.sin(me.yaw), cy = Math.cos(me.yaw), eye = me.pos.y + me.eye, [near, far] = REST.below;
+    for (let d = PLAYER.radius + 0.04; d <= REST.ahead + 0.02; d += 0.08) {
+      const f = this.world.floorAt(me.pos.x - sy * d, eye - near, me.pos.z - cy * d, far - near);
+      if (f !== null && f >= eye - far - 1e-3 && f > me.pos.y + 0.4) return true;
+    }
+    return false;
+  }
   tryFire(now) {
     const me = this.me, w = WEAPONS[me.weapon], a = me.ammo[me.weapon];
     if (me.reload || this.vm.drawT < 1 || now < me.nextFire || me.bolt >= 0) return;
@@ -550,7 +564,7 @@ export class Game {
     if (!w.bolt) { const ej = this.vm.ejectWorld(_n); this.fx.shell(ej, V().set(1.6 + Math.random(), 1.6 + Math.random(), 0.3 * Math.random()).applyQuaternion(cam.quaternion).add(me.vel), this.world.floorAt(ej.x, ej.y, ej.z, 12) ?? me.pos.y); }
     else me.bolt = 0;
     this.audio.shot(me.weapon);
-    kick(w, me.rec, ads, me.crouch); me.shake = Math.min(1, me.shake + 0.12);
+    kick(w, me.rec, ads, me.crouch, Math.random, me.rested); me.shake = Math.min(1, me.shake + (me.rested ? 0.05 : 0.12));
     const shot = { t: 'fire', w: me.weapon, o: [o.x, o.y, o.z].map((v) => Math.round(v * 100) / 100), e: ends, hits };
     if (struck.length) shot.g = struck;                     // the sim judges it as it judges a hit on a soldier (Goods.claims)
     this.net.send(shot);
@@ -624,6 +638,17 @@ export class Game {
       const speed = Math.hypot(v.x, v.z);
       if (me.grounded && !sliding) { me.stepDist += speed * dt; const stride = sprint ? 2.5 : 2.0; if (me.stepDist > stride) { me.stepDist = 0; this.audio.step(me.surf, null, me.crouch ? 0.4 : sprint ? 1.2 : 0.8); } }
       me.eye += ((me.slide > 0 ? SLIDE.eye : me.crouch ? PLAYER.crouchEye : PLAYER.eye) - me.eye) * Math.min(1, dt * 12);
+      // PROTOTYPE, a rested weapon: no key. The bipod sets itself when the sights are up, the player has stood still for
+      // REST.still s and a rest is before them; a step, or the view turned past the arc, lifts it at once. What the
+      // kick has moved the view by is not the player's turning, and does not count.
+      {
+        const can = !!w.rest && this.adsWanted && this.vm.adsT > 0.5 && me.grounded && !sliding && speed < REST.slow, was = me.rested;
+        const ownYaw = me.yaw - me.rec.side, ownPitch = me.pitch - me.rec.up, level = ownPitch <= REST.up && ownPitch >= -REST.down;
+        me.stillT = can ? me.stillT + dt : 0;
+        if (me.rested) { if (!can || !level || Math.abs(Math.atan2(Math.sin(ownYaw - me.restYaw), Math.cos(ownYaw - me.restYaw))) > REST.arc || !this.restAt()) { me.rested = false; me.stillT = 0; } }
+        else if (can && level && me.stillT >= REST.still && this.restAt()) { me.rested = true; me.restYaw = ownYaw; }
+        if (me.rested !== was) this.audio.click(me.rested ? 'boltback' : 'boltup');
+      }
       // the head follows the keys to the side, eased, and stops short of whatever is beside it
       {
         const step = dt / LEAN.time, k = Math.abs(me.lean = clamp(leanTo, me.lean - step, me.lean + step)), grow = LEAN.reach * step * 1.6;
@@ -673,6 +698,7 @@ export class Game {
       const a = me.ammo[me.weapon];
       if (this.level.training) this.hud.rangeCard(this.card[me.weapon] || { name: w.name, shots: 0, hits: 0, head: 0, last: 0 });
       this.hud.setAmmo(a.mag, a.res, w.name, w.slot, a.mag <= w.mag * 0.25, { size: w.mag, reload: me.reload ? me.reload.t / me.reload.dur : -1, ammo: me.ammo });
+      this.hud.setRested(me.rested);
       const px = Math.tan(spreadOf(w, this.stance(this.vm.adsT, speed))) * (innerHeight / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
       this.hud.setCrosshair(Math.max(3, px), this.vm.adsT < 0.5 && !sprint && !me.reload);
     } else if (this.sab && (me.deadT += dt) > (me.fall ? WATCH.after : 0) && this.watchFrame(dt)) {
