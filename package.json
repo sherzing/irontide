@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "three": "^0.187.0",
-    "ws": "^8.22.2"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
