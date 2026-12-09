@@ -113,6 +113,25 @@ export class World {
     return { grounded, surf };
   }
 
+  /**
+   * May a crouched soldier with his feet at (x, y, z) stand up? Only what is over his head stops it. A solid that
+   * reaches down past the crouched head is beside him, crouched or standing: pressed against it he is his radius from
+   * its face to the last bit, and asked of the whole standing height that came out as no room, so a soldier crouched
+   * against a barrier stayed crouched when the key was let go (irontide-ccp).
+   */
+  canStand(x, y, z, radius = PLAYER.radius) {
+    const R2 = radius * radius, head = y + PLAYER.crouchHeight - 0.05, top = y + PLAYER.height;
+    for (const b of this.near(x, z, radius)) {
+      if (!b.solid || b.minY < head || b.minY >= top) continue;
+      const dx = x - b.cx, dz = z - b.cz, reach = b.br + radius;
+      if (dx > reach || dx < -reach || dz > reach || dz < -reach) continue;
+      const lx = dx * b.cos - dz * b.sin, lz = dx * b.sin + dz * b.cos;
+      const ex = lx - clamp(lx, -b.hx, b.hx), ez = lz - clamp(lz, -b.hz, b.hz);
+      if (ex * ex + ez * ez < R2) return false;
+    }
+    return true;
+  }
+
   /** True if a standing cylinder at p would intersect something solid (ignores floors below `lift`). */
   blocked(x, y, z, height, radius = PLAYER.radius, lift = 0.05) {
     const R2 = radius * radius;

@@ -774,6 +774,29 @@ console.log('\nSabotage: the sites of each level, and ten matches of bots on eac
   if (blasts < 1) bad('no charge went off in any of the levels\' matches');      // rare by the rules: with every defender down the round is over before the fuse is
   console.log('  ' + said.join(' · '));
 }
+// ---- Standing up from a crouch (irontide-ccp)
+console.log('\nStanding up from a crouch: what is over the head stops it, what a soldier touches does not');
+{
+  const bad = (m) => fail('Standing up: ' + m), said = [];
+  /** Walks a crouched soldier 3 s the way `yaw` looks, into whatever stands there; where he ends. */
+  const press = (w, x, y, z, yaw) => { const p = { x, y, z }, v = { x: 0, y: 0, z: 0 }; let g = true; for (let i = 0; i < 180; i++) { v.x = -Math.sin(yaw) * 2.3; v.z = -Math.cos(yaw) * 2.3; g = w.moveCharacter(p, v, 1 / 60, PLAYER.crouchHeight, g).grounded; } return p; };
+  // Crosswind: the road barrier the owner knelt behind (1.11 m high), and the fence at the level's east edge (3 m)
+  const L = LEVELS.crosswind, w = new World(levelColliders(L, false), L.killY), g0 = L.bounds.groundY || 0;
+  for (const [what, x, z, yaw] of [['a road barrier', 97.69, -71.6, Math.PI], ['a road barrier, at a slant', 98.3, -71.4, 0.75 * Math.PI], ['the fence', 118.5, -70, -Math.PI / 2]]) {
+    const p = press(w, x, g0, z, yaw);
+    if (Math.hypot(p.x - x, p.z - z) > 6) bad('nothing stopped the soldier who walked at ' + what);
+    else if (!w.canStand(p.x, p.y, p.z)) bad('a crouched soldier pressed against ' + what + ' at ' + [p.x, p.z].map((n) => n.toFixed(2)) + ' may not stand up: he only touches it');
+    else said.push('pressed against ' + what + ': up');
+  }
+  // a yard with a slab 1.5 m over the floor: a crouched soldier fits under it, a standing one does not
+  const K = createKit(); K.box(-20, -20, 20, 20, -1, 0, 'ground'); K.box(-2, -2, 2, 2, 1.5, 1.8, 'concrete');
+  const y = new World(levelColliders({ ...K.L, props: K.L.props || [] }, false), -50);
+  for (const [what, x, z, want] of [['under the middle of a low slab', 0, 0, false], ['a hand under its edge', 2.3, 0, false], ['beside it', 2.0 + PLAYER.radius + 0.05, 0, true], ['in the open', 10, 10, true]]) {
+    if (y.canStand(x, 0, z) !== want) bad('a crouched soldier ' + what + (want ? ' may not stand up' : ' may stand up, into the slab'));
+    else said.push(what + ': ' + (want ? 'up' : 'stays down'));
+  }
+  console.log('  ' + said.join(' · '));
+}
 // ---- One life: team deathmatch in rounds, as a setting (docs/sdlc/elimination/spec.md, Acceptance 1)
 console.log('\nOne life: team deathmatch in rounds, a life a round');
 {
