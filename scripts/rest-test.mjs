@@ -62,7 +62,9 @@ await wait(600); check(!(await since()).any && !(await badge()), 'without the si
 await input(behind); await wait(1500);
 { const s = await since(); check(s.last, 'crouched behind it with the sights up: rested'); check(await mark() && await badge(), 'the badge under the sight and the mark by the weapon\'s name say so'); }
 { const e = await eye(); check(near(e, spot.top + OVER), `the view is with the weapon on the top: ${e.toFixed(2)} m over the floor, the top at ${spot.top.toFixed(2)}`); }
-if (out) { await input({ ...behind, fire: true }); await wait(700); await page.screenshot({ path: out, type: 'jpeg', quality: 88 }); console.log('saved', out); await input(behind); await wait(900); }
+await input({ ...behind, fire: true }); await wait(700);
+if (out) { await page.screenshot({ path: out, type: 'jpeg', quality: 88 }); console.log('saved', out); }
+await input(behind); await wait(900);
 { const s = await since(); check(s.last, 'after a held burst: still rested (the kick is not the player turning)'); }
 await input({ ...behind, yaw: spot.yaw + 0.61 }); await wait(150);
 { const s = await since(); check(!s.all, 'a turn of 35 degrees lifts the bipod'); }
