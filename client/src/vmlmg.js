@@ -6,7 +6,7 @@
 // cocking handle, and the carrier seen through the port on the right.
 import * as THREE from 'three';
 import { PartBuilder, Decals, FIN, rbox, sideExtrude, axisExtrude, revolve, cyl, roundRect } from './vmkit.js';
-import { H, FINX, pistolGrip, triggerGroup, topRail, pins, foldedSight, holoSight, windowLens, pivoted } from './vmparts.js';
+import { H, FINX, pistolGrip, triggerGroup, topRail, pins, foldedSight, holoSight, windowLens, pivoted, bipodLeg } from './vmparts.js';
 
 const SIGHT_AT = 0.045;             // middle of the sight along the barrel
 export const LMG_DIM = {
@@ -75,14 +75,16 @@ export function buildLmg(mat) {
   B.add(P, cyl(0.0078, 0.094, 12, 0.002), 0.046, 0.02, 0.318);
   B.add(A, rbox(0.012, 0.012, 0.014, 0.002), 0.017, 0.02, 0.36);
 
-  // ---------------------------------------------------------------- bipod, folded forward under the barrel
+  // ---------------------------------------------------------------- bipod: its block under the barrel; the legs (move) fold forward along it
   B.add(A, rbox(0.04, 0.016, 0.022, 0.003), 0, -0.042, 0.505);
-  for (const sx of [-1, 1]) {
-    B.add(A, cyl(0.0056, 0.15, 12, 0.001), sx * 0.016, -0.046, 0.588);
-    B.add(PH, cyl(0.0044, 0.03, 10, 0.0008), sx * 0.016, -0.046, 0.672);
-    B.add(PH, rbox(0.014, 0.006, 0.02, 0.002), sx * 0.016, -0.05, 0.69);                                                 // foot
-    B.add(A, cyl(0.0078, 0.012, 12, 0.0012), sx * 0.016, -0.046, 0.518);
-  }
+  const legs = [-1, 1].map((sx) => {
+    const Up = new PartBuilder(), Lo = new PartBuilder();
+    Up.add(A, cyl(0.0056, 0.15, 12, 0.001), sx * 0.016, -0.046, 0.588);
+    Up.add(A, cyl(0.0078, 0.012, 12, 0.0012), sx * 0.016, -0.046, 0.518);
+    Lo.add(PH, cyl(0.0044, 0.13, 10, 0.0008), sx * 0.016, -0.046, 0.622);                                                // the lower leg, inside the upper until it stands
+    Lo.add(PH, rbox(0.014, 0.006, 0.02, 0.002), sx * 0.016, -0.05, 0.69);                                                // foot
+    return bipodLeg(Up.build(mat), Lo.build(mat), [sx * 0.016, -0.046, 0.512], sx, 0.1);
+  });
 
   // ---------------------------------------------------------------- fixed stock
   B.add(A, rbox(0.046, 0.058, 0.014, 0.003), 0, -0.002, -0.128);
@@ -149,6 +151,6 @@ export function buildLmg(mat) {
   const decals = D.build();
 
   const group = new THREE.Group();
-  group.add(body, cover, mag, bolt, carrier, decals);
-  return { group, body, cover, mag, belt, bolt, carrier, lens, decals };
+  group.add(body, cover, mag, bolt, carrier, decals, ...legs.map((l) => l.hip));
+  return { group, body, cover, mag, belt, bolt, carrier, lens, decals, legs };
 }

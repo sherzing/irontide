@@ -1,10 +1,11 @@
 // PROTOTYPE (docs/sdlc/rest-weapon/spec.md): does a weapon with a bipod rest by itself, and only when it should?
 //   node scripts/rest-test.mjs <out.jpg> "http://localhost:<port>/?auto=range"
-// On the training range, where nothing shoots back, it looks for a place with a top at a crouched soldier's chest,
-// puts the player behind it and plays the keys: rested with the machine gun 0.3 s after the sights are up; a turn
-// past the arc or a step lifts the bipod, and standing still sets it again; never without the sights, never
-// standing behind a top that low (the screen says "crouch to rest" there), never with the carbine. Then a top a
-// crouched soldier cannot see over, the height of most hides (D-180): rested standing, and not crouched.
+// On the training range, where nothing shoots back, it looks for a low top (a barrier under 1 m) and for a hide a
+// crouched soldier cannot see over, puts the player behind each and plays the keys. Rested with the machine gun 0.3 s
+// after the sights are up, crouched or standing alike; the view goes onto the top, REST.over above it, so that a shot
+// clears it; the badge under the sight and the mark by the weapon's name say so. A turn past the arc or a step lifts
+// the bipod, and standing still sets it again; never without the sights, never with the carbine. And a crouched
+// soldier pressed against the hide stands up when the key is let go (irontide-ccp).
 // Prints `rest ok`, or what went wrong and exit code 1.
 // It is the prototype's check: the scripted input (debugInput) stands in for the real key presses the spec asks for.
 import { launch } from './browser.mjs';
@@ -23,35 +24,44 @@ const since = () => page.evaluate(() => { const l = window.__rest; window.__rest
 const input = (di) => page.evaluate((d) => { window.__irontide.game.debugInput = d; }, di);
 const mark = (cls = 'rested') => page.evaluate((c) => document.querySelector('#ammo .mode').classList.contains(c), cls);
 
-// a place to rest: open floor with a top before it that is a rest crouched and none standing (low), or the other way round
-const find = (low) => page.evaluate((wantLow) => {
-  const g = window.__irontide.game, me = g.me, W = g.world, keep = [me.pos.x, me.pos.y, me.pos.z, me.yaw, me.eye, me.crouch]; let found = null;
-  const at = (crouch) => { me.crouch = crouch; me.eye = crouch ? 1.05 : 1.62; return g.restAt(); };
+const OVER = 0.28;      // REST.over in shared/weapons.js
+const badge = () => page.evaluate(() => document.getElementById('rested')?.classList.contains('on') && getComputedStyle(document.getElementById('rested')).opacity > 0.9);
+const eye = () => page.evaluate(() => window.__irontide.game.me.eye);
+/** How far along the view the first solid is that stops a bullet, m (99 for none within 3 m). */
+const ahead = () => page.evaluate(() => { const g = window.__irontide.game, me = g.me, cp = Math.cos(me.pitch), h = g.world.raycast(me.pos.x, me.pos.y + me.eye, me.pos.z, -Math.sin(me.yaw) * cp, Math.sin(me.pitch), -Math.cos(me.yaw) * cp, 3, 'bullet'); return h ? h.t : 99; });
+
+// a place to rest: open floor with a top before it whose height over the floor is between lo and hi
+const find = (lo, hi) => page.evaluate(([lo, hi, over]) => {
+  const g = window.__irontide.game, me = g.me, W = g.world, keep = [me.pos.x, me.pos.y, me.pos.z, me.yaw, me.crouch]; let found = null;
+  const top = () => { const e = g.restAt(); return e > 0 && e < 1.6 ? e - over : 0; }, fits = () => { const t = top(); return t >= lo && t <= hi ? t : 0; };
+  me.crouch = false;
   for (let r = 1; r < 60 && !found; r += 0.5) for (let k = 0; k < 32 && !found; k++) {
     const x = keep[0] + Math.sin(k / 32 * 6.2832) * r, z = keep[2] + Math.cos(k / 32 * 6.2832) * r, f = W.floorAt(x, keep[1] + 0.5, z, 1);
     if (f === null || Math.abs(f - keep[1]) > 0.05 || W.blocked(x, f, z, 1.8)) continue;
     for (let y = 0; y < 8 && !found; y++) {
-      const yaw = y * Math.PI / 4, sx = Math.cos(yaw) * 0.3, sz = -Math.sin(yaw) * 0.3; let low = true;      // a rest here and a step to either side: not the corner of one
-      me.yaw = yaw; for (const k of [-1, 0, 1]) { me.pos.set(x + sx * k, f, z + sz * k); low &&= at(wantLow) && !W.blocked(me.pos.x, f, me.pos.z, 1.8); }
-      me.pos.set(x, f, z); const other = at(!wantLow);
-      me.yaw += 0.61; const turned = at(wantLow);      // still a rest after the turn of 35 degrees: then the lift is the arc's doing
-      if (low && !other && turned) found = { x, y: f, z, yaw };
+      const yaw = y * Math.PI / 4, sx = Math.cos(yaw) * 0.3, sz = -Math.sin(yaw) * 0.3; let all = true;      // a rest here and a step to either side: not the corner of one
+      me.yaw = yaw; for (const k of [-1, 0, 1]) { me.pos.set(x + sx * k, f, z + sz * k); all &&= fits() > 0 && !W.blocked(me.pos.x, f, me.pos.z, 1.8); }
+      me.pos.set(x, f, z); const t = fits();
+      me.yaw += 0.61; const turned = fits();      // still a rest after the turn of 35 degrees: then the lift is the arc's doing
+      if (all && t && turned) found = { x, y: f, z, yaw, top: t };
     }
   }
-  me.pos.set(keep[0], keep[1], keep[2]); me.yaw = keep[3]; me.eye = keep[4]; me.crouch = keep[5]; return found;
-}, low);
-const spot = await find(true);
-if (!spot) { console.log('FAIL no place on this level with a top at a crouched soldier\'s chest'); await browser.close(); process.exit(1); }
-console.log(`a rest at (${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}), looking ${Math.round(spot.yaw * 57.3)} degrees`);
+  me.pos.set(keep[0], keep[1], keep[2]); me.yaw = keep[3]; me.crouch = keep[4]; return found;
+}, [lo, hi, OVER]);
+const spot = await find(0.7, 0.98);
+if (!spot) { console.log('FAIL no place on this level with a top under 1 m to rest on'); await browser.close(); process.exit(1); }
+console.log(`a low top at (${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}), ${spot.top.toFixed(2)} m high, looking ${Math.round(spot.yaw * 57.3)} degrees`);
 const stand = (s = spot) => page.evaluate((s) => { const me = window.__irontide.game.me; me.pos.set(s.x, s.y, s.z); me.vel.set(0, 0, 0); }, s);
 const weapon = (w) => page.evaluate((k) => window.__irontide.game.switchWeapon(k), w);
 const behind = { yaw: spot.yaw, pitch: 0, keys: ['KeyC'], ads: true };
+const near = (a, b, d = 0.03) => Math.abs(a - b) <= d;
 
-// ---- the machine gun, crouched behind the top
+// ---- the machine gun, crouched behind the low top
 await weapon('lmg'); await stand(); await input({ yaw: spot.yaw, pitch: 0, keys: ['KeyC'] }); await wait(1400); await since();
-await wait(600); check(!(await since()).any, 'without the sights up: never rested');
+await wait(600); check(!(await since()).any && !(await badge()), 'without the sights up: never rested, no badge');
 await input(behind); await wait(1500);
-{ const s = await since(); check(s.last, 'crouched behind it with the sights up: rested'); check(await mark(), 'the mark by the weapon\'s name says so'); }
+{ const s = await since(); check(s.last, 'crouched behind it with the sights up: rested'); check(await mark() && await badge(), 'the badge under the sight and the mark by the weapon\'s name say so'); }
+{ const e = await eye(); check(near(e, spot.top + OVER), `the view is with the weapon on the top: ${e.toFixed(2)} m over the floor, the top at ${spot.top.toFixed(2)}`); }
 if (out) { await input({ ...behind, fire: true }); await wait(700); await page.screenshot({ path: out, type: 'jpeg', quality: 88 }); console.log('saved', out); await input(behind); await wait(900); }
 { const s = await since(); check(s.last, 'after a held burst: still rested (the kick is not the player turning)'); }
 await input({ ...behind, yaw: spot.yaw + 0.61 }); await wait(150);
@@ -62,25 +72,33 @@ await input({ ...behind, yaw: spot.yaw + 0.61, keys: ['KeyC', 'KeyA'] }); await 
 await stand(); await input(behind); await wait(1200); check((await since()).last, 'back behind it and still: rested again');
 await input({ ...behind, pitch: 0.6 }); await wait(200); check(!(await since()).last, 'looking 34 degrees up: not rested');
 await input(behind); await wait(1000); await since();
-// ---- standing behind a top that low; the carbine
-await input({ yaw: spot.yaw, pitch: 0, keys: [], ads: true }); await wait(1500); check(!(await since()).last, 'standing behind a top at a crouched soldier\'s chest: not rested');
-check(await mark('resthint') && !(await mark()), 'and the screen says "crouch to rest" there');
-await input(behind); await wait(1200); check((await since()).last && !(await mark('resthint')), 'crouched: rested, and the hint is gone');
+// ---- standing behind the same top; the sights down; the carbine; the marksman's rifle
+await input({ yaw: spot.yaw, pitch: 0, keys: [], ads: true }); await wait(1500);
+{ const s = await since(), e = await eye(); check(s.last && near(e, spot.top + OVER), `standing behind it: rested too, and the view comes down to the weapon (${e.toFixed(2)} m)`); }
+await input({ yaw: spot.yaw, pitch: 0, keys: [] }); await wait(900);
+{ const s = await since(), e = await eye(); check(!s.last && !(await badge()) && near(e, 1.62), `the sights down: not rested, no badge, the view back at a standing soldier's (${e.toFixed(2)} m)`); }
 await weapon('carbine'); await stand(); await input(behind); await wait(2000); await since(); await wait(800);
 check(!(await since()).any, 'the carbine, crouched behind it with the sights up: never');
 await weapon('marksman'); await stand(); await input(behind); await wait(2400); check((await since()).last, 'the marksman\'s rifle: rested');
 
-// ---- a top a crouched soldier cannot see over: the height of most hides
-const hide = await find(false);
-if (!hide) check(false, 'a place on this level with a top a soldier rests a weapon on standing and not crouched');
+// ---- a hide a crouched soldier cannot see over (most are 1.1 m): the owner knelt behind one, saw no rest and shot into it
+const hide = await find(1.06, 1.3);
+if (!hide) check(false, 'a place on this level with a hide of 1.06 to 1.3 m');
 else {
-  console.log(`a hide at (${hide.x.toFixed(1)}, ${hide.z.toFixed(1)}), looking ${Math.round(hide.yaw * 57.3)} degrees`);
-  const up = { yaw: hide.yaw, pitch: 0, keys: [], ads: true };
-  await weapon('lmg'); await stand(hide); await input(up); await wait(2200); await since(); await wait(600);
-  check((await since()).all && await mark(), 'the machine gun, standing behind a hide with the sights up: rested');
+  console.log(`a hide at (${hide.x.toFixed(1)}, ${hide.z.toFixed(1)}), ${hide.top.toFixed(2)} m high, looking ${Math.round(hide.yaw * 57.3)} degrees`);
+  const down = { yaw: hide.yaw, pitch: 0, keys: ['KeyC'] }, up = { yaw: hide.yaw, pitch: 0, keys: [], ads: true };
+  await weapon('lmg'); await stand(hide); await input(down); await wait(1500);
+  { const d = await ahead(); check(d < 1.5, `crouched behind it, the sights down: the view is on the hide (a shot would hit it ${d.toFixed(2)} m ahead)`); }
+  await input({ ...down, ads: true }); await wait(1800); await since(); await wait(500);
+  { const s = await since(), e = await eye(), d = await ahead(); check(s.all && await badge(), 'crouched behind it with the sights up: rested'); check(near(e, hide.top + OVER) && d > 2.9, `and the weapon is on the hide: the view ${e.toFixed(2)} m over the floor, the hide ${hide.top.toFixed(2)}, nothing in a shot's way`); }
   if (out) { await page.screenshot({ path: out.replace(/(\.\w+)$/, '-hide$1'), type: 'jpeg', quality: 88 }); }
-  await input({ ...up, keys: ['KeyC'] }); await wait(1500); check(!(await since()).last && !(await mark('resthint')), 'crouched behind it: not rested, and no hint');
-  await input(up); await wait(1500); check((await since()).last, 'standing again: rested');
+  await input(up); await wait(1500);
+  { const s = await since(), e = await eye(); check(s.last && near(e, hide.top + OVER), `standing behind it: rested, the view at the same height (${e.toFixed(2)} m)`); }
+  // pressed against the hide, crouched, and the key let go: the soldier stands (he stayed crouched: irontide-ccp)
+  await input({ yaw: hide.yaw, pitch: 0, keys: ['KeyC', 'KeyW'] }); await wait(900); await input({ yaw: hide.yaw, pitch: 0, keys: ['KeyC'] }); await wait(300);
+  const wasDown = await page.evaluate(() => window.__irontide.game.me.crouch);
+  await input({ yaw: hide.yaw, pitch: 0, keys: [] }); await wait(500);
+  { const c = await page.evaluate(() => window.__irontide.game.me.crouch), e = await eye(); check(wasDown && !c && near(e, 1.62, 0.05), 'pressed against the hide and the crouch key let go: the soldier stands up'); }
 }
 
 console.log('errors:', errors.length);
