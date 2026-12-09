@@ -1,8 +1,8 @@
 # One life: intent
 
-status: accepted 2026-12-07: the owner's word to build it (D-174). The grill's two rounds are answered (D-144,
-D-175) and nothing is open. First drafted 2026-12-04 as "Elimination"; a setting of team deathmatch, not a mode
-of its own, since D-142 · bead irontide-doj
+status: done 2026-12-09 (D-178: played by the owner and kept as built) · accepted 2026-12-07: the owner's word
+to build it (D-174). The grill's two rounds are answered (D-144, D-175) and nothing is open. First drafted
+2026-12-04 as "Elimination"; a setting of team deathmatch, not a mode of its own, since D-142 · bead irontide-doj
 
 ## Problem
 

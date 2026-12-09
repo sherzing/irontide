@@ -1,8 +1,8 @@
 # One life: spec
 
-status: built 2026-12-07, to be played by the owner (bead irontide-doj.5). Written from the grill's answers (D-142,
-D-144, D-175); the owner has said to build it (D-174) and has not read this page yet; what the build settled is
-D-177 · bead irontide-doj · the [intent](intent.md) · stands on
+status: built 2026-12-07; played by the owner and kept as built 2026-12-09 (D-178). Written from the grill's
+answers (D-142, D-144, D-175); the owner has said to build it (D-174) and has not read this page yet; what the
+build settled is D-177 · bead irontide-doj · the [intent](intent.md) · stands on
 [Sabotage](../plant-and-defuse/spec.md), whose rounds it uses
 
 ## Words
