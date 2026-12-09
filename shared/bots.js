@@ -271,7 +271,7 @@ export function botThink(sim, e, dt, now) {
   const res = world.moveCharacter(pos, vel, dt, PLAYER.height, e.grounded);
   e.x = pos.x; e.y = pos.y; e.z = pos.z; e.vx = vel.x; e.vy = vel.y; e.vz = vel.z; e.grounded = res.grounded;
   const sp = Math.hypot(e.vx, e.vz);
-  e.flags = (sp > 0.6 ? 2 : 0) | (sp > 3.8 ? 4 : 0);
+  e.flags = (sp > 0.6 ? 2 : 0) | (sp > 3.8 ? 4 : 0) | (e.ai.visible ? 16 : 0);      // 16, sights up: he has someone in sight, and the others see his rifle come up
   if (e.y < world.killY) { const n = nav.center(nav.nearest(e.x, e.z)); e.x = n.x; e.z = n.z; e.y = n.y + 0.05; e.vy = 0; }
 
   // stuck detection
