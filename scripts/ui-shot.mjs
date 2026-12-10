@@ -1,5 +1,5 @@
 // Captures every menu / HUD state for visual review: node scripts/ui-shot.mjs <outPrefix> <baseUrl> [group ...]
-// groups: menu, rooms, campaign, states, dm, tdm, ctf, sab, goods (default: all). W/H env set the viewport.
+// groups: menu, rooms, campaign, states, dm, tdm, ctf, sab, onelife, goods (default: all). W/H env set the viewport.
 // rooms needs a game server behind <baseUrl>: it puts players into two rooms and joins one from the menu's list.
 import WebSocket from 'ws';
 import { launch } from './browser.mjs';
@@ -28,8 +28,8 @@ if (want('menu')) {
 }
 
 if (want('rooms')) {
-  const join = (name, room, mode, level) => new Promise((res, rej) => { const ws = new WebSocket(`${base.replace('http', 'ws')}/ws?${new URLSearchParams({ name, room, mode, level, fill: 8 })}`); ws.on('message', (d) => { if (JSON.parse(d).t === 'hi') res(ws); }); ws.on('error', rej); });
-  const there = await Promise.all([join('Alice', 'ui-shot quay', 'tdm', 'ropewalk'), join('Bob', 'ui-shot quay', 'tdm', 'ropewalk'), join('Kim', 'ui-shot pier', 'dm', 'breakers'), join('Lou', 'ui-shot yard', 'sab', 'drydock')]).catch(() => null);
+  const join = (name, room, mode, level, more = {}) => new Promise((res, rej) => { const ws = new WebSocket(`${base.replace('http', 'ws')}/ws?${new URLSearchParams({ name, room, mode, level, fill: 8, ...more })}`); ws.on('message', (d) => { if (JSON.parse(d).t === 'hi') res(ws); }); ws.on('error', rej); });
+  const there = await Promise.all([join('Alice', 'ui-shot quay', 'tdm', 'ropewalk'), join('Bob', 'ui-shot quay', 'tdm', 'ropewalk'), join('Kim', 'ui-shot pier', 'dm', 'breakers'), join('Lou', 'ui-shot yard', 'sab', 'drydock'), join('Ned', 'ui-shot lives', 'tdm', 'drydock', { onelife: 1 })]).catch(() => null);      // the last: team deathmatch with One life
   if (!there) console.log('rooms: no game server behind', base, '- skipped');
   else {
     await page.goto(base + '/?q=medium'); await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
@@ -130,6 +130,41 @@ if (want('sab')) {
   console.log('watch', JSON.stringify(await state())); await shot('sab-watch');
   const first = await G(() => window.__irontide.game.watchId); await G(() => { window.__irontide.game.down('Mouse0'); }); await frames(6);
   console.log('watching another after fire:', first !== await G(() => window.__irontide.game.watchId)); await shot('sab-watch-next');
+}
+// One life (team deathmatch in rounds). The menu: the checkbox and the round's time show with team deathmatch only.
+// Then a quick match with it (LEVEL picks the level): a round's start, the round running, its last seconds with
+// everyone on the compass, the player down and watching, a round won, a drawn round, the scores.
+if (want('onelife')) {
+  await page.goto(base + '/?q=medium'); await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
+  await G(() => { localStorage.removeItem('irontide'); }); await page.reload(); await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
+  const rows = (k) => G((k) => ({ box: !document.querySelector(`[data-if="${k}.mode=tdm"]`).classList.contains('hidden'), ticked: document.querySelector(`[data-opt="${k}.onelife"]`).checked, time: !document.querySelector(`[data-if="${k}.mode=tdm&${k}.onelife=on"]`).classList.contains('hidden'), summary: document.querySelector('#summary').textContent }), k);
+  await page.click('[data-opt="mode"] [data-v="quick"]'); await page.click('[data-opt="q.mode"] [data-v="dm"]'); await frames(3); console.log('menu, deathmatch:', JSON.stringify(await rows('q')));
+  await page.click('[data-opt="q.mode"] [data-v="tdm"]'); await frames(3); console.log('menu, team deathmatch:', JSON.stringify(await rows('q')));
+  await page.click('[data-opt="q.onelife"]'); await page.click('[data-opt="q.lifeRound"] [data-v="240"]'); await frames(6); console.log('menu, with One life:', JSON.stringify(await rows('q'))); await shot('one-menu');
+  await page.reload(); await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden')); await frames(3); console.log('kept over a reload:', JSON.stringify(await rows('q')));
+  await page.click('[data-opt="mode"] [data-v="multi"]'); await page.click('[data-opt="m.mode"] [data-v="tdm"]'); await page.click('[data-opt="m.onelife"]'); await frames(6); console.log('menu, a new room:', JSON.stringify(await rows('m'))); await shot('one-menu-room');
+  await page.goto(base + '/?auto=tdm&onelife=1&bots=9&q=medium&level=' + (process.env.LEVEL || 'drydock')); await alive();
+  const state = () => G(() => { const g = window.__irontide.game, s = g.sab; return { stage: s.stage, round: s.round, left: Math.round(g.sabLeft()), job: g.sabJob, won: s.won.join(':'), shown: s.shown, marks: (g.compassMk || []).filter((m) => m.kind === 'obj' && m.team).length, header: document.querySelector('#match').textContent.replace(/\s+/g, ' ').trim(), watch: document.querySelector('#watch').textContent, banner: document.querySelector('#banner').classList.contains('hidden') ? '' : document.querySelector('#banner h1').textContent + ' / ' + document.querySelector('#banner p').textContent + ' / ' + document.querySelector('#banner .s').textContent }; });
+  const hold = (on) => G((on) => { for (const b of window.__irontide.game.net.sim.ents.values()) if (b.ai) b.ai.mode = on ? 'hold' : 'roam'; }, on);
+  const liveIn = (round) => page.waitForFunction((r) => { const s = window.__irontide.game.sab; return s.round === r && s.stage === 'live'; }, round, { timeout: 20000 });
+  await hold(true); await frames(6); console.log('start', JSON.stringify(await state())); await shot('one-start');
+  await liveIn(1); await frames(20); console.log('live', JSON.stringify(await state())); await shot('one-live');
+  await G(() => { window.__irontide.game.net.sim.one.left = 31.5; }); await page.waitForFunction(() => window.__irontide.game.sab.shown); await frames(12);
+  console.log('the last seconds', JSON.stringify(await state())); await shot('one-shown');
+  // the player goes down and watches; then the other side goes down: a round won while down
+  await G(() => { const g = window.__irontide.game, sim = g.net.sim; sim.kill(sim.ents.get(g.me.id), null, 'fall', false); });
+  await page.waitForFunction(() => window.__irontide.game.watchOn, null, { timeout: 8000 }); await page.waitForTimeout(1500); console.log('watch', JSON.stringify(await state())); await shot('one-watch');
+  await G(() => { const g = window.__irontide.game, sim = g.net.sim, mine = sim.ents.get(g.me.id).team; for (const e of [...sim.ents.values()]) if (e.alive && e.team !== mine) sim.kill(e, null, 'test', false); });
+  await page.waitForFunction(() => window.__irontide.game.sab.stage === 'over'); await frames(8); console.log('won', JSON.stringify(await state())); await shot('one-won');
+  // the next round runs to the clock with the same number up on both sides: a drawn round; the player is back
+  await liveIn(2); console.log('back in the next round:', await G(() => { const g = window.__irontide.game; return g.me.alive && g.me.hp === 100; }));
+  await G(() => { window.__irontide.game.net.sim.one.left = 0.3; }); await page.waitForFunction(() => window.__irontide.game.sab.stage === 'over'); await frames(8); console.log('drawn', JSON.stringify(await state())); await shot('one-drawn');
+  await G(() => { window.__irontide.game.debugInput = { keys: ['Tab'] }; }); await frames(4); console.log('scores:', await G(() => document.querySelector('#scoreboard')?.textContent.replace(/\s+/g, ' ').slice(0, 60))); await shot('one-scores');
+  // the match: with five rounds won, the next one won ends it
+  await G(() => { const g = window.__irontide.game, sim = g.net.sim, mine = sim.ents.get(g.me.id).team; g.debugInput = { keys: [] }; sim.one.won[mine] = 5; });
+  await liveIn(3);
+  await G(() => { const g = window.__irontide.game, sim = g.net.sim, mine = sim.ents.get(g.me.id).team; for (const e of [...sim.ents.values()]) if (e.alive && e.team !== mine) sim.kill(e, null, 'test', false); });
+  await page.waitForFunction(() => window.__irontide.game.ended, null, { timeout: 8000 }); await frames(8); console.log('match', JSON.stringify(await state())); await shot('one-match');
 }
 // Dangerous goods. First the menu: the checkbox with a quick match's options and with what a new room is opened with,
 // unticked until it is ticked and kept over a reload; then, with a game server behind <baseUrl>, the room list's mark

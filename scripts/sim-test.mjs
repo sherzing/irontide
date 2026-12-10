@@ -21,6 +21,7 @@ import { levelColliders, levelHazards } from '../shared/props.js';
 import { GOODS, KINDS, THERE, HISS, GONE } from '../shared/goods.js';
 import { blastAt } from '../shared/blast.js';
 import { hazardFacts, hazardShort, RULES as GOODS_RULES, LATER as GOODS_LATER } from './hazards.mjs';
+import { ONE, oneLifeTime } from '../shared/onelife.js';
 
 const count = {};
 const tally = (m) => { count[m.t] = (count[m.t] || 0) + 1; };
@@ -550,7 +551,7 @@ console.log('\nFloors: every floor a stair reaches is in the grid, and bots walk
   // several floors: a bot shoots at a head when only the head shows, and goes round by its route when the floor ends
   // before it. Before that, and before floors, the five gave Drydock 189, Breakers 190, Crosswind 299, Ropewalk 112.
   // A change that is meant to move these numbers writes the new ones here and says so; any other must leave them.
-  const BEFORE = { drydock: 187.6, breakers: 185.2, crosswind: 305.2, ropewalk: 126.8, highrise: 128.4, range: 34.0 }, lines = [];
+  const BEFORE = { drydock: 187.6, breakers: 185.2, crosswind: 305.2, ropewalk: 126.8, highrise: 128.4, topside: 75.0, range: 34.0 }, lines = [];
   for (const level of Object.values(LEVELS)) {
     const rec = recommendedPlayers(level); let sum = 0, ms = 0;
     for (let i = 0; i < 5; i++) {
@@ -773,12 +774,159 @@ console.log('\nSabotage: the sites of each level, and ten matches of bots on eac
   if (blasts < 1) bad('no charge went off in any of the levels\' matches');      // rare by the rules: with every defender down the round is over before the fuse is
   console.log('  ' + said.join(' · '));
 }
+// ---- Standing up from a crouch (irontide-ccp)
+console.log('\nStanding up from a crouch: what is over the head stops it, what a soldier touches does not');
+{
+  const bad = (m) => fail('Standing up: ' + m), said = [];
+  /** Walks a crouched soldier 3 s the way `yaw` looks, into whatever stands there; where he ends. */
+  const press = (w, x, y, z, yaw) => { const p = { x, y, z }, v = { x: 0, y: 0, z: 0 }; let g = true; for (let i = 0; i < 180; i++) { v.x = -Math.sin(yaw) * 2.3; v.z = -Math.cos(yaw) * 2.3; g = w.moveCharacter(p, v, 1 / 60, PLAYER.crouchHeight, g).grounded; } return p; };
+  // Crosswind: the road barrier the owner knelt behind (1.11 m high), and the fence at the level's east edge (3 m)
+  const L = LEVELS.crosswind, w = new World(levelColliders(L, false), L.killY), g0 = L.bounds.groundY || 0;
+  for (const [what, x, z, yaw] of [['a road barrier', 97.69, -71.6, Math.PI], ['a road barrier, at a slant', 98.3, -71.4, 0.75 * Math.PI], ['the fence', 118.5, -70, -Math.PI / 2]]) {
+    const p = press(w, x, g0, z, yaw);
+    if (Math.hypot(p.x - x, p.z - z) > 6) bad('nothing stopped the soldier who walked at ' + what);
+    else if (!w.canStand(p.x, p.y, p.z)) bad('a crouched soldier pressed against ' + what + ' at ' + [p.x, p.z].map((n) => n.toFixed(2)) + ' may not stand up: he only touches it');
+    else said.push('pressed against ' + what + ': up');
+  }
+  // a yard with a slab 1.5 m over the floor: a crouched soldier fits under it, a standing one does not
+  const K = createKit(); K.box(-20, -20, 20, 20, -1, 0, 'ground'); K.box(-2, -2, 2, 2, 1.5, 1.8, 'concrete');
+  const y = new World(levelColliders({ ...K.L, props: K.L.props || [] }, false), -50);
+  for (const [what, x, z, want] of [['under the middle of a low slab', 0, 0, false], ['a hand under its edge', 2.3, 0, false], ['beside it', 2.0 + PLAYER.radius + 0.05, 0, true], ['in the open', 10, 10, true]]) {
+    if (y.canStand(x, 0, z) !== want) bad('a crouched soldier ' + what + (want ? ' may not stand up' : ' may stand up, into the slab'));
+    else said.push(what + ': ' + (want ? 'up' : 'stays down'));
+  }
+  console.log('  ' + said.join(' · '));
+}
+// ---- One life: team deathmatch in rounds, as a setting (docs/sdlc/elimination/spec.md, Acceptance 1)
+console.log('\nOne life: team deathmatch in rounds, a life a round');
+{
+  const bad = (m) => fail('One life: ' + m), said = [], back = seeded(20261211);
+  try {
+    /** A match of the setting on Drydock with players 1, 3, ... on BLUE and 2, 4, ... on RED; s.got: what the rounds said. */
+    const game = (n = 2, opts = {}) => {
+      const got = [], s = new GameSim({ level: 'drydock', mode: 'tdm', oneLife: true, fill: 0, ...opts }, { send() {}, broadcast: (m) => { if (m.t === 'sab' && m.ev !== 'clock') got.push(m); } });
+      s.got = got; for (let i = 1; i <= n; i++) s.addPlayer(i, 'P' + i); return s;
+    };
+    const P = (s, id) => s.ents.get(id), go = (s, secs) => { for (let k = 0; k < Math.round(secs / TICK); k++) s.tick(TICK); };
+    const live = (s) => { let n = 0; while (s.one.stage !== LIVE && s.phase === 'play' && n++ < 400) s.tick(TICK); return s.one.stage === LIVE; };      // through what is left of a round's end and the next round's start
+    const down = (s, ...ids) => { for (const id of ids) s.kill(P(s, id), null, 'test', false); };
+    const won = (s) => s.one.won.slice(1).join(':'), last = (s) => s.got[s.got.length - 1] || {};
+    /** Plays one round to its end: `who` goes down (1: all of BLUE, 2: all of RED, 0: everyone at once). */
+    const round = (s, who) => { if (!live(s)) return false; down(s, ...[...s.ents.values()].filter((e) => e.alive && (!who || e.team === who)).map((e) => e.id)); s.tick(TICK); return true; };
+
+    // off is off: without the setting there are no rounds, and no mode but team deathmatch takes it
+    { const plain = new GameSim({ level: 'drydock', mode: 'tdm', fill: 0 }, { send() {}, broadcast() {} }), sab = new GameSim({ level: 'drydock', mode: 'sab', oneLife: true, fill: 0 }, { send() {}, broadcast() {} }), dm = new GameSim({ level: 'drydock', mode: 'dm', oneLife: true, fill: 0 }, { send() {}, broadcast() {} });
+      if (plain.one || plain.rounds || plain.status().oneLife !== false || plain.opts.scoreLimit !== 50) bad('team deathmatch without the setting has rounds');
+      if (sab.one || sab.rounds !== sab.sab || sab.status().oneLife) bad('Sabotage took the setting');
+      if (dm.one || dm.rounds || dm.opts.oneLife) bad('deathmatch took the setting');
+      const s = game(2); if (!s.one || s.rounds !== s.one || s.status().oneLife !== true || s.status().limit !== ONE.win || s.opts.scoreLimit !== ONE.win) bad('team deathmatch with the setting does not say so: ' + JSON.stringify(s.status()));
+      if ([undefined, 100, 240, 999].map(oneLifeTime).join() !== [ONE.round, ONE.least, 240, ONE.most].join()) bad('a round\'s time is not held to ' + ONE.least + ' to ' + ONE.most + ' s');
+      said.push('off unless asked for, in team deathmatch only; a round lasts ' + ONE.round + ' s, or ' + ONE.least + ' to ' + ONE.most); }
+
+    // a life: who goes down stays down, and is back at full health at their base when the next round begins
+    { const s = game(4); if (P(s, 1).team !== 1 || P(s, 2).team !== 2 || P(s, 3).team !== 1 || P(s, 4).team !== 2) bad('four players are not two a side');
+      if (s.one.stage !== FREEZE || s.one.round !== 1) bad('a match does not begin with round 1 at its start');
+      const x0 = P(s, 1).x; s.handle(1, { t: 'st', p: [x0 + 2, P(s, 1).y, P(s, 1).z], yw: 1, pt: 0, f: 0, w: 'carbine' });
+      if (P(s, 1).x !== x0) bad('a soldier moved during the start of a round');
+      live(s); P(s, 1).hp = 40; down(s, 1); go(s, 10);
+      if (P(s, 1).alive) bad('a soldier who went down was back 10 s later');
+      if (s.one.stage !== LIVE) bad('the round ended with soldiers of both sides up');
+      down(s, 3); s.tick(TICK);
+      if (s.one.stage !== OVER || won(s) !== '0:1' || last(s).ev !== 'over' || last(s).winner !== 2 || !/BLUE is down/.test(last(s).why)) bad('with all of BLUE down the round is not RED\'s: ' + won(s) + ', ' + last(s).why);
+      const hp = P(s, 2).hp; s.damage?.(P(s, 2), 50, P(s, 4), 'test'); if (P(s, 2).hp !== hp) bad('a soldier was hurt after the round was decided');
+      live(s); const S = LEVELS.drydock.spawns, home = S.base1 || S.team1, near = Math.min(...home.map((p) => Math.hypot(p.x - P(s, 1).x, p.z - P(s, 1).z)));
+      if (!P(s, 1).alive || P(s, 1).hp !== 100 || !P(s, 3).alive || s.one.round !== 2 || near > 1) bad('the next round does not start everyone at their base with full health');
+      if (s.teamScore[2] !== 1 || P(s, 2).kills !== 0) bad('the match\'s score is not the rounds won');
+      said.push('who goes down stays down until the next round'); }
+
+    // how a round ends
+    { let s = game(2); round(s, 0);
+      if (s.one.stage !== OVER || won(s) !== '0:0' || last(s).winner !== 0 || !/drawn/.test(last(s).why)) bad('both last soldiers down in one tick is not a drawn round: ' + won(s) + ', ' + last(s).why);
+      s = game(6); live(s); down(s, 2, 4); s.one.left = 0.04; go(s, 0.1);
+      if (won(s) !== '1:0' || !/BLUE has 3 left, RED 1/.test(last(s).why)) bad('time up with 3 against 1 is not the 3\'s round: ' + won(s) + ', ' + last(s).why);
+      s = game(4); live(s); s.one.left = 0.04; go(s, 0.1);
+      if (s.one.stage !== OVER || won(s) !== '0:0' || last(s).winner !== 0 || !/2 left on each side/.test(last(s).why)) bad('time up with 2 against 2 is not a drawn round: ' + won(s) + ', ' + last(s).why);
+      s = game(2); live(s); const t = s.one.left; go(s, 5); if (Math.abs(t - s.one.left - 5) > 0.1) bad('a round\'s clock does not run');
+      said.push('a round goes to the side still up, or with more up at time; equal numbers, or both down together, is a drawn round'); }
+
+    // the match: six rounds win it; the bases swap after the fifth; eleven rounds at the most
+    { let s = game(2); const S = LEVELS.drydock.spawns, at = (e, list) => Math.min(...list.map((p) => Math.hypot(p.x - e.x, p.z - e.z))) < 1, b1 = S.base1 || S.team1, b2 = S.base2 || S.team2;
+      for (let i = 1; i <= 5; i++) { live(s); if (!at(P(s, 1), b1) || s.swapped) bad('in round ' + i + ' BLUE does not start at its own base'); round(s, 2); }
+      if (s.phase !== 'play' || won(s) !== '5:0') bad('five rounds won ended the match, or were not counted: ' + won(s));
+      live(s); if (!at(P(s, 1), b2) || !at(P(s, 2), b1)) bad('the sides do not swap bases after the fifth round');
+      round(s, 2);
+      if (s.phase !== 'end' || won(s) !== '6:0' || s.matchMsg().winner !== 'BLUE team') bad('six rounds won do not end the match for BLUE: ' + s.phase + ', ' + won(s));
+      s = game(2); for (let i = 0; i < 5; i++) round(s, 2); for (let i = 0; i < 5; i++) round(s, 1);
+      if (s.phase !== 'play' || won(s) !== '5:5' || s.one.round !== 10) bad('ten rounds, five each, ended the match: ' + s.phase + ' ' + won(s));
+      round(s, 0);
+      if (s.phase !== 'end' || s.one.round !== 11 || s.matchMsg().winner !== 'Draw') bad('eleven rounds with five each and one drawn are not a drawn match: ' + s.phase + ', round ' + s.one.round + ', ' + s.matchMsg().winner);
+      s = game(2); for (let i = 0; i < 4; i++) round(s, 1); for (let i = 0; i < 6; i++) round(s, 0); if (s.phase !== 'play') bad('ten rounds with six drawn ended the match'); round(s, 0);
+      if (s.phase !== 'end' || s.matchMsg().winner !== 'RED team') bad('after eleven rounds the side with more of them does not have the match: ' + s.matchMsg().winner);
+      s.tick(TICK); const r0 = s.one.round; go(s, 13); if (s.phase !== 'play' || s.one.round !== 1 || won(s) !== '0:0' || s.swapped) bad('the next match does not start at round 1 with nothing won and the bases as built (was round ' + r0 + ')');
+      said.push('six rounds win a match, the bases swap after five, eleven rounds at the most'); }
+
+    // the last 30 s: everyone still up is shown, once a round, and bots go for the nearest
+    { let s = game(4); live(s); s.one.left = ONE.show + 1; go(s, 0.5);
+      if (s.one.shown || s.one.state().shown || s.got.some((m) => m.ev === 'show')) bad('everyone is shown with more than ' + ONE.show + ' s left');
+      go(s, 1);
+      if (!s.one.shown || s.one.state().shown !== 1 || s.got.filter((m) => m.ev === 'show').length !== 1) bad('with ' + ONE.show + ' s left not everyone is shown, or it is said more than once');
+      round(s, 1); live(s); if (s.one.shown) bad('the next round starts with everyone shown');
+      s = new GameSim({ level: 'crosswind', mode: 'tdm', oneLife: true, fill: 8 }, { send() {}, broadcast() {} }); s.addPlayer(1, 'P1'); live(s);
+      go(s, 2); const before = [...s.ents.values()].filter((e) => e.bot && e.alive && e.ai.order).length;
+      s.one.left = ONE.show - 1; go(s, 2);
+      const bots = [...s.ents.values()].filter((e) => e.bot && e.alive), hunting = bots.filter((e) => /^hunt/.test(e.ai.order?.key || ''));
+      if (before) bad('bots have orders before a round\'s last ' + ONE.show + ' s');
+      if (!bots.length || hunting.length !== bots.length) bad('in the last ' + ONE.show + ' s ' + hunting.length + ' of ' + bots.length + ' bots go for the nearest soldier of the other side');
+      else { const b = bots[0], foe = s.ents.get(+b.ai.order.key.slice(4)), nearest = [...s.ents.values()].filter((e) => e.alive && e.team !== b.team).sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) + Math.abs(p.y - b.y) * 2 - Math.hypot(q.x - b.x, q.z - b.z) - Math.abs(q.y - b.y) * 2)[0]; if (!foe || foe.team === b.team || foe !== nearest) bad('a bot does not go for the nearest of the other side'); }
+      said.push('in a round\'s last ' + ONE.show + ' s everyone is shown and bots go for the nearest'); }
+
+    // coming and going
+    { let s = game(2); live(s); s.addPlayer(3, 'P3');
+      if (P(s, 3).alive || !P(s, 3).wait) bad('a player who joins while a round runs is on the floor at once');
+      round(s, 2); live(s); if (!P(s, 3).alive || s.one.round !== 2) bad('a player who joined during a round does not play the next');
+      s.removePlayer(2); s.tick(TICK);
+      if (s.one.stage !== OVER || last(s).winner !== 1) bad('when the last soldier of a side leaves, the round does not end for the other side');
+      live(s); if (P(s, 1).team === P(s, 3).team || s.one.round !== 3) bad('two players left on one side are not evened into one against one for the next round');
+      s = game(2); live(s); s.removePlayer(2); s.tick(TICK); go(s, ONE.over + ONE.freeze + 2);
+      if (s.one.stage !== FREEZE || s.one.round !== 2) bad('a round started against nobody');
+      said.push('who joins during a round plays the next; a side that is left alone has the round'); }
+    console.log('  ' + said.join('; '), process.exitCode ? '' : 'OK');
+  } finally { back(); }
+
+  // bots alone: five seeded matches on each match level with the fewest players it suits, where the sides are the
+  // hardest to find: both sides win rounds, and the clock ends few of them
+  const lines = [];
+  for (const level of Object.values(LEVELS)) {
+    if (level.training) continue;
+    const rec = recommendedPlayers(level), w = [0, 0, 0], by = { clock: 0, down: 0 }; let rounds = 0, mins = 0, unfinished = 0;
+    for (let i = 0; i < 5; i++) {
+      const back = seeded(20261212 + i * 7919);
+      const m = new GameSim({ level: level.id, mode: 'tdm', oneLife: true, fill: rec.min, skill: 'normal', selfPlay: true }, { send() {}, broadcast: (msg) => { if (msg.t === 'sab' && msg.ev === 'over') { rounds++; w[msg.winner]++; by[/^Time/.test(msg.why) ? 'clock' : 'down']++; } } });
+      m.balanceBots(0); m.one.reset();
+      let k = 0; for (; k < 20 * 60 * 45 && m.phase === 'play'; k++) m.tick(TICK);
+      back(); mins += k / 1200; if (m.phase === 'play') unfinished++;
+    }
+    const decided = w[1] + w[2], low = decided ? Math.min(w[1], w[2]) / decided : 0;
+    lines.push(`${level.name} with ${rec.min}: ${rounds} rounds, BLUE ${w[1]}, RED ${w[2]}, drawn ${w[0]}, ${by.clock} ended by the clock (${Math.round(by.clock / Math.max(1, rounds) * 100)}%), ${(mins / 5).toFixed(0)} min a match`);
+    if (unfinished) bad(level.name + ': ' + unfinished + ' of 5 matches of bots did not end in 45 minutes');
+    if (low < 0.3) bad(level.name + ': one side wins ' + Math.round(low * 100) + '% of the rounds that are won: 30% is the least');
+    if (by.clock * 4 > rounds) bad(level.name + ': the clock ends ' + by.clock + ' of ' + rounds + ' rounds: 1 in 4 is the most');
+  }
+  console.log('  bots alone, five matches a level: ' + lines.join(' · '));
+}
 // ---- a level of several floors (docs/sdlc/highrise-level/spec.md): the plan, the stairs, the bots, the edge, the bases
 // What the spec asks of each such level: the ways between each two floors, the openings in all, the share of the floor each storey has.
 // wide: between each two of the storeys one way is at least this wide, m, as bots walk it, and seen along: a way to fight on, not a pipe.
 // closed: nobody leaves the map over a floor's rim. ramp: of the bots' kills, the least that have the shooter or the one hit on a wide way.
 // open: how open each storey is at the least: the mean free line along it at chest height, m (scripts/storeys.mjs). Stacks and walls shorten it.
-const STOREY_NEEDS = { highrise: { ways: [5, 5, 2], openings: 6, share: 0.25, storeys: 3, players: 18, wide: 3.5, closed: true, ramp: 1, open: 8 } };
+// share: one number for every storey, or one for each. time: the share of the bots' time each storey has at the least (0.15
+// where none is given); some: floors the bots only have to come to. walks: false where the bases lie on different floors and
+// the walk to the middle of one of them says nothing: the eighty matches judge the bases. fall: the rim is open (not closed);
+// whoever leaves over it is down by a fall and it is nobody's point, tried at the cell nearest [x, z] going [dx, dz].
+const STOREY_NEEDS = {
+  highrise: { ways: [5, 5, 2], openings: 6, share: 0.25, storeys: 3, players: 18, wide: 3.5, closed: true, ramp: 1, open: 8 },
+  topside: { ways: [5, 2], openings: 4, share: [0.3, 0.4], storeys: 2, players: 10, time: 0.2, some: [2], walks: false, fall: { at: [16, 17.5], dir: [0, 1] } },      // docs/sdlc/topside-level/spec.md
+};
 for (const level of Object.values(LEVELS)) {
   const need = STOREY_NEEDS[level.id]; if (!level.floors || !need) continue;
   console.log('\n' + level.name + ': floors, ways, openings, the edge and the bases');
@@ -787,7 +935,7 @@ for (const level of Object.values(LEVELS)) {
   // the plan
   facts.between.forEach((p, i) => { if (p.ways.length < need.ways[i]) bad(p.ways.length + ' ways between the floors at ' + p.from + ' m and ' + p.to + ' m: ' + need.ways[i] + ' is the least'); });
   const openings = facts.between.reduce((n, p) => n + p.openings.length, 0); if (openings < need.openings) bad(openings + ' openings: ' + need.openings + ' is the least');
-  for (const s of facts.floors.slice(0, need.storeys)) if (s.share < need.share) bad('the floor at ' + s.y + ' m has ' + Math.round(s.share * 100) + '% of the floor: ' + need.share * 100 + '% is the least');
+  facts.floors.slice(0, need.storeys).forEach((s, i) => { const least = Array.isArray(need.share) ? need.share[i] : need.share; if (s.share < least) bad('the floor at ' + s.y + ' m has ' + Math.round(s.share * 100) + '% of the floor: ' + least * 100 + '% is the least'); });
   if (need.open) for (const s of facts.floors.slice(0, need.storeys)) if (s.sees < need.open) bad('the floor at ' + s.y + ' m is too closed: a free line of ' + s.sees.toFixed(1) + ' m on average, ' + need.open + ' m is the least');
   if (facts.edgy.length) bad(facts.edgy.length + ' spawn points within 2 m of a fall that kills');
   if (facts.seen.length) bad(facts.seen.length + ' pairs of spawn points of the two sides see each other');
@@ -797,7 +945,7 @@ for (const level of Object.values(LEVELS)) {
   if (need.wide) facts.between.slice(0, need.storeys - 1).forEach((p) => { if (!p.ways.some((w) => w.wide >= need.wide && w.sees)) bad('no way ' + need.wide + ' m wide or more between the floors at ' + p.from + ' m and ' + p.to + ' m: the widest is ' + Math.max(0, ...p.ways.map((w) => w.wide)).toFixed(1) + ' m'); });
   const onWide = (e) => wideWays.some((w) => e.y > w.a + 0.3 && e.y < w.b - 0.3 && e.x >= w.box.x0 && e.x <= w.box.x1 && e.z >= w.box.z0 && e.z <= w.box.z1);
   // the walks
-  if (Math.abs(facts.walks[0] - facts.walks[1]) > 2) bad('to the middle of the middle floor BLUE runs ' + facts.walks[0].toFixed(1) + ' s and RED ' + facts.walks[1].toFixed(1) + ' s: more than 2 s apart');
+  if (need.walks !== false && Math.abs(facts.walks[0] - facts.walks[1]) > 2) bad('to the middle of the middle floor BLUE runs ' + facts.walks[0].toFixed(1) + ' s and RED ' + facts.walks[1].toFixed(1) + ' s: more than 2 s apart');
 
   // the bots: ten minutes of deathmatch, bots alone
   { const back = seeded(20261209), kills = [], floorT = F.map(() => 0), still = new Map(); let total = 0, worst = 0, between = 0, ramp = 0;
@@ -820,7 +968,8 @@ for (const level of Object.values(LEVELS)) {
     const all = floorT.reduce((a, b) => a + b, 0), shares = floorT.map((v) => v / all);
     console.log('  bots, ' + need.players + ' of them for ten minutes: ' + total + ' kills, ' + between + ' of them between floors, ' + ramp + ' with the shooter or the one hit on a wide way; their time by floor ' + shares.map((v, i) => F[i] + ' m ' + Math.round(v * 100) + '%').join(', ') + '; the longest anyone stood still with nobody in sight ' + worst.toFixed(1) + ' s');
     if (total <= need.players) bad(total + ' kills in ten minutes with ' + need.players + ' bots');
-    for (let i = 0; i < need.storeys; i++) if (shares[i] < 0.15) bad('bots spend ' + Math.round(shares[i] * 100) + '% of their time on the floor at ' + F[i] + ' m: 15% is the least');
+    for (let i = 0; i < need.storeys; i++) if (shares[i] < (need.time ?? 0.15)) bad('bots spend ' + Math.round(shares[i] * 100) + '% of their time on the floor at ' + F[i] + ' m: ' + (need.time ?? 0.15) * 100 + '% is the least');
+    for (const i of need.some || []) if (!(floorT[i] > 0)) bad('no bot came to the floor at ' + F[i] + ' m in ten minutes');
     if (between * 10 < total) bad(between + ' of ' + total + ' kills are between floors: 1 in 10 is the least');      // it was 1 in 8 while the floors were closed in: with them open (D-149) there are more kills, and the more are on one floor
     if (need.ramp && ramp < need.ramp) bad(ramp + ' kills on a wide way in ten minutes: ' + need.ramp + ' is the least');
     if (worst > 10) bad('a bot stood still for ' + worst.toFixed(1) + ' s with nobody in sight'); }
@@ -828,7 +977,9 @@ for (const level of Object.values(LEVELS)) {
   // the rim: nobody leaves the map. At every face of every floor, and of the deck, a soldier who runs outwards and jumps
   // all the way is alive afterwards and stands no lower than the lowest floor: a net stands there. (A drop inside,
   // from one floor to the next, is no way out.)
-  { const s = mk({ level: level.id, mode: 'dm', fill: 1 }); s.addPlayer(1, 'T'); const e = s.ents.get(1), out = [];
+  // Where the rim is open (need.fall) it is the other way round: who leaves is down by a fall, at once and as nobody's
+  // point, and nobody is left alive below the lowest floor.
+  { const said = [], s = new GameSim({ level: level.id, mode: 'dm', fill: 1 }, { send() {}, broadcast: (m) => { if (m.t === 'kill') said.push(m); } }); s.addPlayer(1, 'T'); const e = s.ents.get(1), out = [], odd = []; let fell = 0;
     const cells = s.nav.open.map((k) => s.nav.center(k));
     const run = (c, dx, dz) => {
       const pos = { x: c.x, y: c.y + 0.02, z: c.z }, vel = { x: 0, y: 0, z: 0 }; let g = true; e.alive = true; e.hp = 100; e.x = c.x; e.y = pos.y; e.z = c.z;
@@ -836,7 +987,10 @@ for (const level of Object.values(LEVELS)) {
         const go = k < 3 * 60 ? 4.6 : 0; vel.x = dx * go; vel.z = dz * go; if (g && go) vel.y = 6.6; vel.y -= 20 / 60;
         g = s.world.moveCharacter(pos, vel, 1 / 60, PLAYER.height, g).grounded; s.handle(1, { t: 'st', p: [pos.x, pos.y, pos.z], yw: 0, pt: 0, f: 0, w: 'carbine' }); if (k % 3 === 0) s.tick(TICK);
       }
-      if (!e.alive || pos.y < F[0] - 0.5) out.push(`from (${c.x.toFixed(1)}, ${c.z.toFixed(1)}) at ${c.y.toFixed(0)} m towards ${dx ? (dx > 0 ? 'east' : 'west') : dz > 0 ? 'south' : 'north'}`);
+      const where = `from (${c.x.toFixed(1)}, ${c.z.toFixed(1)}) at ${c.y.toFixed(0)} m towards ${dx ? (dx > 0 ? 'east' : 'west') : dz > 0 ? 'south' : 'north'}`, last = said.pop(); said.length = 0;
+      if (!e.alive || pos.y < F[0] - 0.5) out.push(where);
+      if (!e.alive && last && last.w === 'fall' && last.by === e.id && last.k === 0) fell++; else if (!e.alive || pos.y < F[0] - 0.5) odd.push(where + (e.alive ? ': alive below the lowest floor' : ': down, and not by a fall that is nobody\'s point'));
+      return !e.alive;
     };
     let walks = 0;
     for (const fy of F) {
@@ -846,7 +1000,15 @@ for (const level of Object.values(LEVELS)) {
         for (const c of new Set([rim[0], rim[Math.floor(rim.length / 4)], rim[Math.floor(rim.length / 2)], rim[Math.floor(rim.length * 3 / 4)], rim[rim.length - 1]])) { run(c, dx, dz); walks++; }
       }
     }
-    console.log('  the rim: ' + walks + ' runs outwards with jumps, from every face of every floor: ' + (out.length ? out.length + ' leave the map: ' + out.slice(0, 4).join('; ') : 'nobody leaves the map'));
+    if (need.fall) {
+      const [fx, fz] = need.fall.at, [dx, dz] = need.fall.dir, low = cells.filter((c) => Math.abs(c.y - F[0]) <= 0.3), c = low.reduce((b, q) => (Math.hypot(q.x - fx, q.z - fz) < Math.hypot(b.x - fx, b.z - fz) ? q : b)), before = out.length;
+      const down = run(c, dx, dz); walks++; out.length = before;      // this one is meant to leave
+      const points = [...s.ents.values()].reduce((n, q) => n + q.kills, 0);
+      console.log('  the rim, open: ' + walks + ' runs outwards with jumps, from every face of every floor and off the open edge at (' + c.x.toFixed(1) + ', ' + c.z.toFixed(1) + '): ' + fell + ' down by a fall, ' + points + ' points given for them, ' + odd.length + ' that end otherwise' + (odd.length ? ': ' + odd.slice(0, 4).join('; ') : ''));
+      if (!down) bad('a soldier who walks off the open edge at (' + c.x.toFixed(1) + ', ' + c.z.toFixed(1) + ') is not down');
+      if (odd.length) bad(odd.length + ' runs over the rim end otherwise than down by a fall: ' + odd.slice(0, 4).join('; '));
+      if (points) bad(points + ' points given for falls');
+    } else console.log('  the rim: ' + walks + ' runs outwards with jumps, from every face of every floor: ' + (out.length ? out.length + ' leave the map: ' + out.slice(0, 4).join('; ') : 'nobody leaves the map'));
     if (need.closed && out.length) bad(out.length + ' places where a soldier who runs and jumps outwards leaves the map: ' + out.slice(0, 4).join('; ')); }
 
   // the bases: eighty matches of capture the flag, bots alone. BLUE starts every one of them at the lower base.

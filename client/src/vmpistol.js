@@ -9,7 +9,7 @@ import { H } from './vmparts.js';
 export const P9 = {
   boreY: 0.076,
   sightY: 0.0978,                 // top of the sights
-  muzzle: [0, 0.076, -0.346],     // the silencer's front; the barrel ends at -0.184
+  muzzle: [0, 0.076, -0.346],     // the silencer's front; the barrel, fixed to the frame, ends at -0.184
   can: [0.197, 0.3445, 0.0165],   // the silencer: from, to (m forward of the grip) and radius
   eject: [0.02, 0.09, -0.06],
   slideTravel: 0.034,
@@ -40,6 +40,11 @@ export function buildPistol(mat) {
   B.add(FIN.white, cyl(0.0012, 0.0005, 8, 0.0001), -0.0166, 0.0635, -0.02, 0, H, 0); B.add(FIN.red, cyl(0.0012, 0.0005, 8, 0.0001), -0.0166, 0.0635, -0.027, 0, H, 0);
   B.both(PH, () => rbox(0.0026, 0.008, 0.014, 0.001), 0.0142, 0.009, 0.031, 0.25);                                                                // ambidextrous magazine release
   B.both(FIN.steel, () => cyl(0.0026, 0.0012, 10, 0.0003), 0.0162, 0.054, 0.078, 0, H, 0);                                                        // takedown pin
+  // the barrel and the recoil spring's guide rod stay with the frame: inside the slide when it is shut, and what joins the
+  // silencer to the pistol when it is back (irontide-or1: the slide carried the only piece of barrel there was back with
+  // it, and the silencer hung in the air). Slimmer than the slide's muzzle ring, which runs back over the barrel.
+  { const barrel = revolve([[0.03, 0.0001], [0.03, 0.0066], [0.1845, 0.0066], [0.1845, 0.0001]], 16); barrel.translate(0, BY, 0); B.add(FIN.chrome, barrel);
+    const rod = revolve([[0.06, 0.0001], [0.06, 0.0026], [0.1755, 0.0026], [0.1755, 0.0001]], 10); rod.translate(0, 0.0672, 0); B.add(FIN.steel, rod); }
   // the silencer: a threaded sleeve on the barrel, then the can with a knurled rear cap and two rings near its mouth.
   // It is part of the frame group, so it stays put while the slide runs back.
   { const [c0, c1, cr] = P9.can, ring = (f, w, r = cr + 0.0003) => { const m = revolve([[f, r - 0.0008], [f, r], [f + w, r], [f + w, r - 0.0008]], 20); m.translate(0, BY, 0); return m; };

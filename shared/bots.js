@@ -151,7 +151,7 @@ export function botThink(sim, e, dt, now) {
   const hold = ai.mode === 'hold';
   // A mode with jobs (capture the flag, Sabotage) says where this bot is wanted. With `press` it keeps going there while
   // it shoots at whoever it sees; with `keep` it does not leave its way to look where it last saw someone.
-  const game = sim.ctf || sim.sab;
+  const game = sim.ctf || sim.sab || (sim.one?.orders ? sim.one : null);      // One life gives orders only in a round's last seconds
   if (game && now >= ai.orderAt) { const o = game.order(e); if (o.key !== ai.order?.key) { ai.path = null; ai.goal = null; } ai.order = o; ai.orderAt = now + rnd(0.3, 0.5); }
   const order = game ? ai.order : null, press = !!order?.press;
   // `use`: a spot to stand on and hold Interact (to set a charge, to disarm one), as a player does. It holds while no
@@ -271,7 +271,7 @@ export function botThink(sim, e, dt, now) {
   const res = world.moveCharacter(pos, vel, dt, PLAYER.height, e.grounded);
   e.x = pos.x; e.y = pos.y; e.z = pos.z; e.vx = vel.x; e.vy = vel.y; e.vz = vel.z; e.grounded = res.grounded;
   const sp = Math.hypot(e.vx, e.vz);
-  e.flags = (sp > 0.6 ? 2 : 0) | (sp > 3.8 ? 4 : 0);
+  e.flags = (sp > 0.6 ? 2 : 0) | (sp > 3.8 ? 4 : 0) | (e.ai.visible ? 16 : 0);      // 16, sights up: he has someone in sight, and the others see his rifle come up
   if (e.y < world.killY) { const n = nav.center(nav.nearest(e.x, e.z)); e.x = n.x; e.z = n.z; e.y = n.y + 0.05; e.vy = 0; }
 
   // stuck detection

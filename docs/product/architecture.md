@@ -29,6 +29,14 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   hit. The server refuses only what cannot be (`humanFire`) and logs a client that looks odd. Bots' shots are
   decided in the sim against three upright volumes. A bullet is instant and straight: it hits in the frame it is
   fired, with no flight time and no drop (D-113 keeps it so for now).
+  A shot that passes through an arm into the body counts as the body, as one into the head always counted as the
+  head (D-184): an aiming soldier's forearms are before his chest.
+- **A soldier as the others see him** (`client/src/characters.js`). Legs, spine and head come from three animations
+  (standing, walking, running). The rifle is not carried by a hand: it is placed in the soldier's own frame in one
+  of three holds, at aim, ready, or carried at a run (`HOLD`), and both arms are bent to reach it. Which hold comes
+  from the state flags every client already gets: he fired, has his sights up (bit 16; a bot sets it while it has
+  someone in sight), slides or runs. The flash and tracer of his shot start at that rifle's muzzle. A lean bends
+  him (`LEAN_POSE`); a death hands the bones to the ragdoll.
 - **Levels are data** (`shared/levels/`). What a player can touch is a solid; `dressing` is looks only, built by the
   client.
 - **The client** renders and plays sound; it holds no rules. Sound is synthesised, weapons are modelled in code,
@@ -46,6 +54,12 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   (`shared/blast.js`), written for the charge and for anything else that goes off. The client draws what the class
   says (`flags.js`, `charge.js`) and holds none of its rules; a player who is down in Sabotage is given the view from
   behind a soldier of their side.
+- **Rounds** are a class of their own, `Rounds` (`shared/rounds.js`): the start in which nobody moves, the life
+  that lasts a round, the pause after it, the bases that swap and the sides evened before each. `Sabotage` extends
+  it with the charge, the sites and the jobs; `OneLife` (`shared/onelife.js`), held while team deathmatch was opened
+  with the setting One life, extends it with nothing but how a round ends: a side all down, or the numbers when the
+  time is up, and a drawn round when they are equal. The sim asks `rounds` for everything the two share. A match of
+  rounds has no match clock, and its score is rounds won.
 - **A match option** is one class beside the sim as well: `Goods` (`shared/goods.js`), held while a match was opened
   with dangerous goods, in any mode but a mission. Which props are hazards is said in the prop catalogue
   (`shared/props.js`). With the option a hazard's box in the collision world says which hazard it is, so a bullet that

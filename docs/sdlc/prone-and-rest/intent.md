@@ -1,7 +1,9 @@
 # Lying down and resting a weapon: intent
 
-status: draft. The grill's first round is answered (2026-12-02, D-108 to D-110). Open in the second: the numbers
-(**Q11**) and the machine gun in a crouch (**Q12**). Frozen once the owner accepts it · bead irontide-016
+status: split 2026-12-07 on the owner's word (D-172) into [resting a weapon](../rest-weapon/intent.md) and
+[lying down](../lying-down/intent.md), never accepted as one; kept as history with its `numbers.md`, and not
+edited again. Before the split: a draft, the grill's first round answered (2026-12-02, D-108 to D-110), open in
+the second the numbers (**Q11**) and the machine gun in a crouch (**Q12**) · beads irontide-t34, irontide-016
 
 ## Problem
 

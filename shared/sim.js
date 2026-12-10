@@ -7,6 +7,7 @@ import { levelColliders } from './props.js';
 import { LEVELS, DEFAULT_LEVEL } from './levels/index.js';
 import { botThink, botAlert, makeAI, BOT_NAMES, skillOf } from './bots.js';
 import { Sabotage, SAB } from './sabotage.js';
+import { OneLife, ONE } from './onelife.js';
 import { crewFor } from './crews.js';
 import { Flags, CTF } from './ctf.js';
 import { Goods } from './goods.js';
@@ -17,7 +18,7 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 
 export class GameSim {
-  /** opts: {level, mode:'dm'|'tdm'|'ctf'|'sab'|'campaign', fill, skill, scoreLimit, timeLimit, goods}; out: {send(id,msg), broadcast(msg, exceptId)} */
+  /** opts: {level, mode:'dm'|'tdm'|'ctf'|'sab'|'campaign', fill, skill, scoreLimit, timeLimit, goods, oneLife, round}; out: {send(id,msg), broadcast(msg, exceptId)} */
   constructor(opts, out) {
     this.opts = { level: DEFAULT_LEVEL, mode: 'dm', fill: 8, skill: 'normal', timeLimit: 600, ...opts };
     this.level = LEVELS[this.opts.level] || LEVELS[DEFAULT_LEVEL];
@@ -27,7 +28,8 @@ export class GameSim {
     if (this.mode === 'sab' && !this.level.sites) this.mode = this.opts.mode = 'tdm';      // a level without sites for the charge
     this.teams = this.mode === 'tdm' || this.mode === 'ctf' || this.mode === 'sab';      // two sides, each with its own spawn points and a score
     this.opts.level = this.level.id;
-    this.opts.scoreLimit ??= this.mode === 'ctf' ? CTF.caps : this.mode === 'sab' ? SAB.win : this.mode === 'tdm' ? 50 : 25;
+    this.opts.oneLife = !!this.opts.oneLife && this.mode === 'tdm';      // One life: a setting of team deathmatch only (Sabotage is one life always)
+    this.opts.scoreLimit ??= this.mode === 'ctf' ? CTF.caps : this.mode === 'sab' ? SAB.win : this.opts.oneLife ? ONE.win : this.mode === 'tdm' ? 50 : 25;
     this.opts.goods = !!this.opts.goods && this.mode !== 'campaign';      // dangerous goods: a match option; a mission and the training range never have it
     this.out = out;
     this.world = new World(levelColliders(this.level, this.opts.goods), this.level.killY);      // below its killY a fall kills: the level's own, or the world's (-1.2 m)
@@ -41,6 +43,8 @@ export class GameSim {
     this.camp = null;
     this.ctf = this.mode === 'ctf' ? new Flags(this) : null;
     this.sab = this.mode === 'sab' ? new Sabotage(this) : null;      // plant and defuse: rounds, one life a round, a charge and two sites
+    this.one = this.opts.oneLife ? new OneLife(this) : null;         // team deathmatch with the setting One life: the rounds alone
+    this.rounds = this.sab || this.one;                              // a match played in rounds (shared/rounds.js), whichever of the two
     this.goods = this.opts.goods ? new Goods(this) : null;      // the level's hazards, which go off when shot (shared/goods.js)
     if (this.mode === 'campaign') this.camp = { stage: -1, prog: 0, t: 0, wave: 0, score: 0, checkpoint: this.level.campaign.start, sendAt: 0, started: false };
   }
@@ -53,9 +57,9 @@ export class GameSim {
   status() {
     const names = []; let bots = 0, lead = 0;
     for (const e of this.ents.values()) { if (!e.bot) names.push(e.name); else if (!this.camp) bots++; lead = Math.max(lead, e.kills); }      // a mission's bots are the enemy, not players
-    const s = { mode: this.mode, level: this.level.id, names, bots, phase: this.phase, goods: !!this.goods };      // goods: played with dangerous goods
+    const s = { mode: this.mode, level: this.level.id, names, bots, phase: this.phase, goods: !!this.goods, oneLife: !!this.one };      // goods: played with dangerous goods; oneLife: team deathmatch in rounds
     if (this.camp) return { ...s, stage: Math.min(this.camp.stage + 1, this.level.campaign.stages.length), stages: this.level.campaign.stages.length };
-    if (this.sab) return { ...s, round: this.sab.round, score: this.sab.won.slice(1), limit: SAB.win };      // no match clock: the rounds won
+    if (this.rounds) return { ...s, round: this.rounds.round, score: this.rounds.won.slice(1), limit: this.rounds.rules.win };      // no match clock: the rounds won
     return { ...s, left: Math.max(0, Math.ceil(this.timeLeft)), score: this.teams ? this.teamScore.slice(1) : lead, limit: this.opts.scoreLimit };
   }
 
@@ -84,22 +88,22 @@ export class GameSim {
     this.out.send(id, {
       t: 'hi', id, level: this.level.id, mode: this.mode, opts: this.opts,
       ents: [...this.ents.values()].map((x) => this.info(x)),
-      pickups: this.pickups.map((p) => p.on), match: this.matchMsg(), flags: this.ctf?.state(), sab: this.sab?.state(), goods: this.goods?.state(),
+      pickups: this.pickups.map((p) => p.on), match: this.matchMsg(), flags: this.ctf?.state(), sab: this.rounds?.state(), goods: this.goods?.state(),
     });
     this.out.broadcast({ t: 'join', e: this.info(e) }, id);
-    if (this.sab && first) this.sab.reset();               // the first player of a room: its match begins now, with them in it
+    if (this.rounds && first) this.rounds.reset();         // the first player of a room: its match begins now, with them in it
     else this.enter(e);
     if (this.camp && !this.camp.started) { this.camp.started = true; this.advance(); }
     else if (this.camp) this.sendObjective(id);
     return true;
   }
-  /** A soldier comes onto the floor: at once, or in Sabotage, who comes during a round watches it and plays the next. */
+  /** A soldier comes onto the floor: at once, or in a match of rounds, who comes during a round watches it and plays the next. */
   enter(e, at) {
-    if (this.sab && !this.sab.frozen) { e.alive = false; e.wait = true; e.respawnAt = Infinity; return; }
+    if (this.rounds && !this.rounds.frozen) { e.alive = false; e.wait = true; e.respawnAt = Infinity; return; }
     this.spawn(e, at);
   }
   removePlayer(id) {
-    const gone = this.ents.get(id); if (gone) this.sab?.leaves(gone);
+    const gone = this.ents.get(id); if (gone) this.rounds?.leaves(gone);
     if (!this.ents.delete(id)) return;
     this.out.broadcast({ t: 'left', id });
     this.balanceBots(0);
@@ -110,7 +114,7 @@ export class GameSim {
     const humans = this.humans() + incoming;
     const want = Math.max(0, Math.min(MAX_PLAYERS, this.opts.fill) - humans);
     const bots = [...this.ents.values()].filter((e) => e.bot);
-    for (let i = bots.length; i > want; i--) { const b = bots[i - 1]; this.sab?.leaves(b); this.ents.delete(b.id); this.out.broadcast({ t: 'left', id: b.id }); }
+    for (let i = bots.length; i > want; i--) { const b = bots[i - 1]; this.rounds?.leaves(b); this.ents.delete(b.id); this.out.broadcast({ t: 'left', id: b.id }); }
     for (let i = bots.length; i < want; i++) this.addBot();
   }
   /** Every bot of the match gets this skill at once, and so does each one that joins later (a name, or a coach level: skillAt in bots.js). */
@@ -140,7 +144,7 @@ export class GameSim {
     if (this.camp) return this.camp.checkpoint;
     const S = this.level.spawns;
     // a side's own end of the level; in a mode with bases (flags, sites) its base, where the level says one apart from that
-    const own = this.base(e.team), based = (this.ctf || this.sab) && S.base1 ? [null, S.base1, S.base2] : [null, S.team1, S.team2];
+    const own = this.base(e.team), based = (this.ctf || this.rounds) && S.base1 ? [null, S.base1, S.base2] : [null, S.team1, S.team2];
     const list = this.teams ? based[own] : S.dm;
     const scored = list.map((s) => {
       let md = 60, near = 0;
@@ -192,7 +196,7 @@ export class GameSim {
         if (!e.alive || !Array.isArray(m.p)) return;
         const [x, y, z] = m.p;
         if (![x, y, z, m.yw, m.pt].every(Number.isFinite)) return;
-        if (this.sab?.frozen) { e.yaw = m.yw; e.pitch = m.pt; e.flags = m.f | 0; break; }      // the start of a round: they look about, and stand where they were put
+        if (this.rounds?.frozen) { e.yaw = m.yw; e.pitch = m.pt; e.flags = m.f | 0; break; }      // the start of a round: they look about, and stand where they were put
         const b = this.level.bounds;
         e.vx = (x - e.x) / TICK * 0.5 + e.vx * 0.5; e.vz = (z - e.z) / TICK * 0.5 + e.vz * 0.5;
         e.x = Math.max(b.minX - 3, Math.min(b.maxX + 3, x)); e.y = Math.max(-5, Math.min(40, y)); e.z = Math.max(b.minZ - 3, Math.min(b.maxZ + 3, z));
@@ -218,7 +222,7 @@ export class GameSim {
    */
   humanFire(e, m) {
     const w = WEAPONS[m.w];
-    if (!w || this.phase !== 'play' || (this.sab && !this.sab.live)) return;
+    if (!w || this.phase !== 'play' || (this.rounds && !this.rounds.live)) return;
     if (!e.alive) { this.odd(e, 'dead', m); return; }                // on its way when the shooter was killed
     // Rate. A link that stalls delivers a second of honest fire in one bunch, and this clock moves in 50 ms ticks, so the
     // time between two shots says little. Two accounts instead. `credit` fills at the weapon's rate and holds a second's
@@ -298,7 +302,7 @@ export class GameSim {
   }
   /** by: who did it, or null for nobody's account (a blast that hurts its own side). from: where it came from, [x, y, z], when that is not where `by` stands. */
   damage(t, by, amt, zone, weapon, from) {
-    if (!t.alive || this.phase !== 'play' || (this.sab && !this.sab.live)) return;      // in Sabotage nobody is hurt before a round runs or after it is decided
+    if (!t.alive || this.phase !== 'play' || (this.rounds && !this.rounds.live)) return;      // in a match of rounds nobody is hurt before a round runs or after it is decided
     t.hp -= amt; t.lastHurt = this.time;
     const at = from || [by.x, by.y, by.z], msg = { t: 'dmg', id: t.id, by: by ? by.id : t.id, amt, zone, hp: Math.max(0, t.hp), from: at.map(r2), kill: t.hp <= 0 };
     if (!t.bot) this.out.send(t.id, msg);
@@ -308,13 +312,13 @@ export class GameSim {
   }
   kill(t, by, weapon, hs) {
     t.alive = false; t.hp = 0; t.deaths++; t.fireQ.length = 0;
-    t.respawnAt = this.sab ? Infinity : this.time + (t.home ? 2 : this.camp ? 4 : 3);      // in Sabotage a life lasts the round
+    t.respawnAt = this.rounds ? Infinity : this.time + (t.home ? 2 : this.camp ? 4 : 3);      // in a match of rounds a life lasts the round
     if (this.camp && t.home) { const st = this.level.campaign.stages[this.camp.stage]; if (st?.type === 'score' && (!st.line || st.line === t.line)) this.camp.score++; }
-    if (by && by !== t) { by.kills++; if (by.team && !this.ctf && !this.sab) this.teamScore[by.team]++; }      // capture the flag scores captures and Sabotage rounds, not kills
+    if (by && by !== t) { by.kills++; if (by.team && !this.ctf && !this.rounds) this.teamScore[by.team]++; }      // capture the flag scores captures and a match of rounds its rounds, not kills
     if (t.temp) t.gone = this.time + 10;
     this.out.broadcast({ t: 'kill', id: t.id, by: by ? by.id : t.id, w: weapon, hs: !!hs, k: by ? by.kills : 0, d: t.deaths, ts: this.teamScore });
     if (this.camp || this.phase !== 'play') return;
-    const top = this.ctf || this.sab ? 0 : this.teams ? Math.max(this.teamScore[1], this.teamScore[2]) : by ? by.kills : 0;
+    const top = this.ctf || this.rounds ? 0 : this.teams ? Math.max(this.teamScore[1], this.teamScore[2]) : by ? by.kills : 0;
     if (top >= this.opts.scoreLimit) this.endMatch();
   }
   endMatch() {
@@ -327,17 +331,17 @@ export class GameSim {
       if (this.teams) winner = this.teamScore[1] === this.teamScore[2] ? 'Draw' : this.teamScore[1] > this.teamScore[2] ? 'BLUE team' : 'RED team';
       else { let b = null; for (const e of this.ents.values()) if (!b || e.kills > b.kills) b = e; winner = b ? b.name : null; }
     }
-    return { t: 'match', phase: this.phase, left: Math.ceil(this.sab ? this.sab.left : this.timeLeft), ts: this.teamScore, limit: this.opts.scoreLimit, winner };
+    return { t: 'match', phase: this.phase, left: Math.ceil(this.rounds ? this.rounds.left : this.timeLeft), ts: this.teamScore, limit: this.opts.scoreLimit, winner };
   }
   restart() {
     this.phase = 'play'; this.timeLeft = this.opts.timeLimit; this.teamScore = [0, 0, 0];
     this.goods?.reset();
     if (this.level.swapSides) { this.swapped = !this.swapped; this.ctf?.place(); }
-    if (this.sab) {                                        // a new match of rounds: Sabotage places everyone itself
+    if (this.rounds) {                                     // a new match of rounds: they place everyone themselves
       for (const e of this.ents.values()) { e.kills = 0; e.deaths = 0; e.caps = 0; e.sets = 0; e.disarms = 0; }
       for (const p of this.pickups) p.on = true;
       this.out.broadcast({ t: 'reset', pickups: this.pickups.map((p) => p.on) });
-      this.sab.reset(); this.out.broadcast(this.matchMsg());
+      this.rounds.reset(); this.out.broadcast(this.matchMsg());
       return;
     }
     for (const e of this.ents.values()) { e.kills = 0; e.deaths = 0; e.caps = 0; e.alive = false; }      // everyone leaves the floor first, then is placed again
@@ -406,7 +410,7 @@ export class GameSim {
     this.time += dt; this.tickN++;
     const now = this.time;
     if (this.phase === 'end') { if (now >= this.endAt) this.restart(); }
-    else if (!this.camp && !this.sab && this.humans() > 0) {      // Sabotage has no match clock: its rounds have one
+    else if (!this.camp && !this.rounds && this.humans() > 0) {      // a match of rounds has no match clock: its rounds have one
       this.timeLeft -= dt;
       if (this.timeLeft <= 0) this.endMatch();
       else if (this.tickN % 20 === 0) this.out.broadcast(this.matchMsg());
@@ -418,7 +422,7 @@ export class GameSim {
         continue;
       }
       if (e.hp < 100 && now - e.lastHurt > 5) e.hp = Math.min(100, e.hp + 22 * dt);
-      if (e.bot) { if (this.phase === 'play' && (!this.sab || this.sab.live)) botThink(this, e, dt, now); }
+      if (e.bot) { if (this.phase === 'play' && (!this.rounds || this.rounds.live)) botThink(this, e, dt, now); }
       else if (e.y < this.world.killY) this.kill(e, null, 'fall', false);
       else while (e.fireQ.length && this.phase === 'play' && this.pace(e, e.fireQ[0].rate)) this.fireShot(e, e.fireQ.shift());      // shots that arrived in a bunch go out in turn
     }
@@ -435,7 +439,7 @@ export class GameSim {
     }
     if (this.camp) this.tickCampaign(dt);
     if (this.ctf && this.phase === 'play') this.ctf.tick(now);
-    if (this.sab && this.phase === 'play' && (this.humans() > 0 || this.opts.selfPlay)) this.sab.tick(now, dt);
+    if (this.rounds && this.phase === 'play' && (this.humans() > 0 || this.opts.selfPlay)) this.rounds.tick(now, dt);
     if (this.goods && this.phase === 'play') this.goods.tick(now);
     // snapshot
     const s = [];

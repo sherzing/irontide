@@ -69,9 +69,13 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   play a short scripted match against it.
 - **A release names `HEAD`.** `scripts/package.mjs` labels the build with `HEAD`'s commit, and adds `+changes` when
   the tree is not clean. Where the worktree cannot be put on `main`, pack from a second checkout:
-  `git worktree add --detach <folder> origin/main`, link `node_modules` into it, make `<folder>/public` and copy
+  `git worktree add --detach <folder> origin/main`, run `npm ci` in it, make `<folder>/public` and copy
   `public/assets` into it (a link there would be packed as a link), `npm --prefix <folder> run package`, install
   from `<folder>/release/`, then `git worktree remove --force <folder>`.
+- **A release packs what is installed.** `scripts/package.mjs` copies `ws` out of `node_modules`, whatever version
+  lies there. After a change to `package-lock.json`, pack from a folder where `npm ci` ran: a linked, older install
+  ships the older `ws`. `curl -s localhost:<port>/version` does not tell; `<folder>/app/node_modules/ws/package.json`
+  does.
 
 ## CI
 
@@ -96,7 +100,10 @@ needs neither a browser nor the assets goes into the workflow too.
   are not to be believed until it is gone.
 - **Scripting a match.** `?auto=dm|tdm|ctf|sab|campaign|range|multi` skips the menu. `window.__irontide` exposes `game`, `engine`,
   `settings` and `chars`. `game.debugInput = { yaw, pitch, keys: ['KeyW'], fire, ads }` plays for you; its `keys` are
-  the codes of the default keys, whatever the player has bound.
+  the codes of the default keys, whatever the player has bound. `auto=multi` opens its room with the mode the menu
+  last held (team deathmatch in a new browser) and takes only `level` and `goods` from the address: to check a room
+  of another mode on a server, join it with a WebSocket client as `scripts/net-test.mjs` does, and read the server's
+  log for the mode that ran.
 - **Controls.** What a key or a mouse button does is the player's choice: `client/src/binds.js` holds the actions
   and their defaults, the Controls panel (`client/src/bindui.js`) changes them. The game asks for an action
   (`game.act('reload')`), never for a key, and a text that names a key carries a mark (`{reload}`, `{use}`, a weapon's
@@ -231,6 +238,14 @@ needs neither a browser nor the assets goes into the workflow too.
   the attackers won: after a change to a bot, a weapon or a site, read that line. On screen: `node scripts/ui-shot.mjs
   out http://localhost:<port> sab` plays a round from its start to the blast and watches the next. A match in the page
   is `game.net.sim`: a script puts the player where a picture needs them (`sim.sab`).
+- **Rounds** (`shared/rounds.js`) are what Sabotage and One life share: the freeze, a life that lasts the round,
+  the pause after it, the bases that swap, the sides evened. A mode of rounds extends `Rounds`, ends a round with
+  `end(team, why)` (team 0: drawn) and is what the sim calls `sim.rounds`; ask `sim.rounds` for what holds in both
+  and `sim.sab` or `sim.one` for what one of them has alone. Both speak to the client in `sab` messages, and the
+  client keeps either as `game.sab` (`game.sab.one` says which). **One life** (`shared/onelife.js`, `ONE`) is team
+  deathmatch with the setting `oneLife`: no jobs, and its bots take orders only in a round's last seconds. sim-test
+  plays five matches of bots alone on each level with the fewest players it suits and prints who won and how many
+  rounds the clock ended. On screen: `node scripts/ui-shot.mjs out http://localhost:<port> onelife` (`LEVEL=<id>`).
 - **Dangerous goods** (`shared/goods.js`) is a match option, `opts.goods`, never a mission's. Which props are hazards
   is `hazard` in `PROP_DEFS` (`shared/props.js`); `levelHazards(level)` lists a level's, and a hazard's number in that
   list is how the sim and a client name it to each other. With the option the world is built from
@@ -262,7 +277,9 @@ needs neither a browser nor the assets goes into the workflow too.
   sim-test anew, and two of its checks rest on few matches: one bot match a level (a bot that stands still beside
   the grid while it sees someone trips it now and then; floor-test plays a hundred) and ten Sabotage matches a
   level (the attackers' share swings by six points either way; forty matches say what a change did).
-- **Storeys.** A level of several floors lists their heights as `floors` (Highrise, `shared/levels/highrise.js`).
+- **Storeys.** A level of several floors lists their heights as `floors` (Highrise, `shared/levels/highrise.js`;
+  Topside, `shared/levels/topside.js`, built with the slab, rail, screen and grating of `shared/levels/storeys.js`).
+  What sim-test asks of each is one line of `STOREY_NEEDS` in `scripts/sim-test.mjs`.
   `node scripts/storeys.mjs <level>` counts what its plan gives: the floor of each storey, the ways and openings
   between each two, how open each floor is (the mean free line along it at chest height: a stack or a wall
   shortens it, and sim-test holds Highrise to 8 m), spawn points beside a fall that kills, and **traps**: places where a soldier fits and the grid
@@ -277,7 +294,30 @@ needs neither a browser nor the assets goes into the workflow too.
   stair's side with one screen as high as its head, never with a rail that follows its steps. `level-map` draws one plan a floor, `level-lines` the
   longest line on each floor and between floors. Whoever is above is quicker down than the other is up: a base on
   an upper floor wins more flags, and the plan has to give that back (D-143).
-  The net nobody leaves the map over (`net` in the level) is one solid with `visible: false` and cords drawn with
+- **Stairs and the bots' grid.** The grid's cells are half a metre (`shared/nav.js`), and a flight is a way only if a
+  bot finds a cell on its first steps. Three things keep a flight out of the grid without a word: a first step of
+  exactly 0.3 m (neither ground nor a floor above it: give a flight thirteen steps, not twelve, for 3.6 m); a foot
+  that lies so that the first cell is more than 0.75 m up (put the foot's edge 0.1 m before a cell's middle, as
+  `FOOT` in `shared/levels/topside.js`); and less than 1 m clear between what closes its sides (a rail with `over`
+  bulges 0.29 m into the stair: put walls and screens outside the flight's width). `node scripts/storeys.mjs
+  <level>` counts the ways; a flight that is missing there is one of the three.
+- **Grating** (`grating` in `shared/levels/storeys.js`) is a floor one sees and shoots through, and so do the bots: a
+  blast goes through it too, so a hazard under a bay counts against the spawn points above. It is drawn bar by bar
+  (`client/src/dressing-rig.js`), because the `grid` texture is opaque. Between two floors that share few openings
+  it is what makes one fight of them: Topside's four bays took the kills between its two large floors from 6 of
+  219 to 130 of 1250.
+- **Platform.** Topside's scenery is the platform set (`client/src/dressing-rig.js`), and it fills the blocks the
+  plan was played with. A block that is a house is `house(...)` in `shared/levels/topside.js`: the solid drawn as
+  sheet, and `rigHouse` lays doors, vents, glass and names on its faces (lists of `[face, along, ...]`, faces
+  `n`, `e`, `s`, `w`). What a builder draws whole is a solid with `visible: false`: the drill string under
+  `riser`, a pipe rack under `pipeRack`, a `manifold`. `storeyKit(kit, { rail, screen })` gives every rail and
+  screen of the level its look. A flight that stands free takes `treads` with `sides`: a stair's own flanks are
+  plate pulled long and read as brick through a mesh. On a floor in low sun `paint` shines white as snow;
+  `painted` stays dull. Nothing drawn comes within a stride of a rail at a floor's height: what looks like a
+  place to step to is a solid, or it is not there. And the looks move no solid:
+  `node scripts/solids.mjs <level> vs=<a copy of the repo before the change>` prints `same`
+  (`git archive <commit> shared | tar -x -C <folder>` makes the copy).
+- **Nets.** The net nobody leaves the map over (`net` in the level) is one solid with `visible: false` and cords drawn with
   `collide: false`: the sky and the daylight come through. To the grid it is a wall, where a rail is not: what
   stood 1.2 m from a rail now leaves a strip no bot walks, and `storeys.mjs` names it. `storeys.mjs` also gives each
   way's width as bots walk it (a ramp built 5 m wide reads 5.0; a stair 1.4 m wide 1.5). The grid keeps a place to
@@ -336,6 +376,12 @@ needs neither a browser nor the assets goes into the workflow too.
   browser, with `npx vite --port 5177`: `node scripts/aim-lab.mjs volumes out.jpg` paints what a shot hits over
   the soldier, `sights out.png` shows each sight against the screen's centre, `lag` measures a shot trailing a
   turning view (0 is right).
+- **Rifle.** A soldier the others see does not carry his rifle in a swinging hand: it is placed before his right
+  shoulder in one of three holds (at aim, ready, carried at a run; `HOLD` in `client/src/characters.js`) and both arms
+  are bent to reach it. A bot shows "sights up" (bit 16 of the state flags) while it has someone in sight. A shot
+  through an arm into the body is a body shot. With `npx vite --port 5177`: `node scripts/aim-lab.mjs rifle out.jpg`
+  shows each hold from three sides and fails when the rifle of a soldier with his sights up is more than 3° off his
+  view or a hand does not reach it. A change to a hold moves the arms' hit volumes: look at `volumes` too.
 - **Lean.** Q and E move a player's view to the side (`LEAN` in `shared/collision.js`) and bend the soldier the
   others see (`LEAN_POSE` in `client/src/characters.js`); the lean travels in the state flags (`leanBits`). His head
   must be where the leaning view is, or a player shoots from where nobody can hit him. With `npx vite --port 5177`:
@@ -405,6 +451,11 @@ needs neither a browser nor the assets goes into the workflow too.
 - **Installer.** `install.sh` is POSIX `sh` (it runs under dash and BusyBox) and holds no list of valid settings:
   it asks the release's own server with `--check`. An installed copy runs the `install.sh` packed inside it, so
   repack before testing a change through `<folder>/app/install.sh`.
+- **Pushing.** The repo is public, and a push sends the beads data with it, with its whole history. Before a push,
+  search the commits and `bd export` for host names, addresses and e-mail addresses. A file's name counts: name a
+  report by its session or its date, never by the machine it came from. `bd` writes a commit for every edit, so a name
+  corrected in a note is still in the history that goes out; `bd memories beads-history-squash` says what to do then,
+  and it starts with asking the owner.
 - **Names** of shipping lines, vessels and weapons are fictional. Invent new ones the same way. A weapon modelled on
   a real gun may look like it; its name is still our own, and the line under the name says which type it follows
   ("AK-pattern rifle"), never the maker's product name (D-53).

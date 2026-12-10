@@ -1,6 +1,7 @@
 // A play session: local player controller, weapons, and the client side of the sim protocol.
 import * as THREE from 'three';
 import { World, PLAYER, LEAN, leanBits, SLIDE, SLIDING } from '../../shared/collision.js';
+import { HOLD } from './characters.js';
 import { levelColliders, levelHazards } from '../../shared/props.js';
 import { GOODS, KINDS } from '../../shared/goods.js';
 import { BLAST, JET } from './fx.js';
@@ -8,6 +9,7 @@ import { WEAPONS, WEAPON_ORDER, spreadOf, newRecoil, kick, recoilStep, recoilPul
 import { MAX_PLAYERS } from '../../shared/sim.js';
 import { HELD, DOWN } from '../../shared/ctf.js';
 import { NAME as SAB_NAME, SAB, HELD as C_HELD, DOWN as C_DOWN, SET as C_SET, FREEZE, LIVE } from '../../shared/sabotage.js';
+import { ONE } from '../../shared/onelife.js';
 import { tickEvery } from './charge.js';
 import { Health } from './health.js';
 import { DEFAULTS } from './binds.js';
@@ -181,7 +183,7 @@ export class Game {
       }
       case 'match': {
         this.match = { ...this.match, ...m };
-        if (m.phase === 'end' && !this.ended) { this.ended = true; this.hud.banner(m.winner === this.name ? 'Victory' : 'Match over', m.winner ? `${m.winner} wins` : '', 'Next round starting…'); this.audio.ui('objective'); }
+        if (m.phase === 'end' && !this.ended) { this.ended = true; this.hud.banner(m.winner === this.name ? 'Victory' : 'Match over', m.winner === 'Draw' ? 'A draw' : m.winner ? `${m.winner} wins` : '', this.sab ? 'Next match starting…' : 'Next round starting…'); this.audio.ui('objective'); }
         if (m.phase === 'play' && this.ended && !this.obj) { this.ended = false; this.hud.banner(null); }
         break;
       }
@@ -216,7 +218,7 @@ export class Game {
     const { level, built } = await this.ensureLevel(m.level);
     this.level = level; this.built = built; this.mode = m.mode; this.card = {};
     this.teams = m.mode === 'tdm' || m.mode === 'ctf' || m.mode === 'sab';
-    this.sab = m.sab ? this.readSab(m.sab) : null; this.sabJob = ''; this.charge.show(this.sab ? this.sab.sites : null); this.charge.set(this.sab?.charge);
+    this.sab = m.sab ? this.readSab(m.sab) : null; this.sabJob = ''; this.charge.show(this.sab && !this.sab.one ? this.sab.sites : null); if (!this.sab?.one) this.charge.set(this.sab?.charge);
     // each flag with its stand: the sim says where that is in this match (a server from before floors does not: then the level's own, on the ground)
     const stand = (i) => { const s = level.flags[i + 1]; return { x: s[0], y: s[2] ?? (level.bounds.groundY || 0), z: s[1] }; };
     this.flagState = m.flags ? m.flags.map(([at, by, x, y, z, hx, hy, hz], i) => ({ at, by, x, y, z, home: hx === undefined ? stand(i) : { x: hx, y: hy, z: hz } })) : null; this.flagJob = '';
@@ -330,10 +332,14 @@ export class Game {
   }
 
   // ------------------------------------------------------------------ Sabotage (shared/sabotage.js)
-  /** What the sim says of the match (Sabotage.state()), as this page keeps it. leftAt: when `left` was said, on performance.now()'s clock. */
+  /**
+   * What the sim says of a match of rounds (Sabotage.state(), or OneLife.state() of team deathmatch with One life), as
+   * this page keeps it. one: One life, a match without a charge; shown: its last seconds, everyone still up is on the
+   * compass. leftAt: when `left` was said, on performance.now()'s clock.
+   */
   readSab(m, was = null) {
     const [at, by, x, y, z, site] = m.charge, [who, kind, p] = m.act;
-    return { ...was, round: m.round, attack: m.attack, stage: m.stage, left: m.left, leftAt: performance.now() / 1000, time: m.time, won: m.won, win: m.win,
+    return { ...was, one: !!m.one, shown: !!m.shown, round: m.round, attack: m.attack, stage: m.stage, left: m.left, leftAt: performance.now() / 1000, time: m.time, won: m.won, win: m.win,
       sites: m.sites.map(([id, sx, sy, sz]) => ({ id, x: sx, y: sy, z: sz })), charge: { at, by, x, y, z, site }, act: { who, kind, p } };
   }
   /** Seconds on the round's clock, or on the fuse, now: the sim says it now and then, and it runs on between. */
@@ -342,9 +348,10 @@ export class Game {
   onSab(m) {
     if (!this.sab) return;
     if (m.ev === 'clock') { this.sab.left = m.left; this.sab.leftAt = performance.now() / 1000; this.sab.stage = m.stage; return; }
-    const s = this.sab = this.readSab(m, this.sab), me = this.me; this.charge.set(s.charge);
+    const s = this.sab = this.readSab(m, this.sab), me = this.me; if (!s.one) this.charge.set(s.charge);
     if (this.match) this.match.ts = [0, ...m.won];
     if (!me) return;
+    if (s.one) return this.onOne(m, s);
     const att = me.team === s.attack, who = this.roster.get(m.by), name = who?.name || 'Someone', mine = m.by === me.id, say = (t) => this.hud.subtitle('Control', t);
     if (m.ev === 'round') {
       this.hud.banner(null); this.sabJob = ''; this.audio.ui('radio');
@@ -366,8 +373,35 @@ export class Game {
       this.hud.banner(won ? 'Round won' : 'Round lost', m.why, `Blue ${m.won[0]} · Red ${m.won[1]} · first to ${s.win}`); this.audio.ui(won ? 'won' : 'lost');
     }
   }
+  /** One life (shared/onelife.js): what a player is told when a round begins, when its last seconds begin and when it ends. */
+  onOne(m, s) {
+    const me = this.me, say = (t) => this.hud.subtitle('Control', t);
+    if (m.ev === 'round') { this.hud.banner(null); this.sabJob = ''; this.audio.ui('radio'); say((m.round === ONE.half + 1 ? 'The sides swap bases. ' : '') + 'One life. Who goes down is out until the next round.'); }
+    else if (m.ev === 'show') { this.audio.ui('alarm'); say(`${ONE.show} seconds. Everyone still up is on the compass.`); }
+    else if (m.ev === 'over') {
+      const won = m.winner === me.team;
+      this.hud.banner(!m.winner ? 'Round drawn' : won ? 'Round won' : 'Round lost', m.why, `Blue ${m.won[0]} · Red ${m.won[1]} · first to ${s.win}`); this.audio.ui(won ? 'won' : 'lost');
+    }
+  }
+  /** One life, once a frame: the order of the moment, everyone still up on the compass in a round's last seconds, the header. */
+  oneFrame(mk, brg, from) {
+    const s = this.sab, me = this.me, left = this.sabLeft(), shown = s.shown && s.stage === LIVE;
+    const job = !me.alive || s.stage === 'over' ? '' : s.stage === FREEZE ? `One life · round ${s.round}` : shown ? 'Everyone is on the compass: finish it' : 'One life: the side still standing has the round';
+    if (job !== this.sabJob) { this.sabJob = job; this.hud.setObjective(job ? { n: 0, i: 0, text: job, kind: 'flag' } : null); }
+    const up = [0, 0, 0], all = [0, 0, 0];
+    for (const r of this.roster.values()) {
+      all[r.team]++;
+      const c = r.id === me.id ? null : this.chars.get(r.id), alive = r.id === me.id ? me.alive : !!c?.alive;
+      if (!alive) continue;
+      up[r.team]++;
+      if (shown && c?.placed && !this.ended) mk.push({ kind: 'obj', team: r.team, bearing: brg(c.pos.x, c.pos.z), dist: Math.hypot(c.pos.x - from.x, c.pos.z - from.z), up: upDown(c.pos.y - from.y) });      // in their side's colour, with how far and whether above or below
+    }
+    this.sabAsk = null; this.sabP = 0;
+    this.hud.setMatch({ left: Math.ceil(left), tdm: true, fuse: shown, a: s.won[0], al: `Blue ${up[1]}/${all[1]}`, b: s.won[1], bl: `Red ${up[2]}/${all[2]}` });
+  }
   /** Once a frame: the charge in the scene, its ticking, the order of the moment, a marker on each site and on the charge, the bar. mk: the compass markers to add to. */
   sabFrame(mk, brg, now, from) {      // from: where the distances are told from (this player, or the soldier they watch)
+    if (this.sab.one) return this.oneFrame(mk, brg, from);
     const s = this.sab, me = this.me, cam = this.engine.camera, ch = s.charge, att = me.team === s.attack, left = this.sabLeft(), set = ch.at === C_SET;
     const who = (id) => { const c = this.chars.get(id); return c && c.alive && c.placed ? c : null; };
     this.charge.update(this.engine.time, who, me.alive ? me.id : -1, left);
@@ -428,13 +462,15 @@ export class Game {
 
   remoteFire(m) {
     this.audio.shot(m.w, [m.o[0], m.o[1], m.o[2]]);
+    this.chars.get(m.id)?.fired();                          // his rifle comes up
     const quiet = !!WEAPONS[m.w]?.quiet;                    // a silenced weapon: no mark on the compass, no flash, no tracer
     if (!quiet && this.me && (this.me.team === 0 || this.roster.get(m.id)?.team !== this.me.team)) this.hud.gunfire(m.o[0], m.o[2]);
     m.e.forEach((end, i) => this.remoteShot(m, end, i, quiet));      // one entry per pellet
   }
   remoteShot(m, end, i, quiet = false) {
     const o = _a.set(m.o[0], m.o[1], m.o[2]), e = _b.set(...end), dir = _c.copy(e).sub(o), len = dir.length() || 1; dir.divideScalar(len);
-    const muzzle = _d.copy(o).addScaledVector(dir, 0.75); muzzle.y -= 0.1;
+    const [mr, mu, ma] = HOLD.muzzle, hl = Math.hypot(dir.x, dir.z) || 1, low = this.chars.get(m.id)?.flags & 1;      // the mouth of the rifle the others see at his shoulder
+    const muzzle = _d.copy(o).addScaledVector(dir, ma); muzzle.x -= dir.z / hl * mr; muzzle.z += dir.x / hl * mr; muzzle.y += low ? HOLD.muzzleLow : mu;
     if (i === 0 && !quiet) this.fx.flash(muzzle, 0.55, 22);
     if (i % 2 === 0 && !quiet) this.fx.tracer(muzzle, e);
     const h = this.world?.raycast(o.x, o.y, o.z, dir.x, dir.y, dir.z, len + 0.3, 'bullet');
@@ -556,7 +592,7 @@ export class Game {
       }
       this.crouchHeld = wantCrouch;
       const sliding = me.slide > 0;
-      if (wantCrouch || sliding) me.crouch = true; else if (me.crouch && !this.world.blocked(me.pos.x, me.pos.y, me.pos.z, PLAYER.height)) me.crouch = false;
+      if (wantCrouch || sliding) me.crouch = true; else if (me.crouch && this.world.canStand(me.pos.x, me.pos.y, me.pos.z)) me.crouch = false;
       const w = WEAPONS[me.weapon];
       this.adsWanted = adsHeld && !me.reload && this.vm.drawT > 0.6;
       const sprint = !frozen && this.act('sprint') && f > 0 && !this.adsWanted && !me.crouch && !me.reload && now - me.lastShot > 0.25;
@@ -703,7 +739,7 @@ export class Game {
       this.hud.setMatch(this.teams ? { left: this.match.left, tdm: true, a: this.match.ts[1], al: 'Blue', b: this.match.ts[2], bl: 'Red', fa: fs && FLAG_AT[fs[0].at], fb: fs && FLAG_AT[fs[1].at] } : this.match.limit >= 999 ? { left: this.match.left, a: mine?.k ?? 0, al: 'Kills', b: mine?.d ?? 0, bl: 'Deaths' } : { left: this.match.left, a: mine?.k ?? 0, al: 'Kills', b: this.match.limit, bl: 'To win' });      // a match without a kill limit (the coach's) shows deaths instead
     }
     const showScores = (this.act('scores') || (this.ended && this.mode !== 'campaign')) && !this.paused;
-    if (showScores) this.hud.scoreboard(true, { title: `${this.level.name} · ${this.level.training ? 'Training' : MODES[this.mode]}`, teams: this.teams, extra: this.mode === 'ctf' ? [['Flags', 'c']] : this.sab ? [['Set', 'pl'], ['Disarmed', 'df']] : [], rank: this.mode === 'ctf' ? 'c' : '', rows: [...this.roster.values()].filter((r) => r.crew !== 'target').map((r) => ({ ...r, me: r.id === me.id })) });
+    if (showScores) this.hud.scoreboard(true, { title: `${this.level.name} · ${this.level.training ? 'Training' : MODES[this.mode]}${this.sab?.one ? ' · One life' : ''}`, teams: this.teams, extra: this.mode === 'ctf' ? [['Flags', 'c']] : this.sab && !this.sab.one ? [['Set', 'pl'], ['Disarmed', 'df']] : [], rank: this.mode === 'ctf' ? 'c' : '', rows: [...this.roster.values()].filter((r) => r.crew !== 'target').map((r) => ({ ...r, me: r.id === me.id })) });
     else this.hud.scoreboard(false);
     this.hud.update(dt, me.yaw);
   }

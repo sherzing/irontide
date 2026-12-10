@@ -12,6 +12,7 @@ import { addYardBuilders } from './dressing-yard.js';
 import { addAirfieldBuilders } from './dressing-airfield.js';
 import { addTownBuilders } from './dressing-town.js';
 import { addSiteBuilders, veilMaterial, siteMaterial } from './dressing-site.js';
+import { addRigBuilders } from './dressing-rig.js';
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -533,6 +534,7 @@ addYardBuilders(B, { rng, PALETTE });
 addAirfieldBuilders(B, { rng, PALETTE });
 addTownBuilders(B, { rng, PALETTE });
 addSiteBuilders(B, { rng, PALETTE });
+addRigBuilders(B, { rng, PALETTE });
 
 export async function buildDressing(items, root) {
   const k = new Kit();

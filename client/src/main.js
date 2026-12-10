@@ -205,7 +205,8 @@ function refreshUI() {
   for (const v of document.querySelectorAll('[data-val]')) v.textContent = getOpt(v.dataset.val);
   for (const a of document.querySelectorAll('[data-auto]')) a.textContent = settings.quality === 'auto' ? QNAME[engine.qualityName] : '';      // what Auto stands for on this machine
   for (const g of document.querySelectorAll('[data-mode]')) g.classList.toggle('hidden', g.dataset.mode !== settings.mode);
-  for (const g of document.querySelectorAll('[data-if]')) { const not = g.dataset.if.includes('!='), [path, v] = g.dataset.if.split(not ? '!=' : '='); g.classList.toggle('hidden', (String(getOpt(path)) === v) === not); }      // a row only one choice has (the round's time, in Sabotage), or all but one (dangerous goods: not co-op)
+  // a row only one choice has (the round's time, in Sabotage), or all but one (dangerous goods: not co-op); with `&` every condition must hold (One life's round time: team deathmatch, and the setting on)
+  for (const g of document.querySelectorAll('[data-if]')) g.classList.toggle('hidden', !g.dataset.if.split('&').every((c) => { const not = c.includes('!='), [path, v] = c.split(not ? '!=' : '='); return (String(getOpt(path)) === v) !== not; }));
   const q = settings.q, m = settings.m, mode = settings.mode;
   const open = mode === 'multi' ? rooms.get(m.room || 'public') : null;      // the room the Join button leads to, when it is open already: its match is set
   const lvl = LEVELS[menuLevel()], rec = recommendedPlayers(lvl);
@@ -225,9 +226,9 @@ function refreshUI() {
   const txt = (t) => String(t).replace(/[&<>]/g, ''), b = (t) => `<b>${txt(t)}</b>`;
   $('#summary').innerHTML = co ? `${b(co.summary[0])} · ${txt(co.summary[1])}` : mode === 'range' ? `${b('Target practice')} · solo · nobody shoots back`
     : mode === 'campaign' ? `${b(camp.stages.length + ' objectives')} · solo · ${SKILL[settings.c.skill]} opposition`
-    : open ? `Room ${b(open.room)} · ${MATCH[open.mode]} on ${txt(LEVELS[open.level]?.name || open.level)}${open.goods ? ' · dangerous goods' : ''} · ${open.players} playing`
-    : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'sab' ? ` · rounds of ${m.round / 60}:00` : ''}${m.mode !== 'campaign' && m.goods === 'on' ? ' · dangerous goods' : ''}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
-    : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag', sab: SAB_NAME }[q.mode] || 'Deathmatch')}${q.mode === 'sab' ? ` · rounds of ${q.round / 60}:00` : ''} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}${q.goods === 'on' ? ' · dangerous goods' : ''}`;
+    : open ? `Room ${b(open.room)} · ${MATCH[open.mode]} on ${txt(LEVELS[open.level]?.name || open.level)}${open.oneLife ? ' · One life' : ''}${open.goods ? ' · dangerous goods' : ''} · ${open.players} playing`
+    : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'sab' ? ` · rounds of ${m.round / 60}:00` : ''}${m.mode === 'tdm' && m.onelife === 'on' ? ` · One life, rounds of ${m.lifeRound / 60}:00` : ''}${m.mode !== 'campaign' && m.goods === 'on' ? ' · dangerous goods' : ''}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
+    : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag', sab: SAB_NAME }[q.mode] || 'Deathmatch')}${q.mode === 'sab' ? ` · rounds of ${q.round / 60}:00` : ''}${q.mode === 'tdm' && q.onelife === 'on' ? ` · One life, rounds of ${q.lifeRound / 60}:00` : ''} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}${q.goods === 'on' ? ' · dangerous goods' : ''}`;
   rooms.mark(m.room || 'public'); $('#multiOpts').classList.toggle('joining', !!open); $('#roomsHost').textContent = serverAddr().host;
   $('#whoName').textContent = profiles.name();
   $('#playing').textContent = rooms.playing || ''; $('#playing').title = rooms.playing ? `${count(rooms.playing, 'player')} in open rooms` : '';
@@ -327,13 +328,16 @@ async function play(makeTransport) {
 const playLocal = (opts) => play(async () => new LocalTransport(opts, settings.name, lookString()));
 // Dangerous goods (shared/goods.js): the checkbox of a quick match, or of a new room; `&goods=1` beside `?auto=` says it for a scripted start.
 const goodsAsked = (o) => (params.get('auto') && params.has('goods') ? params.get('goods') === '1' : o.goods === 'on');
-const startQuick = () => playLocal({ mode: settings.q.mode, level: settings.q.level, fill: settings.q.bots + 1, skill: settings.q.skill, round: +settings.q.round, goods: goodsAsked(settings.q) });
+// One life (shared/onelife.js): team deathmatch in rounds. The checkbox of a quick match, or of a new room; `&onelife=1` beside `?auto=tdm` says it for a scripted start.
+const oneLifeAsked = (o) => o.mode === 'tdm' && (params.get('auto') && params.has('onelife') ? params.get('onelife') === '1' : o.onelife === 'on');
+const startQuick = () => { const one = oneLifeAsked(settings.q); playLocal({ mode: settings.q.mode, level: settings.q.level, fill: settings.q.bots + 1, skill: settings.q.skill, round: one ? +settings.q.lifeRound : +settings.q.round, goods: goodsAsked(settings.q), oneLife: one }); };
 const startCampaign = () => playLocal({ mode: 'campaign', level: CAMPAIGN_LEVEL, skill: settings.c.skill });
 const startRange = () => playLocal({ mode: 'campaign', level: RANGE_LEVEL });
 const startCoach = () => playLocal({ level: settings.q.level, ...coachUi.train() });
 const startMulti = () => { menuMsg('Connecting…', true); play(async () => {
   const q = new URLSearchParams({ name: settings.name, room: settings.m.room || 'public', mode: settings.m.mode, fill: settings.m.fill, level: settings.m.level, look: lookString() });
   if (settings.m.mode === 'sab') q.set('round', settings.m.round);      // the round's time, for a room that is new
+  if (oneLifeAsked(settings.m)) { q.set('onelife', 1); q.set('round', settings.m.lifeRound); }      // One life and its round's time, likewise
   if (goodsAsked(settings.m)) q.set('goods', 1);                       // and dangerous goods; a room that is open keeps what it was opened with
   const t = new WsTransport(`${serverAddr().ws}/ws?${q}`); await t.ready; return t;
 }); };
@@ -424,5 +428,5 @@ if (params.get('auto')) {
   else if (a === 'range') startRange();
   else if (a === 'multi') startMulti();
   else if (a === 'coach') startCoach();
-  else playLocal({ mode: ['tdm', 'ctf', 'sab'].includes(a) ? a : 'dm', round: +(params.get('round') || 0) || undefined, level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal', goods: params.get('goods') === '1' });
+  else playLocal({ mode: ['tdm', 'ctf', 'sab'].includes(a) ? a : 'dm', round: +(params.get('round') || 0) || undefined, level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal', goods: params.get('goods') === '1', oneLife: a === 'tdm' && params.get('onelife') === '1' });
 }

@@ -48,7 +48,7 @@ function axes(x, y, z, P, a, b, c) {
 const tri = (out, P, a, b, c) => { axes(_a, _b, _c, P, a, b, c); return out.setFromRotationMatrix(_m.makeBasis(_a, _b, _c)); };
 
 export class Ragdoll {
-  /** bones: the skeleton by bone name without its prefix; gun: the rifle, a child of the right hand. */
+  /** bones: the skeleton by bone name without its prefix; gun: the rifle, a child of the soldier's root. */
   constructor(bones, gun) {
     this.bones = bones; this.gun = gun;
     this.p = new Float64Array(N * 3); this.o = new Float64Array(N * 3); this.d = new Float64Array(N * 3); this.mark = new Float64Array(N * 3);      // now, a step ago, as drawn, half a second ago

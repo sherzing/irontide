@@ -1,7 +1,10 @@
 # Topside: intent
 
-status: draft 2026-12-03, after the grill's first round: the place and its size are the owner's (D-117); it is
-built after the high-rise, or dropped if that level gives the owner what they wanted (D-126) · bead irontide-ctv
+status: done 2026-12-10 (D-187: the owner played the finished level: "topside is good") · accepted 2026-12-07
+(D-171): "topside is the oil rig, so it could be a nice level. build it". The place
+and its size were the owner's already (D-117), and built or dropped was the one open point (D-126). Worked in
+with the acceptance, assumed: Sabotage and dangerous goods play on it, as both shipped since the draft. Frozen
+from here · bead irontide-ctv
 
 ## Problem
 
@@ -16,7 +19,8 @@ drill platfrom sounds good. 4 to 12 seems right".
 
 1. **A new small level of three floors over water**, on which a fight is as often between floors as on one.
 2. **It suits 4 to 12 players**, bots or friends.
-3. **The three match modes play on it.**
+3. **Every match mode plays on it**: deathmatch, team deathmatch, capture the flag and Sabotage, each with
+   dangerous goods or without.
 4. **It is played as plain blocks first**, and gets its looks once the owner has found the plan good.
 
 ## Guardrails
@@ -29,10 +33,7 @@ drill platfrom sounds good. 4 to 12 seems right".
 ## Out of scope
 
 - Ladders, lifts, ropes. Damage from a fall between floors. Water one can swim in.
-- Sites for [plant and defuse](../plant-and-defuse/intent.md): they come with that slice.
 
 ## What would make us stop
 
-- **The high-rise already gives the owner what they wanted**, and a second level with floors is not worth its
-  days.
 - **The plan does not hold in plain blocks**: fights stay on one floor.
