@@ -1,6 +1,6 @@
 # Topside: spec
 
-status: accepted 2026-12-07 (D-171): the owner's word to build it; the place and its size were the owner's
+status: done 2026-12-10 (D-187) · accepted 2026-12-07 (D-171): the owner's word to build it; the place and its size were the owner's
 already (D-117). Worked in with the acceptance, assumed: points 7 and 8, Sabotage and dangerous goods, which
 shipped since the draft · bead irontide-ctv · the [intent](intent.md) · stands on [floors](../floors/spec.md)
 

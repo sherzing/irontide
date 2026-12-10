@@ -1,6 +1,7 @@
 # Topside: intent
 
-status: accepted 2026-12-07 (D-171): "topside is the oil rig, so it could be a nice level. build it". The place
+status: done 2026-12-10 (D-187: the owner played the finished level: "topside is good") · accepted 2026-12-07
+(D-171): "topside is the oil rig, so it could be a nice level. build it". The place
 and its size were the owner's already (D-117), and built or dropped was the one open point (D-126). Worked in
 with the acceptance, assumed: Sabotage and dangerous goods play on it, as both shipped since the draft. Frozen
 from here · bead irontide-ctv
