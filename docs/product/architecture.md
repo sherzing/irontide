@@ -29,6 +29,14 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   hit. The server refuses only what cannot be (`humanFire`) and logs a client that looks odd. Bots' shots are
   decided in the sim against three upright volumes. A bullet is instant and straight: it hits in the frame it is
   fired, with no flight time and no drop (D-113 keeps it so for now).
+  A shot that passes through an arm into the body counts as the body, as one into the head always counted as the
+  head (D-184): an aiming soldier's forearms are before his chest.
+- **A soldier as the others see him** (`client/src/characters.js`). Legs, spine and head come from three animations
+  (standing, walking, running). The rifle is not carried by a hand: it is placed in the soldier's own frame in one
+  of three holds, at aim, ready, or carried at a run (`HOLD`), and both arms are bent to reach it. Which hold comes
+  from the state flags every client already gets: he fired, has his sights up (bit 16; a bot sets it while it has
+  someone in sight), slides or runs. The flash and tracer of his shot start at that rifle's muzzle. A lean bends
+  him (`LEAN_POSE`); a death hands the bones to the ragdoll.
 - **Levels are data** (`shared/levels/`). What a player can touch is a solid; `dressing` is looks only, built by the
   client.
 - **The client** renders and plays sound; it holds no rules. Sound is synthesised, weapons are modelled in code,

@@ -27,6 +27,9 @@ _Domain terms, one line each._
   **Slot** — an action has two, each empty or holding one input; an input is in one slot of one action at most.
 - **Lean** — the key held (Q and E unless the player changed them): the view moves to the side to look round a
   corner.
+- **Hold** — how a soldier the others see carries his rifle: **aim** (at the shoulder, along his view: he fired, has
+  his sights up, or slides), **ready** (before him, muzzle down: standing, walking), **run** (low across the body).
+  **Sights up** — the state a client tells the others; a bot shows it while it has someone in sight.
 - **Slide** — a crouch pressed in a sprint.
 - **Stand** — where a side's flag is at home in capture the flag. **Carrier** — the soldier who has a flag, or the
   charge.

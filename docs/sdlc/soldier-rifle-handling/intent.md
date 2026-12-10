@@ -1,6 +1,7 @@
 # Soldiers hold the rifle as they use it: intent
 
-status: drafted by the agent 2026-12-09 from the owner's words, not grilled: needs the owner's review · bead irontide-9xq
+status: done 2026-12-10 (D-185: the owner found it good in a match) · drafted by the agent 2026-12-09 from the
+owner's words, never grilled; accepted as built · bead irontide-9xq
 
 ## Problem
 
