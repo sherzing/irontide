@@ -447,6 +447,11 @@ needs neither a browser nor the assets goes into the workflow too.
 - **Installer.** `install.sh` is POSIX `sh` (it runs under dash and BusyBox) and holds no list of valid settings:
   it asks the release's own server with `--check`. An installed copy runs the `install.sh` packed inside it, so
   repack before testing a change through `<folder>/app/install.sh`.
+- **Pushing.** The repo is public, and a push sends the beads data with it, with its whole history. Before a push,
+  search the commits and `bd export` for host names, addresses and e-mail addresses. A file's name counts: name a
+  report by its session or its date, never by the machine it came from. `bd` writes a commit for every edit, so a name
+  corrected in a note is still in the history that goes out; `bd memories beads-history-squash` says what to do then,
+  and it starts with asking the owner.
 - **Names** of shipping lines, vessels and weapons are fictional. Invent new ones the same way. A weapon modelled on
   a real gun may look like it; its name is still our own, and the line under the name says which type it follows
   ("AK-pattern rifle"), never the maker's product name (D-53).
