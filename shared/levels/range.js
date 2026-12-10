@@ -122,7 +122,7 @@ export default {
       { type: 'reach', text: 'Walk to the firing line', at: [0, 0, 1.6], r: 2.6, enemies: TARGETS,
         say: [OFFICER, 'Welcome to the range. {forward}, {left}, {back}, {right} to move, mouse to look. Come up to the yellow line.'] },
       { type: 'score', text: 'Drop the targets at 10 m', line: 'near', kills: 3,
-        say: [OFFICER, '{fire} fires. At ten metres you can shoot from the hip: the crosshair shows how wide the shots fall.'] },
+        say: [OFFICER, '{fire} fires. At ten metres you can shoot without the sights: the crosshair shows how wide the shots fall.'] },
       { type: 'score', text: 'Sights up: targets at 25 m', line: 'mid', kills: 3,
         say: [OFFICER, '{aim} raises the sights. Standing still, the first round goes exactly where they point. {reload} reloads.'] },
       { type: 'score', text: 'Short bursts at 50 m', line: 'long', kills: 3,

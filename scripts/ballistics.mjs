@@ -107,7 +107,7 @@ const failed = [], check = (ok, what) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'
 const names = Object.keys(WEAPONS);
 
 if (!only || only === 'first') {
-  console.log('\nFIRST SHOT at the chest: % that hit\n            dist    hip   hip, walking   sights   sights, walking');
+  console.log('\nFIRST SHOT at the chest: % that hit\n            dist   down   down, walking  sights   sights, walking');
   for (const n of names) for (const dist of [10, 20, 40, 80]) if (dist <= WEAPONS[n].range) {
     const f = (o) => stats(n, { dist, shots: 1, ...o }).per[0];
     console.log(n.padEnd(10), pad(dist) + ' m', pad(f({ ads: 0 }), 6), pad(f({ ads: 0, speed: 4.6 }), 11), pad(f({ ads: 1 }), 11), pad(f({ ads: 1, speed: 2.9 }), 12));
@@ -117,7 +117,7 @@ if (!only || only === 'spray') {
   console.log('\nTRIGGER HELD, aim never corrected: % of each of the first 10 rounds that hit, damage of the 10, % of targets killed, seconds to the kill');
   for (const n of names.filter((k) => WEAPONS[k].auto)) for (const dist of [10, 20, 40]) for (const ads of [1, 0]) {
     const s = stats(n, { dist, ads, shots: 10 });
-    console.log(n.padEnd(8), pad(dist) + ' m', ads ? 'sights' : 'hip   ', s.per.map((v) => pad(v)).join(''), '  dmg', pad(s.dmg), ' killed', pad(s.kill) + '%', ' in', s.ttk);
+    console.log(n.padEnd(8), pad(dist) + ' m', ads ? 'sights' : 'down  ', s.per.map((v) => pad(v)).join(''), '  dmg', pad(s.dmg), ' killed', pad(s.kill) + '%', ' in', s.ttk);
   }
 }
 if (!only || only === 'taps') {
@@ -153,7 +153,14 @@ if (!only) {
     const belt = landed('lmg', { dist: 25, shots: L.mag, crouch: true }, 100);
     check(belt >= 0.6 * L.mag, `a belt holds a lane: crouched, ${L.mag} rounds in one pull at 25 m land ${f1(belt)} (want ${0.6 * L.mag})`);
     const walk = { dist: 15, shots: 30, ads: 0, speed: 4.6 }, lw = landed('lmg', walk), cw = landed('carbine', walk);
-    check(lw < cw, `on the move it sprays: from the hip at a walk, 30 rounds at 15 m land ${f1(lw)}; the carbine ${f1(cw)}`);
+    check(lw < cw, `on the move it sprays: without the sights at a walk, 30 rounds at 15 m land ${f1(lw)}; the carbine ${f1(cw)}`);
+    // Without the sights it is still at the shoulder (irontide-ss6): before a man it hits, as the carbine does, and no better.
+    console.log('WITHOUT THE SIGHTS, 30 rounds in one pull: rounds that land      5 m still   5 m at a walk   10 m still   10 m at a walk');
+    const near = (n) => [[5, 0], [5, 4.5], [10, 0], [10, 4.5]].map(([dist, speed]) => landed(n, { dist, shots: 30, ads: 0, speed }));
+    const ln = near('lmg'), cn = near('carbine');
+    for (const [n, v] of [['lmg', ln], ['carbine', cn]]) console.log(n.padEnd(62), v.map((x) => f1(x).padStart(9)).join('     '));
+    check(ln[0] >= 21 && ln[1] >= 13, `before a man it hits: without the sights at 5 m, 30 rounds in one pull land ${f1(ln[0])} standing still (want 21) and ${f1(ln[1])} at a walk (want 13)`);
+    check(ln[0] <= 1.1 * cn[0] && ln[1] <= cn[1], `and no better than the carbine there: ${f1(cn[0])} and ${f1(cn[1])} (want at most 1.1 times the first, and under the second)`);
     const lt = timeTo100('lmg', { dist: 10 }), ct = timeTo100('carbine', { dist: 10 });
     check(Math.abs(lt - ct) <= 0.15 * ct, `no faster killer: sights up at 10 m, 100 damage after ${lt.toFixed(2)} s; the carbine ${ct.toFixed(2)} s (want within 15%)`);
     check(L.adsTime >= 1.7 * C.adsTime && L.drawTime >= 1.7 * C.drawTime, `it is slow to bring up: sights up in ${L.adsTime} s and drawn in ${L.drawTime} s; the carbine ${C.adsTime} and ${C.drawTime} s (want 1.7 times)`);

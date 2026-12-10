@@ -470,7 +470,7 @@ export class ViewModel {
     VM_RIM.value.copy(G.uSkyCol.value).multiplyScalar(0.9).addScalar(0.012);
     let px = hip[0] + (ads[0] - hip[0]) * ae, py = hip[1] + (ads[1] - hip[1]) * ae - Math.sin(Math.PI * a) * 0.006, pz = hip[2] + (ads[2] - hip[2]) * ae;
     let rx = hr[0] * (1 - ae), ry = hr[1] * (1 - ae), rz = hr[2] * (1 - ae) - Math.sin(Math.PI * a) * 0.05;
-    const loose = 1 - a * 0.82;                                         // how much of the hip-fire looseness is left
+    const loose = 1 - a * 0.82;                                         // how much of the looseness of a weapon with its sights down is left
     // idle: breathing + slow drift
     py += Math.sin(t * 1.35) * 0.0016 * loose; rx += Math.sin(t * 1.35 + 0.6) * 0.004 * loose; ry += Math.sin(t * 0.83) * 0.003 * loose; px += Math.sin(t * 0.61 + 1) * 0.0008 * loose;
     // walk bob (figure of eight)
