@@ -69,9 +69,13 @@ is kept in the agent's local memory, never in a tracked file or a bead. Nothing 
   play a short scripted match against it.
 - **A release names `HEAD`.** `scripts/package.mjs` labels the build with `HEAD`'s commit, and adds `+changes` when
   the tree is not clean. Where the worktree cannot be put on `main`, pack from a second checkout:
-  `git worktree add --detach <folder> origin/main`, link `node_modules` into it, make `<folder>/public` and copy
+  `git worktree add --detach <folder> origin/main`, run `npm ci` in it, make `<folder>/public` and copy
   `public/assets` into it (a link there would be packed as a link), `npm --prefix <folder> run package`, install
   from `<folder>/release/`, then `git worktree remove --force <folder>`.
+- **A release packs what is installed.** `scripts/package.mjs` copies `ws` out of `node_modules`, whatever version
+  lies there. After a change to `package-lock.json`, pack from a folder where `npm ci` ran: a linked, older install
+  ships the older `ws`. `curl -s localhost:<port>/version` does not tell; `<folder>/app/node_modules/ws/package.json`
+  does.
 
 ## CI
 
