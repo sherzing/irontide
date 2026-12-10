@@ -1,6 +1,6 @@
 # Soldiers hold the rifle as they use it: spec
 
-status: built 2026-12-09, waits for the owner to play it · intent: [intent.md](intent.md) · bead irontide-9xq
+status: done 2026-12-10 (D-185); what is open below went into `GAP:` beads · intent: [intent.md](intent.md) · bead irontide-9xq
 
 ## Words
 
