@@ -27,7 +27,7 @@ export const WEAPONS = {
     mag: 200, reserve: 200, reload: 6.5, range: 120, falloff: [30, 80, 0.6],
     spread: 2.8 * D, adsSpread: 0.15 * D, moveSpread: 2.4 * D, bloom: 0.2 * D, maxBloom: 3.6 * D,
     recoil: [0.56 * D, 0.26 * D], climb: 1.3 * D, adsFov: 52, adsTime: 0.38, drawTime: 0.8, crouch: [0.5, 0.6], slow: 0.18,
-    rest: [0.4, 0.4],            // PROTOTYPE (docs/sdlc/rest-weapon/spec.md): [spread, kick] its bipod leaves of them when it stands on something (REST), in place of the stance's
+    rest: [0.4, 0.4],            // Resting a weapon (docs/sdlc/rest-weapon/spec.md): [spread, kick] its bipod leaves of them when it stands on something (REST), in place of the stance's
   },
   // pellets: one trigger pull throws this many shots inside the spread cone; dmg is per pellet
   shotgun: {
@@ -66,7 +66,7 @@ export function damageAt(w, dist, zone) {
 
 // ---- aim: what a shot does. One copy for the client, its crosshair and scripts/ballistics.mjs -----------------------
 /**
- * PROTOTYPE (docs/sdlc/rest-weapon/spec.md). A weapon with a bipod (`rest` in its table) rests by itself: sights up,
+ * Resting a weapon (docs/sdlc/rest-weapon/spec.md). A weapon with a bipod (`rest` in its table) rests by itself: sights up,
  * `still` s without a step, and the top of a solid within `ahead` m in front, between `tops` m over the floor the
  * soldier stands on: a barrier, a hide, a wall's top, crouched or standing alike. The weapon goes onto the top and the
  * view with it, `over` m above the top (never above a standing soldier's eye): behind a hide of 1.1 m a crouched
@@ -81,7 +81,7 @@ export function damageAt(w, dist, zone) {
  */
 export const REST = { still: 0.3, tops: [0.7, 1.57], over: 0.24, clear: 0.05, ahead: 0.8, edge: 0.4, lean: 0.3, arc: 30 * D, up: 25 * D, down: 20 * D, slow: 0.3 };
 /**
- * PROTOTYPE. The rest before a soldier: how high its top is over their feet, m, or 0 for none. world: the level's
+ * Resting a weapon. The rest before a soldier: how high its top is over their feet, m, or 0 for none. world: the level's
  * solids; x, feet, z: where the soldier stands; yaw: the way they look; radius: the soldier's. at (optional): an
  * object that takes `near`, how far before the soldier the top begins, m.
  */
@@ -96,9 +96,9 @@ export function restAhead(world, x, feet, z, yaw, radius, at = null) {
   }
   return 0;
 }
-/** PROTOTYPE. How far forward the view goes with the weapon on a top that begins `near` m before the soldier, m. */
+/** Resting a weapon. How far forward the view goes with the weapon on a top that begins `near` m before the soldier, m. */
 export const restLean = (near) => Math.min(REST.lean, Math.max(0, near - REST.edge));
-/** PROTOTYPE. How high over the feet the eye is with the weapon on a top `top` m over them, where the eye may go no higher than `room`; 0 if the top is too high for that. */
+/** Resting a weapon. How high over the feet the eye is with the weapon on a top `top` m over them, where the eye may go no higher than `room`; 0 if the top is too high for that. */
 export const restEye = (top, room) => (top > 0 && top + REST.clear <= room + 1e-6 ? Math.min(room, top + REST.over) : 0);
 /** Half-angle of the cone a shot leaves in, radians. s: { ads: 0..1 sights up, speed: m/s, bloom: rad, air, crouch, rested } */
 export function spreadOf(w, s) {

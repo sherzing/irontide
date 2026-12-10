@@ -31,6 +31,9 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   fired, with no flight time and no drop (D-113 keeps it so for now).
   A shot that passes through an arm into the body counts as the body, as one into the head always counted as the
   head (D-184): an aiming soldier's forearms are before his chest.
+  A rested weapon is the client's matter, as aim and recoil are: the view goes onto the rest (`restAhead` in
+  `shared/weapons.js`), and the server takes a shot from where the client says, within 2 m of where it has the
+  soldier.
 - **A soldier as the others see him** (`client/src/characters.js`). Legs, spine and head come from three animations
   (standing, walking, running). The rifle is not carried by a hand: it is placed in the soldier's own frame in one
   of three holds, at aim, ready, or carried at a run (`HOLD`), and both arms are bent to reach it. Which hold comes

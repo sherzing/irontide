@@ -914,8 +914,8 @@ console.log('\nOne life: team deathmatch in rounds, a life a round');
   }
   console.log('  bots alone, five matches a level: ' + lines.join(' · '));
 }
-// ---- Resting a weapon, the prototype's rule (docs/sdlc/rest-weapon/spec.md, point 2; D-180, D-182, D-183)
-console.log('\nResting a weapon (prototype): the tops a bipod stands on, and where the view is then');
+// ---- Resting a weapon, the rule (docs/sdlc/rest-weapon/spec.md, point 2; D-180, D-182, D-183)
+console.log('\nResting a weapon: the tops a bipod stands on, and where the view is then');
 {
   const bad = (m) => fail('Resting: ' + m), D = Math.PI / 180, near = (a, b) => Math.abs(a - b) < 0.006, near_ = near;
   // a soldier at the origin looking north, and one block before them with its top h over the floor

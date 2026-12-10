@@ -1,4 +1,4 @@
-// PROTOTYPE (docs/sdlc/rest-weapon/spec.md): looks at a rested weapon at given places, and at the view's height on the way.
+// Resting a weapon (docs/sdlc/rest-weapon/spec.md): looks at a rested weapon at given places, and at the view's height on the way.
 //   node scripts/rest-look.mjs <out prefix or ""> "<url>" '[{"x":44.71,"z":30.05,"yaw":68,"crouch":true},{"yaw":150}]' [weapon]
 // Each step puts the player there (a step without x keeps the place: a turn), holds the sights up for `wait` ms (1500)
 // and prints the view's height over the feet in every frame of the step: lowest, highest, last, and the frames not rested.

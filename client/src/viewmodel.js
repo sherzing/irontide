@@ -427,7 +427,7 @@ export class ViewModel {
     this.adsT = damp(this.adsT, s.ads && live ? 1 : 0, 2.6 / def.adsTime, dt);
     this.sprintT = damp(this.sprintT, s.sprint ? 1 : 0, 9, dt);
     this.landT = damp(this.landT, 0, 9, dt);
-    // PROTOTYPE (docs/sdlc/rest-weapon/spec.md): the bipod's legs come down as the weapon goes onto its rest, and it settles with a dip
+    // Resting a weapon (docs/sdlc/rest-weapon/spec.md): the bipod's legs come down as the weapon goes onto its rest, and it settles with a dip
     const rested = !!s.rested && live;
     this.restT = damp(this.restT, rested ? 1 : 0, rested ? 16 : 22, dt);
     if (rested !== this.wasRested) { this.wasRested = rested; sp.jy.kick(rested ? -0.5 : 0.25); sp.jp.kick(rested ? 0.35 : -0.15); }

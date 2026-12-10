@@ -1,6 +1,9 @@
 # Resting a weapon: spec
 
-status: draft 2026-12-07, split from [lying down and resting a weapon](../prone-and-rest/spec.md) (D-172). Settled
+status: live as an experiment since 2026-12-10, on the owner's word after four trials of a prototype (D-188:
+"let's try and push it. feedback will tell more"). Not accepted as a spec: **Q1** and **Q2** run as recommended and
+wait for the owner's word (bead irontide-t34.1), **Q3** and **Q4** are open (beads irontide-t34.3, irontide-t34.4).
+Before: draft 2026-12-07, split from [lying down and resting a weapon](../prone-and-rest/spec.md) (D-172). Settled
 in that slice's first round: no key, the two weapons with a bipod, built before lying (D-108, D-109). Open: the
 numbers (**Q1**) and the machine gun crouched in the open (**Q2**) · bead irontide-t34 · the [intent](intent.md)
 

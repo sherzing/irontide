@@ -88,7 +88,7 @@ export function pivoted(mesh, pivot = [0, 0, 0]) {
 }
 
 /**
- * PROTOTYPE (docs/sdlc/rest-weapon/spec.md). A bipod's leg, modelled folded forward along the barrel (+z), hung on its
+ * Resting a weapon (docs/sdlc/rest-weapon/spec.md). A bipod's leg, modelled folded forward along the barrel (+z), hung on its
  * hinge: `leg` swings down about the hinge's cross axis, `hip` spreads it to its side (sx: -1 left, 1 right), and the
  * lower leg slides `ext` m out of the upper as it comes down. bipodPose(legs, k) sets them, k = 0 folded to 1 standing.
  * Spread wide: with the sights up the weapon's own body hides all of a leg but its end.

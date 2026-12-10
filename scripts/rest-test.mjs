@@ -1,4 +1,4 @@
-// PROTOTYPE (docs/sdlc/rest-weapon/spec.md): does a weapon with a bipod rest by itself, and only when it should?
+// Resting a weapon (docs/sdlc/rest-weapon/spec.md): does a weapon with a bipod rest by itself, and only when it should?
 //   node scripts/rest-test.mjs <out.jpg> "http://localhost:<port>/?auto=range"
 // On the training range, where nothing shoots back, it looks for a low top (a barrier under 1 m) and for a hide a
 // crouched soldier cannot see over, puts the player behind each and plays the keys. Rested with the machine gun 0.3 s
@@ -7,7 +7,7 @@
 // still sets it again; a turn past the arc sets it again too, and leaves the view on the top; never without the sights,
 // never with the carbine. And a crouched soldier pressed against the hide stands up when the key is let go (irontide-ccp).
 // Prints `rest ok`, or what went wrong and exit code 1.
-// It is the prototype's check: the scripted input (debugInput) stands in for the real key presses the spec asks for.
+// The scripted input (debugInput) stands in for the real key presses the spec asks for.
 import { launch } from './browser.mjs';
 const { browser, page, errors } = await launch();
 const [out, url] = process.argv.slice(2);

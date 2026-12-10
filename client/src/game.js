@@ -58,7 +58,7 @@ export class Game {
     this.me = {
       id, alive: false, hp: 100, team: 0, pos: V(), vel: V(), yaw: 0, pitch: 0, grounded: true, crouch: false, eye: PLAYER.eye, stepOff: 0,
       weapon: 'carbine', ammo: {}, reload: null, nextFire: 0, rec: newRecoil(), bolt: -1, stepDist: 0, surf: 'concrete',
-      rested: false, perched: false, stillT: 0, restYaw: 0, restEye: 0, restFwd: 0, fwd: 0,                  // PROTOTYPE: the bipod stands on something (REST in shared/weapons.js)
+      rested: false, perched: false, stillT: 0, restYaw: 0, restEye: 0, restFwd: 0, fwd: 0,                  // resting: the bipod stands on something (REST in shared/weapons.js)
       deadT: 0, killer: '', use: false, lastShot: -9, shake: 0, roll: 0, bob: 0, fov: this.settings.fov,
       lean: 0, leanOff: 0, airT: 0,                         // lean: -1 (left) to 1 (right), where the keys have it; leanOff: metres the head is to the right; airT: seconds off the ground
       slide: 0, slideX: 0, slideZ: 0, slideAt: -9, sprinting: false,      // slide: seconds of slide left (SLIDE); slideX, slideZ: the way it goes; slideAt: when the last one ended
@@ -511,7 +511,7 @@ export class Game {
   /** What spreadOf needs to know of the player. A slide shoots like a walk: its speed would spoil the aim, and it is no steady crouch. */
   stance(ads, speed) { const me = this.me, slide = me.slide > 0; return { ads, speed: slide ? Math.min(speed, 4.6) : speed, bloom: me.rec.bloom, air: !me.grounded, crouch: me.crouch && !slide, rested: me.rested }; }
   /**
-   * PROTOTYPE (docs/sdlc/rest-weapon/spec.md). Is there a rest before the player, the top of a solid within REST.ahead m
+   * Resting a weapon (docs/sdlc/rest-weapon/spec.md). Is there a rest before the player, the top of a solid within REST.ahead m
    * the way they look (REST in shared/weapons.js)? How high over the feet the view is with the weapon on it, or 0.
    * Crouched under something, the view goes no higher than there is room for.
    */
@@ -525,7 +525,7 @@ export class Game {
     }
     return eye;
   }
-  /** PROTOTYPE. The pose the others see: a soldier with his weapon on a rest is as high as the rest, whatever the crouch key says. */
+  /** Resting a weapon. The pose the others see: a soldier with his weapon on a rest is as high as the rest, whatever the crouch key says. */
   crouched() { const me = this.me; return me.perched ? me.eye < (PLAYER.crouchEye + PLAYER.eye) / 2 : me.crouch; }
   tryFire(now) {
     const me = this.me, w = WEAPONS[me.weapon], a = me.ammo[me.weapon];
@@ -646,7 +646,7 @@ export class Game {
       if (me.grounded && !sliding) { me.stepDist += speed * dt; const stride = sprint ? 2.5 : 2.0; if (me.stepDist > stride) { me.stepDist = 0; this.audio.step(me.surf, null, me.crouch ? 0.4 : sprint ? 1.2 : 0.8); } }
       me.eye += ((me.slide > 0 ? SLIDE.eye : me.perched ? me.restEye : me.crouch ? PLAYER.crouchEye : PLAYER.eye) - me.eye) * Math.min(1, dt * 12);      // on a rest, the view is with the weapon
       me.fwd += ((me.perched ? me.restFwd : 0) - me.fwd) * Math.min(1, dt * 12);
-      // PROTOTYPE, a rested weapon: no key. The bipod sets itself when the sights are up, the player has stood still for
+      // A rested weapon: no key. The bipod sets itself when the sights are up, the player has stood still for
       // REST.still s and a rest is before them. Two things, apart: `perched`, the weapon lies on the top and the view is
       // with it, for as long as there is a top the way the player looks; `rested`, the bipod is set and the weapon steady.
       // A turn past the arc takes `rested` until the weapon has been still again, and leaves the view where it is; a

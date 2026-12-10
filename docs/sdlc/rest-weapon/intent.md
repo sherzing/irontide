@@ -1,6 +1,7 @@
 # Resting a weapon: intent
 
-status: draft 2026-12-07, split from [lying down and resting a weapon](../prone-and-rest/intent.md) on the owner's
+status: live as an experiment since 2026-12-10 (D-188), not yet accepted: feedback from play decides what it
+becomes. Before: draft 2026-12-07, split from [lying down and resting a weapon](../prone-and-rest/intent.md) on the owner's
 word (D-172). What that slice's first round settled stands here (D-108, D-109). Open: the numbers when rested
 (**Q1**) and the machine gun crouched in the open (**Q2**). Frozen once the owner accepts it · bead irontide-t34
 

@@ -347,7 +347,7 @@ button.who b { max-width: calc(var(--px) * 230); overflow: hidden; text-overflow
 #ammo .w { display: flex; gap: calc(var(--px) * 10); }
 #ammo .w .mode { color: var(--acc-hi); }
 #ammo .w .mode.rested::after { content: ' · rested'; color: #9be28a; }
-/* PROTOTYPE (docs/sdlc/rest-weapon/spec.md): the badge under the sight while the bipod stands on something; its mark is a bipod, two legs under a bar */
+/* Resting a weapon (docs/sdlc/rest-weapon/spec.md): the badge under the sight while the bipod stands on something; its mark is a bipod, two legs under a bar */
 #rested { position: absolute; left: 50%; top: 64%; transform: translate(-50%, 0) scale(0.92); opacity: 0; transition: opacity 0.12s, transform 0.12s; display: flex; align-items: center; gap: calc(var(--px) * 8);
   padding: calc(var(--px) * 5) calc(var(--px) * 12); background: rgba(8, 14, 12, 0.62); border-left: 2px solid #9be28a; color: #9be28a; font-size: calc(var(--px) * 13); letter-spacing: 0.22em; text-transform: uppercase; }
 #rested.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
