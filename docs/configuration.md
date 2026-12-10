@@ -151,6 +151,7 @@ restart the server.
 | The training course: steps, what the range officer says, where the targets stand | `campaign` and `TARGETS` in `shared/levels/range.js` |
 | Which weapons exist and their number keys | `WEAPON_ORDER` in `shared/weapons.js`. A weapon in `WEAPONS` that is not in the order is put aside: no player or bot gets it (the submachine gun, since the machine gun took its place) |
 | What a crouch leaves of one weapon's spread and kick, where it differs from the rest (the machine gun: a crouch stands in for its bipod); how much later a bot brings a heavy weapon onto a target | `crouch` and `slow` in a weapon's entry |
+| How a weapon with a bipod rests on cover: how long without a step, how high a top may be, how far over it the view is, how far the view turns before the bipod is set again | `REST` in `shared/weapons.js`. What the rest leaves of one weapon's spread and kick: `rest` in its entry, `[spread, kick]`; a weapon without it never rests |
 | Which weapon a bot gets, and how far it likes to stand from its target | `addBot` in `shared/sim.js`; `pref` in `shared/bots.js` |
 | Which weapon is silenced and how near a bot must be to notice its shot; how far any other shot alerts bots; how much further a player's ear reaches than a bot's | `quiet` in a weapon's entry, `HEARD` and `CARRY` in `shared/weapons.js` |
 | How a weapon is held, aimed and reloaded on screen | `DEFS` in `client/src/viewmodel.js` |

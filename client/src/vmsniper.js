@@ -3,7 +3,7 @@
 // a 50 mm telescopic sight. Same skeleton as the carbine (see vmparts.js): the firing hand uses the carbine's pose.
 import * as THREE from 'three';
 import { PartBuilder, Decals, FIN, rbox, sideExtrude, axisExtrude, revolve, cyl, roundRect } from './vmkit.js';
-import { H, FINX, oct, circle, pistolGrip, triggerGroup, topRail, pivoted } from './vmparts.js';
+import { H, FINX, oct, circle, pistolGrip, triggerGroup, topRail, pivoted, bipodLeg } from './vmparts.js';
 
 export const SNIPER_DIM = {
   sightY: 0.0665,                 // scope axis above the bore
@@ -67,14 +67,16 @@ export function buildSniper(mat) {
   { const l = cyl(0.026, 0.0012, 24, 0.0002); l.translate(0, S, 0); B.add(FINX.glassBlue, l, 0, 0, 0.251); const e = cyl(0.0185, 0.0012, 20, 0.0002); e.translate(0, S, 0); B.add(FIN.glassDark, e, 0, 0, -0.1225); }
   B.add(FIN.rubber, axisExtrude(roundRect(0, S, 0.047, 0.047, 0.0232, 7), -0.136, -0.123, 0.002, { holes: [circle(0.019, 16, 0, S)] }));  // eyecup
 
-  // ---------------------------------------------------------------- bipod, folded forward under the fore-end
+  // ---------------------------------------------------------------- bipod: its block under the fore-end; the legs (move) fold forward along it
   B.add(A, rbox(0.036, 0.014, 0.03, 0.003), 0, -0.05, 0.405);
-  for (const sx of [-1, 1]) {
-    B.add(A, cyl(0.0062, 0.21, 12, 0.001), sx * 0.021, -0.056, 0.52);
-    B.add(PH, cyl(0.0048, 0.07, 10, 0.0008), sx * 0.021, -0.056, 0.635);
-    B.add(FIN.rubber, cyl(0.0082, 0.022, 12, 0.003), sx * 0.021, -0.056, 0.672);
-    B.add(A, cyl(0.0084, 0.012, 12, 0.0012), sx * 0.021, -0.056, 0.42);
-  }
+  const legs = [-1, 1].map((sx) => {
+    const Up = new PartBuilder(), Lo = new PartBuilder();
+    Up.add(A, cyl(0.0062, 0.21, 12, 0.001), sx * 0.021, -0.056, 0.52);
+    Up.add(A, cyl(0.0084, 0.012, 12, 0.0012), sx * 0.021, -0.056, 0.42);
+    Lo.add(PH, cyl(0.0048, 0.13, 10, 0.0008), sx * 0.021, -0.056, 0.605);                                                // the lower leg, inside the upper until it stands
+    Lo.add(FIN.rubber, cyl(0.0082, 0.022, 12, 0.003), sx * 0.021, -0.056, 0.672);
+    return bipodLeg(Up.build(mat), Lo.build(mat), [sx * 0.021, -0.056, 0.414], sx, 0.05);
+  });
 
   const body = B.build(mat);
 
@@ -104,6 +106,6 @@ export function buildSniper(mat) {
   const decals = D.build();
 
   const group = new THREE.Group();
-  group.add(body, mag, bolt, decals);
-  return { group, body, mag, bolt, decals };
+  group.add(body, mag, bolt, decals, ...legs.map((l) => l.hip));
+  return { group, body, mag, bolt, decals, legs };
 }

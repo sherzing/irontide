@@ -31,6 +31,9 @@ _Domain terms, one line each._
   his sights up, or slides), **ready** (before him, muzzle down: standing, walking), **run** (low across the body).
   **Sights up** — the state a client tells the others; a bot shows it while it has someone in sight.
 - **Slide** — a crouch pressed in a sprint.
+- **Rest** — the top of a solid that a weapon's bipod can stand on: a barrier, sandbags, a hide. **Rested** — the
+  bipod stands on one, and the weapon is steadier: no key, sights up and standing still do it. The machine gun and
+  the marksman's rifle have a bipod. Live as an experiment (D-188).
 - **Stand** — where a side's flag is at home in capture the flag. **Carrier** — the soldier who has a flag, or the
   charge.
 - **Round** — one attempt inside a match: everyone starts, nobody comes back, one side wins it. **Watching** — what

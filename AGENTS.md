@@ -26,6 +26,7 @@ A change is finished when every check its files touch is **green**.
 | `shared/bots.js`, `shared/nav.js`, or where a level's solids stand | `node scripts/floor-test.mjs` (three minutes) | It ends with `floor ok` |
 | `server/`, or a message between client and server | Restart the server, then `node scripts/net-test.mjs ws://localhost:<port>` | It reports the cap connected and one more player rejected, at 20 snapshots a second |
 | `shared/weapons.js`, a hit volume, or `humanFire` in `shared/sim.js` | `node scripts/ballistics.mjs` | Exit code 0 |
+| How a weapon rests: `REST`, `restAhead`, `restEye` or a weapon's `rest` in `shared/weapons.js`, the rule in `Game.update` and `restAt` in `client/src/game.js` | `node scripts/sim-test.mjs`; then `npm run build`, restart the server, and `node scripts/rest-test.mjs "" "http://localhost:<port>/?auto=range"` | Exit code 0; the second ends with `rest ok` |
 | `install.sh`, `scripts/package.mjs` | `npm run package`, then `sh release/install.sh --from release/irontide.tar.gz --dir <new folder> --port <free port> --service none` | The first prints `started and joined OK`; the second exits 0 and prints `is installed in <new folder>` |
 | `client/` | `npm run build`, then `node scripts/play-test.mjs <out prefix> "http://localhost:<port>/?auto=dm&bots=9&level=<id>"` for each level the change can reach (the training range: `?auto=range`) | It prints `errors: 0`, and you have opened every screenshot it saved |
 | A boat on a level, or `B.boat` in `client/src/dressing-town.js` | `node scripts/scenery-fit.mjs` | Exit code 0: walked at from 16 sides, no player ends with his eye inside a boat's hull |
@@ -382,6 +383,15 @@ needs neither a browser nor the assets goes into the workflow too.
   through an arm into the body is a body shot. With `npx vite --port 5177`: `node scripts/aim-lab.mjs rifle out.jpg`
   shows each hold from three sides and fails when the rifle of a soldier with his sights up is more than 3° off his
   view or a hand does not reach it. A change to a hold moves the arms' hit volumes: look at `volumes` too.
+- **Resting.** A weapon with a bipod (`rest` in its row of `WEAPONS`: the machine gun and the marksman's rifle) rests
+  by itself, with no key: sights up, 0.3 s without a step, and the top of a solid before the player, 0.70 to 1.57 m
+  over the floor (`REST`, `restAhead`, `restEye`, `restLean` in `shared/weapons.js`; the rule runs in the client,
+  `client/src/game.js`). The weapon goes onto the top and the view with it; a turn past the arc costs the steadiness
+  for a moment, not the place. `node scripts/rest-test.mjs out.jpg "http://localhost:<port>/?auto=range"` plays it on
+  the range and prints `rest ok`; `node scripts/rest-look.mjs out "<url>"
+  '[{"x":44.7,"z":30,"yaw":68,"crouch":true},{"yaw":150}]'` puts a player at a place, turns them and prints how high
+  the view was. It is live as an experiment (D-188): the others still see a rested soldier crouched or standing, not
+  where his view is (`docs/sdlc/rest-weapon/spec.md`, Q3).
 - **Lean.** Q and E move a player's view to the side (`LEAN` in `shared/collision.js`) and bend the soldier the
   others see (`LEAN_POSE` in `client/src/characters.js`); the lean travels in the state flags (`leanBits`). His head
   must be where the leaning view is, or a player shoots from where nobody can hit him. With `npx vite --port 5177`:
