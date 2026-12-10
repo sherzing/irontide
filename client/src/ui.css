@@ -73,6 +73,14 @@ input[type=range]::-moz-range-progress { height: 2px; background: var(--acc); }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: calc(var(--px) * 9); height: calc(var(--px) * 18); margin-top: calc(var(--px) * -8); background: var(--acc); border: 0; border-radius: 0; }
 input[type=range]::-moz-range-thumb { width: calc(var(--px) * 9); height: calc(var(--px) * 18); background: var(--acc); border: 0; border-radius: 0; }
 .rng { display: inline-flex; align-items: center; gap: calc(var(--px) * 12); }
+/* a checkbox with its words: an option of a match that is off or on (Dangerous goods) */
+.row > label.check { width: auto; display: inline-flex; align-items: center; gap: calc(var(--px) * 10); font: inherit; font-size: calc(var(--px) * 14.5); letter-spacing: 0; text-transform: none; color: var(--dim); cursor: pointer; white-space: nowrap; }
+.check input { appearance: none; -webkit-appearance: none; flex: none; display: grid; place-content: center; width: calc(var(--px) * 20); height: calc(var(--px) * 20); margin: 0; border: 1px solid var(--line); background: rgba(6, 9, 11, 0.42); cursor: pointer; }
+.check input::after { content: ""; width: calc(var(--px) * 10); height: calc(var(--px) * 10); background: var(--acc); transform: rotate(45deg) scale(0); }
+.check input:checked { border-color: var(--acc); background: rgba(79, 216, 196, 0.14); }
+.check input:checked::after { transform: rotate(45deg) scale(1); }
+.check input:focus-visible { outline: 1px solid var(--acc-hi); outline-offset: 2px; }
+.check:hover span { color: var(--ink); } .check input:checked + span { color: var(--acc-hi); }
 .val { min-width: calc(var(--px) * 30); text-align: right; font: 700 calc(var(--px) * 13) var(--f-mono); color: var(--acc-hi); font-variant-numeric: tabular-nums; }
 .rng.over .val { color: var(--warn); }
 .row { display: flex; align-items: center; gap: calc(var(--px) * 18); min-height: calc(var(--px) * 46); }
@@ -144,7 +152,8 @@ button.room .mode { justify-self: end; font: 500 calc(var(--px) * 11) var(--f-mo
 button.room .who, button.room .state { grid-column: 1 / -1; font: 500 calc(var(--px) * 11) var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.room .names { font: 600 calc(var(--px) * 17) / 1.25 var(--f-ui); letter-spacing: 0.03em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.room .state { grid-column: 1; color: var(--mute); }
-button.room .state:empty, button.room .names:empty { display: none; }
+button.room .state:empty, button.room .names:empty, button.room .goods:empty { display: none; }
+button.room .goods { grid-column: 1 / -1; font: 600 calc(var(--px) * 11) var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--warn); white-space: nowrap; }      /* the room plays with dangerous goods */
 button.room .join { grid-column: 2; grid-row: 3 / span 2; align-self: end; justify-self: end; font: 700 calc(var(--px) * 12) var(--f-mono); font-style: normal; letter-spacing: 0.2em; text-transform: uppercase; color: var(--acc-hi); }
 button.room .join::after { content: " →"; }
 button.room:disabled .join { color: var(--dim); } button.room:disabled .join::after { content: ""; }
@@ -179,6 +188,10 @@ button.who b { max-width: calc(var(--px) * 230); overflow: hidden; text-overflow
 /* which build this page came from: the server's GET /version (main.js) */
 .buildtag { position: absolute; right: calc(var(--px) * 34); bottom: calc(var(--px) * 18); margin: 0; font: 500 calc(var(--px) * 10.5) var(--f-mono); letter-spacing: 0.12em; color: var(--mute); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
 .buildtag:empty { display: none; }
+/* what the last load cost (loadcost.js): on the build's line at the menu's lower edge, and under the pause screen's buttons */
+.buildtag.loadcost { right: auto; left: calc(var(--px) * 86); letter-spacing: 0.06em; }
+.loadnote { margin: calc(var(--px) * 16) 0 0; font: 500 calc(var(--px) * 10.5) / 1.5 var(--f-mono); letter-spacing: 0.06em; color: var(--mute); }
+.loadnote:empty { display: none; }
 
 .drawer { position: absolute; top: calc(var(--px) * 54); right: 0; bottom: 0; width: calc(var(--px) * 520); padding: calc(var(--px) * 34) calc(var(--px) * 38) calc(var(--px) * 34); background: var(--panel); backdrop-filter: blur(16px); border-left: 1px solid var(--line); transform: translateX(104%); transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); visibility: hidden; overflow-y: auto; }
 .drawer.open { transform: none; visibility: visible; }
@@ -262,6 +275,7 @@ button.who b { max-width: calc(var(--px) * 230); overflow: hidden; text-overflow
 #match { position: absolute; left: 50%; top: calc(var(--px) * 104); transform: translateX(-50%); display: flex; align-items: center; gap: calc(var(--px) * 14); white-space: nowrap; }
 #match .t { min-width: calc(var(--px) * 62); text-align: center; font: 700 calc(var(--px) * 16) var(--f-mono); letter-spacing: 0.06em; padding: calc(var(--px) * 3) calc(var(--px) * 9); background: rgba(6, 9, 11, 0.55); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 #match .t.hot { color: var(--warn); border-color: rgba(255, 179, 71, 0.5); }
+#match.fuse .t { color: var(--danger); border-color: rgba(255, 90, 60, 0.6); }
 #match .s { display: inline-flex; align-items: baseline; gap: calc(var(--px) * 7); min-width: calc(var(--px) * 120); }
 #match .s1 { justify-content: flex-end; } #match .s2 { justify-content: flex-start; }
 #match .s b { font: 700 calc(var(--px) * 26) / 1 var(--f-head); font-variant-numeric: tabular-nums; }
@@ -304,6 +318,12 @@ button.who b { max-width: calc(var(--px) * 230); overflow: hidden; text-overflow
 .fmark { position: absolute; left: 0; top: 0; text-align: center; font: 700 calc(var(--px) * 12.5) var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; will-change: transform; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 2px #000; }
 .fmark::before { content: ""; display: block; width: calc(var(--px) * 17); height: calc(var(--px) * 16); margin: 0 auto calc(var(--px) * 5); background: currentColor; clip-path: polygon(0 0, 14% 0, 14% 6%, 100% 30%, 14% 56%, 14% 100%, 0 100%); filter: drop-shadow(0 0 3px #000); }
 #fmark1 { color: var(--blue); } #fmark2 { color: var(--red); }
+/* Sabotage: a site is a diamond in the colour of its paint, the charge a square in red */
+.fmark.site { color: var(--warn); } .fmark.charge { color: var(--danger); }
+.fmark.site::before { width: calc(var(--px) * 15); height: calc(var(--px) * 15); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.fmark.charge::before { width: calc(var(--px) * 13); height: calc(var(--px) * 13); clip-path: none; }
+#watch { position: absolute; left: 50%; bottom: calc(var(--px) * 70); transform: translateX(-50%); padding: calc(var(--px) * 7) calc(var(--px) * 16); background: rgba(4, 7, 9, 0.62); border: 1px solid var(--line); font: 600 calc(var(--px) * 15) var(--f-ui); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; color: var(--dim); }
+#watch b { color: var(--ink); font-weight: 700; } #watch span { margin-left: calc(var(--px) * 14); font: 500 calc(var(--px) * 11.5) var(--f-mono); letter-spacing: 0.16em; color: var(--dim); }
 
 #subtitle { position: absolute; left: 50%; bottom: calc(var(--px) * 168); transform: translateX(-50%); width: max-content; max-width: min(calc(var(--px) * 860), 70vw); display: flex; align-items: baseline; gap: calc(var(--px) * 14); padding: calc(var(--px) * 9) calc(var(--px) * 18); background: rgba(4, 7, 9, 0.66); border-left: 2px solid var(--acc); font: 500 calc(var(--px) * 23) / 1.25 var(--f-ui); opacity: 0; transition: opacity 0.3s; }
 #subtitle b { flex: none; font: 700 calc(var(--px) * 11.5) var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; color: var(--acc-hi); }
@@ -326,6 +346,16 @@ button.who b { max-width: calc(var(--px) * 230); overflow: hidden; text-overflow
 #ammo::before { background: radial-gradient(ellipse at 100% 100%, rgba(4, 7, 9, 0.6), rgba(4, 7, 9, 0) 70%); }
 #ammo .w { display: flex; gap: calc(var(--px) * 10); }
 #ammo .w .mode { color: var(--acc-hi); }
+#ammo .w .mode.rested::after { content: ' · rested'; color: #9be28a; }
+/* Resting a weapon (docs/sdlc/rest-weapon/spec.md): the badge under the sight while the bipod stands on something; its mark is a bipod, two legs under a bar */
+#rested { position: absolute; left: 50%; top: 64%; transform: translate(-50%, 0) scale(0.92); opacity: 0; transition: opacity 0.12s, transform 0.12s; display: flex; align-items: center; gap: calc(var(--px) * 8);
+  padding: calc(var(--px) * 5) calc(var(--px) * 12); background: rgba(8, 14, 12, 0.62); border-left: 2px solid #9be28a; color: #9be28a; font-size: calc(var(--px) * 13); letter-spacing: 0.22em; text-transform: uppercase; }
+#rested.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#rested.seat { opacity: 0.4; transform: translate(-50%, 0) scale(1); }      /* on the rest, the bipod being set again after a turn */
+#rested i { position: relative; width: calc(var(--px) * 18); height: calc(var(--px) * 12); border-top: 2px solid #9be28a; }
+#rested i::before, #rested i::after { content: ''; position: absolute; top: 0; width: 2px; height: 100%; background: #9be28a; }
+#rested i::before { left: 22%; transform: rotate(18deg); transform-origin: top; }
+#rested i::after { right: 22%; transform: rotate(-18deg); transform-origin: top; }
 #ammo .n { display: flex; align-items: flex-end; gap: calc(var(--px) * 10); margin-top: calc(var(--px) * 2); }
 #ammo .mag { font: 700 calc(var(--px) * 86) / 0.82 var(--f-head); font-variant-numeric: tabular-nums; }
 #ammo .res { padding-bottom: calc(var(--px) * 4); font: 500 calc(var(--px) * 30) / 1 var(--f-head); color: var(--dim); font-variant-numeric: tabular-nums; }

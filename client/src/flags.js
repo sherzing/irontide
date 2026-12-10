@@ -66,10 +66,10 @@ export class FlagViews {
       this.root.add(stand, this.flags[team].group); this.stands.push({ group: stand, ring });
     }
   }
-  /** stands: the level's `flags` ({ 1: [x, z], 2: [x, z] }), y: its floor; null takes them out of the scene. */
-  show(stands, y = 0) {
+  /** stands: where BLUE's and RED's stand is in this match, [{ x, y, z }, { x, y, z }] (the sim says: a stand may be on a floor of its own, and sides may swap bases); null takes them out of the scene. */
+  show(stands) {
     this.root.visible = !!stands; if (!stands) { this.state = null; return; }
-    for (const t of [1, 2]) this.stands[t].group.position.set(stands[t][0], y, stands[t][1]);
+    for (const t of [1, 2]) this.stands[t].group.position.set(stands[t - 1].x, stands[t - 1].y, stands[t - 1].z);
   }
   /** state: [{ at, by, x, y, z }, { ... }] for BLUE's and RED's flag. */
   set(state) { this.state = state; }

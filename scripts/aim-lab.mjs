@@ -4,6 +4,8 @@
 //   node scripts/aim-lab.mjs lean <out.jpg>      the same for a soldier who leans (Q, E), and where his head is against where the leaning player's view is:
 //                                                the two must agree, or a player shoots from where nobody can hit him
 //   node scripts/aim-lab.mjs slide <out.jpg>     the same for a soldier who slides, and his head against the sliding player's view (SLIDE.eye over his feet)
+//   node scripts/aim-lab.mjs rifle <out.jpg>     how he holds his rifle (HOLD in client/src/characters.js): ready, carried at a run, and up along his view when he
+//                                                has his sights up; the rifle must lie along his view then, and both hands reach it
 //   node scripts/aim-lab.mjs sights <out.png>    each weapon with its sights up, 3x, and a green cross on the screen's centre, where the shot goes
 //   node scripts/aim-lab.mjs lag                 how far a shot trails the view while the view turns: 0 is right
 // Needs the dev server: npx vite --port 5177 (BASE overrides the address).
@@ -13,10 +15,11 @@ import { LEAN, SLIDE, SLIDING, leanBits, leanOf } from '../shared/collision.js';
 const [mode, out] = process.argv.slice(2);
 const base = process.env.BASE || 'http://127.0.0.1:5177';
 const { browser, page, errors } = await launch();
-const body = mode === 'volumes' || mode === 'lean' || mode === 'slide', R = leanBits(1), L = leanBits(-1);
+const body = mode === 'volumes' || mode === 'lean' || mode === 'slide' || mode === 'rifle', R = leanBits(1), L = leanBits(-1), UP = 16;      // UP: the sights-up flag
 const STANCES = mode === 'lean' ? [['standing', 0, 0], ['leaning right', 0, R], ['leaning left', 0, L], ['leaning right, walking', 1.7, R], ['crouching', 0, 1], ['crouched, leaning right', 0, 1 | R], ['crouched, leaning left', 0, 1 | L]]
+  : mode === 'rifle' ? [['standing', 0, 0], ['walking', 1.7, 0], ['running', 5.5, 0], ['sights up', 0, UP], ['sights up, 20° up', 0, UP, 0, 20], ['sights up, 20° down', 0, UP, 0, -20], ['walking, sights 50° left', 1.7, UP, 50], ['crouched, sights up', 0, 1 | UP], ['leaning right, sights up', 0, UP | R]]
   : mode === 'slide' ? [['running', 6.7, 0], ['sliding, at its start', 8, 1 | SLIDING], ['sliding, at its end', 3.2, 1 | SLIDING], ['crouching', 0, 1]]
-  : [['standing', 0, 0], ['walking', 1.7, 0], ['running', 5.5, 0], ['running, eyes 50° to his left', 4.4, 0, 50], ['crouching', 0, 1], ['crouched, moving', 2.2, 1]];      // name, speed in m/s, state flags, degrees his view is to the left of his way
+  : [['standing', 0, 0], ['walking', 1.7, 0], ['running', 5.5, 0], ['running, eyes 50° to his left', 4.4, 0, 50], ['crouching', 0, 1], ['crouched, moving', 2.2, 1]];      // name, speed in m/s, state flags, degrees his view is to the left of his way, degrees it is up
 await page.goto(`${base}/?auto=dm&bots=1&level=drydock&dr=0&q=${body ? 'low' : 'medium'}`);
 await page.waitForFunction(() => window.__irontide?.game.me?.alive && window.__irontide.chars.map.size > 0);
 await page.waitForTimeout(800);
@@ -50,14 +53,14 @@ const res = await page.evaluate(async ({ mode, body, states }) => {
     const views = [['front', 0], ['side', 90], ['back', 180]];
     const cw = 320, ch = 330, sheet = document.createElement('canvas'); sheet.width = cw * states.length; sheet.height = ch * views.length;
     const g = sheet.getContext('2d'), rows = [];
-    for (const [vi, [view, deg]] of views.entries()) for (const [si, [name, speed, flags, look = 0]] of states.entries()) {
-      const face = 90 * rad, yaw = -face, fx = -Math.sin(yaw), fz = -Math.cos(yaw), n = { seen: 0, hit: 0, both: 0, head: 0, headHit: 0, headAsHead: 0 }, at = { side: 0, up: 0, ahead: 0 };
+    for (const [vi, [view, deg]] of views.entries()) for (const [si, [name, speed, flags, look = 0, tilt = 0]] of states.entries()) {
+      const face = 90 * rad, yaw = -face, fx = -Math.sin(yaw), fz = -Math.cos(yaw), pitch = tilt * rad, hold = { off: 0, right: 0, left: 0 }, n = { seen: 0, hit: 0, both: 0, head: 0, headHit: 0, headAsHead: 0 }, at = { side: 0, up: 0, ahead: 0 };
       for (let k = 0; k < (speed ? 6 : 1); k++) {
         const t0 = now() - game.interp, lead = 0.75 + k * 0.07, sx = x - fx * speed * lead, sz = z - fz * speed * lead;      // he is on the open spot when the picture is taken
         const eyes = yaw + look * rad;
-        c.push(t0, [c.id, sx, y, sz, eyes, 0, flags, 0, 100, 1]);
-        c.buf = [{ t: t0, x: sx, y, z: sz, yaw: eyes, pitch: 0, flags }, { t: t0 + 9, x: sx + fx * speed * 9, y, z: sz + fz * speed * 9, yaw: eyes, pitch: 0, flags }];
-        c.placed = false; va = face + deg * rad; c.body.gun.visible = false;
+        c.push(t0, [c.id, sx, y, sz, eyes, pitch, flags, 0, 100, 1]);
+        c.buf = [{ t: t0, x: sx, y, z: sz, yaw: eyes, pitch, flags }, { t: t0 + 9, x: sx + fx * speed * 9, y, z: sz + fz * speed * 9, yaw: eyes, pitch, flags }];
+        c.placed = false; va = face + deg * rad; c.body.gun.visible = mode === 'rifle';
         await wait(lead);
         await new Promise((r) => { after = r; });
         const cam = engine.camera, W = A.width, H = A.height, a = A.getContext('2d').getImageData(0, 0, W, H).data, b = B.getContext('2d').getImageData(0, 0, W, H).data, p = new V3(), o = cam.position;
@@ -65,6 +68,12 @@ const res = await page.evaluate(async ({ mode, body, states }) => {
         for (const dx of [-1.1, 1.1]) for (const dy of [0, 2.05]) for (const dz of [-1.1, 1.1]) { p.set(c.pos.x + dx, c.pos.y + dy, c.pos.z + dz).project(cam); const X = (p.x * 0.5 + 0.5) * W, Y = (-p.y * 0.5 + 0.5) * H; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
         x0 = Math.max(0, Math.floor(x0)); x1 = Math.min(W - 1, Math.ceil(x1)); y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(H - 1, Math.ceil(y1));
         const head = new V3(0, 10, 1.5).applyMatrix4(c.body.bones.Head.matrixWorld), top = head.clone(); top.y += 0.105;
+        if (mode === 'rifle') {                              // the rifle against his view, in the world, and each wrist against its hold
+          const cp = Math.cos(pitch), view = new V3(-Math.sin(eyes) * cp, Math.sin(pitch), -Math.cos(eyes) * cp), gun = new V3(0, 0, -1).transformDirection(c.body.gun.matrixWorld), h = c.body.holdOff(view);
+          hold.off = Math.max(hold.off, gun.angleTo(view) / rad); hold.right = Math.max(hold.right, h.right); hold.left = Math.max(hold.left, h.left); hold.arm = h.arm;
+          const m = new V3(0, 0.04, -0.68).applyMatrix4(c.body.gun.matrixWorld), eye = (flags & 1 ? 1.05 : 1.62), sy = Math.sin(eyes), cy = Math.cos(eyes), dx = m.x - c.pos.x, dz = m.z - c.pos.z;
+          hold.muzzle = [dx * cy - dz * sy, m.y - c.pos.y - eye, -dx * sy - dz * cy];      // the muzzle from his eye: to his right, up, ahead
+        }
         at.side += ((head.x - c.pos.x) * Math.cos(yaw) - (head.z - c.pos.z) * Math.sin(yaw)) / (speed ? 6 : 1); at.up += (head.y - c.pos.y) / (speed ? 6 : 1); at.ahead += ((head.x - c.pos.x) * fx + (head.z - c.pos.z) * fz) / (speed ? 6 : 1);      // the head's middle: to his right of his feet, above them, ahead of them
         at.joints = Object.fromEntries(['Hips', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightLeg', 'RightFoot', 'RightToeBase', 'LeftHand'].map((j) => { const e = c.body.bones[j].matrixWorld.elements; return [j, [e[13] - c.pos.y, (e[12] - c.pos.x) * fx + (e[14] - c.pos.z) * fz]]; }));      // each joint: over his feet's floor, and ahead of them
         head.project(cam); top.project(cam);
@@ -83,12 +92,12 @@ const res = await page.evaluate(async ({ mode, body, states }) => {
         if (over) {
           const tmp = document.createElement('canvas'); tmp.width = bw; tmp.height = bh; tmp.getContext('2d').putImageData(over, 0, 0);
           const k2 = Math.min(cw / bw, (ch - 30) / bh), dw = bw * k2, dh = bh * k2, ox = si * cw + (cw - dw) / 2, oy = vi * ch + 28;
-          g.drawImage(A, x0, y0, bw, bh, ox, oy, dw, dh); g.drawImage(tmp, ox, oy, dw, dh);
+          g.drawImage(A, x0, y0, bw, bh, ox, oy, dw, dh); if (mode !== 'rifle') g.drawImage(tmp, ox, oy, dw, dh);      // the rifle's sheet shows him as he is drawn
           g.fillStyle = '#fff'; g.font = '15px monospace'; g.fillText(`${name}, ${view}`, si * cw + 8, vi * ch + 19);
         }
       }
       const pc = (v, d) => (d ? Math.round(v / d * 100) : 0);
-      rows.push({ stance: name, from: view, 'of the soldier drawn, a shot hits %': pc(n.both, n.seen), 'of what a shot hits, nothing is drawn there %': pc(n.hit - n.both, n.hit), 'of the head drawn, counts as a head shot %': pc(n.headAsHead, n.head), flags, side: at.side, up: at.up, ahead: at.ahead, joints: at.joints });
+      rows.push({ stance: name, from: view, 'of the soldier drawn, a shot hits %': pc(n.both, n.seen), 'of what a shot hits, nothing is drawn there %': pc(n.hit - n.both, n.hit), 'of the head drawn, counts as a head shot %': pc(n.headAsHead, n.head), flags, side: at.side, up: at.up, ahead: at.ahead, joints: at.joints, hold });
     }
     return { rows, img: sheet.toDataURL('image/jpeg', 0.9) };
   }
@@ -148,7 +157,16 @@ if (mode === 'slide') {
   if (low.length) { console.log(`FAIL: under the floor in a slide: ${low.map(([j]) => j).join(', ')}`); process.exitCode = 1; }
   if (table.some((r) => r[''] !== 'OK')) { console.log('FAIL: the head of a sliding soldier is more than 6 cm from the sliding player\'s view'); process.exitCode = 1; }
 }
-if (res.rows) console.table(res.rows.map(({ flags, side, up, ahead, joints, ...r }) => r));
+if (mode === 'rifle') {
+  // With the sights up the rifle lies along his view; in every hold both wrists reach it; and his head is where it was without a rifle.
+  const r1 = (v) => Math.round(v * 10) / 10, cm = (v) => Math.round(v * 100), table = res.rows.filter((r) => r.from === 'front').map((r) => {
+    const up = !!(r.flags & 16), ok = (!up || r.hold.off <= 3) && r.hold.right <= 3 && r.hold.left <= 4;
+    return { stance: r.stance, 'rifle off his view, °': r1(r.hold.off), 'right wrist short, cm': r1(r.hold.right), 'left wrist short, cm': r1(r.hold.left), 'muzzle from his eye: right, up, ahead, cm': r.hold.muzzle.map(cm).join(' '), '': ok ? 'OK' : 'FAIL' };
+  });
+  console.table(table); console.log(`an arm is ${Math.round(res.rows[0].hold.arm)} cm from shoulder to wrist`);
+  if (table.some((r) => r[''] !== 'OK')) { console.log('FAIL: the rifle is more than 3° off the view of a soldier with his sights up, or a hand does not reach it'); process.exitCode = 1; }
+}
+if (res.rows) console.table(res.rows.map(({ flags, side, up, ahead, joints, hold, ...r }) => r));
 if (res.img && out) writeFileSync(out, Buffer.from(res.img.split(',')[1], 'base64'));
 console.log('errors:', errors.length);
 await browser.close();

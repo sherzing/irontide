@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { WEAPONS } from '../../shared/weapons.js';
 import { Spring, damp, makeTrack, evalTrack, makeTextures, pbrMaterial, vmProject, VM_SCALE, VM_RIM, makeHand, loadHandAsset, gripPose } from './vmkit.js';
+import { Reticle } from './reticle.js';
+import { bipodPose } from './vmparts.js';
 import { G } from './globals.js';
 import { buildCarbine, CARBINE_DIM } from './vmcarbine.js';
 import { buildSmg, SMG_DIM } from './vmsmg.js';
@@ -314,7 +316,7 @@ export class ViewModel {
     // Passes that draw the scene with an override material (e.g. an AO pre-pass) do not get the viewmodel projection, so they must skip it.
     engine.hideForAO = (hide) => { if (hide) { this._rootVisible = this.root.visible; this.root.visible = false; } else if (this._rootVisible !== undefined) this.root.visible = this._rootVisible; };
     this.weapons = {}; this.current = null; this.shown = null; this.name = null;
-    this.adsT = 0; this.drawT = 1; this.sprintT = 0; this.landT = 0; this.lower = 0;
+    this.adsT = 0; this.drawT = 1; this.sprintT = 0; this.landT = 0; this.lower = 0; this.restT = 0; this.wasRested = false;
     this.sp = {      // springs
       back: new Spring(11, 0.6), pitch: new Spring(9.5, 0.5), yaw: new Spring(8, 0.55), roll: new Spring(8, 0.5),
       swayX: new Spring(4.2, 0.72), swayY: new Spring(4.2, 0.72), land: new Spring(5, 0.5),
@@ -336,6 +338,7 @@ export class ViewModel {
     const skin = await loadHandAsset();
     this.hands = { R: makeHand(glove, false, skin), L: makeHand(glove, true, skin) };
     this.lensMat = lensMaterial();
+    this.reticle = new Reticle(this.engine);                           // the same reticle over the picture, where the picture is drawn smaller than the screen (reticle.js)
     // ---- guns modelled in code
     for (const [k, build] of Object.entries(MODELLED)) {
       const d = DEFS[k], c = build(gun); if (c.lens) c.lens.material = this.lensMat;
@@ -424,6 +427,10 @@ export class ViewModel {
     this.adsT = damp(this.adsT, s.ads && live ? 1 : 0, 2.6 / def.adsTime, dt);
     this.sprintT = damp(this.sprintT, s.sprint ? 1 : 0, 9, dt);
     this.landT = damp(this.landT, 0, 9, dt);
+    // Resting a weapon (docs/sdlc/rest-weapon/spec.md): the bipod's legs come down as the weapon goes onto its rest, and it settles with a dip
+    const rested = !!s.rested && live;
+    this.restT = damp(this.restT, rested ? 1 : 0, rested ? 16 : 22, dt);
+    if (rested !== this.wasRested) { this.wasRested = rested; sp.jy.kick(rested ? -0.5 : 0.25); sp.jp.kick(rested ? 0.35 : -0.15); }
     // look sway: the weapon trails the view when turning, then catches up
     this.lookV.x = damp(this.lookV.x, s.look.x / dt, 30, dt); this.lookV.y = damp(this.lookV.y, s.look.y / dt, 30, dt);
     const c = THREE.MathUtils.clamp;
@@ -517,6 +524,7 @@ export class ViewModel {
     // firing cycle of the action (bolt / slide), 0..1 displacement
     const cyc = this.cycleT < w.kick.cycle ? Math.pow(Math.sin(Math.PI * this.cycleT / w.kick.cycle), 0.8) : 0;
     w.applyParts?.(w, part, cyc, this);
+    if (w.legs) bipodPose(w.legs, this.restT * this.restT * (3 - 2 * this.restT));
     // hands
     for (const h of ['L', 'R']) {
       const hand = this.hands[h], src = hw[h] || hands[h]; if (!src || hand.root.parent !== g) continue;
@@ -528,5 +536,7 @@ export class ViewModel {
     // muzzle flash
     this.flash.visible = this.flashT > 0 && !s.hidden && w === this.current;
     if (this.flash.visible) { this.toCamera(w.muzzle, this.flash.position); this.flash.scale.setScalar((this.flashSize || w.flash) * VM_SCALE.value); this.light.position.copy(this.flash.position); }
+    // the reticle: the lens's own, or with the sights up on a picture drawn small, the one over the picture; never both
+    if (this.reticle) this.lensMat.uniforms.uOn.value = 1 - this.reticle.draw(w.lens && !s.hidden && w === this.current && this.root.visible ? w.lens : null, a);
   }
 }

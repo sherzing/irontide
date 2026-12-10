@@ -86,3 +86,18 @@ export function pivoted(mesh, pivot = [0, 0, 0]) {
   const g = new THREE.Group(); g.position.set(...pivot); g.add(mesh);
   return g;
 }
+
+/**
+ * Resting a weapon (docs/sdlc/rest-weapon/spec.md). A bipod's leg, modelled folded forward along the barrel (+z), hung on its
+ * hinge: `leg` swings down about the hinge's cross axis, `hip` spreads it to its side (sx: -1 left, 1 right), and the
+ * lower leg slides `ext` m out of the upper as it comes down. bipodPose(legs, k) sets them, k = 0 folded to 1 standing.
+ * Spread wide: with the sights up the weapon's own body hides all of a leg but its end.
+ */
+export function bipodLeg(upper, lower, [hx, hy, hf], sx, ext = 0) {      // the hinge as the parts are written: x, y, forward
+  const at = [hx, hy, -hf], leg = pivoted(upper, at), hip = new THREE.Group(), low = pivoted(lower, at);
+  low.position.set(0, 0, 0); leg.add(low);
+  hip.position.copy(leg.position); leg.position.set(0, 0, 0); hip.add(leg);
+  return { hip, leg, low, sx, ext };
+}
+export const BIPOD = { down: 1.25, spread: 0.85 };      // rad: legs a little forward of straight down, spread to the sides
+export function bipodPose(legs, k) { for (const l of legs) { l.leg.rotation.x = -BIPOD.down * k; l.hip.rotation.z = l.sx * BIPOD.spread * k; l.low.position.z = -l.ext * k; } }

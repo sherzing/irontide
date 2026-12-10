@@ -5,6 +5,7 @@
 import { WEAPONS, carries } from '../../shared/weapons.js';
 const VOICES = 40;      // voices that may play at once; when there are more, the quietest gives way
 const NEAR = 30;        // m: beyond this a shot is played without its crack and its action, which do not carry that far
+const HISS = 25;        // m: how far the hiss of a broken hazard is heard (dangerous goods)
 export class GameAudio {
   constructor() { this.ctx = null; this.volume = 0.8; this.live = []; this.ear = [0, 0, 0]; this.cut = 0; }      // live: the voices playing; ear: where the listener is; cut: voices not played or cut short for being too many
   /** Must be called from a user gesture. */
@@ -28,11 +29,15 @@ export class GameAudio {
     const amb = ctx.createBufferSource(); amb.buffer = this.brown; amb.loop = true;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
     const ag = this.ambGain = ctx.createGain(); ag.gain.value = 0.16;
-    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.13; const lg = ctx.createGain(); lg.gain.value = 0.07; lfo.connect(lg).connect(ag.gain); lfo.start();
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.13; const lg = this.seaSwell = ctx.createGain(); lg.gain.value = 0.07; lfo.connect(lg).connect(ag.gain); lfo.start();
     amb.connect(lp).connect(ag).connect(this.master); amb.start();
     const wind = ctx.createBufferSource(); wind.buffer = this.white; wind.loop = true;
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.6;
-    const wg = ctx.createGain(); wg.gain.value = 0.012; wind.connect(bp).connect(wg).connect(this.master); wind.start();
+    const wg = this.windGain = ctx.createGain(); wg.gain.value = 0.012; wind.connect(bp).connect(wg).connect(this.master); wind.start();
+    // gusts: the wind swells and drops, and whistles higher as it rises. Only heard where a level has wind to speak of (setAir)
+    const gust = ctx.createOscillator(); gust.frequency.value = 0.083; const gg = this.windGust = ctx.createGain(); gg.gain.value = 0; gust.connect(gg).connect(wg.gain);
+    const pitch = this.windPitch = ctx.createGain(); pitch.gain.value = 0; gust.connect(pitch).connect(bp.frequency); gust.start();
+    this.setAir(this.air);
     // rain: a bright hiss plus a duller patter; both are muffled under a roof
     const rain = ctx.createBufferSource(); rain.buffer = this.white; rain.loop = true;
     const rhp = ctx.createBiquadFilter(); rhp.type = 'highpass'; rhp.frequency.value = 1500;
@@ -43,6 +48,13 @@ export class GameAudio {
     const pbp = ctx.createBiquadFilter(); pbp.type = 'bandpass'; pbp.frequency.value = 480; pbp.Q.value = 0.5;
     const pg = this.patterGain = ctx.createGain(); pg.gain.value = 0; pat.connect(pbp).connect(pg).connect(this.master); pat.start(0, 1.3);
     this.setWeather(this.rain || 0);
+  }
+  /** The air of the current level: { wind, sea }, each a factor on the wind and on the sea's wash as a yard at the water has them (1). High up: much wind, little sea. */
+  setAir(air) {
+    this.air = air || null; if (!this.windGain) return;
+    const { wind = 1, sea = 1 } = air || {}, t = this.ctx.currentTime, to = (p, v) => p.setTargetAtTime(v, t, 0.8);
+    to(this.windGain.gain, 0.012 * wind); to(this.windGust.gain, wind > 1 ? 0.012 * wind * 0.45 : 0); to(this.windPitch.gain, wind > 1 ? 160 : 0);
+    to(this.ambGain.gain, 0.16 * sea); to(this.seaSwell.gain, 0.07 * sea);
   }
   /** Rain intensity 0..1 for the current level. */
   setWeather(rain) { this.rain = rain; this.shelter = this.shelter || 0; if (this.rainGain) this.applyRain(); }
@@ -219,6 +231,41 @@ export class GameAudio {
     else if (surf === 'water') { this.noise(d, t, 0.25, { type: 'bandpass', f: 1600, f2: 500, q: 1, gain: 0.8 }); }
     else { this.noise(d, t, 0.08, { type: 'bandpass', f: 2600, f2: 900, q: 1, gain: 1 }); }
   }
+  /** A set charge's tick, from where it lies: higher and sharper as `left` s on its fuse run down. */
+  tick(pos, left) {
+    if (!this.ctx) return; const t = this.ctx.currentTime, d = this.out(pos, 1.5); if (!d) return;
+    const f = left > 10 ? 1900 : 2500;
+    this.tone(d, t, 0.07, { f, gain: 0.9, type: 'square' }); this.tone(d, t, 0.05, { f: f * 2, gain: 0.25, type: 'triangle' });
+  }
+  /**
+   * A blast at pos: the crack, the body of it, and what rolls on after. size: 1 is the charge of Sabotage; a hazard of
+   * dangerous goods is smaller, and still louder than any gun. tail: with what rolls on after (not for each of a row).
+   */
+  blast(pos, size = 1, tail = true) {
+    if (!this.ctx) return; const t = this.ctx.currentTime, d = this.out(pos, 9 * size, 0.5); if (!d) return;
+    this.noise(d, t, 0.12, { type: 'highpass', f: 1800, gain: 1.6 });
+    this.noise(d, t, 1.1, { type: 'lowpass', f: 900, f2: 90, gain: 2.2, attack: 0.004, buf: this.brown });
+    this.tone(d, t, 0.9, { f: 74 / Math.sqrt(size), f2: 30, gain: 2.4 });
+    if (tail) this.noise(d, t + 0.25, 2.6, { type: 'lowpass', f: 320, f2: 60, gain: 0.9, attack: 0.3, buf: this.brown });
+  }
+  /**
+   * A broken hazard hisses at pos for dur s before it goes off: gas rushing out, and a whistle that rises. Heard to
+   * HISS m and no further.
+   */
+  hiss(pos, dur) {
+    if (!this.ctx) return; const far = this.far(pos); if (far >= HISS) return;
+    const c = this.ctx, t = c.currentTime, end = t + dur, d = this.out(pos, 2.2 * (1 - (far / HISS) ** 2)); if (!d) return;
+    // it grows until the blast cuts it off, where noise() and tone() make sounds that die away
+    const swell = (from, to) => { const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(from, t + 0.04); g.gain.linearRampToValueAtTime(to, end); g.gain.linearRampToValueAtTime(0.0001, end + 0.04); g.connect(d.g); return g; };
+    const gas = c.createBufferSource(); gas.buffer = this.white; gas.loop = true;
+    const rush = c.createBiquadFilter(); rush.type = 'highpass'; rush.frequency.value = 3400;
+    const pipe = c.createBiquadFilter(); pipe.type = 'bandpass'; pipe.Q.value = 8; pipe.frequency.setValueAtTime(1600, t); pipe.frequency.exponentialRampToValueAtTime(5200, end);
+    const g1 = swell(0.3, 0.45), g2 = swell(0.9, 1.7), g3 = swell(0.08, 0.2);
+    gas.connect(rush).connect(g1); gas.connect(pipe).connect(g2);
+    const whistle = c.createOscillator(); whistle.type = 'sine'; whistle.frequency.setValueAtTime(1500, t); whistle.frequency.exponentialRampToValueAtTime(4800, end); whistle.connect(g3);
+    gas.start(t, Math.random() * 1.5); gas.stop(end + 0.08); whistle.start(t); whistle.stop(end + 0.08);
+    this.keep(d, end + 0.05, gas, rush, pipe, whistle, g1, g2, g3);
+  }
   whiz(pos) { if (!this.ctx) return; const t = this.ctx.currentTime, d = this.out(pos, 0.7); if (!d) return; this.noise(d, t, 0.14, { type: 'bandpass', f: 4200, f2: 1200, q: 8, gain: 1, attack: 0.02 }); }
   ui(kind) {
     if (!this.ctx) return; const t = this.ctx.currentTime, d = this.out(null, 0.35); if (!d) return;
@@ -229,6 +276,8 @@ export class GameAudio {
     else if (kind === 'pickup') { this.tone(d, t, 0.07, { f: 660, gain: 0.5, type: 'triangle' }); this.tone(d, t + 0.06, 0.1, { f: 990, gain: 0.5, type: 'triangle' }); this.click('mag', 0.02); }
     else if (kind === 'objective') { this.tone(d, t, 0.14, { f: 523, gain: 0.5, type: 'triangle' }); this.tone(d, t + 0.12, 0.14, { f: 659, gain: 0.5, type: 'triangle' }); this.tone(d, t + 0.24, 0.3, { f: 784, gain: 0.5, type: 'triangle' }); }
     else if (kind === 'alarm') { for (const k of [0, 1]) { this.tone(d, t + k * 0.26, 0.12, { f: 740, gain: 0.5, type: 'square' }); this.tone(d, t + k * 0.26 + 0.12, 0.12, { f: 554, gain: 0.5, type: 'square' }); } }      // capture the flag: their side has ours
+    else if (kind === 'won') { for (const [k, f] of [[0, 523], [0.13, 659], [0.26, 784], [0.39, 1047]]) this.tone(d, t + k, 0.22, { f, gain: 0.5, type: 'triangle' }); }      // Sabotage: a round to this side
+    else if (kind === 'lost') { for (const [k, f] of [[0, 392], [0.2, 330], [0.4, 262]]) this.tone(d, t + k, 0.3, { f, gain: 0.5, type: 'triangle' }); }      // and one to the other
     else if (kind === 'radio') { this.noise(d, t, 0.09, { type: 'bandpass', f: 2200, q: 3, gain: 0.5 }); this.tone(d, t + 0.02, 0.05, { f: 1200, gain: 0.3, type: 'square' }); }
     else if (kind === 'death') { this.tone(d, t, 0.6, { f: 220, f2: 40, gain: 1.0, type: 'sawtooth' }); }
     else this.tone(d, t, 0.04, { f: 900, gain: 0.4, type: 'triangle' });

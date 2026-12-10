@@ -6,7 +6,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const CELL = 8, PAD = 1;      // broadphase cell size and the widest query one cell answers, metres
 
 export class World {
-  /** boxes: [{c:[x,y,z], h:[hx,hy,hz], yaw, surf, solid, bullet, sight}] (c = centre, h = half extents) */
+  /** boxes: [{c:[x,y,z], h:[hx,hy,hz], yaw, surf, solid, bullet, sight, hazard}] (c = centre, h = half extents; hazard: which hazard of the level the box is, shared/goods.js) */
   constructor(boxes, killY = -1.2) {
     this.killY = killY;
     this.boxes = boxes.map((b, i) => {
@@ -17,6 +17,7 @@ export class World {
         minY: b.c[1] - b.h[1], maxY: b.c[1] + b.h[1],
         surf: b.surf || 'concrete',
         solid: b.solid !== false, bullet: b.bullet !== false, sight: b.sight !== false, q: 0,
+        hazard: b.hazard ?? -1, off: null,
       };
     });
     this.stamp = 0;
@@ -44,6 +45,16 @@ export class World {
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) cells[j * nx + i].push(b);
     }
     this.grid = { x0, z0, x1: x0 + nx * CELL, z1: z0 + nz * CELL, nx, nz, cells };
+  }
+  /**
+   * Takes box i out of the world, or puts it back: while it is out nobody stands on it or against it, and no bullet and
+   * no sight line ends on it (a hazard that has gone off, shared/goods.js). It keeps its place in the list.
+   */
+  switchBox(i, on) {
+    const b = this.boxes[i];
+    if (on === !b.off) return;
+    if (on) { [b.solid, b.bullet, b.sight] = b.off; b.off = null; }
+    else { b.off = [b.solid, b.bullet, b.sight]; b.solid = b.bullet = b.sight = false; }
   }
   /** The boxes that can touch a vertical cylinder of the given radius standing at (x, z). */
   near(x, z, radius = 0) {
@@ -102,6 +113,25 @@ export class World {
     return { grounded, surf };
   }
 
+  /**
+   * May a crouched soldier with his feet at (x, y, z) stand up? Only what is over his head stops it. A solid that
+   * reaches down past the crouched head is beside him, crouched or standing: pressed against it he is his radius from
+   * its face to the last bit, and asked of the whole standing height that came out as no room, so a soldier crouched
+   * against a barrier stayed crouched when the key was let go (irontide-ccp).
+   */
+  canStand(x, y, z, radius = PLAYER.radius) {
+    const R2 = radius * radius, head = y + PLAYER.crouchHeight - 0.05, top = y + PLAYER.height;
+    for (const b of this.near(x, z, radius)) {
+      if (!b.solid || b.minY < head || b.minY >= top) continue;
+      const dx = x - b.cx, dz = z - b.cz, reach = b.br + radius;
+      if (dx > reach || dx < -reach || dz > reach || dz < -reach) continue;
+      const lx = dx * b.cos - dz * b.sin, lz = dx * b.sin + dz * b.cos;
+      const ex = lx - clamp(lx, -b.hx, b.hx), ez = lz - clamp(lz, -b.hz, b.hz);
+      if (ex * ex + ez * ez < R2) return false;
+    }
+    return true;
+  }
+
   /** True if a standing cylinder at p would intersect something solid (ignores floors below `lift`). */
   blocked(x, y, z, height, radius = PLAYER.radius, lift = 0.05) {
     const R2 = radius * radius;
@@ -117,9 +147,9 @@ export class World {
     return false;
   }
 
-  /** Ray vs world. kind: 'bullet' | 'sight' | 'solid'. Returns {t,nx,ny,nz,surf} or null. */
+  /** Ray vs world. kind: 'bullet' | 'sight' | 'solid'. Returns {t,nx,ny,nz,surf,hazard} or null. hazard: the hazard it ended on, or -1. */
   raycast(ox, oy, oz, dx, dy, dz, maxT = 1e9, kind = 'bullet') {
-    const hit = { t: -1, nx: 0, ny: 0, nz: 0, surf: null }, g = this.grid, stamp = ++this.stamp;
+    const hit = { t: -1, nx: 0, ny: 0, nz: 0, surf: null, hazard: -1 }, g = this.grid, stamp = ++this.stamp;
     if (!g) { this.rayList(this.boxes, ox, oy, oz, dx, dy, dz, maxT, kind, hit, stamp); return hit.t < 0 ? null : hit; }
     // clip the ray to the grid, then walk the cells it crosses, nearest first
     let t0 = 0, t1 = maxT;
@@ -177,7 +207,7 @@ export class World {
         if (t0 > t1) continue;
       }
       if (axis < 0) continue; // origin inside the box
-      best = t0; hit.t = t0; hit.surf = b.surf;
+      best = t0; hit.t = t0; hit.surf = b.surf; hit.hazard = b.hazard;
       if (axis === 1) { hit.nx = 0; hit.ny = sign; hit.nz = 0; }
       else {
         const lnx = axis === 0 ? sign : 0, lnz = axis === 2 ? sign : 0;

@@ -122,7 +122,7 @@ function lampMap(level, lamps) {
 
 export async function buildLevel(level, engine, onProgress = () => {}) {
   const root = new THREE.Group(); root.name = 'level';
-  const out = { root, pickups: [], tagged: {}, lights: [], glow: [], cover: null, lamp: null, active: false, update: () => {} };
+  const out = { root, pickups: [], tagged: {}, lights: [], glow: [], veil: [], cover: null, lamp: null, active: false, update: () => {}, showProp: () => {} };
   const white = new THREE.Color(1, 1, 1);
   const propModels = [...new Set(level.props.map((p) => p.model))];
   let done = 0; const total = new Set(level.solids.map((s) => s.mat)).size + propModels.length + 5;
@@ -147,6 +147,7 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
 
   // ---- scenery (cranes, ship, backdrop …) and containers
   const dress = await buildDressing(level.dressing, root); step();
+  out.veil = dress.veil;                                         // nets and mesh: drawn over the haze while this level is the one shown (engine.veil)
   const all = [...level.containers.filter((c) => c.visible !== false), ...dress.containers];
   root.add(await buildContainers(all.filter((c) => c.shadow !== false), { castShadow: true }));
   root.add(await buildContainers(all.filter((c) => c.shadow === false), { castShadow: false })); step();
@@ -155,7 +156,7 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
   const models = {};
   await Promise.all(propModels.map(async (id) => { models[id] = await loadModel(id, true); step(); }));
   const M = new THREE.Matrix4(), A = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  const byModel = new Map();
+  const byModel = new Map(), placed = [];      // placed: for each prop of the level, the group it is drawn in and its number there
   // large levels: instances are split into tiles so that the camera can cull what it does not see
   const lb = level.bounds, TILE = Math.max(lb.maxX - lb.minX, lb.maxZ - lb.minZ) > 110 ? 60 : 0;
   for (const p of level.props) {
@@ -164,20 +165,26 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
     A.compose(new THREE.Vector3(0, -(p.lay ? def.min[2] : def.min[1]) * s, 0), q.setFromEuler(e.set(p.lay ? -Math.PI / 2 : 0, 0, 0)), new THREE.Vector3(s, s, s));
     const m = M.clone().multiply(A);
     const key = p.model + (TILE ? `|${Math.floor(p.x / TILE)},${Math.floor(p.z / TILE)}` : '');
-    if (!byModel.has(key)) byModel.set(key, { id: p.model, list: [] });
-    byModel.get(key).list.push(m);
+    if (!byModel.has(key)) byModel.set(key, { id: p.model, list: [], meshes: [] });
+    byModel.get(key).list.push(m); placed.push({ at: byModel.get(key), n: byModel.get(key).list.length - 1 });
     if (p.tag) { const o = new THREE.Object3D(); o.position.set(p.x, p.y, p.z); o.rotation.y = p.yaw || 0; root.add(o); out.tagged[p.tag] = o; }
   }
-  for (const { id, list } of byModel.values()) {
+  for (const { id, list, meshes } of byModel.values()) {
     models[id].scene.traverse((o) => {
       if (!o.isMesh) return;
       const im = new THREE.InstancedMesh(o.geometry, o.material, list.length);
       list.forEach((m, i) => im.setMatrixAt(i, A.multiplyMatrices(m, o.matrixWorld)));
       im.castShadow = true; im.receiveShadow = true; im.name = 'prop:' + id;
       if (TILE) im.computeBoundingSphere(); else im.frustumCulled = false;
-      root.add(im);
+      root.add(im); meshes.push({ im, part: o.matrixWorld });
     });
   }
+  /** Draws prop i of the level (its place in level.props), or stops drawing it: a hazard that has gone off (dangerous goods). The other props of its model stay. */
+  const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
+  out.showProp = (i, on) => {
+    const p = placed[i]; if (!p) return;
+    for (const { im, part } of p.at.meshes) { im.setMatrixAt(p.n, on ? A.multiplyMatrices(p.at.list[p.n], part) : NONE); im.instanceMatrix.needsUpdate = true; }
+  };
 
   // ---- lights: the most important ones are real point lights, all of them glow in the haze. A level makes as many
   // lights as the richest setting keeps; quality() below shows the ones the setting in use is to have.
@@ -315,6 +322,7 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
     for (const r of used(root)) if (!shown.has(r) && !r.isRenderTargetTexture && !r.isDepthTexture && (r.isBufferGeometry || r.image)) r.dispose();
     if (G.tCover.value !== out.cover.tex) out.cover.tex.dispose();
     if (out.lamp && G.tLampTo.value !== out.lamp.to) { out.lamp.to.dispose(); out.lamp.col.dispose(); }
+    if (!out.active) for (const m of out.veil) m.geometry.dispose();
   };
   /** Follows the graphics setting: which lamps are lights and which of those cast shadows, or the lamp map instead. */
   out.quality = () => {
@@ -325,8 +333,8 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
     G.tLampTo.value = out.lamp.to; G.tLampCol.value = out.lamp.col; G.uLamp.value.copy(out.lamp.rect); G.uLampY.value = out.lamp.y;
   };
   /** Makes this level the active one: shared uniforms, haze lights. */
-  out.activate = () => { out.active = true; G.tCover.value = out.cover.tex; G.uCover.value.copy(out.cover.rect); engine.setGlowLights(out.glow); for (const h of out.halos || []) h.visible = true; out.quality(); };
-  out.deactivate = () => { out.active = false; for (const h of out.halos || []) h.visible = false; };
+  out.activate = () => { out.active = true; G.tCover.value = out.cover.tex; G.uCover.value.copy(out.cover.rect); engine.setGlowLights(out.glow); for (const h of out.halos || []) h.visible = true; for (const m of out.veil) engine.veil.add(m); out.quality(); };
+  out.deactivate = () => { out.active = false; for (const h of out.halos || []) h.visible = false; for (const m of out.veil) engine.veil.remove(m); };
   out.activate();
   engine.scene.add(root);
   return out;

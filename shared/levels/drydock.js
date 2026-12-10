@@ -125,7 +125,7 @@ light(25, 2.7, -0.8, 0xffd9a8, 16, 9); light(25, 2.7, 3.8, 0xffd9a8, 16, 9);
 container(-24, -19, 0, '#2f5d7a');
 container(-24, -19, 0, '#8a2f25', { y: 2.59 });
 container(-27.5, -9.5, 90, '#3d6b45');
-container(-19.2, -8.5, 24, '#b4772a');
+container(-19.2, -8.5, 24, '#b4772a'); prop('Barrel_01', -16, -10, 15); prop('Barrel_01', -17.5, -11, 70);      // two fuel drums against it
 container(-23, 2.5, 0, '#c9c2b2', { open: true });
 container(-19, 11.5, 90, '#2f5d7a');
 container(-27.5, 14.5, 0, '#8a2f25');
@@ -143,7 +143,7 @@ container(15.2, -5.6, 90, '#c8b23a'); container(15.2, -5.6, 90, '#8a2f25', { y: 
 container(27.5, 14.2, 90, '#2f5d7a'); container(27.5, 14.2, 90, '#b4772a', { y: 2.59 });
 container(-4.2, 10.3, 0, '#31485c');
 prop('concrete_road_barrier', -16.5, 0.2, 90); prop('concrete_road_barrier', -16.5, 1.9, 90);
-prop('Barrel_01', -21.6, -5.2, 0); prop('barrel_03', -22.4, -5.6, 30);
+prop('barrel_03', -21.6, -5.2, 0); prop('barrel_03', -22.4, -5.6, 30);      // blue barrels, plain cover: the red one (Barrel_01) is a fuel drum, a hazard, and BLUE's flag stands 4 m from here (node scripts/hazards.mjs drydock)
 prop('old_tyre', -25.2, 6.6, 0, { y: 0, lay: true }); prop('old_tyre', -25.25, 6.62, 40, { y: 0.16, lay: true });
 prop('wooden_crate_02', -23.4, 2.4, 6); prop('plastic_crate_01', -22.2, 2.9, 20);
 prop('trashbag', -32.6, -13.5, 0); prop('trashbag', -33.0, -12.7, 70);
@@ -181,13 +181,13 @@ stairs(22.0, -18.75, 'x+', 1.5, 2.55, 7, 'plate', 0.3);
 box(23.9, -17.95, 30.1, -17.87, 2.67, 3.6, 'grid', { bullet: false, sight: false, railing: true });
 box(30.05, -19.6, 30.13, -17.9, 2.67, 3.6, 'grid', { bullet: false, sight: false, railing: true });
 prop('portable_generator', 22.5, -11.5, 20, { tag: 'generator', scale: 1.5 });
-prop('propane_tank', 24.2, -11.0, 0); prop('propane_tank', 24.7, -11.4, 50);
+prop('propane_tank', 23.7, -12.3, 0); prop('propane_tank', 24.2, -12.7, 50);      // 6 m and more from RED's flag stand
 prop('utility_box_01', 20.6, -12.2, 90);
 prop('metal_jerrycan', 21.6, -10.4, 120); prop('metal_jerrycan', 21.2, -10.7, 80);
 rbox(17.2, -14.5, 0.25, 6, 0, 2.3, 0, 'corrugated');                 // sheet-metal screens
 rbox(20.5, -8.2, 5, 0.25, 0, 2.3, 0, 'corrugated');
 prop('concrete_road_barrier', 15.2, -22.5, 60); prop('concrete_road_barrier', 16.4, -24.2, 50);
-prop('Barrel_01', 31.8, -9.4, 0); prop('barrel_03', 32.6, -9.9, 0); prop('Barrel_01', 32.4, -8.8, 30);
+prop('barrel_03', 31.8, -9.4, 0); prop('barrel_03', 32.6, -9.9, 0); prop('barrel_03', 32.4, -8.8, 30);      // plain: RED starts beside them
 prop('wooden_military_crate', 31.2, -25.6, 0); prop('wooden_crate_02', 32.6, -25.2, 90);
 prop('street_lamp_01', 18.5, -26.8, 0); light(18.8, 3.7, -26.8, 0xffc27a, 60, 20, { shadow: false });
 prop('security_light', 33.9, 12, -90, { y: 4.2 }); light(32.8, 4.0, 12, 0xfff0d8, 45, 18, { shadow: false });
@@ -197,7 +197,7 @@ prop('ocean_buoy', 30.5, 9.4, 0);
 
 // ---------------------------------------------------------------- north lane (behind the warehouse)
 prop('concrete_road_barrier', -6, -22.2, 0); prop('concrete_road_barrier', 6.5, -20.6, 20);
-prop('wooden_military_crate', 1.4, -25.9, 0); prop('Barrel_01', 2.9, -26.6, 0);
+prop('wooden_military_crate', 1.4, -25.9, 0); prop('barrel_03', 2.9, -26.6, 0);      // plain: a spawn point is 3 m off
 prop('trashbag', -11.2, -17.0, 0);
 box(-14.5, -27.9, -13, -26.4, 0, 1.4, 'rust');                        // dumpster-ish steel bin
 
@@ -265,6 +265,7 @@ export default {
     { from: [18.6, 1.7, 39], to: [15.2, 1.9, 31], look: [2, 6, 10], fov: 58, dur: 15 },
   ],
   flags: { 1: [-24.5, -2.5], 2: [27, -7] },      // capture the flag: where BLUE's and RED's flag stand, [x, z], on open floor in front of their spawn points
+  sites: [{ id: 'A', x: 14, z: -13 }, { id: 'B', x: 20, z: 16 }],      // Sabotage: where the charge may be set, on the half of RED's base (node scripts/sites.mjs drydock)
   spawns: {
     dm: [
       spawn(-31, -25, 135), spawn(-31, 19, 45), spawn(30.5, 20.3, -45), spawn(31, -27, -135), spawn(0, -25, 180),

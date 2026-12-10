@@ -4,7 +4,9 @@
 //   1. In a quick match that stands still, a soldier is placed 8 m in front of the player and shots are fired by hand:
 //      on his chest (a hit), 10 cm beside him (the aim), on his chest with the spread thrown wide (the spread), on his
 //      chest with something in the way (cover), on his chest while the rules have him 2 km off (a hit taken back), with
-//      the weapon's rate used up (a shot refused), and into the sky (nobody).
+//      the weapon's rate used up (a shot refused), and into the sky (nobody). Then he is given 3 m/s across the
+//      line: the aim beside him is behind him one way and ahead of him the other, and a press of the button 12 ms
+//      before the shot is said.
 //   2. Sixty shots in a row: every line reaches the server, with where the shooter stood.
 //   3. The 10 s line sums the shots up, and a frame-rate line says where the player stood.
 //   4. Multiplayer, through a plain socket: the server logs a refused hit with where it has the two players, and of a
@@ -67,6 +69,13 @@ try {
     await wait(0.4); res.far = fire(chest, 0, () => { bot.x += 2000; return () => { bot.x -= 2000; }; });
     await wait(0.4); res.dropped = fire(chest, 0, () => { mine.credit = 0; mine.creditAt = sim.time; });
     await wait(0.4); res.wild = fire(V(0, 1, -0.2).normalize());
+    // he walks at 3 m/s: across the line (the aim beside him is behind him one way, ahead of him the other), and straight at the shooter
+    const walk = (vx, vz = 0) => () => { c.vx = vx; c.vz = vz; c.speed = Math.hypot(vx, vz); return () => { c.vx = c.vz = c.speed = 0; }; }, to = Math.sign(beside?.x || -1);
+    await wait(0.4); res.behind = beside ? fire(beside, 0, walk(-3 * to)) : null;
+    await wait(0.4); res.ahead = beside ? fire(beside, 0, walk(3 * to)) : null;
+    await wait(0.4); res.crossHit = fire(chest, 0, walk(3));
+    await wait(0.4); res.straight = beside ? fire(beside, 0, walk(0, 3)) : null;
+    await wait(0.4); res.click = fire(chest, 0, () => { game.fireAt = performance.now() - 12; });
     const n0 = trace.shots.length;
     for (let i = 0; i < 60; i++) { fire(chest, null); if (i % 10 === 9) await wait(0.05); }
     res.burst = trace.shots.length - n0; res.fired = trace.shots.length; res.sid = trace.sid;
@@ -84,6 +93,12 @@ try {
   need(r.far?.hp === 1e9, 'the hit on a soldier 2 km off did damage');
   need(r.dropped?.more.some((e) => e.kind === 'refused' && e.why === 'dropped'), 'a shot over the weapon\'s rate is not logged as refused');
   need(s('wild')?.why === 'wild', `a shot into the sky is not logged as at nobody: ${s('wild')?.text}`);
+  need(s('behind')?.why === 'beside' && s('behind').lead < -0.1 && Math.abs(s('behind').cross - 3) < 0.05 && Math.abs(s('behind').leadMs - s('behind').lead / 3 * 1000) < 2 && has('behind', ' behind his middle (', ' ms at 3 m/s across)'), `an aim beside a soldier who walks away from it is not logged as behind him: ${s('behind')?.text}`);
+  need(s('ahead')?.why === 'beside' && s('ahead').lead > 0.1 && has('ahead', ' ahead of his middle'), `an aim beside a soldier who walks towards it is not logged as ahead of him: ${s('ahead')?.text}`);
+  need(Math.abs((s('behind')?.lead ?? 9) + (s('ahead')?.lead ?? 9)) < 0.1, `the same aim is not as far behind him one way (${s('behind')?.lead} m) as ahead of him the other (${s('ahead')?.lead} m)`);
+  need(s('crossHit')?.why === 'hit' && Math.abs(s('crossHit').lead) < 0.1 && has('crossHit', 'his middle'), `a hit on a soldier who walks across does not say where the aim was on him: ${s('crossHit')?.text}`);
+  need(s('beside') && s('beside').lead === undefined && !has('beside', 'his middle') && s('straight')?.lead === undefined && !has('straight', 'his middle'), `a soldier who stands, or walks straight at the shooter, is said to be crossed: ${s('beside')?.text} / ${s('straight')?.text}`);
+  need(s('click')?.click >= 11 && s('click').click <= 20 && has('click', ' | button pressed ') && !has('hit', 'button pressed'), `a press 12 ms before the shot is not said (or one that was not made is): ${s('click')?.text} / ${s('hit')?.text}`);
   need(r.burst === 60, `60 shots in a row left ${r.burst} lines in the page`);
   await page.waitForFunction(() => window.__irontide.trace.unsent.length === 0, null, { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(12500);                          // the 10 s line, and its post
@@ -96,7 +111,7 @@ try {
   need(shots.length === r.fired, `${r.fired} shots were fired, ${shots.length} lines reached the server's log`);
   need(lines.some((l) => l.includes('the game took back a hit')), 'the hit taken back did not reach the server\'s log');
   need(lines.some((l) => / shots: \d+ hit /.test(l)), 'the 10 s line did not reach the server\'s log');
-  console.log(shots.slice(0, 7).concat(lines.filter((l) => l.includes('took back') || l.includes(' shots: '))).map((l) => l.slice(0, 330)).join('\n'));
+  console.log(shots.slice(0, 12).concat(lines.filter((l) => l.includes('took back') || l.includes(' shots: '))).map((l) => l.slice(0, 330)).join('\n'));
   await page.close();
 
   // ---- multiplayer: what the server itself says of a refused hit

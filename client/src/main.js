@@ -11,6 +11,8 @@ import { ViewModel } from './viewmodel.js';
 import { Characters } from './characters.js';
 import { Hud } from './hud.js';
 import { FlagViews } from './flags.js';
+import { ChargeViews } from './charge.js';
+import { NAME as SAB_NAME } from '../../shared/sabotage.js';
 import { Perf, gpuName } from './perf.js';
 import { Trace } from './trace.js';
 import { ShotLog } from './shotlog.js';
@@ -23,6 +25,7 @@ import { setupControls } from './bindui.js';
 import { Profiles } from './profiles.js';
 import { setupPlayers } from './profileui.js';
 import { coachStore } from './coach.js';
+import { LoadCost, costLine } from './loadcost.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../../shared/levels/index.js';
 import { CREWS, crewsOf } from '../../shared/crews.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
@@ -42,6 +45,7 @@ coachStore(() => profiles.coachKey(), () => profiles.listed());      // the coac
 if (params.get('q')) settings.quality = params.get('q');
 if (settings.quality !== 'auto' && !QUALITY[settings.quality]) settings.quality = 'auto';
 if (params.get('perf')) settings.perf = params.get('perf') === '0' ? 'off' : 'on';
+if (params.get('full')) settings.full = params.get('full') === '0' ? 'off' : 'on';
 if (params.get('trace')) settings.trace = params.get('trace') === '0' ? 'off' : 'on';
 if (LEVELS[params.get('level')] && !LEVELS[params.get('level')].training) settings.q.level = settings.m.level = params.get('level');
 /** The player's crew choices as the sim takes them when they join: "blue,red,deathmatch". */
@@ -52,7 +56,7 @@ const keepKeys = () => { const k = binds.stored(); if (k) settings.keys = k; els
 keepKeys();
 const save = () => { profiles.save(settings); };
 const getOpt = (path) => path.split('.').reduce((o, k) => o[k], settings);
-const setOpt = (path, v) => { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], settings)[last] = v; if (path === 'quality' && v === 'auto') settings.auto = null; /* Auto, chosen again, picks for the chip anew */ save(); applySettings(path); if (path === 'm.server') rooms.moved(); else if (path === 'mode' && v === 'multi') rooms.ask(); refreshUI(); if (path === 'name') players.render(); /* the list of players shows each one's callsign */ if (path.startsWith('look.')) showCrew(path === 'look.d' ? settings.look[v] : v); if (inMenu && ['mode', 'q.level', 'm.level', 'm.mode'].includes(path)) showLevel(menuLevel()); };
+const setOpt = (path, v) => { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], settings)[last] = v; if (path === 'quality' && v === 'auto') settings.auto = null; /* Auto, chosen again, picks for the chip anew */ save(); applySettings(path); if (path === 'quality' && trace.on) trace.add('setting', `graphics setting chosen in the settings: ${v === 'auto' ? `Auto, which is ${QNAME[engine.qualityName]} on this machine` : QNAME[v] || v}`, { to: v, preset: engine.qualityName }, undefined, true); if (path === 'm.server') rooms.moved(); else if (path === 'mode' && v === 'multi') rooms.ask(); refreshUI(); if (path === 'name') players.render(); /* the list of players shows each one's callsign */ if (path.startsWith('look.')) showCrew(path === 'look.d' ? settings.look[v] : v); if (inMenu && ['mode', 'q.level', 'm.level', 'm.mode'].includes(path)) showLevel(menuLevel()); };
 
 // ---------------------------------------------------------------- engine + world
 const QNAME = { uhd770: 'UHD 770', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };
@@ -73,6 +77,7 @@ const vm = new ViewModel(engine, fx);
 const chars = new Characters(engine);
 const hud = new Hud(); hud.binds = binds;
 const flags = new FlagViews(engine);
+const charge = new ChargeViews(engine);
 const perf = new Perf($('#perf'), engine); perf.show(settings.perf === 'on');
 const loaded = new Map();
 let current = null;
@@ -81,31 +86,53 @@ const progress = (p, msg) => { $('#loading .bar i').style.width = Math.round(p *
 
 let inMenu = true, menuT = 0;
 let loading = Promise.resolve();
+const cost = new LoadCost(), loads = [];        // what each load cost (loadcost.js); the last one is shown in the menu's corner and on the pause screen
+let opened = false;                             // the page has loaded its first level: that load counts from when the page was asked for
+/** A load ended: its cost is kept, shown, and with the trace on written to the server's log. began, builtAt: the page's clock when the load began and when the level stood. */
+function tellLoad(level, kind, began, builtAt, failed) {
+  const end = performance.now(), from = kind === 'page' ? 0 : began;
+  const frames = failed ? 0 : performance.getEntriesByType('measure').filter((m) => m.name === 'first frames' && m.startTime >= began).pop()?.duration || 0;
+  const load = { level: level.id, name: level.name, kind, failed, seconds: (end - from) / 1000, at: end, quality: engine.qualityName, ...cost.between(from, end, kind === 'page'),
+    parts: failed ? null : { code: kind === 'page' ? began / 1000 : 0, level: (builtAt - began) / 1000, card: Math.max(0, end - builtAt - frames) / 1000, frames: frames / 1000 } };
+  load.text = costLine(load);
+  loads.push(load); if (loads.length > 40) loads.shift();
+  for (const el of document.querySelectorAll('[data-load]')) el.textContent = load.text;
+  trace.load(load);
+}
 /** Loads a level (one at a time) and makes it the one on screen. */
 const ensureLevel = (id) => (loading = loading.catch(() => {}).then(() => loadLevel(id)));
 async function loadLevel(id) {
   const level = LEVELS[id] || LEVELS[DEFAULT_LEVEL];
   if (current?.level === level) return current;
+  const began = performance.now(), kind = !opened ? 'page' : loaded.has(level.id) ? 'return' : 'level';
+  let builtAt = began; opened = true;
   $('#loading').classList.remove('hidden'); progress(0.05, 'Loading ' + level.name);
-  const left = current?.built;
-  if (current) { engine.scene.remove(current.built.root); current.built.deactivate(); }
-  let built = loaded.get(level.id);
-  const sky = engine.loadEnvironment(level.env, level.bounds);          // the sky downloads while the level is built
-  if (built) { engine.scene.add(built.root); built.activate(); }
-  else [built] = await Promise.all([buildLevel(level, engine, (p) => progress(0.05 + p * 0.85)), sky]);
-  await sky; await kit; progress(0.92);                                  // the weapons and soldiers are in the scene before its shaders are compiled
-  left?.free();                                                          // what only the level left behind drew leaves the graphics card
-  loaded.set(level.id, built);
-  current = { level, built };
-  audio.setWeather(level.env.weather?.rain || 0);
-  const b = level.bounds, s0 = level.shots?.[0];                                         // warm up behind the loading screen
-  await engine.precompile(s0 ? s0.from : [(b.minX + b.maxX) / 2, 30, b.maxZ], s0 ? s0.look : [(b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2]);
-  engine.settle(1.5);                                                    // the governor does not count the first frames of a level
+  try {
+    const left = current?.built;
+    if (current) { engine.scene.remove(current.built.root); current.built.deactivate(); }
+    let built = loaded.get(level.id);
+    const sky = engine.loadEnvironment(level.env, level.bounds);        // the sky downloads while the level is built
+    if (built) { engine.scene.add(built.root); built.activate(); }
+    else [built] = await Promise.all([buildLevel(level, engine, (p) => progress(0.05 + p * 0.85)), sky]);
+    await sky; await kit; progress(0.92);                                // the weapons and soldiers are in the scene before its shaders are compiled
+    builtAt = performance.now();
+    left?.free();                                                        // what only the level left behind drew leaves the graphics card
+    loaded.set(level.id, built);
+    current = { level, built };
+    audio.setWeather(level.env.weather?.rain || 0); audio.setAir(level.env.air);
+    const b = level.bounds, s0 = level.shots?.[0];                                       // warm up behind the loading screen
+    await engine.precompile(s0 ? s0.from : [(b.minX + b.maxX) / 2, 30, b.maxZ], s0 ? s0.look : [(b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2]);
+    engine.settle(1.5);                                                  // the governor does not count the first frames of a level
+  } catch (err) {
+    current?.built.free(); current = null;                               // no level is on screen now: the next one asked for is loaded, the one before too
+    tellLoad(level, kind, began, builtAt, true); throw err;
+  }
   $('#loading').classList.add('hidden');
+  tellLoad(level, kind, began, builtAt, false);
   return current;
 }
 
-const game = new Game({ engine, fx, audio, vm, hud, chars, flags, settings, binds, ensureLevel });
+const game = new Game({ engine, fx, audio, vm, hud, chars, flags, charge, settings, binds, ensureLevel });
 // The pause trace (trace.js): laps through each frame, and what it caught goes to the server's log.
 const trace = game.trace = new Trace(engine, () => ({ level: game.level?.id, mode: game.mode, online: !!(game.net && !game.net.local), ping: game.net?.ping, kept: loaded.size, match: game.net, at: game.active ? game.shots.place() : '' })); trace.show(settings.trace === 'on');
 game.shots = new ShotLog(game, trace); trace.onRate = () => game.shots.tally();      // the trace's record of the player's shots (shotlog.js)
@@ -132,6 +159,8 @@ engine.onStruggle = () => {
   settings.auto = { gpu: chip.name, q: to }; save(); applySettings('quality'); refreshUI(); notice(said(to));
   if (trace.on) trace.add('setting', `Auto: ${from} did not hold the frame rate at its smallest size, now ${to}`, { from, to }, undefined, true);
 };
+// Each change of the drawn size, and of the beat the governor holds, goes to the trace: a log then says when a picture went softer, and why.
+engine.onGovern = (text, data) => { if (trace.on) trace.add('size', text, data, undefined, true); };
 
 function applySettings(path) {
   if (!path || path === 'quality') { const q = quality(); if (engine.qualityName !== q) { engine.setQuality(q); setAnisotropy(engine.q.aniso); rain.build(); current?.built.quality(); } }
@@ -139,6 +168,7 @@ function applySettings(path) {
   if (!path || path === 'volume') audio.setVolume(settings.volume / 100);
   if (!path || path === 'perf') perf.show(settings.perf === 'on');
   if (!path || path === 'trace') trace.show(settings.trace === 'on');
+  if (path === 'full' && settings.full === 'off') leaveFull();
 }
 
 // ---------------------------------------------------------------- menu wiring
@@ -150,7 +180,10 @@ const menuLevel = () => (settings.mode === 'range' ? RANGE_LEVEL : settings.mode
 const showLevel = (id) => { if (current?.level.id !== id) { menuT = 0; ensureLevel(id).catch((e) => menuMsg(e.message || String(e))); } };
 const SKILL = { easy: 'Recruit', normal: 'Regular', hard: 'Veteran' };
 const GO = { range: 'To the range', quick: 'Drop in', campaign: 'Start mission', multi: 'Join room', coach: 'Start training' };
-const MATCH = { dm: 'deathmatch', tdm: 'team deathmatch', ctf: 'capture the flag', campaign: 'co-op' };
+const MATCH = { dm: 'deathmatch', tdm: 'team deathmatch', ctf: 'capture the flag', sab: SAB_NAME.toLowerCase(), campaign: 'co-op' };
+// the one mode whose name may change is written into the menu from where it is kept (shared/sabotage.js)
+for (const b of document.querySelectorAll('[data-name="sab"]')) b.textContent = SAB_NAME;
+for (const b of document.querySelectorAll('[data-short="sab"]')) b.textContent = SAB_NAME.slice(0, 3).toUpperCase();
 /** The multiplayer server: this host, or the one the menu names. A named one is asked without TLS. */
 function serverAddr() {
   const named = settings.m.server.trim().replace(/^(https?|wss?):\/\//, '').replace(/\/+$/, '');
@@ -165,12 +198,15 @@ for (const [opt, o] of Object.entries(SIZE)) document.querySelector(`input[data-
 function refreshUI() {
   for (const seg of document.querySelectorAll('.seg[data-opt]')) for (const b of seg.children) b.classList.toggle('on', String(getOpt(seg.dataset.opt)) === b.dataset.v);
   for (const i of document.querySelectorAll('input[data-opt]')) {
+    if (i.type === 'checkbox') { i.checked = getOpt(i.dataset.opt) === 'on'; continue; }      // an option that is off or on
     if (document.activeElement !== i) i.value = getOpt(i.dataset.opt);
     if (i.type === 'range') i.style.setProperty('--fill', ((i.value - i.min) / (i.max - i.min)) * 100 + '%');
   }
   for (const v of document.querySelectorAll('[data-val]')) v.textContent = getOpt(v.dataset.val);
   for (const a of document.querySelectorAll('[data-auto]')) a.textContent = settings.quality === 'auto' ? QNAME[engine.qualityName] : '';      // what Auto stands for on this machine
   for (const g of document.querySelectorAll('[data-mode]')) g.classList.toggle('hidden', g.dataset.mode !== settings.mode);
+  // a row only one choice has (the round's time, in Sabotage), or all but one (dangerous goods: not co-op); with `&` every condition must hold (One life's round time: team deathmatch, and the setting on)
+  for (const g of document.querySelectorAll('[data-if]')) g.classList.toggle('hidden', !g.dataset.if.split('&').every((c) => { const not = c.includes('!='), [path, v] = c.split(not ? '!=' : '='); return (String(getOpt(path)) === v) !== not; }));
   const q = settings.q, m = settings.m, mode = settings.mode;
   const open = mode === 'multi' ? rooms.get(m.room || 'public') : null;      // the room the Join button leads to, when it is open already: its match is set
   const lvl = LEVELS[menuLevel()], rec = recommendedPlayers(lvl);
@@ -190,9 +226,9 @@ function refreshUI() {
   const txt = (t) => String(t).replace(/[&<>]/g, ''), b = (t) => `<b>${txt(t)}</b>`;
   $('#summary').innerHTML = co ? `${b(co.summary[0])} · ${txt(co.summary[1])}` : mode === 'range' ? `${b('Target practice')} · solo · nobody shoots back`
     : mode === 'campaign' ? `${b(camp.stages.length + ' objectives')} · solo · ${SKILL[settings.c.skill]} opposition`
-    : open ? `Room ${b(open.room)} · ${MATCH[open.mode]} on ${txt(LEVELS[open.level]?.name || open.level)} · ${open.players} playing`
-    : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
-    : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag' }[q.mode] || 'Deathmatch')} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}`;
+    : open ? `Room ${b(open.room)} · ${MATCH[open.mode]} on ${txt(LEVELS[open.level]?.name || open.level)}${open.oneLife ? ' · One life' : ''}${open.goods ? ' · dangerous goods' : ''} · ${open.players} playing`
+    : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'sab' ? ` · rounds of ${m.round / 60}:00` : ''}${m.mode === 'tdm' && m.onelife === 'on' ? ` · One life, rounds of ${m.lifeRound / 60}:00` : ''}${m.mode !== 'campaign' && m.goods === 'on' ? ' · dangerous goods' : ''}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
+    : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag', sab: SAB_NAME }[q.mode] || 'Deathmatch')}${q.mode === 'sab' ? ` · rounds of ${q.round / 60}:00` : ''}${q.mode === 'tdm' && q.onelife === 'on' ? ` · One life, rounds of ${q.lifeRound / 60}:00` : ''} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}${q.goods === 'on' ? ' · dangerous goods' : ''}`;
   rooms.mark(m.room || 'public'); $('#multiOpts').classList.toggle('joining', !!open); $('#roomsHost').textContent = serverAddr().host;
   $('#whoName').textContent = profiles.name();
   $('#playing').textContent = rooms.playing || ''; $('#playing').title = rooms.playing ? `${count(rooms.playing, 'player')} in open rooms` : '';
@@ -246,9 +282,28 @@ document.addEventListener('click', (e) => {
   if (b.dataset.drawer) openDrawer(b.dataset.drawer);
   else if ('close' in b.dataset || !inDrawer) openDrawer(null);
 });
-document.addEventListener('input', (e) => { const i = e.target; if (i.dataset?.opt) setOpt(i.dataset.opt, i.type === 'range' ? +i.value : i.value); });
+document.addEventListener('input', (e) => { const i = e.target; if (i.dataset?.opt) setOpt(i.dataset.opt, i.type === 'range' ? +i.value : i.type === 'checkbox' ? (i.checked ? 'on' : 'off') : i.value); });
 
+// Full screen in a match (the setting of that name). A browser keeps some keys from a page in a window: on Linux and
+// Windows Ctrl+W closes its tab, and Ctrl is crouch and W forward. In full screen a Chromium browser shows the page
+// those keys first, and the game keeps what is pressed with Ctrl (Game.bindInput). A browser grants full screen only
+// from a click or a key, so it is asked for where a match is started, taken up again or gone on with. Esc leaves it
+// together with the mouse; Resume takes both again. On the menu the window is a window.
+let fullOurs = false;
+function enterFull() {
+  const el = document.documentElement;
+  if (settings.full !== 'on' || document.fullscreenElement || !el.requestFullscreen) return;
+  fullOurs = true;
+  Promise.resolve(el.requestFullscreen({ navigationUI: 'hide' })).catch(() => { fullOurs = false; });      // refused without a click: the match is played in the window
+}
+function leaveFull() {
+  if (fullOurs && document.fullscreenElement) Promise.resolve(document.exitFullscreen()).catch(() => {});
+  fullOurs = false;
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) fullOurs = false; });
+engine.canvas.addEventListener('mousedown', () => { if (game.active && !game.paused) enterFull(); }, true);      // the click that takes the mouse
 function toMenu(msg) {
+  leaveFull();
   game.stop(); inMenu = true; $('#menu').classList.remove('hidden'); $('#pause').classList.add('hidden');
   engine.camera.fov = 55; engine.camera.updateProjectionMatrix();
   menuMsg(msg || '');
@@ -258,6 +313,7 @@ function toMenu(msg) {
   coachUi.left(); refreshUI();
 }
 async function play(makeTransport) {
+  enterFull();                                  // first, while the click that started this still counts
   audio.start();
   coachUi.coach.last = null;
   try {
@@ -270,20 +326,35 @@ async function play(makeTransport) {
   } catch (err) { toMenu(err.message || String(err)); }
 }
 const playLocal = (opts) => play(async () => new LocalTransport(opts, settings.name, lookString()));
-const startQuick = () => playLocal({ mode: settings.q.mode, level: settings.q.level, fill: settings.q.bots + 1, skill: settings.q.skill });
+// Dangerous goods (shared/goods.js): the checkbox of a quick match, or of a new room; `&goods=1` beside `?auto=` says it for a scripted start.
+const goodsAsked = (o) => (params.get('auto') && params.has('goods') ? params.get('goods') === '1' : o.goods === 'on');
+// One life (shared/onelife.js): team deathmatch in rounds. The checkbox of a quick match, or of a new room; `&onelife=1` beside `?auto=tdm` says it for a scripted start.
+const oneLifeAsked = (o) => o.mode === 'tdm' && (params.get('auto') && params.has('onelife') ? params.get('onelife') === '1' : o.onelife === 'on');
+const startQuick = () => { const one = oneLifeAsked(settings.q); playLocal({ mode: settings.q.mode, level: settings.q.level, fill: settings.q.bots + 1, skill: settings.q.skill, round: one ? +settings.q.lifeRound : +settings.q.round, goods: goodsAsked(settings.q), oneLife: one }); };
 const startCampaign = () => playLocal({ mode: 'campaign', level: CAMPAIGN_LEVEL, skill: settings.c.skill });
 const startRange = () => playLocal({ mode: 'campaign', level: RANGE_LEVEL });
 const startCoach = () => playLocal({ level: settings.q.level, ...coachUi.train() });
 const startMulti = () => { menuMsg('Connecting…', true); play(async () => {
   const q = new URLSearchParams({ name: settings.name, room: settings.m.room || 'public', mode: settings.m.mode, fill: settings.m.fill, level: settings.m.level, look: lookString() });
+  if (settings.m.mode === 'sab') q.set('round', settings.m.round);      // the round's time, for a room that is new
+  if (oneLifeAsked(settings.m)) { q.set('onelife', 1); q.set('round', settings.m.lifeRound); }      // One life and its round's time, likewise
+  if (goodsAsked(settings.m)) q.set('goods', 1);                       // and dangerous goods; a room that is open keeps what it was opened with
   const t = new WsTransport(`${serverAddr().ws}/ws?${q}`); await t.ready; return t;
 }); };
 $('#go').onclick = () => ({ range: startRange, quick: startQuick, campaign: startCampaign, multi: startMulti, coach: startCoach })[settings.mode]();
-$('#resume').onclick = () => { $('#pause').classList.add('hidden'); game.setPaused(false); engine.canvas.requestPointerLock?.()?.catch?.(() => {}); };
+$('#resume').onclick = () => { enterFull(); $('#pause').classList.add('hidden'); game.setPaused(false); engine.canvas.requestPointerLock?.()?.catch?.(() => {}); };
 $('#quit').onclick = () => toMenu();
 document.addEventListener('pointerlockchange', () => {
   if (!game.active || game.chatting) return;
   if (!document.pointerLockElement) { trace.paused(); game.setPaused(true); $('#pause').classList.remove('hidden'); }
+});
+// Ctrl is crouch, and on Linux and Windows Ctrl+W closes a tab, Ctrl+Shift+W the window and Ctrl+Shift+Q the browser:
+// keys a page in a window is never shown, so it cannot keep them for the game. While a match is on, the browser is
+// therefore made to ask before the page goes. On the menu and once a match is over it goes without a question.
+addEventListener('beforeunload', (e) => {
+  if (!game.active || inMenu || game.ended) return;
+  trace.leaving();
+  e.preventDefault(); e.returnValue = '';
 });
 addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && game.active && game.ended && game.mode === 'campaign') toMenu();
@@ -335,6 +406,7 @@ function loop(now) {
   rain.update(dt, engine.camera);
   if (current) { const c = engine.camera.position, sh = current.built.cover.at(c.x, c.z) > c.y + 0.5 ? 1 : 0; audio.setShelter(sh, dt); engine.shelter += (sh - engine.shelter) * Math.min(1, dt * 2); }
   trace.lap('effects');
+  engine.watching = !(game.active && game.paused);      // under the pause screen the governor learns nothing: those frames are not the match's
   engine.render(dt, now);
   trace.lap('drawing');
   window.__frames = (window.__frames || 0) + 1;
@@ -349,12 +421,12 @@ fetch('/version').then((r) => (r.ok ? r.json() : null)).then((b) => {
   const id = String(b?.commit || b?.version || '').slice(0, 16), at = Date.parse(b?.built);
   if (id) $('#buildTag').textContent = `Build ${id}${Number.isFinite(at) ? ` · ${new Date(at).toISOString().slice(0, 16).replace('T', ' ')} UTC` : ''}`;
 }).catch(() => {});
-window.__irontide = { game, engine, settings, binds, controls, profiles, players, playLocal, toMenu, vm, chars, fx, rain, G, perf, trace, crews: CREWS, coach: coachUi, THREE };
+window.__irontide = { game, engine, settings, binds, controls, profiles, players, playLocal, toMenu, ensureLevel, loads, vm, chars, fx, rain, G, perf, trace, crews: CREWS, coach: coachUi, THREE };
 if (params.get('auto')) {
   const a = params.get('auto');
   if (a === 'campaign') startCampaign();
   else if (a === 'range') startRange();
   else if (a === 'multi') startMulti();
   else if (a === 'coach') startCoach();
-  else playLocal({ mode: ['tdm', 'ctf'].includes(a) ? a : 'dm', level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal' });
+  else playLocal({ mode: ['tdm', 'ctf', 'sab'].includes(a) ? a : 'dm', round: +(params.get('round') || 0) || undefined, level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal', goods: params.get('goods') === '1', oneLife: a === 'tdm' && params.get('onelife') === '1' });
 }

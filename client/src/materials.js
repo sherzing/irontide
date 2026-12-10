@@ -76,7 +76,41 @@ export const MATS = {
   limewash: { id: 'painted_plaster_wall', tile: 3.2, gray: true, dark: 0.72 },                 // lime-washed render, tinted per box
   slate: { id: 'grey_roof_tiles_02', tile: 2.0, dark: 0.8 },                                   // roof slates
   timber: { id: 'wood_planks_grey', tile: 2.2, gain: 2.6, dark: 0.6 },                         // sawn boards in daylight, tinted per box (the planks of `wood` are near black when tinted)
+  blockwork: { id: 'red_brick_03', tile: 2.8, gray: true, dark: 0.68 },                        // the same courses twice the size and without their red: concrete blocks, tinted per box
+  // painted here, not downloaded (PAINTED below): a building site's sheet material
+  ply: { paint: 'ply', tile: 2.5, dark: 0.7 },                                                 // a board's face, near white: its tint is its colour (raw ply, a painted hoarding)
+  formply: { paint: 'formply', tile: 4, dark: 0.7 },                                           // formwork panels a metre wide in steel frames, one tier a storey: its colours are its own
 };
+
+// Materials with no picture on disk: drawn once on a canvas. v = 0 is the canvas's lower edge, and a tile is `tile` m.
+const PAINTED = {
+  ply(g, s) {
+    const R = seeded(71), m = s / 2.5;                                  // pixels to a metre
+    g.fillStyle = '#eeeae2'; g.fillRect(0, 0, s, s);
+    for (const [x0, y0] of [[0, 0], [1.25, 0], [0, 1.25], [1.25, 1.25]]) { g.fillStyle = `rgba(${R() < 0.5 ? '120,100,70' : '255,255,255'},${0.05 + R() * 0.07})`; g.fillRect(x0 * m, y0 * m, 1.25 * m, 1.25 * m); }      // four sheets, none quite the colour of its neighbour
+    for (let i = 0; i < 900; i++) { g.strokeStyle = `rgba(${R() < 0.6 ? '96,78,52' : '255,250,240'},${0.03 + R() * 0.06})`; g.lineWidth = 0.6 + R() * 1.6; const x = R() * s, y = R() * s, l = 40 + R() * 260; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + l / 3, y + (R() - 0.5) * 7, x + 2 * l / 3, y + (R() - 0.5) * 7, x + l, y + (R() - 0.5) * 5); g.stroke(); }      // the grain runs along the sheet
+    for (let i = 0; i < 9; i++) { const x = R() * s, y = R() * s, r = 3 + R() * 5; g.fillStyle = 'rgba(70,52,34,0.5)'; g.beginPath(); g.ellipse(x, y, r * 1.6, r, 0, 0, 7); g.fill(); }      // knots
+    g.fillStyle = 'rgba(40,34,26,0.55)'; for (const p of [0, 1.25]) { g.fillRect(p * m - 1, 0, 2.5, s); g.fillRect(0, s - p * m - 1.5, s, 2.5); }      // where sheet meets sheet
+  },
+  formply(g, s) {
+    const R = seeded(29), m = s / 4, Y = (v) => s - v * m;                // Y: a height in metres as a canvas row
+    g.fillStyle = '#c3a166'; g.fillRect(0, 0, s, s);
+    const tiers = [[0, 2.4], [2.4, 4]];
+    for (const [v0, v1] of tiers) for (let p = 0; p < 4; p++) {
+      g.fillStyle = `rgba(${R() < 0.5 ? '90,66,34' : '250,236,200'},${0.04 + R() * 0.1})`; g.fillRect(p * m, Y(v1), m, (v1 - v0) * m);      // every panel has had its own life
+      for (let i = 0; i < 6; i++) { const x = (p + R()) * m, y = Y(v0 + R() * R() * 0.9), r = (0.05 + R() * 0.16) * m; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(196,192,182,0.5)'); gr.addColorStop(1, 'rgba(196,192,182,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }      // concrete splashed up from the pour
+    }
+    for (let i = 0; i < 700; i++) { g.strokeStyle = `rgba(${R() < 0.6 ? '84,60,30' : '255,240,205'},${0.03 + R() * 0.06})`; g.lineWidth = 0.6 + R() * 1.4; const x = R() * s, y = R() * s, l = 30 + R() * 200; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 5, y + l); g.stroke(); }      // the grain runs up the panel
+    for (const [v0, v1] of tiers) for (let p = 0; p < 4; p++) {
+      const x = p * m, y = Y(v1), w = m, h = (v1 - v0) * m, f = 0.05 * m;
+      g.fillStyle = '#8a3a26'; g.fillRect(x, y, w, f); g.fillRect(x, y + h - f, w, f); g.fillRect(x, y, f, h); g.fillRect(x + w - f, y, f, h);      // the steel frame round it
+      g.fillStyle = 'rgba(30,22,16,0.6)'; g.fillRect(x - 1, y, 2, h); g.fillRect(x, y - 1, w, 2);                                            // and the joint to the next
+      for (const tv of v1 - v0 > 2 ? [0.5, 1.9] : [0.8]) { const cx = x + w / 2, cy = Y(v0 + tv); g.fillStyle = 'rgba(120,116,108,0.9)'; g.beginPath(); g.arc(cx, cy, 0.034 * m, 0, 7); g.fill(); g.fillStyle = '#1b1713'; g.beginPath(); g.arc(cx, cy, 0.016 * m, 0, 7); g.fill(); }      // tie holes, each with its cone
+      for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(50,30,20,0.5)'; g.fillRect(x + f, y + f + (h - 2 * f) * (i + 1) / 6, w - 2 * f, 2); }                                      // the ribs behind show as lines of screws
+    }
+  },
+};
+const seeded = (n) => () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 4294967296; };
 
 // The weathering noise. A surface used to work it out for every pixel (four hashes for a `vnoise`, sixteen for an
 // `fbm`, and a ground pixel asks for three of those); now it reads it from two textures the game draws once, with
@@ -187,7 +221,7 @@ export const SURF_VERT = /* glsl */`
     vWPos = (modelMatrix * wp4).xyz; vWNrm = normalize(mat3(modelMatrix) * wn3); }`;
 export const SURF_FRAG_PARS = /* glsl */`
   varying vec3 vWPos; varying vec3 vWNrm;
-  uniform float uTime, uWet, uRain, uReflOn, uReflY; uniform sampler2D tCover, tRefl; uniform vec4 uCover; uniform mat4 uReflMat;
+  uniform float uTime, uWet, uRain, uReflOn, uReflY; uniform sampler2D tCover, tRefl; uniform vec4 uCover; uniform mat4 uReflMat; uniform vec3 uRoofLight;
   ${NOISE}
   float gWet = 0.0, gPuddle = 0.0, gUp = 0.0;
   float coverY(vec2 xz){ return texture2D(tCover, (xz - uCover.xy) * uCover.zw).r * ${COVER_RANGE.toFixed(1)} + (${COVER_MIN.toFixed(1)}); }
@@ -206,7 +240,7 @@ export const SURF_FRAG_PARS = /* glsl */`
     }
     return acc;
   }`;
-export const surfUniforms = (sh) => { for (const k of ['uTime', 'uWet', 'uRain', 'uReflOn', 'uReflY', 'tCover', 'tRefl', 'uCover', 'uReflMat', 'tNoise', 'tFbm']) sh.uniforms[k] = G[k]; };
+export const surfUniforms = (sh) => { for (const k of ['uTime', 'uWet', 'uRain', 'uReflOn', 'uReflY', 'tCover', 'tRefl', 'uCover', 'uReflMat', 'tNoise', 'tFbm', 'uRoofLight']) sh.uniforms[k] = G[k]; };
 // planar reflection replaces the environment-map radiance on flat ground near the mirror height
 export const PLANAR_FRAG = /* glsl */`
   if (uReflOn > 0.5) {
@@ -276,6 +310,9 @@ export function patchSurface(mat, opts = {}) {
           vec3 rn = normalize(nonPerturbedNormal + (viewMatrix * vec4(rp.x, 0.0, rp.y, 0.0)).xyz);
           normal = normalize(mix(normal, rn, gPuddle));
         }` : ''}`);
+    // The sky lights every face as if nothing stood over it. A floor under a roof would take the zenith's blue, which it
+    // cannot see: there the sky's light is taken by a level's own factor (env.roofLight; 1 leaves it as it is).
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\n  iblIrradiance *= mix(uRoofLight, vec3(1.0), clamp(sExp + 1.0 - gUp, 0.0, 1.0));\n#endif');
     if (o.planar) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + PLANAR_FRAG);
     if (LAMPS.on) sh.fragmentShader = sh.fragmentShader.replace('for (int k = 0; k < 2; k++) {', 'for (int k = 0; k < 1; k++) {');      // the setting for built-in graphics: one layer of rain rings in a puddle, not two
     if (sameMetal) sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * texelRoughness.b;');
@@ -291,6 +328,12 @@ export async function getMaterial(key) {
   if (matCache.has(key)) return matCache.get(key);
   const def = MATS[key] || MATS.wall;
   const p = (async () => {
+    if (def.paint) {
+      const map = canvasTex(1024, PAINTED[def.paint]); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = aniso;
+      const m = new THREE.MeshStandardMaterial({ map, roughness: def.roughness ?? 0.82, metalness: 0, vertexColors: true });
+      m.userData.tile = def.tile;
+      return patchSurface(m, { dark: def.dark ?? 1 });
+    }
     const [diff, nor, arm] = await Promise.all([loadTex(def.id + '_diff', true), loadTex(def.id + '_nor'), loadTex(def.id + '_arm')]);
     const m = new THREE.MeshStandardMaterial({
       map: def.gray ? grayCopy(diff) : diff, normalMap: nor, aoMap: arm, roughnessMap: arm, metalnessMap: arm,

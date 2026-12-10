@@ -1,7 +1,9 @@
 # Lying down and resting a weapon: intent
 
-status: draft 2026-12-01, written before the grill's first round: every point marked **Q1** to **Q10** is my
-recommendation and waits for the owner's answer; frozen once the owner accepts it · bead irontide-016
+status: split 2026-12-07 on the owner's word (D-172) into [resting a weapon](../rest-weapon/intent.md) and
+[lying down](../lying-down/intent.md), never accepted as one; kept as history with its `numbers.md`, and not
+edited again. Before the split: a draft, the grill's first round answered (2026-12-02, D-108 to D-110), open in
+the second the numbers (**Q11**) and the machine gun in a crouch (**Q12**) · beads irontide-t34, irontide-016
 
 ## Problem
 
@@ -25,22 +27,27 @@ increase accuracy."
 
 Two things a player can do, each with its price.
 
-**Lie down.** Lying flat, a weapon is steadier than in a crouch and the body is a low target that knee-high cover
-hides. The price is being nearly fixed to the spot: a crawl, a slow way down and a slower way up, no sprint, jump
-or lean. The view turns freely only in an arc in front of the body; beyond it the whole body has to turn, and
-that is slow. Lying down is for holding a long lane. It is not a dodge: whoever drops to the ground in front of
-an enemy loses that fight (**Q1** to **Q4**).
+**Lie down**, "to increase accuracy over long distance, plus being harder to hit" (the owner). Lying flat, a
+weapon is steadier than in a crouch and the body is a low target that knee-high cover hides. The first price is
+time: going down and getting up each take a moment in which no shot can be fired. The others: a crawl in place
+of a walk, no sprint, jump or lean, and a view that turns freely only in an arc in front of the body; beyond it
+the whole body has to turn, and that is slow. Lying is for holding a long lane. Whoever drops to the ground in
+front of an enemy loses that fight.
 
 **Rest the weapon.** A weapon with a bipod is at its steadiest when the bipod stands on something: the ground
 when the player lies, or the top of cover when they crouch or stand behind it. Rested, a held trigger stays near
-the point of aim. The price: the view turns only in a narrow arc around the bipod, and any step lifts it
-(**Q5**, **Q6**).
+the point of aim. The price: the view turns only in a narrow arc around the bipod, and any step lifts it. The
+machine gun's steadiness belongs to its bipod standing on something: "that is what the bipod is for" (**Q12**).
 
 **Whether this makes sense** is part of the outcome, because the owner asked. It is answered in two stages with
-a judgement between them (**Q8**). Resting comes first: it is small, and the levels are full of cover of the
-right height. Lying comes second: it is the largest change to the soldier since the lean, and its use is
-narrower. A script prints the trade: what each stance lands at 40 and at 80 m, how long a lying player needs to
-turn to somebody at their side or back, and how many places of a level offer a rest (**Q10**).
+a judgement between them. Resting comes first: it is small, and the levels are full of cover of the right
+height. Lying comes second: it is the largest change to the soldier since the lean, and its use is narrower. A
+script prints the trade: what each stance lands at 40 and at 80 m, how long a lying player needs to turn to
+somebody at their side or back, and how many places of a level offer a rest.
+
+A first count with the game's own firing maths (`numbers.md`, **Q11**): one aimed shot at a body lands from any
+stance, since the game has no swaying hands. Lying pays at the head and in bursts: of 100 carbine rounds at a
+head 80 m away 55 land standing, 81 crouched, 90 lying. The marksman's rifle is exact from any stance.
 
 ## Guardrails
 

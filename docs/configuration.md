@@ -9,10 +9,10 @@ Set when the server starts. A command-line flag wins over the environment variab
 | Flag | Environment | Default | Meaning |
 | --- | --- | --- | --- |
 | `--port` | `PORT` | `8787` | TCP port for the web page and the game traffic |
-| `--mode` | `MODE` | `tdm` | Mode of a new room when the first player does not ask for one: `dm`, `tdm`, `ctf` (capture the flag) or `campaign` |
+| `--mode` | `MODE` | `tdm` | Mode of a new room when the first player does not ask for one: `dm`, `tdm`, `ctf` (capture the flag), `sab` (Sabotage) or `campaign` |
 | `--fill` | `FILL` | `12` | Player count that bots fill a new room up to, 0–64, when the first player does not ask for one |
 | `--skill` | `SKILL` | `normal` | Bot skill in every multiplayer room: `easy`, `normal` or `hard`. Players cannot change it per room |
-| `--level` | `LEVEL` | `drydock` | Level of a new room when the first player does not ask for one: `drydock`, `breakers`, `crosswind` or `ropewalk` |
+| `--level` | `LEVEL` | `drydock` | Level of a new room when the first player does not ask for one: `drydock`, `breakers`, `crosswind`, `ropewalk`, `highrise` or `topside` |
 
 ```bash
 node server/index.js --port 9000 --mode dm --fill 24 --skill hard
@@ -20,8 +20,9 @@ node server/index.js --port 9000 --mode dm --fill 24 --skill hard
 
 `GET /status` returns the open rooms as JSON, one object each: `room` (its name), `mode`, `level`, `players` (the
 humans in it), `names` (their callsigns), `bots`, `max` (the cap), `recommended` (the level's suggested size) and
-`phase` (`play` or `end`). A match adds `left` (seconds), `score` (`[BLUE, RED]`: kills, or captures in capture the flag; the leader's kills in a
-deathmatch) and `limit`; a co-op room adds `stage` and `stages` instead. Any web page may read it: the menu on
+`phase` (`play` or `end`), `goods` (`true` when it is played with dangerous goods) and `oneLife` (`true` for team deathmatch with One life). A match adds `left` (seconds), `score` (`[BLUE, RED]`: kills, or captures in capture the flag; the leader's kills in a
+deathmatch) and `limit`; a Sabotage room, and one with One life, has no `left`, and adds `round` and the rounds won as `score`; a co-op room
+adds `stage` and `stages` instead. Any web page may read it: the menu on
 another host lists this server's rooms when a player names it under Server.
 `GET /version` returns the build: version, commit and build time for a packaged release, `{"version":"dev"}` in a
 source checkout.
@@ -46,9 +47,12 @@ it asks (every 3 s, every 15 s while the server does not answer) is `EVERY` and 
 | --- | --- | --- |
 | `room` | Room | Room name, up to 24 characters. Default `public` |
 | `name` | Callsign | Player name, up to 16 characters |
-| `mode` | If new | `dm`, `tdm`, `ctf` (capture the flag) or `campaign` (co-op) |
+| `mode` | If new | `dm`, `tdm`, `ctf` (capture the flag), `sab` (Sabotage) or `campaign` (co-op) |
+| `round` | Round | Sabotage: the seconds a round lasts, 60–360. Default 240. With One life: 180–360, default 180 |
+| `onelife` | One life (the checkbox in the first If new row, with team deathmatch) | `1`: the room's team deathmatch is played in rounds, a life a round. Ignored in every other mode |
 | `fill` | Fill to | Players that bots fill the room up to, 0–64 |
-| `level` | Level | Level id: `drydock`, `breakers`, `crosswind` or `ropewalk`. A co-op room always plays Drydock, the level with the mission |
+| `level` | Level | Level id: `drydock`, `breakers`, `crosswind`, `ropewalk`, `highrise` or `topside`. A co-op room always plays Drydock, the level with the mission |
+| `goods` | Dangerous goods (the checkbox in the second If new row) | `1`: the room is played with dangerous goods, in any mode but co-op. Anything else, or nothing: without |
 
 ## 3. Player
 
@@ -72,8 +76,9 @@ the record in `irontide.coach`) becomes the first player on the first load.
 | Callsign (`name`) | up to 16 characters; also under Multiplayer | `Player` and a random number |
 | Graphics (`quality`) | `auto`, `uhd770`, `low`, `medium`, `high`, `ultra`. `auto` starts on a setting picked by the graphics chip's name and steps it down when the frame rate does not hold; the setting it is on is kept in `auto`. A setting chosen by name is never changed | `auto` |
 | Dynamic resolution (`dynres`) | `on`, `off` | `on` |
+| Full screen in a match (`full`), also on the pause screen: asked for by the click that starts or goes on with a match, left on the menu; in it a Chromium browser hands Ctrl+W and its like to the game (`enterFull` in `client/src/main.js`) | `on`, `off` | `on` on Linux and Windows, `off` on a Mac (`FULL` in `client/src/profiles.js`) |
 | Frame rate readout (`perf`), also the P key and the pause screen | `off`, `on` | `off` |
-| Trace pauses and shots (`trace`), also on the pause screen: a frame that comes late, the pause screen opening without Esc, a wait for the server's snapshots and a shot that passed an enemy (with the reason) are shown in a corner; these and every shot, with where the shooter and the target stood, are written to the log of the server that served the page (`client/src/trace.js`, `client/src/shotlog.js`) | `off`, `on` | `off` |
+| Trace pauses and shots (`trace`), also on the pause screen: a frame that comes late, the browser told to close or leave the page in a match (with what was held), the mouse let go (the pause screen, with the keys, buttons and loss of focus the page saw around it), a wait for the server's snapshots and a shot that passed an enemy (with the reason) are shown in a corner; these, every change of the drawn size (with the governor's reason), what each load of a level cost (`client/src/loadcost.js`) and every shot, with where the shooter and the target stood, are written to the log of the server that served the page (`client/src/trace.js`, `client/src/shotlog.js`) | `off`, `on` | `off` |
 | Mouse sensitivity (`sens`) | 2–40 | 14 |
 | Invert mouse up / down (`invertY`) | `off`, `on` | `off` |
 | Aim (`aim`): how the key or button for Aim works | `toggle` (click on, click off), `hold` | `toggle` |
@@ -81,9 +86,9 @@ the record in `irontide.coach`) becomes the first player on the first load.
 | Volume (`volume`) | 0–100 | 80 |
 | Controls (`keys`), in the menu's Controls drawer | every action of a match on up to two keys or mouse buttons (left, right, wheel click and the two side buttons); only the actions the player changed are stored; "Restore defaults" removes them | the table `ACTIONS` in `client/src/binds.js`: W A S D, left Shift, Space, left Ctrl or C, Q and E, the mouse buttons, R, 1–5, F, Tab, Enter |
 | Crew (`look`), in the menu's Crew drawer | one crew for BLUE (`b`), one for RED (`r`), and which of the two is worn in a deathmatch (`d`) | Harbour Watch, Wreckers, the BLUE one |
-| Quick match (`q`) | game type, level, bots 1–63, bot skill | deathmatch, 9 bots, Regular |
+| Quick match (`q`) | game type, level, bots 1–63, bot skill, dangerous goods (`goods`: `off`, `on`), One life for team deathmatch (`onelife`: `off`, `on`) and its round's time (`lifeRound`: 180, 240, 300 or 360) | deathmatch, 9 bots, Regular, without dangerous goods, without One life, 3:00 |
 | Campaign (`c`) | difficulty | Regular |
-| Multiplayer (`m`) | server, room, mode, level, fill 0–64 | this host, `public`, team deathmatch, Drydock, 12 |
+| Multiplayer (`m`) | server, room, mode, level, fill 0–64, dangerous goods for a new room (`goods`: `off`, `on`), One life for a new room of team deathmatch (`onelife`, `lifeRound`, as above) | this host, `public`, team deathmatch, Drydock, 12, without dangerous goods, without One life |
 
 Address-bar parameters, mainly for testing:
 
@@ -93,10 +98,14 @@ Address-bar parameters, mainly for testing:
 | `?gpu=Apple M1` | Under `auto`, pick as for a graphics chip of that name (the pick alone: the drawing stays the machine's) |
 | `?dr=0` | Dynamic resolution off |
 | `?perf=1` | Frame rate readout on |
+| `?full=0` | Full screen in a match off (kept, like the setting; `?full=1` turns it on) |
 | `?trace=1` | Trace pauses and shots on (kept, like the setting; `?trace=0` turns it off) |
-| `?auto=dm`, `tdm`, `ctf`, `campaign`, `range`, `multi` | Skip the menu and start that mode (`range` is Training, `ctf` capture the flag) |
-| `&bots=20` | Bots for `auto=dm`, `auto=tdm` or `auto=ctf` |
-| `&skill=easy` | Bot skill for `auto=dm`, `auto=tdm` or `auto=ctf` |
+| `?auto=dm`, `tdm`, `ctf`, `sab`, `campaign`, `range`, `multi` | Skip the menu and start that mode (`range` is Training, `ctf` capture the flag, `sab` Sabotage) |
+| `&bots=20` | Bots for `auto=dm`, `tdm`, `ctf` or `sab` |
+| `&skill=easy` | Bot skill for `auto=dm`, `tdm`, `ctf` or `sab` |
+| `&round=120` | The seconds a round lasts for `auto=sab`, and for `auto=tdm` with `onelife=1` (there 180 at the least) |
+| `&onelife=1` | One life for `auto=tdm`, and for a room of team deathmatch that `auto=multi` opens: rounds, a life a round. Not kept: without `auto` the menu's checkbox decides |
+| `&goods=1` | Dangerous goods for `auto=dm`, `tdm`, `ctf` or `sab`, and for the room `auto=multi` opens: the level's hazards go off when shot. Not kept: without `auto` the menu's checkbox decides |
 | `&level=crosswind` | The level for quick match and for a new multiplayer room |
 | `?coach=1` | Opens the menu on the Coach mode (a training session whose bots follow the player). The mode is in the menu without it too. `?auto=coach` starts a session |
 
@@ -113,11 +122,27 @@ restart the server.
 | Capture the flag: the captures that win, how near a flag a soldier must come, how long a dropped flag lies, and what a side's bots do (how many guard, how many go for a flag on the ground, when an attacker stops for nobody) | `CTF` in `shared/ctf.js` |
 | Where each side's flag stands on a level | `flags` in the level's file under `shared/levels/`. `node scripts/sim-test.mjs` fails on a stand without open floor round it, within 4 m of a spawn point, or in sight of the other stand |
 | What a flag looks like: pole, cloth, colours, where it sits on a carrier's back | `FLAG` in `client/src/flags.js` |
+| Sabotage: the rounds that win, the round's time and its limits, the start, the site's size, the times to set and to disarm, the fuse, the blast | `SAB` in `shared/sabotage.js` |
+| Sabotage: the name a player reads | `NAME` in `shared/sabotage.js` |
+| One life: the rounds that win and the most a match has, the round's time and its limits, the start, the last seconds in which everyone is shown | `ONE` in `shared/onelife.js` |
+| What Sabotage and One life share: how a round begins and ends, when the bases swap, how the sides are evened | `Rounds` in `shared/rounds.js` |
+| Sabotage: what the bots do (how near an enemy stops a bot from setting or disarming, when the carrier runs, how many fetch a dropped charge, where defenders stand) | `SAB_BOTS` in `shared/sabotage.js` |
+| Where a level's two sites are | `sites` in the level's file under `shared/levels/`. `node scripts/sites.mjs <level> x,z x,z` prints what a pair is worth (`x,z,y` on a level of floors, where a site has `y`, its floor's height); `node scripts/sim-test.mjs` holds every level to `RULES` there |
+| What the sites and the charge look like, and how fast a set charge flashes and ticks | `CHARGE` in `client/src/charge.js` |
+| The view of a player who is down in Sabotage | `WATCH` in `client/src/game.js` |
+| Dangerous goods: a hazard's strength, the hiss, the blast's damage by distance, when a hazard comes back | `GOODS` in `shared/goods.js`; what a kind of hazard does differently (a fuel can's smaller blast) and the name a player reads: `KINDS` there |
+| Which props are hazards, and of which kind | `hazard` in a prop's entry in `PROP_DEFS` (`shared/props.js`). The red barrel (`Barrel_01`) is the fuel drum; the blue barrels (`barrel_03`, `Barrel_02`) have none: they are cover |
+| Where a level's hazards stand | its `props` in `shared/levels/<id>.js`; `node scripts/hazards.mjs <id>` lists them place by place |
+| How many hazards a match level has at least, in how many places, how far from a spawn point or a flag stand, and which levels are not held to it yet | `RULES` and `LATER` in `scripts/hazards.mjs` |
+| What a blast does at a distance and behind cover, for dangerous goods and for the charge of Sabotage | `blastAt` and `reached` in `shared/blast.js` |
+| What a blast of dangerous goods looks like (the ball of fire, the smoke, the sparks, the flash and its light, the scorch mark) and the flame of a hiss | `BLAST` and `JET` in `client/src/fx.js`; how many puffs of fire and smoke show at once: `PUFFS` there |
+| How far a blast shakes the view, how loud it is beside the charge of Sabotage, and when blasts count as one row, drawn with less smoke each | `BANG` in `client/src/game.js` |
+| How far the hiss of a broken hazard is heard | `HISS` in `client/src/audio.js` |
 | Weapons: damage, fire rate, magazine, pellets, reload, recoil, spread | `WEAPONS` in `shared/weapons.js`. `node scripts/ballistics.mjs` prints what the table does to a target |
 | How spread adds up; how fast a kick lands, how much of it sights and crouching leave, how fast the view comes back | `spreadOf` and `RECOIL` in `shared/weapons.js` |
 | What a player's shot can hit on a soldier | `HIT`, `HEAD` and `HEAD_R` in `client/src/characters.js` |
 | What a bot's shot can hit | `hitCharacter` in `shared/collision.js` |
-| Which shots the server refuses: rate, range, line of sight, and how far it trusts the client's own account | `humanFire` and `judge` in `shared/sim.js` |
+| Which shots the server refuses: rate, range, line of sight, and how far it trusts the client's own account | `humanFire` and `judge` in `shared/sim.js`; for a hit on a hazard, `Goods.claims` in `shared/goods.js` |
 | How many shots that arrive in one bunch the server accepts (a second's worth), and how fast it lets them out (twice the weapon's rate) | `credit` in `humanFire`, and `pace`, in `shared/sim.js` |
 | What the server logs as odd for a player, how often it looks, and how many messages a second a client may send | `ODD`, `LOOK` and `FLOOD` in `server/index.js` |
 | What a player's client reports to the server and how often; what counts as a slow frame or a late snapshot | `EVERY`, `SLOW` and `DRY` in `client/src/health.js` |
@@ -126,10 +151,11 @@ restart the server.
 | The training course: steps, what the range officer says, where the targets stand | `campaign` and `TARGETS` in `shared/levels/range.js` |
 | Which weapons exist and their number keys | `WEAPON_ORDER` in `shared/weapons.js`. A weapon in `WEAPONS` that is not in the order is put aside: no player or bot gets it (the submachine gun, since the machine gun took its place) |
 | What a crouch leaves of one weapon's spread and kick, where it differs from the rest (the machine gun: a crouch stands in for its bipod); how much later a bot brings a heavy weapon onto a target | `crouch` and `slow` in a weapon's entry |
+| How a weapon with a bipod rests on cover: how long without a step, how high a top may be, how far over it the view is, how far the view turns before the bipod is set again | `REST` in `shared/weapons.js`. What the rest leaves of one weapon's spread and kick: `rest` in its entry, `[spread, kick]`; a weapon without it never rests |
 | Which weapon a bot gets, and how far it likes to stand from its target | `addBot` in `shared/sim.js`; `pref` in `shared/bots.js` |
 | Which weapon is silenced and how near a bot must be to notice its shot; how far any other shot alerts bots; how much further a player's ear reaches than a bot's | `quiet` in a weapon's entry, `HEARD` and `CARRY` in `shared/weapons.js` |
 | How a weapon is held, aimed and reloaded on screen | `DEFS` in `client/src/viewmodel.js` |
-| How hard a weapon shoves the body it kills | `SHOVE` in `client/src/ragdoll.js` |
+| How hard a weapon shoves the body it kills, and a blast of dangerous goods; how much of the shove goes upwards | `SHOVE` and `LIFT` in `client/src/ragdoll.js` |
 | How a killed soldier falls: weight, joint stops, friction, gravity | the constants at the top of `client/src/ragdoll.js` |
 | How long a body lies, and how many lie at once | `LINGER` and `MAX_LYING` in `client/src/characters.js` |
 | Bot skill levels and bot names | `SKILLS` and `BOT_NAMES` in `shared/bots.js` |
@@ -146,7 +172,7 @@ restart the server.
 | How the soldier bends when he leans | `LEAN_POSE` in `client/src/characters.js`. `node scripts/aim-lab.mjs lean out.jpg` shows the pose and checks his head against the leaning view |
 | Which levels exist | `LEVELS` in `shared/levels/index.js`. One with `training: true` is the Training mode's and is not offered for matches |
 | A level's recommended match size | `players: { min, max }` in `shared/levels/<id>.js` |
-| A level's mood: sky, sun, fog, rain, bloom, colour grade | `env` in `shared/levels/<id>.js` |
+| A level's mood: sky, sun, fog, rain, bloom, colour grade; how loud its wind and sea are (`air`); the sky's light under a roof (`roofLight`) | `env` in `shared/levels/<id>.js` |
 | How far the sun's shadows reach on a wide level | `SHADOW_FIT` and `SHADOW_RANGE` in `client/src/engine.js`; `env.shadowRange` for one level |
 | How direct the bots' routes are | `weight` in `shared/nav.js` |
 | A level's layout, spawn points, pickups, campaign | `shared/levels/<id>.js`; format in the README, "Adding a level" |
@@ -157,7 +183,7 @@ restart the server.
 | The default key of a control, or a new control | `ACTIONS` in `client/src/binds.js`; a key that can never be assigned: `refused` there |
 | Which setting a graphics chip starts on under Auto | `pickQuality` in `client/src/engine.js` |
 | The order Auto steps down in | `QUALITY_ORDER` in `client/src/engine.js` |
-| The frame rate the governor holds, the size of its steps | `BEAT` and `STEP` in `client/src/engine.js`; the rest of its timing in `Engine.adapt` |
+| The frame rate the governor holds, the size of its steps, the frames it leaves undrawn to ask whether the drawing is late | `BEAT`, `STEP` and `UNDRAWN` in `client/src/engine.js`; the rest of its timing in `Engine.adapt` |
 | The frame rates the UHD 770 setting must reach on that chip | `MEAN` and `STRETCH` in `scripts/rate-test.mjs` (a whole match under a 60 Hz clock); `BAR` in `scripts/cost.mjs` (what the chip can do with the frame-rate limit lifted) |
 | How far a picture may be off its reference before the look check fails | `FIELD` and `SAME` in `scripts/look-test.mjs` |
 | Textures and models to download | lists at the top of `scripts/fetch-assets.mjs` |

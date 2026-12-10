@@ -6,7 +6,8 @@ _Domain terms, one line each._
 
 ## The game
 
-- **Level** — a place to play, written as data: Drydock, Breakers, Crosswind, Ropewalk, and the training range.
+- **Level** — a place to play, written as data: Drydock, Breakers, Crosswind, Ropewalk, Highrise, Topside, and the training
+  range. **Blockout** — a level in plain blocks, with everything that can be touched and nothing that is only looks.
 - **Mode** — how a match is won: deathmatch (`dm`), team deathmatch (`tdm`), capture the flag (`ctf`), campaign.
 - **Quick match** — a match against bots that runs entirely in the browser.
 - **Campaign** — "Low Tide", six objectives on Drydock; also played co-op in a room.
@@ -26,9 +27,32 @@ _Domain terms, one line each._
   **Slot** — an action has two, each empty or holding one input; an input is in one slot of one action at most.
 - **Lean** — the key held (Q and E unless the player changed them): the view moves to the side to look round a
   corner.
+- **Hold** — how a soldier the others see carries his rifle: **aim** (at the shoulder, along his view: he fired, has
+  his sights up, or slides), **ready** (before him, muzzle down: standing, walking), **run** (low across the body).
+  **Sights up** — the state a client tells the others; a bot shows it while it has someone in sight.
 - **Slide** — a crouch pressed in a sprint.
-- **Stand** — where a side's flag is at home in capture the flag. **Carrier** — the soldier who has a flag.
+- **Rest** — the top of a solid that a weapon's bipod can stand on: a barrier, sandbags, a hide. **Rested** — the
+  bipod stands on one, and the weapon is steadier: no key, sights up and standing still do it. The machine gun and
+  the marksman's rifle have a bipod. Live as an experiment (D-188).
+- **Stand** — where a side's flag is at home in capture the flag. **Carrier** — the soldier who has a flag, or the
+  charge.
+- **Round** — one attempt inside a match: everyone starts, nobody comes back, one side wins it. **Watching** — what
+  a soldier who is down does until the round ends. **One life** — a setting of team deathmatch: it is played in
+  rounds, and who goes down stays down until the next. **Drawn round** — a round that counts for neither side.
+- **Sabotage** — the mode in which one side sets a charge and the other stops it, in rounds; the name may change.
+  **Attackers**, **defenders** — the two jobs; they swap at half. **Charge** — what the attackers carry, one a
+  round. **Site** — one of two places, A and B, where it may be set. **Set** — to arm the charge at a site.
+  **Disarm** — to make a set charge safe. **Fuse** — the time a set charge takes to go off.
 - **Recommended size** — the player range a level suits, shown in the menu.
+- **Floor** — a storey of a level one can walk on, at its own height; the lowest is the ground floor. **Way** —
+  what joins two floors: a stair, a ramp, a hole to drop through.
+- **Perch** — a place a player can stand on and a bot cannot come to. The game is to have none.
+- **Dangerous goods** — a match option, off or on, that goes with any mode: with it on, hazards go off when shot.
+  **Hazard** — one such thing: a gas cylinder, a welding cart, a fuel can, a fuel drum. **Fuel drum** — the red
+  barrel with the yellow warning mark; the blue barrels are plain cover. **Place** — hazards within 8 m of one
+  another. **Strength** — the
+  damage a hazard takes before it breaks. **Hiss** — the warning between the hit that breaks a hazard and its blast. **Blast** — damage to everyone near a point, less
+  with distance, none behind cover.
 
 ## The code
 
@@ -45,13 +69,26 @@ _Domain terms, one line each._
 - **UHD 770 setting** — the preset `uhd770`, made for the graphics built into Intel processors of office PCs.
 - **Dynamic resolution** — lowering the render resolution when frames get slow.
 - **Governor** — the part of the engine that does that: it counts frames that missed their beat and, when the
-  drawing is what is late, draws smaller, down to the preset's floor.
+  drawing is what is late, draws smaller, down to the preset's smallest size.
 - **Beat** — the screen's rhythm, 60 a second on most: a frame that misses its beat is shown one beat later.
-- **Floor** — the smallest size the governor may draw a preset at.
+- **Smallest size** — the fewest pixels the governor may draw a preset at (`floor` in a preset's options). Not
+  called "the floor" any more: a floor is a storey.
 - **Lamp map** — a map of a level's ground that says, for each spot, where its lamps are and how much light they
   give; the UHD 770 setting lights surfaces from it instead of from single lamps.
 - **Trace** — an option, off by default: what held a frame up, and every shot of the player, shown in a corner and
   written to the log of the server that served the page.
+- **Play time** — the time a player spends inside a match; the menu and a paused match against bots do not count.
+  **Play day** — a day on which a player was in at least one match.
+- **Player number** — a random number made once in a browser for one of its players, by which a server counts them.
+- **Room play**, **own play** — a match in a room on a server; a match that runs in the browser.
+- **Feedback** — what a player sends from inside the game: a kind, a text, and what the game adds by itself.
+- **Entry** — one piece of feedback as a server keeps it, with its **state**: sent, read, taken up, not now, done.
+- **Server owner** — whoever runs a server; on the owner's own server, the owner.
+- **Stand** — where a side's flag stands in capture the flag; on the ground, or on a floor of its own.
+- **Load cost** — what one load of a level took: the seconds, the megabytes downloaded, and how many of its files
+  the browser took from its cache. Shown in the menu and on the pause screen.
+- **First visit**, **repeat visit**, **return** — a level opened by a browser that holds none of its files; the page
+  opened again by a browser that holds them; a level opened again by a page that built it before, in the same visit.
 - **Shot record** — the trace's lines about shots: where the shooter and the target stood, what the shot did, and why
   it passed an enemy (the spread, cover, or the aim).
 - **Odd line** — a line in the server's log about a client whose shots or sound look wrong.
@@ -72,6 +109,8 @@ _Domain terms, one line each._
   rests; with the sight up a burst lands like the carbine's, a held trigger opens up.
 - **Put aside** — a weapon that is in the code and in nobody's hands and on no key (the submachine gun).
 - **Play-test** — a scripted match in a headless browser that must end with `errors: 0`.
+- **Blockout** — a level in plain blocks, with everything that can be touched and nothing that is only looks:
+  what the owner plays before a level gets its looks.
 - **Live port** — where friends play the build of `main`. **Preview port** — where unmerged work is shown.
 - **Deploy** — `main` built and the live server restarted, on the owner's word.
 - **Hand-back** — the end of a run: where to try it, what was checked, what was not, what needs a decision.

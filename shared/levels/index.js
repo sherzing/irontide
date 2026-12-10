@@ -4,9 +4,11 @@ import drydock from './drydock.js';
 import breakers from './breakers.js';
 import crosswind from './crosswind.js';
 import ropewalk from './ropewalk.js';
+import highrise from './highrise.js';
+import topside from './topside.js';
 import range from './range.js';
 
-export const LEVELS = { [drydock.id]: drydock, [breakers.id]: breakers, [crosswind.id]: crosswind, [ropewalk.id]: ropewalk, [range.id]: range };
+export const LEVELS = { [drydock.id]: drydock, [breakers.id]: breakers, [crosswind.id]: crosswind, [ropewalk.id]: ropewalk, [highrise.id]: highrise, [topside.id]: topside, [range.id]: range };
 export const DEFAULT_LEVEL = drydock.id;
 
 /**
