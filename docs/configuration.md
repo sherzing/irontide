@@ -140,6 +140,7 @@ restart the server.
 | How far the hiss of a broken hazard is heard | `HISS` in `client/src/audio.js` |
 | Weapons: damage, fire rate, magazine, pellets, reload, recoil, spread | `WEAPONS` in `shared/weapons.js`. `node scripts/ballistics.mjs` prints what the table does to a target |
 | How spread adds up; how fast a kick lands, how much of it sights and crouching leave, how fast the view comes back | `spreadOf` and `RECOIL` in `shared/weapons.js` |
+| How much of a held trigger's growing cone counts with the sights down, for one weapon (the machine gun: less than with any other, so that it hits a man at 5 m) | `downBloom` in its entry in `shared/weapons.js`; a weapon without it counts all of `maxBloom` |
 | What a player's shot can hit on a soldier | `HIT`, `HEAD` and `HEAD_R` in `client/src/characters.js` |
 | What a bot's shot can hit | `hitCharacter` in `shared/collision.js` |
 | Which shots the server refuses: rate, range, line of sight, and how far it trusts the client's own account | `humanFire` and `judge` in `shared/sim.js`; for a hit on a hazard, `Goods.claims` in `shared/goods.js` |

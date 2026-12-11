@@ -15,7 +15,7 @@
 
 export const STILL = 1;        // m/s: slower than this is standing still
 export const RANGE = 15;       // m: beyond this a long burst is counted
-export const FAR = 20;         // m: beyond this a shot from the hip is counted
+export const FAR = 20;         // m: beyond this a shot without the sights is counted
 export const SIGHT = 3;        // s: a killer not on screen for this long was never seen
 export const LEAST = 0.15;     // a finding lighter than this is not worth a word
 
@@ -124,9 +124,9 @@ export const RULES = [
     todo: 'At range: 3 to 5 shots, a short rest, again. The recoil carries a long burst off the target.',
     well: 'Short bursts at range' },
   { id: 'hip', cat: 'Weapon', key: 'hip', good: 0.2, bad: 0.6, min: 15, w: 0.7,
-    title: 'You fire from the hip at range',
+    title: 'You fire without the sights at range',
     saw: (m, n) => `${pct(m.hip)} of your ${n.hip} shots beyond ${FAR} m were not aimed down the sight.`,
-    todo: 'Beyond 20 m, raise the sight ({aim}) before you fire: from the hip the shots spread too wide to hit.',
+    todo: 'Beyond 20 m, raise the sight ({aim}) before you fire: without it the shots spread too wide to hit.',
     well: 'Sight up at range' },
 ];
 
@@ -174,7 +174,7 @@ export function rows({ m, n }) {
   add('eyes', 'Deaths with two or more on you', m.eyes != null && pct(m.eyes), 'under 15 %');
   add('reload', 'Deaths while reloading', m.reload != null && pct(m.reload), 'under 5 %');
   add('burst', `Burst length beyond ${RANGE} m`, m.burst != null && `${Math.round(m.burst)} shots`, '5 or fewer');
-  add('hip', `Shots beyond ${FAR} m from the hip`, m.hip != null && pct(m.hip), 'under 20 %');
+  add('hip', `Shots beyond ${FAR} m without the sights`, m.hip != null && pct(m.hip), 'under 20 %');
   add('duel', 'Fights won', m.duel != null && pct(m.duel), '');
   return R;
 }

@@ -1,6 +1,8 @@
 // Weapon tuning shared by client, bots and server validation.
-// spread / adsSpread / moveSpread: half-angle of the cone a shot leaves in (hip, sights up, added at walking speed).
-// bloom: added per shot while the trigger is worked, up to maxBloom. recoil: [up, side] the view is kicked per shot;
+// spread / adsSpread / moveSpread: half-angle of the cone a shot leaves in (sights down, sights up, added at walking speed).
+// Sights down is not from the hip: the weapon stays at the shoulder and the eye looks over it.
+// bloom: added per shot while the trigger is worked, up to maxBloom; downBloom: the most of it that counts with the
+// sights down, where a weapon has one. recoil: [up, side] the view is kicked per shot;
 // climb: the most one burst lifts the view. scripts/ballistics.mjs prints what a table of these does to a target.
 // quiet: a silenced weapon. Bots take notice of its shots only within this many metres (HEARD for a loud one); other
 // players hear it up to CARRY times as far, get no mark on the compass and see neither flash nor tracer.
@@ -21,11 +23,12 @@ export const WEAPONS = {
   },
   // Belt-fed: 200 rounds, then a long reload. crouch: [spread, kick] a crouch leaves of them, for this weapon only: a crouch
   // stands in for its bipod. Its sight is the carbine's, and a burst lands like the carbine's; a held trigger opens up
-  // (maxBloom) further than any other weapon's. slow: s a bot needs longer to bring it onto a target.
+  // (maxBloom) further than any other weapon's. Without the sights it hits a man at 5 m as the carbine does and sprays
+  // from there on out (downBloom; irontide-ss6). slow: s a bot needs longer to bring it onto a target.
   lmg: {
     slot: 1, name: 'Capstan 556', auto: true, rpm: 775, dmg: 24, head: 1.8, legs: 0.8,
     mag: 200, reserve: 200, reload: 6.5, range: 120, falloff: [30, 80, 0.6],
-    spread: 2.8 * D, adsSpread: 0.15 * D, moveSpread: 2.4 * D, bloom: 0.2 * D, maxBloom: 3.6 * D,
+    spread: 1.8 * D, adsSpread: 0.15 * D, moveSpread: 2.0 * D, bloom: 0.2 * D, maxBloom: 3.6 * D, downBloom: 2.4 * D,
     recoil: [0.56 * D, 0.26 * D], climb: 1.3 * D, adsFov: 52, adsTime: 0.38, drawTime: 0.8, crouch: [0.5, 0.6], slow: 0.18,
     rest: [0.4, 0.4],            // Resting a weapon (docs/sdlc/rest-weapon/spec.md): [spread, kick] its bipod leaves of them when it stands on something (REST), in place of the stance's
   },
@@ -102,7 +105,8 @@ export const restLean = (near) => Math.min(REST.lean, Math.max(0, near - REST.ed
 export const restEye = (top, room) => (top > 0 && top + REST.clear <= room + 1e-6 ? Math.min(room, top + REST.over) : 0);
 /** Half-angle of the cone a shot leaves in, radians. s: { ads: 0..1 sights up, speed: m/s, bloom: rad, air, crouch, rested } */
 export function spreadOf(w, s) {
-  let a = w.spread + (w.adsSpread - w.spread) * s.ads + w.moveSpread * Math.min(1, s.speed / 4.5) * (1 - s.ads * 0.6) + s.bloom * (1 - s.ads * 0.75);
+  const down = Math.min(s.bloom, w.downBloom ?? s.bloom);      // what the trigger has added, as it counts with the sights down; a quarter of all of it with them up
+  let a = w.spread + (w.adsSpread - w.spread) * s.ads + w.moveSpread * Math.min(1, s.speed / 4.5) * (1 - s.ads * 0.6) + down + (s.bloom * 0.25 - down) * s.ads;
   if (s.air) a += 0.05;
   if (s.rested && w.rest) return a * w.rest[0];
   return s.crouch ? a * (w.crouch?.[0] ?? 0.75) : a;
