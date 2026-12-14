@@ -5,7 +5,7 @@ import { NavGrid } from './nav.js';
 import { WEAPONS, WEAPON_ORDER, damageAt, heard } from './weapons.js';
 import { levelColliders } from './props.js';
 import { LEVELS, DEFAULT_LEVEL } from './levels/index.js';
-import { botThink, botAlert, makeAI, BOT_NAMES, skillOf } from './bots.js';
+import { botThink, botAlert, makeAI, BOT_NAMES, BOT_WEAPONS, skillOf } from './bots.js';
 import { Sabotage, SAB } from './sabotage.js';
 import { OneLife, ONE } from './onelife.js';
 import { crewFor } from './crews.js';
@@ -124,8 +124,8 @@ export class GameSim {
     const name = o.name || BOT_NAMES.find((n) => !used.has(n)) || 'Bot' + this.nextBotId;
     const team = o.team ?? this.pickTeam(), e = this.newEnt(this.nextBotId++, name, true, team, o.crew || crewFor(team));
     e.ai = makeAI(o.skill || this.opts.skill, o.mode || 'roam', o.post || null);
-    const r = Math.random();
-    e.weapon = o.weapon || (r < 0.42 ? 'carbine' : r < 0.64 ? 'lmg' : r < 0.76 ? 'shotgun' : r < 0.9 ? 'marksman' : 'pistol');
+    let r = Math.random();
+    e.weapon = o.weapon || (BOT_WEAPONS.find(([, share]) => (r -= share) < 0) || BOT_WEAPONS[BOT_WEAPONS.length - 1])[0];
     e.ai.ammo = WEAPONS[e.weapon].mag;
     e.temp = !!o.temp;
     this.out.broadcast({ t: 'join', e: this.info(e) });
@@ -279,8 +279,8 @@ export class GameSim {
     e.firedAt = this.time;
     for (let p = 0; p < n; p++) {
       let d = aim;
-      if (n > 1) {                                           // pellets scatter inside the weapon's cone, round the bot's aim
-        const r = Math.sqrt(Math.random()) * w.spread, th = Math.random() * 6.2832, k = Math.tan(r), ux = -aim[2], uz = aim[0], ul = Math.hypot(ux, uz) || 1;
+      if (n > 1) {                                           // pellets scatter inside the weapon's pattern, round the bot's aim
+        const r = Math.sqrt(Math.random()) * w.scatter, th = Math.random() * 6.2832, k = Math.tan(r), ux = -aim[2], uz = aim[0], ul = Math.hypot(ux, uz) || 1;
         d = [aim[0] + (ux / ul) * Math.cos(th) * k, aim[1] + Math.sin(th) * k, aim[2] + (uz / ul) * Math.cos(th) * k];
         const l = Math.hypot(d[0], d[1], d[2]); d = [d[0] / l, d[1] / l, d[2] / l];
       }

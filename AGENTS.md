@@ -26,6 +26,8 @@ A change is finished when every check its files touch is **green**.
 | `shared/bots.js`, `shared/nav.js`, or where a level's solids stand | `node scripts/floor-test.mjs` (three minutes) | It ends with `floor ok` |
 | `server/`, or a message between client and server | Restart the server, then `node scripts/net-test.mjs ws://localhost:<port>` | It reports the cap connected and one more player rejected, at 20 snapshots a second |
 | `shared/weapons.js`, a hit volume, or `humanFire` in `shared/sim.js` | `node scripts/ballistics.mjs` | Exit code 0 |
+| What the sights do while they are up: `SWAY`, `swayOf`, `swayStep` or a weapon's `sheet` in `shared/weapons.js`, the sway and the fire modes in `client/src/game.js` | `npx vite --port 5177`, then `node scripts/aim-lab.mjs sway` | It ends with `sway ok` |
+| A weapon's card: `cardOf` in `shared/weapons.js`, `client/src/weaponcards.js`, the Weapons drawer | `W=1280 H=720 node scripts/ui-shot.mjs <out prefix> http://localhost:<port> weapons` | It ends with `weapons ok`, and you have opened the pictures |
 | How a weapon rests: `REST`, `restAhead`, `restEye` or a weapon's `rest` in `shared/weapons.js`, the rule in `Game.update` and `restAt` in `client/src/game.js` | `node scripts/sim-test.mjs`; then `npm run build`, restart the server, and `node scripts/rest-test.mjs "" "http://localhost:<port>/?auto=range"` | Exit code 0; the second ends with `rest ok` |
 | `install.sh`, `scripts/package.mjs` | `npm run package`, then `sh release/install.sh --from release/irontide.tar.gz --dir <new folder> --port <free port> --service none` | The first prints `started and joined OK`; the second exits 0 and prints `is installed in <new folder>` |
 | `client/` | `npm run build`, then `node scripts/play-test.mjs <out prefix> "http://localhost:<port>/?auto=dm&bots=9&level=<id>"` for each level the change can reach (the training range: `?auto=range`) | It prints `errors: 0`, and you have opened every screenshot it saved |
@@ -336,6 +338,14 @@ needs neither a browser nor the assets goes into the workflow too.
 - **Bots' numbers.** sim-test holds the mean kills of five seeded matches a level (`BEFORE`). A change that is
   meant to move a bot's aim, sight or way moves them: write the new numbers there and say why in the commit. Any
   other change must leave them within a tenth.
+- **Bots and weapons.** What bots carry is one table of shares (`BOT_WEAPONS` in `shared/bots.js`). A bot's aim
+  error is multiplied by the drift of its weapon as it holds it, over the mean standing drift of what bots carry
+  (`botHold`): so the weapons stand to each other as their sheets say, and the skill table still sets how good bots
+  are on the whole. A bot stands; it counts as rested when it stands still with a top before it, and is never
+  steadier than `BOT_BEST`. A weapon's sheet therefore moves the bots' numbers too. With the bolt rifle or the
+  machine gun a standing bot lands few rounds, so a side of two or four that draws them loses its rounds: a check
+  that asks whether a *level* favours a side deals both sides the same weapons (sim-test, "One life"). One match
+  of bots is one throw: before a bar on a share of kills is called broken, count it over several seeds.
 - **Perches.** `node scripts/perch.mjs <level>` lists the places a player reaches by a jump and a bot cannot. The
   game is to have no safe perch (D-117): after adding a crate, a stack or a roof, run it, and close a new perch off
   or give it a way up that a soldier walks.
@@ -357,11 +367,13 @@ needs neither a browser nor the assets goes into the workflow too.
   fore-end where the skeleton puts them and the hand poses in `client/src/viewmodel.js` fit it. Judge them on the
   bench: `npx vite --port 5177`, then `node scripts/vm-lab.mjs out.jpg views <weapon>` (also `strip <weapon> reload`).
   A single-shot weapon fires once per trigger press, so a scripted match must release `fire` between shots.
-  A weapon is all of these: its entry in `WEAPONS` and its place in `WEAPON_ORDER` (`shared/weapons.js`; one that is
-  in no place is put aside, as the submachine gun is), a model (`client/src/vm<name>.js`), its `DEFS` entry in
-  `viewmodel.js` (grips, the reload clip, whose `cues` are sounds of `click` in `client/src/audio.js`), a shot sound
-  in `audio.js`, `SHOVE` in `client/src/ragdoll.js`, a bot's distance in `shared/bots.js`, and the weapon lists of
-  `scripts/vm-lab.mjs`, `vm-shot.mjs` and `death-strip.mjs`. The machine gun's feed cover, box, belt and cocking
+  A weapon is all of these: its entry in `WEAPONS`, with its `sheet` and its `modes`, and its place in `WEAPON_ORDER`
+  (`shared/weapons.js`; one that is in no place is put aside: nobody gets it), a model (`client/src/vm<name>.js`), its
+  `DEFS` entry in `viewmodel.js` (grips, the reload clip, whose `cues` are sounds of `click` in
+  `client/src/audio.js`), a shot sound in `audio.js`, `SHOVE` in `client/src/ragdoll.js`, a bot's distance and its
+  share in `BOT_WEAPONS` in `shared/bots.js`, and the weapon lists of `scripts/vm-lab.mjs`, `vm-shot.mjs` and
+  `death-strip.mjs`. The number keys follow `WEAPON_ORDER`, and a snapshot names a weapon by its place in it: a
+  browser and a server on different orders show each other the wrong weapons. The machine gun's feed cover, box, belt and cocking
   handle move through `applyParts`; its sight and lens ride on the cover.
   The bench has a stand-in for the engine (`client/src/vmlab.js`): what `ViewModel` asks of the engine must be in it,
   or the bench page never becomes ready and `vm-lab.mjs` times out without a word.
@@ -378,9 +390,28 @@ needs neither a browser nor the assets goes into the workflow too.
   setting once the governor shrinks it) `client/src/reticle.js` draws the same reticle over the picture, at the
   screen's own resolution, and the lens keeps its glass only. Change the shape in both, by the numbers in `RETICLE`.
   A script that reads the game's own canvas (`aim-lab sights`) sees only the lens's; a page screenshot sees both.
-- **Aim.** A shot leaves the screen's centre along the view of the frame it is fired in. Spread, recoil and its way
+- **Weapon sheets.** What a weapon is stands in its `sheet` in `shared/weapons.js`: what it is for, good and bad at,
+  and its numbers (weight, recoil energy, scatter, the drift of its sights standing, kneeling and rested), each marked
+  `measured` or `derived` with where it comes from (`docs/sdlc/weapons-model/research.md`, by row; a sheet names no
+  real weapon). `build()` fills what a sheet leaves out from the carbine's by weight and energy (`RULES`) and writes
+  the numbers the game runs on: `sway`, `scatter`, `recoil`, `climb`. Change a sheet, not those. A card
+  (`cardOf`, drawn by `client/src/weaponcards.js` in the menu's Weapons drawer and on the training range) shows only
+  what the sheet and the table hold. `node scripts/ballistics.mjs` prints for every weapon, position and range the
+  share of aimed rounds and of bursts that land on a plate of 0.5 by 1 m, and fails when a number leaves what was
+  measured (`docs/sdlc/weapons-model/spec.md`, Acceptance 1 and 2); `node scripts/ballistics.mjs table` prints that
+  part alone, and `WEAPONS=<file> node scripts/ballistics.mjs` judges another copy of the table. Two runs print the
+  same: its random numbers are seeded.
+- **Aim.** A shot leaves the screen's centre along the view of the frame it is fired in. With the sights up the view
+  itself wanders, by the weapon and by how it is held (`SWAY`, `swayOf`, `swayStep`): the camera is turned by the
+  drift, so the rule holds, and what is left around the centre is the weapon's `scatter`. Without the sights there is
+  a cone and no drift (`spreadOf`). The drift is full the moment the sights are up, or a quick shot would be steadier
+  than an aimed one. One pull fires what the weapon's mode says (`modes`, `Game.modeOf`, the `mode` key; `me.burst`
+  is what is left of three). Spread, sway, recoil and its way
   back are functions in `shared/weapons.js`, used by the client and by `node scripts/ballistics.mjs`, which prints
   what a weapon table does to a target and fails when a held trigger stops hitting or the view stops coming back.
+  With `npx vite --port 5177`, `node scripts/aim-lab.mjs sway` measures each weapon's drift in the running game,
+  standing, kneeling and rested, against its sheet. The test browser draws a few frames a second, so that script steps
+  the game itself (`game.frame(1/60)`): do the same in any check that counts frames.
   A player's shots are tested against capsules on the soldier's bones (`HIT` in `client/src/characters.js`); bots
   shoot at three upright volumes (`hitCharacter`). The server only refuses what cannot be (`humanFire`). In the
   browser, with `npx vite --port 5177`: `node scripts/aim-lab.mjs volumes out.jpg` paints what a shot hits over
@@ -392,8 +423,9 @@ needs neither a browser nor the assets goes into the workflow too.
   through an arm into the body is a body shot. With `npx vite --port 5177`: `node scripts/aim-lab.mjs rifle out.jpg`
   shows each hold from three sides and fails when the rifle of a soldier with his sights up is more than 3° off his
   view or a hand does not reach it. A change to a hold moves the arms' hit volumes: look at `volumes` too.
-- **Resting.** A weapon with a bipod (`rest` in its row of `WEAPONS`: the machine gun and the marksman's rifle) rests
-  by itself, with no key: sights up, 0.3 s without a step, and the top of a solid before the player, 0.70 to 1.57 m
+- **Resting.** Every long weapon rests (`rest` in its row of `WEAPONS`; the pistol does not), and one with a `bipod`
+  (the machine gun, the bolt rifle) gains twice as much: the HUD says "Bipod set" for these and "Rested" for the
+  others. It rests by itself, with no key: sights up, 0.3 s without a step, and the top of a solid before the player, 0.70 to 1.57 m
   over the floor (`REST`, `restAhead`, `restEye`, `restLean` in `shared/weapons.js`; the rule runs in the client,
   `client/src/game.js`). The weapon goes onto the top and the view with it; a turn past the arc costs the steadiness
   for a moment, not the place. `node scripts/rest-test.mjs out.jpg "http://localhost:<port>/?auto=range"` plays it on

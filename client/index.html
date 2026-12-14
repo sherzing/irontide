@@ -13,11 +13,12 @@
 <!-- ============================================================ in-game HUD -->
 <div id="hud" class="hidden">
   <div id="crosshair"><i class="l"></i><i class="r"></i><i class="u"></i><i class="d"></i><i class="dot"></i></div>
-  <div id="rested"><i></i>Bipod set</div>
+  <div id="rested"><i></i><span>Bipod set</span></div>
   <div id="hitmarker"></div>
   <div id="dmgdir"></div>
   <div id="compass"><canvas></canvas></div>
   <div id="match" class="hidden"><span class="s s1"><i class="flg"></i><span></span><b></b></span><span class="t">0:00</span><span class="s s2"><b></b><span></span><i class="flg"></i></span></div>
+  <div id="wcard" class="hidden"></div>
   <div id="objective" class="hidden">
     <div class="k"><span>Objective</span><span class="pips"></span><span class="idx"></span></div>
     <div class="x"></div>
@@ -66,6 +67,7 @@
     <p class="pitch" id="pitch"></p>
     <div class="actions">
       <button class="go" id="go"><span id="goLabel">Drop in</span><svg viewBox="0 0 26 14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M0 7h23M17 1l6 6-6 6"/></svg></button>
+      <button class="ghost" data-drawer="weapons">Weapons</button>
       <button class="ghost" data-drawer="crew">Crew</button>
       <button class="ghost" data-drawer="settings">Settings</button>
       <button class="ghost" data-drawer="controls" id="controlsBtn">Controls</button>
@@ -151,6 +153,13 @@
     <div class="row"><label>Field of view</label><div class="rng"><input type="range" min="60" max="100" data-opt="fov"><span class="val" data-val="fov"></span></div></div>
     <div class="row"><label>Volume</label><div class="rng"><input type="range" min="0" max="100" data-opt="volume"><span class="val" data-val="volume"></span></div></div>
     <p class="note">Auto picks a graphics setting for this machine and steps it down if the frame rate does not hold; a setting you pick yourself is never changed. UHD 770 is made for the graphics built into office PCs. <kbd>P</kbd> shows the frame rate at any time. In a window a browser keeps some keys: Ctrl with W, crouch and forward, closes the tab on Linux and Windows. Full screen in a match gives them to the game.</p>
+  </aside>
+
+  <aside class="drawer wide" id="drawer-weapons">
+    <button class="x" data-close aria-label="Close">×</button>
+    <h2>WEAPONS</h2>
+    <div class="sub lbl">Each on its key · sights wander least rested on a top, less kneeling, most standing · a round goes where they point</div>
+    <div class="wcards" id="weaponCards"></div>
   </aside>
 
   <aside class="drawer" id="drawer-crew">

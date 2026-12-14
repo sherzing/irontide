@@ -22,6 +22,7 @@ import { RoomList, count } from './rooms.js';
 import { setupCoach } from './coachui.js';
 import { Binds } from './binds.js';
 import { setupControls } from './bindui.js';
+import { fillCards } from './weaponcards.js';
 import { Profiles } from './profiles.js';
 import { setupPlayers } from './profileui.js';
 import { coachStore } from './coach.js';
@@ -246,7 +247,7 @@ const kbd = (a) => `<kbd>${(binds.first(a) ? binds.name(a, true) : '–').replac
 function showKeys() {
   const one = (keys, what) => `<span>${keys}<em>${what}</em></span>`, plain = WEAPON_ORDER.every((k, i) => binds.first(k) === `Digit${i + 1}`);
   $('#legend').innerHTML = [
-    [one(['forward', 'left', 'back', 'right'].map(kbd).join(''), 'Move'), one('<kbd>Mouse</kbd>', 'Look'), one(kbd('fire'), 'Fire'), one(kbd('aim'), 'Aim'), one(kbd('reload'), 'Reload')],
+    [one(['forward', 'left', 'back', 'right'].map(kbd).join(''), 'Move'), one('<kbd>Mouse</kbd>', 'Look'), one(kbd('fire'), 'Fire'), one(kbd('aim'), 'Aim'), one(kbd('reload'), 'Reload'), one(kbd('mode'), 'Fire mode')],
     [one(plain ? `<kbd>1</kbd>–<kbd>${WEAPON_ORDER.length}</kbd>` : WEAPON_ORDER.map(kbd).join(''), 'Weapons'), one(kbd('use'), 'Interact'), one(kbd('jump'), 'Jump'), one(kbd('sprint'), 'Sprint'), one(kbd('crouch'), 'Crouch')],
     [one(kbd('leanL') + kbd('leanR'), 'Lean'), one(`${kbd('sprint')}+${kbd('crouch')}`, 'Slide'), one(kbd('scores'), 'Scores'), one(kbd('chat'), 'Chat'), one('<kbd>Esc</kbd>', 'Pause')],
   ].map((r) => `<div>${r.join('')}</div>`).join('');
@@ -266,6 +267,7 @@ const players = setupPlayers({ profiles, root: $('#drawer-players'), onPlayer: p
 function openDrawer(id) {
   controls.cancel(); players.cancel();
   if (id === 'players') players.render();
+  if (id === 'weapons') fillCards($('#weaponCards'), binds);      // each time: the key on a card is the player's own
   for (const d of document.querySelectorAll('.drawer')) d.classList.toggle('open', d.id === 'drawer-' + id && !d.classList.contains('open'));
   if ($('#drawer-crew').classList.contains('open') && !crewShown) showCrew(settings.look[settings.look.d === 'r' ? 'r' : 'b']);
   $('#menu').classList.toggle('drawer-open', !!document.querySelector('.drawer.open'));

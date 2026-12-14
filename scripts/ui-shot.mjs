@@ -1,5 +1,7 @@
 // Captures every menu / HUD state for visual review: node scripts/ui-shot.mjs <outPrefix> <baseUrl> [group ...]
-// groups: menu, rooms, campaign, states, dm, tdm, ctf, sab, onelife, goods (default: all). W/H env set the viewport.
+// groups: menu, weapons, rooms, campaign, states, dm, tdm, ctf, sab, onelife, goods (default: all). W/H env set the viewport.
+// weapons checks as well as it shows (docs/sdlc/weapons-model/spec.md, Acceptance 7): six cards in the menu and the one of
+// the weapon in hand on the training range, each saying what its sheet says, inside the screen. Exit code 1 if not.
 // rooms needs a game server behind <baseUrl>: it puts players into two rooms and joins one from the menu's list.
 import WebSocket from 'ws';
 import { launch } from './browser.mjs';
@@ -25,6 +27,40 @@ if (want('menu')) {
   await page.click('[data-drawer="controls"]'); await page.waitForTimeout(450); await shot('menu-controls');
   await page.keyboard.press('Escape'); await page.waitForTimeout(350);
   console.log('drawers closed:', await G(() => !document.querySelector('.drawer.open')));
+}
+
+if (want('weapons')) {
+  const { WEAPON_ORDER, cardOf } = await import('../shared/weapons.js'), bad = [], need = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); if (!ok) bad.push(what); };
+  /** What a card on the page says and where it lies: its texts in the order cardOf gives them, the tags it is made of, its box. */
+  const read = (sel) => G((sel) => [...document.querySelectorAll(sel)].map((c) => { const r = c.getBoundingClientRect(), t = (q) => [...c.querySelectorAll(q)].map((e) => e.textContent); return {
+    key: c.dataset.weapon, name: t('header b')[0], is: t('header .lbl')[0], digit: t('header kbd')[0] ?? null, words: t('.words p span'), rows: t('dt').map((d, i) => [d, t('dd')[i]]),
+    tags: [...new Set([...c.querySelectorAll('*')].map((e) => e.tagName))].sort().join(' '), box: [r.left, r.top, r.right, r.bottom], seen: getComputedStyle(c).visibility !== 'hidden' && r.width > 0 }; }), sel);
+  const same = (c) => { const w = cardOf(c.key); return c.name === w.name && c.is === w.is && c.words.join('|') === [w.for, w.good, w.bad].join('|') && JSON.stringify(c.rows) === JSON.stringify(w.rows); };
+  const size = page.viewportSize(), inside = (c) => c.box[0] >= 0 && c.box[1] >= 0 && c.box[2] <= size.width + 0.5 && c.box[3] <= size.height + 0.5;
+  await page.goto(base + '/?q=low', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
+  await G(() => { localStorage.removeItem('irontide'); }); await page.reload();
+  await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
+  await frames(10); await page.click('[data-drawer="weapons"]'); await page.waitForTimeout(600); await shot('weapons-menu');
+  { const cards = await read('#weaponCards .wcard'), scroll = await G(() => { const d = document.querySelector('#drawer-weapons'); return d.scrollHeight - d.clientHeight; });
+    need(cards.length === 6 && cards.map((c) => c.key).join() === WEAPON_ORDER.join(), `the Weapons drawer shows six cards in the order of their keys (${cards.map((c) => c.key).join(', ')})`);
+    need(cards.every(same), 'each card says what its sheet says: its name, what it is for, good at and bad at, and the table\'s numbers');
+    need(cards.every((c, i) => c.digit === String(i + 1)), `each card names its key (${cards.map((c) => c.digit).join(' ')})`);
+    need(cards.every((c) => c.seen && inside(c)) && scroll <= 1, `all six lie inside a screen of ${size.width} x ${size.height} with nothing to scroll (${Math.max(0, scroll)} px over)`);
+    need(cards.every((c) => c.tags === 'B DD DIV DL DT HEADER I KBD P SPAN'), `a card is made of its own parts only: its texts went in as text (${[...new Set(cards.map((c) => c.tags))].join(' / ')})`); }
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  await page.goto(base + '/?auto=range&q=low'); await alive(); await frames(30);
+  for (const w of ['carbine', 'smg']) {
+    await G((k) => { const g = window.__irontide.game; g.debugInput = { yaw: 0, pitch: 0, keys: [] }; g.switchWeapon(k); }, w); await page.waitForTimeout(900);
+    const [c] = await read('#wcard .wcard'), others = await G(() => document.querySelectorAll('#wcard .wcard').length);
+    need(!!c && others === 1 && c.key === w && same(c), `on the training range the card of the weapon in hand stands at the lane: ${w}`);
+    need(!!c && c.seen && inside(c) && c.box[2] < size.width * 0.36, `and it lies inside the screen, clear of the middle (to ${c ? Math.round(c.box[2]) : '-'} px of ${size.width})`);
+    await shot('weapons-range-' + w);
+  }
+  await G(() => window.__irontide.toMenu()); await page.waitForTimeout(600);
+  await page.goto(base + '/?auto=dm&bots=2&level=drydock&q=low'); await alive(); await frames(20);
+  need((await G(() => document.querySelector('#wcard').classList.contains('hidden') && !document.querySelector('#wcard .wcard'))), 'in a match there is no card on the screen');
+  if (bad.length) { console.log('weapons FAILED: ' + bad.join('; ')); process.exitCode = 1; } else console.log('weapons ok');
 }
 
 if (want('rooms')) {

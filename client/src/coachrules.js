@@ -148,7 +148,7 @@ export function judge({ m, n }) {
 export function deathLine(d, by = 'they') {
   if (!d || d.self) return '';
   if (!d.seen) return `${by} was never on your screen. Look behind you after a fight and before you stop.`;
-  if (d.empty) return `Your weapon was empty. Switch to another (1 to 5) or restock at a supply box before the next fight.`;
+  if (d.empty) return `Your weapon was empty. Switch to another (1 to 6) or restock at a supply box before the next fight.`;
   if (d.reloading) return `You were reloading with ${by} in sight. Reload behind cover, or draw the pistol.`;
   if (d.busy) return `You were firing at someone else when ${by} got you. Finish one and look for the next, or step back.`;
   if (d.late || (d.react != null && d.react > 0.9)) return d.react != null ? `${by} was in view ${sec(d.react)} before your first shot. Keep the crosshair where they come from.` : `${by} was in view and you did not fire at them. Shoot the moment one shows, then correct.`;

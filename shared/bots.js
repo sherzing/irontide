@@ -1,6 +1,6 @@
 // Bot AI. Runs inside GameSim (browser for solo play, Node for multiplayer).
 import { PLAYER, LEAN, leanShift } from './collision.js';
-import { WEAPONS } from './weapons.js';
+import { WEAPONS, REST, restAhead, positionOf } from './weapons.js';
 
 // react: seconds from seeing someone to the first shot · err: aim error in degrees · turn: rad/s the view turns on a target
 // dmg: share of a weapon's damage · burst: shots in a burst · pause: seconds between bursts · head: chance to aim at the head
@@ -108,6 +108,21 @@ function backOnGrid(world, nav, e) {
   return best;
 }
 
+/** What bots carry, as shares of them: GameSim.addBot draws from it. */
+export const BOT_WEAPONS = [['carbine', 0.36], ['lmg', 0.18], ['shotgun', 0.12], ['marksman', 0.12], ['smg', 0.12], ['pistol', 0.1]];
+const MEAN_DRIFT = BOT_WEAPONS.reduce((sum, [k, share]) => sum + WEAPONS[k].sway.stand * share, 0);
+/** The least a bot's error is multiplied by, however steady its weapon lies: a rest takes the drift, not the bot's own slowness in following a man. It is what the bolt rifle had before the weapons model. */
+export const BOT_BEST = 0.45;
+/**
+ * What a bot's aim error is multiplied by for its weapon and the way it holds it (the weapons model, D-198): the
+ * drift of that position against the mean standing drift of what bots carry. So the weapons stand to each other as
+ * their sheets say, and the skill table still says how good bots are on the whole. Rested: the bot stands still, and
+ * the top of something is before it; no steadier than BOT_BEST. Bots do not kneel.
+ */
+export function botHold(world, e, w, speed) {
+  const rested = !!w.rest && speed < REST.slow && restAhead(world, e.x, e.y, e.z, e.yaw, PLAYER.radius) > 0;
+  return Math.max(BOT_BEST, w.sway[positionOf(w, false, rested)] / MEAN_DRIFT);
+}
 export function botThink(sim, e, dt, now) {
   if (e.ai.mode === 'target') return targetThink(e, dt);
   const ai = e.ai, sk = ai.skill, world = sim.world, nav = sim.nav;
@@ -299,7 +314,7 @@ export function botThink(sim, e, dt, now) {
     }
     const d = Math.hypot(tgt.x - e.x, tgt.z - e.z);
     const tv = Math.hypot(tgt.vx || 0, tgt.vz || 0);
-    let err = sk.err * (Math.PI / 180) * (1 + tv * 0.11 + 1.6 * Math.exp(-(now - ai.engageAt) / 0.9)) * (e.weapon === 'marksman' ? 0.45 : 1);
+    let err = sk.err * (Math.PI / 180) * (1 + tv * 0.11 + 1.6 * Math.exp(-(now - ai.engageAt) / 0.9)) * botHold(world, e, w, sp);
     if (sp > 1) err *= 1.3;
     const aimHead = ai.peek || (sk.head > 0 && Math.random() < sk.head);
     const [lx, lz] = leanShift(tgt.yaw, tgt.flags), part = aimHead ? 1 : LEAN.chest;      // a leaning player's head and chest are to the side of his feet

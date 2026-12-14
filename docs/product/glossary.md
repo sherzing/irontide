@@ -109,7 +109,7 @@ _Domain terms, one line each._
 - **Machine gun** — the Capstan 556: belt-fed, 200 rounds, on key 2. **Belt** — its rounds before a reload.
   **Braced** — crouched with it: a crouch stands in for its bipod. **Burst** — a few rounds, then the trigger
   rests; with the sight up a burst lands like the carbine's, a held trigger opens up.
-- **Put aside** — a weapon that is in the code and in nobody's hands and on no key (the submachine gun).
+- **Put aside** — a weapon that is in the code and in nobody's hands and on no key. None is today: the submachine gun was, until it came back as the sixth weapon (D-198).
 - **Play-test** — a scripted match in a headless browser that must end with `errors: 0`.
 - **Blockout** — a level in plain blocks, with everything that can be touched and nothing that is only looks:
   what the owner plays before a level gets its looks.

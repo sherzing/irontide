@@ -16,7 +16,7 @@ Browser first-person shooter (three.js / WebGL2). Six levels, a training range a
 - **Campaign** – "Low Tide", a six-objective mission on Drydock (also playable co-op via multiplayer)
 - **Multiplayer** – dedicated WebSocket server, rooms of up to **64 players**, bots fill empty slots; the first player picks the level
 
-Five weapons, all carried at once and picked with the number keys. Every key and mouse button named here is the
+Six weapons, all carried at once and picked with the number keys; the menu's **Weapons** shows a card for each: what it is for, what it is good and bad at, and its numbers. Every key and mouse button named here is the
 default: the menu's Controls panel puts any action on any key, or on a mouse's side buttons.
 
 A browser keeps some keys to itself. In a window on Linux and Windows Ctrl+W closes the tab, and Ctrl is crouch and
@@ -32,11 +32,17 @@ one, on this or another computer. There is no password; graphics and volume are 
 
 | Key | Weapon | Kind |
 | --- | --- | --- |
-| 1 | VK-7 Carbine | automatic rifle, 30 rounds |
-| 2 | Capstan 556 | belt-fed light machine gun, 200 rounds: steadiest from a crouch and in bursts, slow to bring up, six and a half seconds to reload |
-| 3 | Marlin 12 | semi-automatic shotgun, 7 shells of 8 pellets |
+| 1 | VK-7 Carbine | rifle, 30 rounds: automatic, three rounds or one a pull |
+| 2 | Capstan 556 | belt-fed light machine gun, 200 rounds: steadiest on its bipod and in bursts, slow to bring up, six and a half seconds to reload |
+| 3 | Marlin 12 | semi-automatic shotgun, 7 shells of 8 pellets in a tight pattern |
 | 4 | Kestrel .338 | bolt-action sniper rifle with a scope, 5 rounds |
-| 5 | P-9 Silenced | silenced pistol, 15 rounds: its shots leave no mark on the compass and are heard only close by |
+| 5 | Halyard 45 | submachine gun, 25 rounds: the lightest and steadiest on the move, automatic or one a pull |
+| 6 | P-9 Silenced | silenced pistol, 15 rounds: its shots leave no mark on the compass and are heard only close by |
+
+With the sights up they wander, as a shooter's arms do, and a round goes where they point at that moment: most
+standing, less kneeling (crouch), least with the weapon rested on a top: stand still behind a wall, a crate or a
+bench with the sights up and every long weapon settles onto it. A heavy weapon wanders more in the arms and less on
+its bipod. **B** or **V** changes what one pull fires, where a weapon has a choice.
 
 **Q** and **E** lean the soldier to the left and to the right while held. The view goes 40 cm to the side: enough to
 look and shoot round a corner with the head and one shoulder showing and the rest behind it. Everyone else sees the

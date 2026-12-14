@@ -327,13 +327,13 @@ console.log('\nSilenced pistol');
 console.log('\nMachine gun');
 {
   const L = WEAPONS.lmg;
-  if (WEAPON_ORDER[1] !== 'lmg' || WEAPON_ORDER.includes('smg')) fail('the machine gun must stand where the submachine gun stood, and the submachine gun in no place');
+  if (WEAPON_ORDER[1] !== 'lmg' || WEAPON_ORDER[4] !== 'smg' || WEAPON_ORDER.length !== 6) fail('the machine gun must stand second and the submachine gun, back as the sixth weapon (D-198), fifth of six');
   const crowd = new GameSim({ level: 'ropewalk', mode: 'dm', fill: 40, scoreLimit: 1e9, timeLimit: 1e9 }, { send() {}, broadcast() {} });
   crowd.addPlayer(1, 'T'); crowd.tick(TICK);                  // bots come with the first player
   const carried = {}; for (const e of crowd.ents.values()) if (e.bot) carried[e.weapon] = (carried[e.weapon] || 0) + 1;
-  if (!carried.lmg || carried.smg) fail(`of 39 bots ${carried.lmg || 0} carry the machine gun and ${carried.smg || 0} the submachine gun: some must, none may`);
+  if (!carried.lmg || !carried.smg) fail(`of 39 bots ${carried.lmg || 0} carry the machine gun and ${carried.smg || 0} the submachine gun: some must carry each`);
   const course = JSON.stringify(LEVELS.range.campaign);
-  if (!course.includes('{lmg} selects the machine gun') || course.includes('{smg}')) fail('the training course must name the machine gun for its key, and the submachine gun nowhere');
+  if (!course.includes('{lmg} selects the machine gun') || !course.includes('{smg} the submachine gun') || !course.includes('{mode}')) fail('the training course must name the machine gun and the submachine gun for their keys, and the key that changes what a pull fires');
   // one bot with the gun and eight rounds left in the belt fires at a player who stands in the open and never falls
   const shots = [];
   const s = new GameSim({ level: 'breakers', mode: 'dm', fill: 0, scoreLimit: 1e9, timeLimit: 1e9, skill: 'normal' }, { send() {}, broadcast: (m) => { if (m.t === 'fire' && m.id !== 1) shots.push(s.time); } });
@@ -355,6 +355,36 @@ console.log('\nMachine gun');
       if (!(dry >= L.reload - 0.05)) fail(`a bot with an empty belt fired again after ${dry?.toFixed(2)} s; the reload takes ${L.reload} s`);
     }
     console.log(`  of 39 bots ${carried.lmg} carry it; one bot fired ${shots.length} rounds in ${bursts.length} bursts, ${most} at the most (its skill allows ${allowed}); with an empty belt it was silent for ${dry?.toFixed(1)} s`, process.exitCode ? '' : 'OK');
+  }
+}
+
+// ---- the weapons model: a bot's aim goes by its weapon and by how it holds it (docs/sdlc/weapons-model/spec.md, Acceptance 6)
+console.log('\nWeapons model: a bot\'s aim by weapon and position');
+{
+  // A duel at 30 m on Breakers' open ground: one bot that holds its place fires for two minutes at a player who stands
+  // and never falls. `top`: a wall 0.9 m high stands half a metre before the bot, so its weapon rests on it.
+  const duel = (weapon, top) => {
+    const back = seeded(20261214); let fired = 0, landed = 0;
+    const s = new GameSim({ level: 'breakers', mode: 'dm', fill: 0, scoreLimit: 1e9, timeLimit: 1e9, skill: 'normal' }, { send() {}, broadcast: (m) => { if (m.t === 'fire' && m.id !== 1) fired++; } });
+    s.addPlayer(1, 'Target'); s.tick(TICK);
+    const me = s.ents.get(1), place = [me.x, me.y, me.z]; let at = null;
+    for (let k = 0; k < 64 && !at; k++) { const x = me.x + Math.sin(k * Math.PI / 32) * 30, z = me.z + Math.cos(k * Math.PI / 32) * 30; if (s.nav.walkable(x, z) && s.world.los(x, PLAYER.eye, z, me.x, 1.2, me.z) && Math.abs((s.world.floorAt(x, 1, z, 2) ?? 9) - me.y) < 0.05) at = [x, z]; }
+    if (!at) { back(); return null; }
+    const bot = s.addBot({ weapon, mode: 'hold' }), yaw = Math.atan2(-(me.x - at[0]), -(me.z - at[1]));
+    if (top) s.world = new World([...levelColliders(LEVELS.breakers, false), { c: [at[0] - Math.sin(yaw) * 0.55, me.y + 0.45, at[1] - Math.cos(yaw) * 0.55], h: [0.6, 0.45, 0.08], yaw }], LEVELS.breakers.killY);
+    const damage = s.damage.bind(s); s.damage = (t, by, ...rest) => { if (t === me && by === bot) landed++; else damage(t, by, ...rest); };
+    for (let k = 0; k < 20 * 120; k++) { me.x = place[0]; me.y = place[1]; me.z = place[2]; bot.x = at[0]; bot.z = at[1]; bot.hp = 100; bot.ai.alertUntil = 1e9; if (k === 0) bot.yaw = yaw; s.tick(TICK); }
+    const rested = restAhead(s.world, bot.x, bot.y, bot.z, bot.yaw, PLAYER.radius) > 0; back();
+    return { fired, landed, share: landed / Math.max(1, fired), rested };
+  };
+  const c = duel('carbine'), l = duel('lmg'), lr = duel('lmg', true), mr = duel('marksman', true), m = duel('marksman'), pc = (d) => `${d.landed} of ${d.fired} (${Math.round(d.share * 100)} %)`;
+  if (!c || !l || !lr || !m || !mr) fail('no open ground 30 m from the first spawn point of Breakers to stand a bot on');
+  else {
+    if (Math.min(c.fired, l.fired, lr.fired) < 60) fail(`too few rounds to judge: the carbine ${c.fired}, the machine gun ${l.fired} standing and ${lr.fired} rested`);
+    if (c.rested || l.rested || !lr.rested || !mr.rested) fail('the duel is set up wrong: a bot rests only where a top was put before it');
+    if (!(l.share < c.share)) fail(`standing at 30 m a bot must land fewer rounds with the machine gun than with the carbine: ${pc(l)} against ${pc(c)}`);
+    if (!(lr.share > l.share && mr.share > m.share)) fail(`rested, a bot must land more than standing: the machine gun ${pc(lr)} against ${pc(l)}, the bolt rifle ${pc(mr)} against ${pc(m)}`);
+    console.log(`  a bot at 30 m, rounds landed: carbine standing ${pc(c)}; machine gun standing ${pc(l)}, rested on a top ${pc(lr)}; bolt rifle standing ${pc(m)}, rested ${pc(mr)}`, process.exitCode ? '' : 'OK');
   }
 }
 
@@ -547,11 +577,13 @@ console.log('\nFloors: every floor a stair reaches is in the grid, and bots walk
     console.log('  perches, the same on a second run: ' + said.join(', ')); }
 
   // The numbers held. One seeded match swings by a sixth either way, so it is the mean of five that is held against the
-  // mean the same five gave when the bots were last changed on purpose. That was 2026-12-05, with the first level of
-  // several floors: a bot shoots at a head when only the head shows, and goes round by its route when the floor ends
-  // before it. Before that, and before floors, the five gave Drydock 189, Breakers 190, Crosswind 299, Ropewalk 112.
+  // mean the same five gave when the bots were last changed on purpose. That was 2026-12-14, with the weapons model
+  // (D-198): a bot's error goes by its weapon and by whether the weapon is rested, and bots carry the submachine gun.
+  // Carbine, submachine gun and shotgun kill more than before, machine gun, bolt rifle and pistol less; a match as a
+  // whole stays within a fifth. Before that, since 2026-12-05 and the first level of several floors, the five gave
+  // Drydock 188, Breakers 185, Crosswind 305, Ropewalk 127, Highrise 128, Topside 75, Firing Line 34.
   // A change that is meant to move these numbers writes the new ones here and says so; any other must leave them.
-  const BEFORE = { drydock: 187.6, breakers: 185.2, crosswind: 305.2, ropewalk: 126.8, highrise: 128.4, topside: 75.0, range: 34.0 }, lines = [];
+  const BEFORE = { drydock: 172.6, breakers: 193.2, crosswind: 357.8, ropewalk: 137.0, highrise: 133.2, topside: 72.6, range: 38.0 }, lines = [];
   for (const level of Object.values(LEVELS)) {
     const rec = recommendedPlayers(level); let sum = 0, ms = 0;
     for (let i = 0; i < 5; i++) {
@@ -894,7 +926,10 @@ console.log('\nOne life: team deathmatch in rounds, a life a round');
   } finally { back(); }
 
   // bots alone: five seeded matches on each match level with the fewest players it suits, where the sides are the
-  // hardest to find: both sides win rounds, and the clock ends few of them
+  // hardest to find: both sides win rounds, and the clock ends few of them. RED's bots carry what BLUE's carry, man for
+  // man: the question is whether the level favours a side, and since the weapons model (D-198) the weapons a side of
+  // two or four draws decide its rounds (the side with a machine gun or a bolt rifle against carbines loses them:
+  // without this Topside gave 9 rounds to 30, and with it 29 to 18).
   const lines = [];
   for (const level of Object.values(LEVELS)) {
     if (level.training) continue;
@@ -902,7 +937,9 @@ console.log('\nOne life: team deathmatch in rounds, a life a round');
     for (let i = 0; i < 5; i++) {
       const back = seeded(20261212 + i * 7919);
       const m = new GameSim({ level: level.id, mode: 'tdm', oneLife: true, fill: rec.min, skill: 'normal', selfPlay: true }, { send() {}, broadcast: (msg) => { if (msg.t === 'sab' && msg.ev === 'over') { rounds++; w[msg.winner]++; by[/^Time/.test(msg.why) ? 'clock' : 'down']++; } } });
-      m.balanceBots(0); m.one.reset();
+      m.balanceBots(0);
+      { const side = (t) => [...m.ents.values()].filter((e) => e.bot && e.team === t), b = side(1), r = side(2); for (let j = 0; j < Math.min(b.length, r.length); j++) r[j].weapon = b[j].weapon; }
+      m.one.reset();
       let k = 0; for (; k < 20 * 60 * 45 && m.phase === 'play'; k++) m.tick(TICK);
       back(); mins += k / 1200; if (m.phase === 'play') unfinished++;
     }
@@ -1122,7 +1159,10 @@ for (const level of Object.values(LEVELS)) {
     if (total <= need.players) bad(total + ' kills in ten minutes with ' + need.players + ' bots');
     for (let i = 0; i < need.storeys; i++) if (shares[i] < (need.time ?? 0.15)) bad('bots spend ' + Math.round(shares[i] * 100) + '% of their time on the floor at ' + F[i] + ' m: ' + (need.time ?? 0.15) * 100 + '% is the least');
     for (const i of need.some || []) if (!(floorT[i] > 0)) bad('no bot came to the floor at ' + F[i] + ' m in ten minutes');
-    if (between * 10 < total) bad(between + ' of ' + total + ' kills are between floors: 1 in 10 is the least');      // it was 1 in 8 while the floors were closed in: with them open (D-149) there are more kills, and the more are on one floor
+    // One match is one throw: six seeds give 9 to 15 in 100 on Highrise, 12 on average, before the weapons model and
+    // after it (2026-12-14), so one match is held to 1 in 14. It was 1 in 8 while the floors were closed in, and 1 in 10
+    // after they were opened (D-149), a bar one seed in six fell under.
+    if (between * 14 < total) bad(between + ' of ' + total + ' kills are between floors: 1 in 14 is the least');
     if (need.ramp && ramp < need.ramp) bad(ramp + ' kills on a wide way in ten minutes: ' + need.ramp + ' is the least');
     if (worst > 10) bad('a bot stood still for ' + worst.toFixed(1) + ' s with nobody in sight'); }
 

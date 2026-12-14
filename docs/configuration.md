@@ -138,7 +138,12 @@ restart the server.
 | What a blast of dangerous goods looks like (the ball of fire, the smoke, the sparks, the flash and its light, the scorch mark) and the flame of a hiss | `BLAST` and `JET` in `client/src/fx.js`; how many puffs of fire and smoke show at once: `PUFFS` there |
 | How far a blast shakes the view, how loud it is beside the charge of Sabotage, and when blasts count as one row, drawn with less smoke each | `BANG` in `client/src/game.js` |
 | How far the hiss of a broken hazard is heard | `HISS` in `client/src/audio.js` |
-| Weapons: damage, fire rate, magazine, pellets, reload, recoil, spread | `WEAPONS` in `shared/weapons.js`. `node scripts/ballistics.mjs` prints what the table does to a target |
+| Weapons: damage, fire rate, magazine, pellets, reload, the cone without the sights (`spread`, `moveSpread`, `bloom`) | `WEAPONS` in `shared/weapons.js`. `node scripts/ballistics.mjs` prints what the table does to a target |
+| A weapon's character: what its card says, its weight, recoil energy, scatter, and how far its sights wander standing, kneeling and rested | its `sheet` in `shared/weapons.js`, each number marked measured or derived. What a sheet leaves out is scaled from the carbine's (`RULES`, `build`); the game's `sway`, `scatter`, `recoil` and `climb` are written from the sheet, so change the sheet |
+| How the sights wander: the rates of the drift, how fast it follows a change of position, what a walk adds | `SWAY` in `shared/weapons.js`. `node scripts/aim-lab.mjs sway` measures it in the running game |
+| What a position does to the kick | `RECOIL` in `shared/weapons.js` (`stand`, `kneel`, `rest`, `bipod`: up and to the side) |
+| What one pull fires, per weapon, and the number of rounds in a burst | `modes` in the weapon's entry (the first is what it starts on) and `BURST` in `shared/weapons.js`; the key is the action `mode` in `client/src/binds.js` |
+| What bots carry, and how steady a bot can get | `BOT_WEAPONS` and `BOT_BEST` in `shared/bots.js` |
 | How spread adds up; how fast a kick lands, how much of it sights and crouching leave, how fast the view comes back | `spreadOf` and `RECOIL` in `shared/weapons.js` |
 | How much of a held trigger's growing cone counts with the sights down, for one weapon (the machine gun: less than with any other, so that it hits a man at 5 m) | `downBloom` in its entry in `shared/weapons.js`; a weapon without it counts all of `maxBloom` |
 | What a player's shot can hit on a soldier | `HIT`, `HEAD` and `HEAD_R` in `client/src/characters.js` |
@@ -150,7 +155,7 @@ restart the server.
 | How many sounds play at once, and from what distance a shot loses its crack and its action | `VOICES` and `NEAR` in `client/src/audio.js` |
 | Crews: names, sides, colours, kit | `CREWS` in `shared/crews.js`; the shape of each kit item in `KIT` in `client/src/crewkit.js` |
 | The training course: steps, what the range officer says, where the targets stand | `campaign` and `TARGETS` in `shared/levels/range.js` |
-| Which weapons exist and their number keys | `WEAPON_ORDER` in `shared/weapons.js`. A weapon in `WEAPONS` that is not in the order is put aside: no player or bot gets it (the submachine gun, since the machine gun took its place) |
+| Which weapons exist and their number keys | `WEAPON_ORDER` in `shared/weapons.js`: six, on keys 1 to 6. A weapon in `WEAPONS` that is not in the order is put aside: no player gets it |
 | What a crouch leaves of one weapon's spread and kick, where it differs from the rest (the machine gun: a crouch stands in for its bipod); how much later a bot brings a heavy weapon onto a target | `crouch` and `slow` in a weapon's entry |
 | How a weapon with a bipod rests on cover: how long without a step, how high a top may be, how far over it the view is, how far the view turns before the bipod is set again | `REST` in `shared/weapons.js`. What the rest leaves of one weapon's spread and kick: `rest` in its entry, `[spread, kick]`; a weapon without it never rests |
 | Which weapon a bot gets, and how far it likes to stand from its target | `addBot` in `shared/sim.js`; `pref` in `shared/bots.js` |
