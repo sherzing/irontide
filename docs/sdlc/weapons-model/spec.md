@@ -1,15 +1,19 @@
 # Weapons model: spec
 
-status: draft 2026-12-14 · both rounds of the grill answered (D-196, D-198); the points marked **[assumed]** are the
-builder's and stand unless the owner overturns them (D-199) · numbers: [research.md](research.md) · bead
-irontide-ugr.8
+status: draft 2026-12-14 · both rounds of the grill answered (D-196, D-198), keys and two additions after the owner's
+reading (D-201); the points marked **[assumed]** are the builder's and stand unless the owner overturns them (D-199)
+· numbers: [research.md](research.md) · bead irontide-ugr.8
 
 ## Words
 
 - **Character**: what is written of a weapon: what it is for, good at, bad at, its weight, its effective range.
 - **Position**: how a weapon is fired: *standing*, *kneeling* (the crouch key; the manuals' word), *supported*
   (rested on a top; a weapon with a bipod gains more).
-- **Sway**: the drift of the sights while they are up. A round goes where the sights point in that frame.
+- **Sway**: the drift of the sights while they are up, from the shooter's body, whether he fires or not. A round
+  goes where the sights point in that frame.
+- **Kick**: what one round does to the sights: it throws them up and a little aside. **Climb**: how far a held
+  trigger lifts them. Both come back when the trigger rests. The game has them today; sway it has not.
+- **Fire mode**: what one pull of the trigger fires: one round, three, or rounds until it is let go.
 - **Scatter**: what weapon and round add on their own, a cone, small.
 - **Flight**: the time a round takes and how far it drops. **Zero**: the distance the sights are set for.
 - **Measured / derived**: a number taken from a trial or a manual, or scaled from the carbine's by weight and
@@ -29,8 +33,9 @@ Each stage goes to the preview alone, is judged by the owner, and can be taken b
 
 **Stage 1: character, positions, sway.**
 1. **A sheet for each of six weapons** in `shared/weapons.js`, beside its numbers: the five in play and the
-   submachine gun, back as the sixth on key 6 (Q10). The menu shows them as cards, and the training range shows the
-   card of the weapon in hand at its lane (Q12).
+   submachine gun, back as the sixth (Q10). Keys: carbine 1, machine gun 2, shotgun 3, bolt rifle 4, submachine
+   gun 5, pistol 6 (D-201). The menu shows them as cards, and the training range shows the card of the weapon in
+   hand at its lane (Q12).
 2. **Sway replaces the cone with the sights up** (Q5). Its size is the shooter's measured error for the position:
    for the carbine 1.5 mil supported, 2.0 kneeling, 4.2 standing (research, rows 4, 9, 7). The other weapons scale
    from that by weight and recoil energy, then are checked against what Call of Duty publishes (Q7). The cone that
@@ -40,8 +45,13 @@ Each stage goes to the preview alone, is judged by the owner, and can be taken b
 4. **Every long weapon is supported on a top** by today's rule (Q6); the pistol is not. A bipod gains about twice.
 5. **Without the sights a cone stays**, as today: there is nothing to show a drift on. Its size is the weapon's.
 6. **Automatic fire**: the first round goes where the sights point; kick and climb per round follow recoil energy
-   (carbine 5.9 J, submachine gun 2.7, machine gun 1.9 to 2.8, pistol 5.0, shotgun 35, bolt rifle 37).
-7. **Bots** take the same ratios on their error (Q11): by weapon, and supported when one stands still behind a top.
+   (carbine 5.9 J, submachine gun 2.7, machine gun 1.9 to 2.8, pistol 5.0, shotgun 35, bolt rifle 37). With the
+   sights up nothing grows unseen under a held trigger: what it does is the sights jumping and climbing.
+7. **Fire modes** **[assumed]**, from the owner's question (D-201): the carbine fires one round, three, or
+   automatic; the submachine gun one round or automatic; the machine gun automatic only. One key changes the mode,
+   and the HUD names it where it says "Auto" today. Measured: single shots win on one target, and a burst of three
+   spreads 10 mil lying and 15 mil standing (research, row 14).
+8. **Bots** take the same ratios on their error (Q11): by weapon, and supported when one stands still behind a top.
 
 **Stage 2: weight** (Q9, all four). Time to raise and to draw; sway that grows while the sights stay up; walking
 and running speed; and the weapon trailing a quick turn. The view itself follows the mouse as today: it is the
@@ -49,16 +59,23 @@ sights, and with them the round, that come after.
 
 **Stage 3: flight** (Q8). Real speed and drop for each round, sights zeroed at 25 m (pistol, submachine gun,
 shotgun) or 100 m (the rifles) [assumed]. How a hit is decided when a round takes time is the draft
-`docs/sdlc/flight-time/`, which this stage takes over.
+`docs/sdlc/flight-time/`, which this stage takes over. **Marks for the drop** **[assumed]**, from the owner's
+question (D-201): the bolt rifle's scope gets a mark for 200 m and one for 300 m, placed by the game's own flight
+table. A sight that does not magnify gets none, as real ones have none; its card says how low the round lands at
+twice the zero.
 
 ## Said beforehand: where real numbers change play
 
 - **Standing gets harder for every weapon**: 4.2 mil of drift where a 2.1 mil cone was. Up close, where most rounds
   already miss by the aim (D-193), this does not help.
 - **The shotgun's pattern is far tighter**: 10 to 25 cm wide at 20 m, where today's is 1.5 m with the sights up.
-- **The machine gun kicks under half the carbine's**, and from a bipod becomes the steadiest automatic weapon;
-  standing it is the worst, and trailing a turn makes it worse still.
-- **Flight is not felt with rifles** inside 80 m (0.06 s and 1.6 cm at 50 m). It is with the slow rounds.
+- **The machine gun kicks under half the carbine's**: the same round moves a gun of 10.9 kg less than one of
+  3.4 kg, so its sights stay nearer the target under a held trigger, most of all on the bipod. Today the table has
+  it the other way round (0.56° a round against 0.50°). It does not put a round nearer the mark: its scatter is
+  two to three times the carbine's, and standing it sways the most of all.
+- **Flight is not felt with rifles** inside 80 m (0.06 s and 1.6 cm at 50 m), and a rifle zeroed at 100 m lands
+  about 9 cm low at 200 m and 20 cm at 250 m, Crosswind's longest line. The slow rounds are felt: the submachine
+  gun lands about 40 cm low at 100 m.
 
 ## Acceptance
 
@@ -83,7 +100,10 @@ shotgun) or 100 m (the rifles) [assumed]. How a hit is decided when a round take
    over 0.3 s and never jumps. *Twice*: raising the sights again starts a new drift, not the same one.
 4. **Support.** `rest-test` passes for carbine, submachine gun and shotgun as for the two bipod weapons; the pistol
    does not rest. Lost by a step or a turn past the arc, as today.
-5. **The sixth weapon.** `keys ok`; `play-test … smg` prints `errors: 0`; bots carry it [assumed].
+5. **The sixth weapon, keys and modes.** `keys ok` with the six on keys 1 to 6 in the order above; a player
+   who saved keys of their own keeps them, and no key draws two weapons; `play-test … smg` prints `errors: 0`;
+   bots carry it [assumed]. One press in "three" fires three rounds, or what the magazine holds; the mode is kept
+   per weapon through a switch and a death; the table of check 1 has a row for each mode.
 6. **Bots.** In seeded duels at 30 m a bot lands fewer rounds standing with the machine gun than with the carbine,
    and more supported than standing. `floor-test` passes. Kills a match on each level stay within a fifth of
    today's, or the difference is said and decided.
@@ -94,12 +114,14 @@ shotgun) or 100 m (the rifles) [assumed]. How a hit is decided when a round take
    of 180° a second leaves the machine gun's sights behind by more than the carbine's, both back within 0.4 s;
    the view answers the mouse in the same frame.
 9. **Stage 3.** Time and drop at 25, 50, 100 and 200 m within a twentieth of the research's tables; a round fired
-   at the zero lands on the mark; the checks of the flight-time draft.
+   at the zero lands on the mark, and one aimed with the scope's 200 m mark at 200 m lands within 3 cm of it
+   (`aim-lab sights`); the checks of the flight-time draft.
 10. **Play.** After each stage the shot report (bead irontide-f3j) of the owner's match stands beside the table.
 11. **The owner**: each stage on the training range and in a match with each weapon. Good is: the weapons feel
     different in the way their cards say.
 
 ## Not in this slice
 
-A knife, which the owner asked for with Q10: a slice of its own (bead irontide-woa) [assumed]. Lying down. Rounds
-through cover. A key to hold the breath. New weapons beyond the six.
+A knife and a tomahawk, on keys 7 and 8: a slice of its own (`docs/sdlc/melee/`, bead irontide-woa). Lying down.
+Rounds through cover. A key to hold the breath. New weapons beyond the six. New sights: a scope with marks for the
+carbine would be a part fitted to a weapon.

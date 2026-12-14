@@ -45,9 +45,9 @@ mend:
 ## Not in this slice
 
 New weapons beyond the six rows the table has: the submachine gun, put aside on 2026-12-01, comes back as the
-sixth; a knife, which the owner also asked for, is a slice of its own (bead irontide-woa). Lying down (its own
-draft); bullets going through cover; armour; parts fitted to a weapon; hitting a man up close, where most rounds
-miss by the aim and not by the weapon (D-193): that stays an open lead on the bead.
+sixth; a knife and a tomahawk, which the owner also asked for, are a slice of their own (`docs/sdlc/melee/`).
+Lying down (its own draft); bullets going through cover; armour; parts fitted to a weapon; hitting a man up close,
+where most rounds miss by the aim and not by the weapon (D-193): that stays an open lead on the bead.
 
 ## What would make us stop
 
