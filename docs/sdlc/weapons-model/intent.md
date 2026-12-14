@@ -1,7 +1,7 @@
 # Weapons model: intent
 
-status: draft 2026-12-14 · the grill's first round is answered (D-196) · the second and last round follows the
-research ([research.md](research.md)); frozen once the owner accepts it · bead irontide-ugr.8
+status: draft 2026-12-14 · both rounds of the grill are answered (D-196, D-198) · what was measured:
+[research.md](research.md) · waits for the owner's word; frozen once accepted · bead irontide-ugr.8
 
 ## Problem
 
@@ -29,7 +29,8 @@ mend:
    gives is the weapon's own, and follows the measurements.
 3. **Accuracy over range follows from both**: for each weapon, position and range, how many rounds of a pull land
    on a man. That table is what the weapons are held to, and what a change to a number is judged by.
-4. **Weight is felt**, the sights do not stand still, and a bullet takes its time and drops on its way.
+4. **Weight is felt**, in the hands and in the legs; the sights do not stand still; and a bullet takes its time
+   and drops on its way.
 5. **What the weapons do in play can be read from a server's log**, weapon beside weapon, next to what the table
    promises (the report of the shot comparison, bead irontide-f3j).
 
@@ -43,9 +44,10 @@ mend:
 
 ## Not in this slice
 
-New weapons beyond the six rows the table has; lying down (its own draft); bullets going through cover; armour;
-parts fitted to a weapon; hitting a man up close, where most rounds miss by the aim and not by the weapon (D-193):
-that stays an open lead on the bead.
+New weapons beyond the six rows the table has: the submachine gun, put aside on 2026-12-01, comes back as the
+sixth; a knife, which the owner also asked for, is a slice of its own (bead irontide-woa). Lying down (its own
+draft); bullets going through cover; armour; parts fitted to a weapon; hitting a man up close, where most rounds
+miss by the aim and not by the weapon (D-193): that stays an open lead on the bead.
 
 ## What would make us stop
 
