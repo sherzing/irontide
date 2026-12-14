@@ -19,6 +19,33 @@ const CART_PARTS = [
   [[-0.79, 1.28, -0.54], [0.79, 1.38, 0.54]],
   ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, z]) => [[x * 0.735 - 0.025, 0.86, z * 0.485 - 0.025], [x * 0.735 + 0.025, 1.28, z * 0.485 + 0.025], false]),
 ];
+// The tool cart: a tray with a drawer under one half of it, on four posts over a low shelf. Open from 0.28 to 0.70 m,
+// and beside the drawer. Its castors and the drawer's handle are left out: nothing a bullet meets.
+const TOOL_CART_PARTS = [
+  [[-0.593, 0.16, -0.385], [0.551, 0.28, 0.34]],
+  [[-0.593, 0.70, -0.145], [0.548, 0.86, 0.34]],
+  [[-0.648, 0.86, -0.385], [0.612, 0.96, 0.34]],
+  ...[[-0.59, -0.545], [0.50, 0.548]].flatMap(([x0, x1]) => [[[x0, 0.28, -0.382], [x1, 0.86, -0.33], false], [[x0, 0.28, 0.283], [x1, 0.70, 0.337], false]]),
+];
+// The steel shelves, in the file's own measure (ten times life size): five boards of 6 cm on four posts, nothing on
+// them. A board stops a bullet and, seen from its edge, hides nobody.
+const SHELVES_PARTS = [
+  ...[[0.8, 1.4], [5.9, 6.4], [11.0, 11.5], [16.0, 16.6], [20.8, 21.39]].map(([y0, y1]) => [[-5.49, y0, -2.51], [5.49, y1, 2.51], false]),
+  ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, z]) => [[x * 5.34 - 0.15, -0.01, z * 2.31 - 0.2], [x * 5.34 + 0.15, 21.39, z * 2.31 + 0.2], false]),
+];
+// The buoy stands on its keel, 0.81 m under the model's zero: a foot and a stem, the float, and a mast on four legs:
+// a band, then lattice (closed to a bullet: its holes are a hand wide), a platform and a lamp. Open beside the stem,
+// between the legs and beside the mast.
+const BUOY_PARTS = [
+  [[-0.24, -0.81, -0.24], [0.24, -0.57, 0.24], false],
+  [[-0.16, -0.57, -0.16], [0.16, -0.15, 0.16], false],
+  [[-0.48, -0.15, -0.48], [0.48, 0.47, 0.48]],
+  ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, z]) => [[x * 0.2 - 0.04, 0.47, z * 0.2 - 0.04], [x * 0.2 + 0.04, 0.67, z * 0.2 + 0.04], false]),
+  [[-0.24, 0.67, -0.24], [0.24, 0.87, 0.24]],
+  [[-0.20, 0.87, -0.20], [0.20, 1.43, 0.20]],
+  [[-0.36, 1.43, -0.36], [0.36, 1.63, 0.36]],
+  [[-0.16, 1.63, -0.16], [0.16, 1.85, 0.16]],
+];
 export const PROP_DEFS = {
   Barrel_01: P([-0.28, -0.01, -0.28], [0.28, 0.87, 0.28], 'metal', true, { hazard: 'drum' }),
   barrel_03: P([-0.32, 0, -0.32], [0.32, 0.93, 0.32], 'metal', true, RED_BOX),
@@ -35,7 +62,7 @@ export const PROP_DEFS = {
   hand_truck: P([-0.30, 0, -0.10], [0.30, 1.40, 0.60], 'metal', true, { bullet: false, sight: false }),
   street_lamp_01: P([-0.35, 0, -0.19], [0.35, 3.87, 0.19], 'metal', true, { colMin: [-0.09, 0, -0.09], colMax: [0.09, 3.6, 0.09] }),
   lifebuoy: P([-0.39, -0.46, -0.07], [0.39, 0.38, 0.08], 'rubber', false),
-  ocean_buoy: P([-0.48, -0.81, -0.48], [0.59, 1.85, 0.48]),
+  ocean_buoy: P([-0.48, -0.81, -0.48], [0.59, 1.85, 0.48], 'metal', true, { parts: BUOY_PARTS }),
   cement_bag: P([-0.23, 0, -0.35], [0.23, 0.18, 0.35], 'dirt'),
   plastic_crate_01: P([-0.15, 0, -0.20], [0.15, 0.26, 0.20], 'wood', false),
   security_light: P([-0.16, -0.36, -0.03], [0.16, 0.17, 0.39], 'metal', false),
@@ -55,8 +82,8 @@ export const PROP_DEFS = {
   lateral_sea_marker: P([-1.50, -1.28, -1.50], [1.50, 5.56, 1.50], 'metal', true, { colMin: [-1.1, -1.28, -1.1], colMax: [1.1, 1.6, 1.1] }),
   // Crosswind
   covered_car: P([-0.85, 0, -2.17], [0.94, 1.41, 2.21], 'dirt'),
-  tool_cart: P([-0.66, 0, -0.38], [0.62, 0.96, 0.37]),
-  steel_frame_shelves_01: P([-5.49, -0.01, -2.51], [5.49, 21.39, 2.51], 'metal', true, { scale: 0.1 }),      // the file is ten times life size
+  tool_cart: P([-0.66, 0, -0.38], [0.62, 0.96, 0.37], 'metal', true, { parts: TOOL_CART_PARTS }),
+  steel_frame_shelves_01: P([-5.49, -0.01, -2.51], [5.49, 21.39, 2.51], 'metal', true, { scale: 0.1, parts: SHELVES_PARTS }),      // the file is ten times life size
   utility_box_02: P([-0.46, 0, -0.21], [0.46, 1.12, 0.22]),
   metal_jerrycan_green: P([-0.19, 0, -0.09], [0.17, 0.50, 0.09], 'metal', false, { hazard: 'can' }),
   concrete_road_barrier_02: P([-0.78, 0, -0.25], [0.79, 1.11, 0.19], 'concrete'),

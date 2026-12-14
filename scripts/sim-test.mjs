@@ -976,7 +976,7 @@ console.log('\nResting a weapon: the tops a bipod stands on, and where the view 
   }
   console.log('  solids with such a top: ' + said.join(' · '));
 }
-// ---- Open frames (irontide-r16): a prop that is a frame with air in it. Its box stops soldiers; a bullet and a look end
+// ---- Open frames (irontide-r16, irontide-8ig): a prop that is a frame with air in it. Its box stops soldiers; a bullet and a look end
 // on what the picture shows there (`parts` in PROP_DEFS) and pass where it shows air.
 console.log('\nOpen frames: a bullet and a look pass where a prop shows air, and end on what is there');
 {
@@ -1018,6 +1018,52 @@ console.log('\nOpen frames: a bullet and a look pass where a prop shows air, and
   // and it is no one-way cover: a bot standing where Voss stood sees the crouched head through the same opening
   if (!dd.los(16, PLAYER.eye, 18.93, 32.77, 1.1, 18.21)) bad('on Drydock a bot 17 m off does not see the head of a soldier crouched behind the storage cart, who sees and shoots it');
   said.push('Drydock, behind the cart: a level shot from a crouch goes through, and the man shot at sees the head');
+  // The other props that are frames (irontide-8ig), each alone on a floor and turned four ways. Places are in the prop's
+  // own frame, x along it and z across, heights above the floor; all of it measured on the models' triangles
+  // (`node scripts/prop-parts.mjs`). pass: [x, y, z, dx, dz], a bullet and a look that go through. stop: the same with
+  // the metres after which a bullet ends, and whether a look ends there too (not on a post or the edge of a board).
+  const OPEN = {
+    // a tray with a drawer on four posts over a low shelf; open from 0.28 to 0.70 m, and beside the drawer
+    tool_cart: { top: 0.96, what: 'the tool cart: shelf, drawer, tray and posts stop a bullet, the air over the shelf does not',
+      pass: [[0.2, 0.32, 2, 0, -1], [0.2, 0.5, 2, 0, -1], [0.2, 0.66, 2, 0, -1], [-0.3, 0.5, -2, 0, 1], [2, 0.32, 0.1, -1, 0], [2, 0.5, 0.1, -1, 0], [2, 0.66, 0.1, -1, 0], [2, 0.78, -0.24, -1, 0]],
+      stop: [[0.2, 0.22, 2, 0, -1, 1.66, true], [2, 0.22, 0.1, -1, 0, 1.449, true], [0.2, 0.78, 2, 0, -1, 1.66, true], [0.2, 0.9, 2, 0, -1, 1.66, true], [2, 0.9, 0.1, -1, 0, 1.388, true],
+        [0.524, 0.5, 2, 0, -1, 1.663, false], [-0.567, 0.5, 2, 0, -1, 1.663, false], [0.524, 0.5, -2, 0, 1, 1.618, false], [-0.567, 0.5, -2, 0, 1, 1.618, false]],
+      down: [0.1, 0.1, 0.96], inside: [0.1, 0] },
+    // five boards of 6 cm on four posts, 1.1 m wide, 0.5 m deep and 2.14 m high, nothing on them. A standing eye is level
+    // with the fourth board
+    steel_frame_shelves_01: { top: 2.14, what: 'the steel shelves: boards and posts stop a bullet and hide nobody, the air between the boards lets both through',
+      pass: [0.35, 0.9, 1.4, 1.9].flatMap((y) => [[0.2, y, 2, 0, -1], [-0.3, y, -2, 0, 1], [2, y, 0.05, -1, 0]]),
+      stop: [[0.2, 0.615, 2, 0, -1, 1.749, false], [2, 0.615, 0.05, -1, 0, 1.451, false], [0.2, PLAYER.eye, 2, 0, -1, 1.749, false], [2, 1.125, 0.05, -1, 0, 1.451, false],
+        ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([sx, sz]) => [sx * 0.534, 0.9, sz * 2, 0, -sz, 1.749, false])],
+      down: [0.1, 0.05, 2.14], inside: [0.1, 0] },
+    // it stands on its keel: a foot and a stem to 0.64 m, the float from 0.66 to 1.28 m, then a mast on four legs to
+    // 1.48 m, a band to 1.68 m, lattice to 2.24 m, a platform and a lamp. Open beside the stem, between the legs and
+    // beside the mast
+    ocean_buoy: { top: 2.66, what: 'the buoy: keel, float and mast stop a bullet, the air under the float, between the legs and beside the mast does not',
+      pass: [[0.35, 0.4, 2, 0, -1], [2, 0.4, -0.35, -1, 0], [0.36, 1.4, 2, 0, -1], [0, 1.38, 2, 0, -1], [2, 1.38, 0.05, -1, 0], [0.36, PLAYER.eye, 2, 0, -1], [2, PLAYER.eye, -0.36, -1, 0], [-0.36, 2, -2, 0, 1], [0.3, 2.55, 2, 0, -1]],
+      stop: [[0.2, PLAYER.crouchEye, 2, 0, -1, 1.52, true], [2, PLAYER.crouchEye, 0.1, -1, 0, 1.52, true], [0.1, PLAYER.eye, 2, 0, -1, 1.76, true], [2, 2, 0.1, -1, 0, 1.8, true],
+        [0.05, 0.4, 2, 0, -1, 1.84, false], [0.2, 1.38, 2, 0, -1, 1.76, false]],
+      down: [0.42, 0, 1.28], inside: [0.3, 0] },
+  };
+  for (const [model, o] of Object.entries(OPEN)) {
+    if (!PROP_DEFS[model].parts) { bad(`${model} names no parts: it is one closed box`); continue; }
+    for (const yaw of [0, 10, 90, 217]) {
+      const cs = Math.cos(yaw * D), sn = Math.sin(yaw * D), at = (lx, lz) => [lx * cs + lz * sn, -lx * sn + lz * cs], where = `${model} turned ${yaw}°: `;
+      const w = new World(levelColliders({ solids: [{ c: [0, -0.5, 0], h: [12, 0.5, 12] }], props: [{ model, x: 0, y: 0, z: 0, yaw: yaw * D }] }));
+      const ray = ([lx, y, lz, ldx, ldz], kind) => { const [x, z] = at(lx, lz), [dx, dz] = at(ldx, ldz); return w.raycast(x, y, z, dx, 0, dz, 5, kind); };
+      for (const r of o.pass) for (const kind of ['bullet', 'sight']) { const h = ray(r, kind); if (h) bad(where + `a ${kind === 'bullet' ? 'bullet' : 'look'} from ${r[0]}, ${r[2]} at ${r[1]} m up ends after ${h.t.toFixed(2)} m, where the picture shows air`); }
+      for (const r of o.stop) {
+        const h = ray(r, 'bullet'), look = ray(r, 'sight');
+        if (!h || Math.abs(h.t - r[5]) > 0.03) bad(where + `a bullet from ${r[0]}, ${r[2]} at ${r[1]} m up ${h ? 'ends after ' + h.t.toFixed(2) : 'goes through'}, not after ${r[5]} m`);
+        if (!!look !== r[6]) bad(where + `a look from ${r[0]}, ${r[2]} at ${r[1]} m up ${look ? 'ends on what hides nobody' : 'goes through what is closed'}`);
+      }
+      const [dx, dz] = at(o.down[0], o.down[1]), down = w.raycast(dx, 3, dz, 0, -1, 0, 4, 'bullet');
+      if (!down || Math.abs(down.t - (3 - o.down[2])) > 0.02) bad(where + `a bullet from above ends ${down ? (3 - down.t).toFixed(2) : 'nowhere'}, not ${o.down[2]} m up`);
+      const [ix, iz] = at(...o.inside), top = w.floorAt(ix, 3.2, iz, 4);
+      if (!w.blocked(ix, 0.02, iz, PLAYER.height) || top === null || Math.abs(top - o.top) > 0.02) bad(where + `a soldier can be inside it, or its top is no floor at ${o.top} m (${top})`);
+    }
+    said.push(o.what);
+  }
   for (const m of said) console.log('  ' + m);
 }
 // ---- a level of several floors (docs/sdlc/highrise-level/spec.md): the plan, the stairs, the bots, the edge, the bases

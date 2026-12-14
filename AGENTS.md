@@ -217,8 +217,12 @@ needs neither a browser nor the assets goes into the workflow too.
 - **Open props.** To a bullet and to a bot's eye a prop is one closed box, unless its entry in `PROP_DEFS`
   (`shared/props.js`) names `parts`: what the picture really shows there, as boxes. The prop's own box then stops
   soldiers only, and a bullet and a look go through where no part is (the storage cart: a cabinet, a shelf over it,
-  four posts, and air between at a crouched eye's height). Take the parts from the model's triangles, not by eye.
-  sim-test (`Open frames`) holds the cart to it, turned four ways.
+  four posts, and air between at a crouched eye's height). Take the parts from the model's triangles, not by eye:
+  `node scripts/prop-parts.mjs <prop>` draws the model from the front and from the side, a mark where there is
+  matter, and fails when a prop's parts leave matter out or claim air (it needs the models, so it is no part of
+  sim-test). sim-test (`Open frames`) holds each such prop to its parts, turned four ways: the storage cart, the
+  tool cart, the steel shelves and the buoy. A board or a post is a part that hides nobody (`false` as its third
+  entry): a bullet ends on it, a bot sees past it.
 - **Streets.** Ropewalk is written house by house (`house(...)` in `shared/levels/ropewalk.js`); roofs, and the
   windows and doors of every face open to a street, are derived from that list. A solid that stands against a house
   goes into `houses` or `covers`, or the house draws windows into it. `node scripts/level-lines.mjs ropewalk` prints

@@ -196,7 +196,7 @@ A street level is written house by house: `house(x0, z0, x1, z1, height, look, r
 walls, and the roof and what each street face shows (windows, shutters, doors) follow from which faces are open to a street.
 
 Collision, the bot navigation grid, shadows and the menu's level picker are all derived from that data — nothing else to wire up.
-New textures/models: add their Poly Haven ids to `scripts/fetch-assets.mjs`, run `npm run assets`, then add them to `MATS` in `client/src/materials.js` or `PROP_DEFS` in `shared/props.js`. A model the picture shows air in (a frame, a cart with open shelves) also names its `parts` there, or it stops bullets where a player sees through it.
+New textures/models: add their Poly Haven ids to `scripts/fetch-assets.mjs`, run `npm run assets`, then add them to `MATS` in `client/src/materials.js` or `PROP_DEFS` in `shared/props.js`. A model the picture shows air in (a frame, a cart with open shelves) also names its `parts` there, or it stops bullets where a player sees through it. `node scripts/prop-parts.mjs <id>` draws where the model has matter and checks the parts against it.
 `client/dev.html?level=<id>&p=x,y,z&yaw=..&pitch=..` is a free camera view for checking a level,
 `node scripts/level-map.mjs out.png <id>` draws a top-down plan with colliders, spawns and objectives, and `client/vmlab.html` is a bench for the first-person weapons
 (`node scripts/vm-lab.mjs out.jpg views <weapon>`, with Vite on port 5177).
