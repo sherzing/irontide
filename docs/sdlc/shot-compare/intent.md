@@ -1,54 +1,51 @@
-# Shot comparison: intent
+# Shot report: intent
 
-status: draft 2026-12-02, written before the grill's first round: every point marked **Q1** to **Q5** is my
-recommendation and waits for the owner's answer; frozen once the owner accepts it · bead irontide-f3j
+status: draft 2026-12-14, cut down to the report on the owner's answer (D-196: "The report only"); the draft of
+2026-12-02 also had the server's own view of each shot, which is parked. Waits for the owner's word; frozen once
+accepted · bead irontide-f3j
 
 ## Problem
 
-The shot record (slice `shot-trace`) writes every shot of a player into the server's log as the player's browser
-saw it. Two things are missing.
+The shot record writes every shot of a player into the server's log: the weapon, how it was held, who was aimed at,
+and why a round missed. A match leaves a thousand such lines. What they add up to nobody can read off them.
 
-**The server's side.** In multiplayer the browser decides whether a shot hits, and the server refuses only what
-cannot be: too far, no clear line, faster than the weapon fires. Of a shot it accepts, and of every miss, it
-writes nothing. A browser draws the other soldiers a tenth of a second behind the server, and the server learns
-of the shooter's own place twenty times a second. How far apart the two views are at a shot, nobody can say.
-That is the distance behind "that should have hit" and behind "I was already in cover".
+It was counted by hand three times, each time on the owner's question and each time with a script written for
+that day: the two quick matches of 2026-12-01 (D-95), the marksman's rifle against the carbine on 2026-12-02, and
+the machine gun up close on 2026-12-11 (D-193). No two of them cut the shots the same way, so no two can be laid
+side by side. The owner's last question, how a machine gun compares with a carbine in accuracy, could only be
+answered from the table and not from play.
 
-**Numbers to tune by.** `ballistics.mjs` says what a weapon's table does to a standing target under a perfect
-aim. What the weapons do in play was counted once, by hand: of the 1,142 shots of the owner's two matches 338
-hit, and of the 464 that passed an enemy 378 were the aim, 59 the spread and 27 cover (D-95). Nothing repeats
-that count for the next match, and nothing puts it beside what the table promises.
-
-The owner: "how does the server get this data back to compare it what the server got and to compare
-deviations?", and on building it: "yes, it would be good to have this to refine the balistics model".
+The weapons model (bead irontide-ugr.8) sets its numbers from real measurements and promises, for each weapon, how
+many rounds land at each range. Whether play keeps that promise is what this report says.
 
 ## Outcome
 
-1. **Each traced shot has two lines in the log of a multiplayer server**: the browser's, as today, and the
-   server's own beside it. The server's line says how far its place for the shooter is from the browser's, where
-   it had the target when the browser drew him, and how far the target has moved since. A line every 10 s sums
-   the gaps up (**Q2**, **Q3**).
-2. **One command turns a log into a report for each weapon**: shots and hits by distance and stance, the misses by
-   their reason, and beside each the share the weapon's table lets a well-aimed round land. It reads the logs of
-   quick matches too, so it needs no party (**Q1**, **Q4**).
+1. **One command turns a server's log into a report for each weapon**: rounds, hits and misses by distance, by how
+   the weapon was held, by whether the man stood or ran, and by the round of a pull; the misses by their reason.
+2. **Weapons stand side by side** in the same rows, so a machine gun is read against a carbine.
+3. **Beside each row stands what the weapon's table lets a well-aimed round do there**, so a miss of the hand and a
+   miss of the weapon are told apart.
+4. **The same log gives the same report**, today and after the next change to the game, and the report says what
+   it could not read.
 
 Whether a number of a weapon changes is decided from the report, each time as a decision of its own.
 
 ## Guardrails
 
-- The browser keeps deciding hits and the server keeps refusing only what cannot be. This slice measures.
-- With the trace off nothing changes: no message grows by a byte and no line is written.
-- A line holds what the trace holds already: places, a weapon, a name in the match. No address.
+- The game does not change: no message, no line of the log, nothing a player sees.
+- A report holds what the log holds: places in a level, a weapon, a name in the match. No address.
+- Logs stay out of git, as they are today.
 
-## Out of scope
+## Not in this slice
 
-- A server that decides hits itself from where it had everybody (lag compensation).
-- Changing a weapon's numbers, a hit volume or the spread.
-- Charts, a page in the menu, keeping logs anywhere but the server's log.
+- The server's own view of a shot (how far its place for the shooter and the target is from the browser's).
+  Parked: the server refused none of 2,600 traced shots, and quick matches, which have no network, miss the same
+  way. It comes back if a match with people shows hits refused or "I was in cover already".
+- Changing a weapon's numbers. Charts. A page in the menu. The coach reading the report.
 
 ## What would make us stop
 
-- **The gaps are small.** If a party's log shows the views a few centimetres apart, the network is not what
-  misses, and the server's part stays as a check that needs no more work.
-- **The report says "the aim".** If the misses stay the aim's, as in the two matches counted, no table mends
-  them. The report is then a training aid for the coach and no tuning tool (**Q5**).
+- **The report says "the aim".** It has said so each time it was made by hand. If it keeps saying so once the weapons model is
+  in, the report is a training aid and no tuning tool, and the next slice is hitting a moving man, not weapons.
+- **The lines change under it.** If the report breaks with every change to a shot line's wording, the lines get a
+  form a program reads, and that is a slice of its own.
