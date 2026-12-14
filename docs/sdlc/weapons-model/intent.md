@@ -1,7 +1,8 @@
 # Weapons model: intent
 
-status: draft 2026-12-14 · both rounds of the grill are answered (D-196, D-198) · what was measured:
-[research.md](research.md) · waits for the owner's word; frozen once accepted · bead irontide-ugr.8
+status: accepted 2026-12-14 with its spec ("the spec is ok, please build stage 1", D-202) and frozen · both
+rounds of the grill are answered (D-196, D-198) · what was measured: [research.md](research.md) · bead
+irontide-ugr.8
 
 ## Problem
 

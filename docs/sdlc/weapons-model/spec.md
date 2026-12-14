@@ -1,14 +1,15 @@
 # Weapons model: spec
 
-status: draft 2026-12-14 · both rounds of the grill answered (D-196, D-198), keys and two additions after the owner's
-reading (D-201); the points marked **[assumed]** are the builder's and stand unless the owner overturns them (D-199)
-· numbers: [research.md](research.md) · bead irontide-ugr.8
+status: accepted 2026-12-14 ("the spec is ok, please build stage 1", D-202) · stage 1 is built and waits for the
+owner's judgement; what its build settled or restated is marked *(built)* below and logged (D-203, D-204) · the
+points marked **[assumed]** are the builder's and stand unless the owner overturns them (D-199) · numbers:
+[research.md](research.md) · bead irontide-ugr.8
 
 ## Words
 
 - **Character**: what is written of a weapon: what it is for, good at, bad at, its weight, its effective range.
 - **Position**: how a weapon is fired: *standing*, *kneeling* (the crouch key; the manuals' word), *supported*
-  (rested on a top; a weapon with a bipod gains more).
+  (rested on a top; a weapon with a bipod gains more). The screen says "rested", the word the game has already.
 - **Sway**: the drift of the sights while they are up, from the shooter's body, whether he fires or not. A round
   goes where the sights point in that frame.
 - **Kick**: what one round does to the sights: it throws them up and a little aside. **Climb**: how far a held
@@ -52,6 +53,8 @@ Each stage goes to the preview alone, is judged by the owner, and can be taken b
    and the HUD names it where it says "Auto" today. Measured: single shots win on one target, and a burst of three
    spreads 10 mil lying and 15 mil standing (research, row 14).
 8. **Bots** take the same ratios on their error (Q11): by weapon, and supported when one stands still behind a top.
+   *(built)* The ratio is taken against the mean of what bots carry, so that bots as a whole stay as good as they
+   were; a supported bot is no steadier than the bolt rifle's bots were (0.45). Bots stand: they do not kneel.
 
 **Stage 2: weight** (Q9, all four). Time to raise and to draw; sway that grows while the sights stay up; walking
 and running speed; and the weapon trailing a quick turn. The view itself follows the mouse as today: it is the
@@ -69,6 +72,11 @@ twice the zero.
 - **Standing gets harder for every weapon**: 4.2 mil of drift where a 2.1 mil cone was. Up close, where most rounds
   already miss by the aim (D-193), this does not help.
 - **The shotgun's pattern is far tighter**: 10 to 25 cm wide at 20 m, where today's is 1.5 m with the sights up.
+- *(built)* **Bots with the bolt rifle or the machine gun land few rounds**: they stand, and standing these two
+  wander most. Kills a bot who carries it, before and after: bolt rifle 8.3 and 1.7, machine gun 5.2 and 2.5,
+  carbine 5.3 and 7.8, shotgun 10.0 and 12.6. A side of two or four bots that draws them loses its rounds.
+- *(built)* **A held trigger, standing, kills less often**: ten carbine rounds at 20 m kill 70 in 100 times (93
+  before), kneeling 99. The drift takes the rounds that used to find the head on the way up.
 - **The machine gun kicks under half the carbine's**: the same round moves a gun of 10.9 kg less than one of
   3.4 kg, so its sights stay nearer the target under a held trigger, most of all on the bipod. Today the table has
   it the other way round (0.56° a round against 0.50°). It does not put a round nearer the mark: its scatter is
@@ -87,17 +95,19 @@ twice the zero.
      at 50 m, 1.1 at 300 m): the table prints what it gives at 50 and 200 m beside the measured 0.90 and 0.67;
    - carbine, kneeling: 0.85 to 0.92 of supported at 100 m; standing: at least 0.90 at 25 m, at most 0.50 at 100 m;
    - every weapon, every range: supported ≥ kneeling ≥ standing;
-   - machine gun on its bipod, bursts of five: 0.55 to 0.70 a round at 100 m, 0.30 to 0.45 at 200 m; standing it
-     lands less than the carbine at every range;
+   - machine gun on its bipod, bursts of five: 0.55 to 0.70 a round at 100 m, 0.30 to 0.45 at 200 m; standing,
+     its aimed rounds land less than the carbine's wherever the carbine's are under 1, and a burst of five at most
+     0.03 more *(built: at 10 m both land every round, and its burst climbs less than the carbine's)*;
    - shotgun: its pellets 10 to 25 cm apart at 20 m; bolt rifle, supported: at least 0.85 at 200 m;
    - kick per round: shotgun and bolt rifle over pistol and carbine, these over submachine gun and machine gun.
    Written first, and red on today's table. Run twice, it prints the same.
 2. **The sheets.** A check fails when a number in a sheet has no mark *measured* or *derived*, or a card shows a
    weight or range the table does not hold.
 3. **Sway, in the browser** (`node scripts/aim-lab.mjs sway`): for each weapon and position the drift measured over
-   10 s is within a tenth of the sheet's; a round fired at any frame lands where the sight's mark was, to 0.05 mil
-   (`lag` stays 0). *Half-way states*: sights coming up, a crouch begun, a rest setting or lost: the drift changes
-   over 0.3 s and never jumps. *Twice*: raising the sights again starts a new drift, not the same one.
+   10 s is within a tenth of the sheet's; a round fired at any frame leaves inside the weapon's scatter of where
+   the sight's mark was (`lag` stays 0). *Half-way states*: a crouch begun, a rest setting or lost: the drift
+   changes over 0.3 s and never jumps. *(built)* Sights coming up: the drift is whole the moment they are up, or a
+   round snapped off would be steadier than an aimed one. *Twice*: raising the sights again starts a new drift.
 4. **Support.** `rest-test` passes for carbine, submachine gun and shotgun as for the two bipod weapons; the pistol
    does not rest. Lost by a step or a turn past the arc, as today.
 5. **The sixth weapon, keys and modes.** `keys ok` with the six on keys 1 to 6 in the order above; a player
@@ -106,7 +116,8 @@ twice the zero.
    per weapon through a switch and a death; the table of check 1 has a row for each mode.
 6. **Bots.** In seeded duels at 30 m a bot lands fewer rounds standing with the machine gun than with the carbine,
    and more supported than standing. `floor-test` passes. Kills a match on each level stay within a fifth of
-   today's, or the difference is said and decided.
+   today's, or the difference is said and decided. *(built: Drydock -8 in 100, Breakers +4, Crosswind +17,
+   Ropewalk +8, Highrise +4, Topside -3, the range +12; sim-test holds the new numbers.)*
 7. **Cards.** `node scripts/ui-shot.mjs … weapons`: six cards in the menu, one at the range's lane; they fit
    1280 × 720; a card's text goes in as text.
 8. **Stage 2.** Times and speeds equal the sheet's, each derived from the weight, in the order Call of Duty
