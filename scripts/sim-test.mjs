@@ -17,7 +17,7 @@ import { World } from '../shared/collision.js';
 import { siteFacts, siteFaults, siteShort } from './sites.mjs';
 import { storeyFacts, storeyLines } from './storeys.mjs';
 import { createKit } from '../shared/levels/kit.js';
-import { levelColliders, levelHazards } from '../shared/props.js';
+import { levelColliders, levelHazards, PROP_DEFS } from '../shared/props.js';
 import { GOODS, KINDS, THERE, HISS, GONE } from '../shared/goods.js';
 import { blastAt } from '../shared/blast.js';
 import { hazardFacts, hazardShort, RULES as GOODS_RULES, LATER as GOODS_LATER } from './hazards.mjs';
@@ -975,6 +975,50 @@ console.log('\nResting a weapon: the tops a bipod stands on, and where the view 
     said.push(`${lv.name} ${n}`);
   }
   console.log('  solids with such a top: ' + said.join(' · '));
+}
+// ---- Open frames (irontide-r16): a prop that is a frame with air in it. Its box stops soldiers; a bullet and a look end
+// on what the picture shows there (`parts` in PROP_DEFS) and pass where it shows air.
+console.log('\nOpen frames: a bullet and a look pass where a prop shows air, and end on what is there');
+{
+  const bad = (m) => fail('Open frames: ' + m), D = Math.PI / 180, said = [];
+  for (const [id, d] of Object.entries(PROP_DEFS)) if (d.parts && (d.hazard || d.bullet === false || !d.collide)) bad(`${id} has parts and is a hazard, lets bullets through as a whole, or is no solid: parts are for a plain solid`);
+  // the storage cart, alone on a floor and turned four ways: a cabinet with a tray up to 0.86 m, a shelf from 1.28 m,
+  // four posts of 5 cm at the corners, and air between (measured on the model's triangles)
+  for (const yaw of [0, 10, 90, 217]) {
+    const cs = Math.cos(yaw * D), sn = Math.sin(yaw * D), at = (lx, lz) => [lx * cs + lz * sn, -lx * sn + lz * cs];      // the cart's own frame: x along it, z across
+    const w = new World(levelColliders({ solids: [{ c: [0, -0.5, 0], h: [12, 0.5, 12] }], props: [{ model: 'industrial_storage_cart', x: 0, y: 0, z: 0, yaw: yaw * D }] }));
+    const ray = (lx, y, lz, ldx, ldz, kind = 'bullet') => { const [x, z] = at(lx, lz), [dx, dz] = at(ldx, ldz); return w.raycast(x, y, z, dx, 0, dz, 5, kind); };
+    const ends = (h, t) => h && Math.abs(h.t - t) < 0.02, where = `turned ${yaw}°: `;
+    for (const y of [0.88, PLAYER.crouchEye, 1.26]) {
+      if (ray(0.3, y, 2, 0, -1) || ray(-0.5, y, -2, 0, 1)) bad(where + `a bullet ${y} m up, across the cart between the tray and the shelf, ends on it`);
+      if (ray(2, y, 0.2, -1, 0) || ray(-2, y, -0.3, 1, 0)) bad(where + `a bullet ${y} m up, along the cart between the tray and the shelf, ends on it`);
+      if (ray(0.3, y, 2, 0, -1, 'sight') || ray(2, y, 0.2, -1, 0, 'sight')) bad(where + `a look ${y} m up through the cart ends on it`);
+    }
+    for (const y of [0.3, 0.6, 0.84]) if (!ends(ray(0.3, y, 2, 0, -1), 2 - 0.515) || !ends(ray(2, y, 0.2, -1, 0), 2 - 0.765) || !ray(0.3, y, 2, 0, -1, 'sight')) bad(where + `a bullet or a look ${y} m up does not end on the cabinet's face`);
+    for (const y of [1.3, 1.36]) if (!ends(ray(0.3, y, 2, 0, -1), 2 - 0.54) || !ends(ray(2, y, 0.2, -1, 0), 2 - 0.79) || !ray(2, y, 0.2, -1, 0, 'sight')) bad(where + `a bullet or a look ${y} m up does not end on the shelf's edge`);
+    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      if (!ends(ray(sx * 0.735, PLAYER.crouchEye, sz * 2, 0, -sz), 2 - 0.51)) bad(where + 'a bullet at a post does not end on it');
+      if (ray(sx * 0.735, PLAYER.crouchEye, sz * 2, 0, -sz, 'sight')) bad(where + 'a post of 5 cm hides what is behind it from a bot');
+    }
+    const down = w.raycast(...((p) => [p[0], 2, p[1]])(at(0.2, 0.2)), 0, -1, 0, 3, 'bullet');
+    if (!down || Math.abs(down.t - 0.62) > 0.01) bad(where + 'a bullet from above does not end on the shelf');
+    // soldiers: nothing changes. Nobody is in it or under its shelf, and its top is a floor as it was
+    const [mx, mz] = at(0.3, 0.1), top = w.floorAt(mx, 2, mz, 3);
+    if (!w.blocked(mx, 0.02, mz, PLAYER.height) || !w.blocked(mx, 0.9, mz, 0.3, 0.1) || top === null || Math.abs(top - 1.38) > 0.01) bad(where + `a soldier can be inside the cart, or its top is no floor at 1.38 m (${top})`);
+  }
+  said.push('the storage cart: cabinet, shelf and posts stop a bullet, the air between them does not');
+  // the owner's session of 2026-12-14 on Drydock: crouched at 32.77, 18.21 behind the cart, sights up. 17 of 20 rounds
+  // ended on 'metal' 0.45 m before the muzzle, 5 of them with the aim on a man 17 to 46 m off, though the picture
+  // shows him between the tray and the shelf
+  const dd = new World(levelColliders(LEVELS.drydock, false), LEVELS.drydock.killY);
+  for (const yaw of [87, 90, 99, 103, 110]) {
+    const h = dd.raycast(32.77, PLAYER.crouchEye, 18.21, -Math.sin(yaw * D), 0, -Math.cos(yaw * D), 3, 'bullet');
+    if (h) bad(`on Drydock, crouched behind the storage cart at 32.77, 18.21 and looking ${yaw}°, a level shot ends on ${h.surf} after ${h.t.toFixed(2)} m`);
+  }
+  // and it is no one-way cover: a bot standing where Voss stood sees the crouched head through the same opening
+  if (!dd.los(16, PLAYER.eye, 18.93, 32.77, 1.1, 18.21)) bad('on Drydock a bot 17 m off does not see the head of a soldier crouched behind the storage cart, who sees and shoots it');
+  said.push('Drydock, behind the cart: a level shot from a crouch goes through, and the man shot at sees the head');
+  for (const m of said) console.log('  ' + m);
 }
 // ---- a level of several floors (docs/sdlc/highrise-level/spec.md): the plan, the stairs, the bots, the edge, the bases
 // What the spec asks of each such level: the ways between each two floors, the openings in all, the share of the floor each storey has.
