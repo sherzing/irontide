@@ -214,6 +214,11 @@ needs neither a browser nor the assets goes into the workflow too.
   as a pair (see `cargoPlane` in `shared/levels/crosswind.js`, and `openLeaves` in `shared/props.js`, which gives an
   open container's door leaves to both the picture and the colliders). `dress()` stores `yaw` in radians: a builder
   hands `o.yaw` to `k.push` as it is.
+- **Open props.** To a bullet and to a bot's eye a prop is one closed box, unless its entry in `PROP_DEFS`
+  (`shared/props.js`) names `parts`: what the picture really shows there, as boxes. The prop's own box then stops
+  soldiers only, and a bullet and a look go through where no part is (the storage cart: a cabinet, a shelf over it,
+  four posts, and air between at a crouched eye's height). Take the parts from the model's triangles, not by eye.
+  sim-test (`Open frames`) holds the cart to it, turned four ways.
 - **Streets.** Ropewalk is written house by house (`house(...)` in `shared/levels/ropewalk.js`); roofs, and the
   windows and doors of every face open to a street, are derived from that list. A solid that stands against a house
   goes into `houses` or `covers`, or the house draws windows into it. `node scripts/level-lines.mjs ropewalk` prints

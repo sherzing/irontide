@@ -9,6 +9,16 @@ const P = (min, max, surf = 'metal', collide = true, extra = {}) => ({ min, max,
 // 4 cm wider. So a level makes a fuel drum a plain barrel where a spawn point is near, or a plain one a drum, and
 // with dangerous goods off no soldier, no bullet and no seeded match of the checks can tell (sim-test holds it).
 const RED_BOX = { colMin: [-0.28, 0, -0.28], colMax: [0.28, 0.87 - -0.01, 0.28] };
+// An open frame: a prop the picture shows air in. Its box stops soldiers as any prop's does; `parts` say what a bullet
+// and a look meet, each [min, max] in the model's metres, with `false` as a third entry for a part too thin to hide
+// anybody (a post). Where no part is, both go through. Not for a hazard, whose box is what a shot has to end on.
+// The storage cart, measured on its triangles: a cabinet with a tray to 0.86 m, a shelf from 1.28 m, and between them
+// four posts of 5 cm at the corners and 42 cm of air, at the height of a crouched eye.
+const CART_PARTS = [
+  [[-0.765, 0, -0.515], [0.765, 0.86, 0.515]],
+  [[-0.79, 1.28, -0.54], [0.79, 1.38, 0.54]],
+  ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, z]) => [[x * 0.735 - 0.025, 0.86, z * 0.485 - 0.025], [x * 0.735 + 0.025, 1.28, z * 0.485 + 0.025], false]),
+];
 export const PROP_DEFS = {
   Barrel_01: P([-0.28, -0.01, -0.28], [0.28, 0.87, 0.28], 'metal', true, { hazard: 'drum' }),
   barrel_03: P([-0.32, 0, -0.32], [0.32, 0.93, 0.32], 'metal', true, RED_BOX),
@@ -35,7 +45,7 @@ export const PROP_DEFS = {
   utility_box_01: P([-0.26, 0, -0.21], [0.26, 1.12, 0.22]),
   cardboard_box_01: P([-0.19, -0.18, -0.23], [0.19, 0.16, 0.29], 'wood'),
   metal_tool_chest: P([-0.34, -0.19, -0.16], [0.34, 0.31, 0.15]),
-  industrial_storage_cart: P([-0.80, 0, -0.55], [0.80, 1.38, 0.55]),
+  industrial_storage_cart: P([-0.80, 0, -0.55], [0.80, 1.38, 0.55], 'metal', true, { parts: CART_PARTS }),
   vintage_radio_transceiver: P([-0.18, -0.11, -0.23], [0.30, 0.33, 0.17], 'metal', false),
   // Breakers
   portable_welding_cart: P([-0.42, 0, -0.39], [0.42, 1.56, 0.27], 'metal', true, { hazard: 'cart' }),
@@ -56,9 +66,9 @@ export const CONTAINER = { L: 6.06, H: 2.59, W: 2.44 };
 /** A container's doors: where a hinge sits (±x at an end, ±z from the centre line), how wide a leaf is, and the leaf's bottom and top edge. */
 export const DOOR = { hingeX: CONTAINER.L / 2 - 0.035, hingeZ: CONTAINER.W / 2 - 0.16, leaf: CONTAINER.W / 2 - 0.166, y0: 0.125, y1: CONTAINER.H - 0.135 };
 
-/** The box of a prop as it stands in a level: { c, h, yaw } as World takes it. */
-function propBox(p, d) {
-  const s = (p.scale || 1) * (d.scale || 1), mn = d.colMin || d.min, mx = d.colMax || d.max;
+/** The box of a prop as it stands in a level: { c, h, yaw } as World takes it. mn, mx: one of its parts in place of the whole. */
+function propBox(p, d, mn = d.colMin || d.min, mx = d.colMax || d.max) {
+  const s = (p.scale || 1) * (d.scale || 1);
   const hx = (mx[0] - mn[0]) / 2 * s, hy = (mx[1] - mn[1]) / 2 * s, hz = (mx[2] - mn[2]) / 2 * s;
   const ox = (mx[0] + mn[0]) / 2 * s, oz = (mx[2] + mn[2]) / 2 * s;
   const yaw = p.yaw || 0, cs = Math.cos(yaw), sn = Math.sin(yaw);
@@ -69,7 +79,9 @@ function propBox(p, d) {
  * Expands a level description into the flat collider list used by World.
  * goods: the match is played with dangerous goods. Each hazard's box then says which hazard it is (`hazard`, its place
  * in levelHazards), and a hazard that is no solid otherwise (a fuel can) gets a box that stops bullets and nothing
- * else: a shot has to end on it. Without goods the list is what it always was.
+ * else: a shot has to end on it. Without goods the list is what it always was. An open frame (`parts` in its entry)
+ * gives its box, which then stops soldiers only, and a box for each part, which stops a bullet and, unless it is too
+ * thin, a look.
  */
 export function levelColliders(level, goods = false) {
   const out = [];
@@ -84,10 +96,12 @@ export function levelColliders(level, goods = false) {
     if (!d) continue;
     const solid = d.collide && p.collide !== false, hazard = goods && d.hazard ? k++ : -1;
     if (!solid && hazard < 0) continue;
-    const b = { ...propBox(p, d), surf: d.surf, bullet: d.bullet, sight: d.sight };
+    const b = { ...propBox(p, d), surf: d.surf, bullet: d.bullet, sight: d.sight }, parts = solid && hazard < 0 && !d.hazard ? d.parts : null;
     if (!solid) { b.solid = false; b.bullet = true; b.sight = false; }
     if (hazard >= 0) b.hazard = hazard;
+    if (parts) b.bullet = b.sight = false;      // an open frame: the box is for soldiers, the parts for a bullet and a look
     out.push(b);
+    for (const [mn, mx, hides] of parts || []) out.push({ ...propBox(p, d, mn, mx), surf: d.surf, solid: false, bullet: true, sight: hides !== false });
   }
   return out;
 }
