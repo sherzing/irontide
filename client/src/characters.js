@@ -433,6 +433,7 @@ export class Characters {
     map.flipY = src.flipY; map.colorSpace = src.colorSpace; map.wrapS = src.wrapS; map.wrapT = src.wrapT; map.channel = src.channel; map.anisotropy = 4;
     const body = this.bodyMat.clone(); body.name = 'VanguardBodyMat'; body.map = map;
     const visor = this.visorMat.clone(); visor.map = null; visor.color.set(crew.visor).multiplyScalar(0.55); visor.emissive.set(crew.visor); visor.emissiveIntensity = 0.35; visor.roughness = 0.25; visor.metalness = 0.6;
+    if (crew.face === 'cloth') { visor.color.set(crew.visor); visor.emissiveIntensity = 0; visor.roughness = 0.95; visor.metalness = 0; }      // a covered face where the others have glass
     this.looks.set(id, L = { id, body, visor, kit: kitFor(crew) });
     return L;
   }
@@ -451,6 +452,7 @@ export class Characters {
     return {
       show: (crew) => { body.wear(CREWS[crew]?.side, crew); scene.add(body.root); body.root.visible = true; },
       face: (a) => { turn = a; },
+      aim: (y = 0.93, d = 5) => { cam.position.set(0, y + d * 0.024, d); cam.lookAt(0, y, 0); },      // the height looked at and the distance: the sheet's close view of head and chest
       frame: (dt, spin = 0.6) => {
         if (canvas.clientWidth && (canvas.clientWidth !== w || canvas.clientHeight !== h)) { w = canvas.clientWidth; h = canvas.clientHeight; r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
         turn += dt * spin; body.root.rotation.y = turn + Math.PI; body.mixer.update(dt); body.hold();      // the model looks along -z: turned round, he faces the camera

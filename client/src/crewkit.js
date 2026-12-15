@@ -17,7 +17,7 @@ export function repaint(image, crew) {
   const c = document.createElement('canvas'); c.width = image.width; c.height = image.height;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(image, 0, 0);
   const img = g.getImageData(0, 0, c.width, c.height), d = img.data;
-  const plate = hex(crew.plate), stripe = hex(crew.stripe), cloth = hex(crew.cloth), suit = hex(crew.suit);
+  const plate = hex(crew.plate), stripe = hex(crew.stripe), cloth = hex(crew.cloth), suit = hex(crew.suit); const wear = crew.wear && hex(crew.wear);      // wear: the rust of the scratches too, for a uniform that is dark all over (the drafts)
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], gg = d[i + 1], b = d[i + 2], max = Math.max(r, gg, b), min = Math.min(r, gg, b), v = max / 255, s = max ? (max - min) / max : 0;
     let h = 0;
@@ -28,6 +28,7 @@ export function repaint(image, crew) {
     const wSuit = (1 - smooth(0.17, 0.26, v)) * (1 - smooth(0.45, 0.6, s)) * 0.85;
     const paint = (w, col, ref, most) => { if (w <= 0.003) return; const k = Math.min(most, v / ref); d[i] += (col[0] * k - d[i]) * w; d[i + 1] += (col[1] * k - d[i + 1]) * w; d[i + 2] += (col[2] * k - d[i + 2]) * w; };
     paint(wSuit, suit, 0.1, 2.4); paint(wCloth, cloth, 0.3, 1.7); paint(wPlate, plate, 0.9, 1.12); paint(wStripe, stripe, 0.72, 1.2);
+    if (wear) paint(band(h, 6, 48, 5) * smooth(0.3, 0.45, s) * band(v, 0.14, 0.62, 0.05) * (1 - wPlate), wear, 0.4, 1.6);
   }
   g.putImageData(img, 0, 0);
   return c;
@@ -46,6 +47,8 @@ export function part(geo, color, x, y, z, rx = 0, ry = 0, rz = 0) {
 }
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (r, h, seg = 10) => new THREE.CylinderGeometry(r, r, h, seg), ball = (r) => new THREE.SphereGeometry(r, 10, 8), ring = (R, r) => new THREE.TorusGeometry(R, r, 7, 16);
 const FLAT = Math.PI / 2;      // a torus lies in x/y: this turns it level
+/** A curved plate: `n` flat slats on an arc of radius r to the front (z), `span` radians wide, h high and t thick, centred on the y axis. */
+const arc = (r, h, t, span, n) => mergeGeometries(Array.from({ length: n }, (_, i) => { const a = (i + 0.5) / n * span - span / 2; return box(2 * r * Math.tan(span / n / 2) + 0.002, h, t).rotateY(a).translate(Math.sin(a) * r, 0, Math.cos(a) * r); }));
 /** Each kit item: the bone it hangs on and its parts. c: the crew, for items that take its colours. */
 const KIT = {
   radio: (c) => ['Spine2', [part(box(0.25, 0.3, 0.1), '#2b323a', 0, 0.0, -0.2), part(box(0.2, 0.05, 0.11), c.stripe, 0, 0.09, -0.2), part(cyl(0.007, 0.56, 6), '#15181b', 0.09, 0.42, -0.22), part(ball(0.014), '#15181b', 0.09, 0.7, -0.22)]],
@@ -57,6 +60,13 @@ const KIT = {
   brow: () => ['Head', [part(box(0.2, 0.12, 0.016), '#1a1b1d', 0, 0.2, 0.105, -0.55), part(box(0.1, 0.045, 0.004), '#3b5a4a', 0, 0.2, 0.116, -0.55)]],
   brim: () => ['Head', [part(ring(0.128, 0.016), '#f2f2ec', 0, 0.118, 0.016, FLAT), part(ball(0.124).scale(1, 0.62, 1.04), '#f2f2ec', 0, 0.128, 0.014), part(box(0.055, 0.04, 0.04), '#2a2c2e', 0, 0.15, 0.13), part(box(0.04, 0.028, 0.012), '#fff0b8', 0, 0.15, 0.153)]],
   scarf: (c) => ['Neck', [part(ring(0.125, 0.056), c.stripe, 0, -0.01, 0.01, FLAT), part(box(0.09, 0.2, 0.03), c.stripe, 0.07, -0.13, 0.125, 0.2)]],
+  // drafts for the factions slice: the law's helmets and what tells its two candidates apart
+  lid: () => ['Head', [part(ball(0.14).scale(1.02, 0.85, 1.15), '#131517', 0, 0.155, 0.005)]],
+  goggles: () => ['Head', [part(ring(0.129, 0.009).scale(1, 1.13, 1), '#0c0d0e', 0, 0.2, 0.005, FLAT), ...[0.04, -0.04].flatMap((x) => [part(cyl(0.034, 0.03, 12), '#0c0d0e', x, 0.205, 0.148, FLAT - 0.3), part(cyl(0.026, 0.034, 12), '#566069', x, 0.206, 0.15, FLAT - 0.3)])]],
+  rope: () => ['Spine2', [...[0.088, 0.06].map((r) => part(ring(r, 0.014), '#4a4b43', 0, -0.04, -0.188)), part(box(0.034, 0.23, 0.012), '#0c0d0e', 0, -0.04, -0.204)]],
+  dome: () => ['Head', [part(ball(0.148).scale(1, 0.95, 1.08), '#131517', 0, 0.14, 0.0), part(ring(0.146, 0.008).scale(1, 1.08, 1), '#0c0d0e', 0, 0.1, 0.0, FLAT)]],
+  shield: () => ['Head', [part(arc(0.156, 0.11, 0.006, 1.9, 7), '#66717a', 0, 0.14, 0.0, -0.95), part(arc(0.157, 0.012, 0.009, 1.9, 7).translate(0, -0.055, 0), '#0c0d0e', 0, 0.14, 0.0, -0.95)]],
+  panels: () => ['Spine2', [part(box(0.18, 0.06, 0.012), '#737a80', 0, 0.1, 0.167, -0.25), part(box(0.25, 0.085, 0.012), '#737a80', 0, -0.02, -0.188)]],
   roll: (c) => ['Spine2', [part(cyl(0.072, 0.4, 12), c.cloth, 0, -0.17, -0.2, 0, 0, FLAT), part(box(0.03, 0.16, 0.16), '#2a231b', 0.11, -0.17, -0.2), part(box(0.03, 0.16, 0.16), '#2a231b', -0.11, -0.17, -0.2)]],
 };
 /** A crew's kit as [bone name, one geometry] pairs: one draw call per bone that carries something. */
