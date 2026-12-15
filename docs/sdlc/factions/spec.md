@@ -21,15 +21,20 @@ draft's respirator is gone: the owner found it odd.
 
 | Faction | Crew | Head | Chest | Paint |
 | --- | --- | --- | --- | --- |
-| Watch | Boarding Team, the American way | helmet with rails, headset | plate carrier, pouches | one dark grey-green |
-| Watch | *(candidate)* Night Section, the British way | plain helmet, goggles up, face cloth | black vest, rope | all black |
-| Watch | *(candidate)* Quay Patrol, armed police | rounder helmet, clear visor tipped up | vest with a plain grey panel, no word | all black |
+| Watch | Boarding Team, the American way | rails and a headset on the helmet | plate carrier, pouches | one dark grey-green |
+| Watch | *(candidate)* Night Section, the British way | goggles pushed up on the helmet, face covered | black vest, rope | all black |
+| Watch | *(candidate)* Quay Patrol, armed police | a clear visor tipped up on the helmet, face covered | vest with a plain grey panel, no word | all black |
 | Freight | Hill Men | head wrapped in a scarf | chest rig over a jacket | olive top, tan trousers |
 | Freight | Runners, a cartel's gunmen | cap or bare head, a neck scarf | a vest over a shirt | shirt and jeans of their own |
 
 Head and chest are modelled and hung on the one body (`client/src/crewkit.js`); the rest is its one texture
 repainted, by part of the body where a top must differ from the trousers. No law crew wears tan or olive
 **[assumed]**: the owner's "delta force" look is kept in its cut, not in its colours.
+
+The body's head is a helmet already, 0.20 m across and 0.23 m from front to back. A law crew keeps it and is
+told by what sits on it: a shell hung over it has to be larger than it everywhere and reads as a ball on the
+body, which the owner threw out on the first draft (D-210). For the others this is open: a scarf wrapped close
+can pass, a cap or a bare head needs the head taken off and another put in its place (bead irontide-biw.11).
 
 ## What is built
 
