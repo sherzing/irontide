@@ -1,7 +1,7 @@
 # Friendly fire: intent
 
 status: draft 2026-12-15, written on the owner's word (D-206) · not yet grilled: the questions at the end are its
-first round · frozen once the owner accepts it · bead irontide-7vj
+first round · it waits for factions, which the owner put first (D-207) · frozen once accepted · bead irontide-7vj
 
 ## Problem
 
@@ -41,8 +41,9 @@ which side I'm on and who are my team mates."
 - What tells the sides apart is looks only: the same body to hit, the same speed, nothing to hide behind.
 - A match without friendly fire gains the same signs and loses nothing.
 - The browser keeps deciding hits and the server keeps refusing what cannot be.
-- The crews are redone once, not twice. The factions draft (`../factions/intent.md`, not yet grilled) puts four
-  crews in place of the eight and a player's crew on their own arms; it and this intent are settled together.
+- Telling the sides apart is not this slice's work. Factions (`../factions/spec.md`) comes first and brings it:
+  four crews in place of the eight, a side told by dress alone, the player's own side on the screen. Outcomes 2
+  and 3 are met there and only checked again here, with friendly fire on.
 
 ## Not in this slice
 
@@ -59,12 +60,11 @@ since the game has no accounts. Voices and calls ("friendly!").
 
 ## Open, for the grill's first round
 
-1. Factions and this: one slice or two, and which first? Both redo the crews.
-2. A setting that starts unticked, of team deathmatch only (One life with it), or of every team mode?
-3. The eight crews: one look a side, the factions' two a side, or all eight under one plain sign of the side?
-4. What tells a teammate: something worn (a band, a light, the side's colour), something over him (a mark in
-   place of the name), or both? Through a wall? For someone who cannot tell two colours apart?
-5. A hit on one's own side: the full damage, less, or thrown back at the one who fired? And in the score?
-6. Bots: do they also step out of a player's line? How many deaths by one's own side may a seeded match have?
-7. How is "told before the trigger" checked: the owner's eye on pictures at 10, 30 and 60 m, a measured size
-   of the sign on the screen, or both?
+Settled with factions on 2026-12-15 (D-207, D-208): factions is a slice of its own and comes first; four crews;
+a teammate is told by dress alone, his name only under the sights within 20 m; checked by the owner's quiz at
+10, 30 and 60 m, then played on the beta.
+
+1. A setting that starts unticked, of team deathmatch only (One life with it), or of every team mode?
+2. A hit on one's own side: the full damage, less, or thrown back at the one who fired? And in the score?
+3. Bots: do they also step out of a player's line? How many deaths by one's own side may a seeded match have?
+4. Do bots tell a side as a player must, by sight and with mistakes, or do they simply know it?
