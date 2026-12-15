@@ -60,13 +60,15 @@ const KIT = {
   brow: () => ['Head', [part(box(0.2, 0.12, 0.016), '#1a1b1d', 0, 0.2, 0.105, -0.55), part(box(0.1, 0.045, 0.004), '#3b5a4a', 0, 0.2, 0.116, -0.55)]],
   brim: () => ['Head', [part(ring(0.128, 0.016), '#f2f2ec', 0, 0.118, 0.016, FLAT), part(ball(0.124).scale(1, 0.62, 1.04), '#f2f2ec', 0, 0.128, 0.014), part(box(0.055, 0.04, 0.04), '#2a2c2e', 0, 0.15, 0.13), part(box(0.04, 0.028, 0.012), '#fff0b8', 0, 0.15, 0.153)]],
   scarf: (c) => ['Neck', [part(ring(0.125, 0.056), c.stripe, 0, -0.01, 0.01, FLAT), part(box(0.09, 0.2, 0.03), c.stripe, 0.07, -0.13, 0.125, 0.2)]],
-  // drafts for the factions slice: the law's helmets and what tells its two candidates apart
-  lid: () => ['Head', [part(ball(0.14).scale(1.02, 0.85, 1.15), '#131517', 0, 0.155, 0.005)]],
-  goggles: () => ['Head', [part(ring(0.129, 0.009).scale(1, 1.13, 1), '#0c0d0e', 0, 0.2, 0.005, FLAT), ...[0.04, -0.04].flatMap((x) => [part(cyl(0.034, 0.03, 12), '#0c0d0e', x, 0.205, 0.148, FLAT - 0.3), part(cyl(0.026, 0.034, 12), '#566069', x, 0.206, 0.15, FLAT - 0.3)])]],
+  // drafts for the factions slice: what tells the law's two candidates apart. The body's own helmet is the helmet: at its
+  // widest it is 0.20 across and reaches from z -0.07 to 0.15, its top at y 0.25. What sits on it is drawn to that size.
+  goggles: () => ['Head', [part(ring(0.093, 0.0065).scale(1, 1.17, 1), '#0c0d0e', 0, 0.196, 0.042, FLAT - 0.15),
+    ...[0.035, -0.035].flatMap((x) => [part(cyl(0.029, 0.02, 12), '#0c0d0e', x, 0.214, 0.139, FLAT - 0.7), part(cyl(0.022, 0.024, 12), '#566069', x, 0.215, 0.14, FLAT - 0.7)]),
+    part(box(0.02, 0.014, 0.012), '#0c0d0e', 0, 0.214, 0.141, -0.7)]],
   rope: () => ['Spine2', [...[0.088, 0.06].map((r) => part(ring(r, 0.014), '#4a4b43', 0, -0.04, -0.188)), part(box(0.034, 0.23, 0.012), '#0c0d0e', 0, -0.04, -0.204)]],
-  dome: () => ['Head', [part(ball(0.148).scale(1, 0.95, 1.08), '#131517', 0, 0.14, 0.0), part(ring(0.146, 0.008).scale(1, 1.08, 1), '#0c0d0e', 0, 0.1, 0.0, FLAT)]],
-  shield: () => ['Head', [part(arc(0.156, 0.11, 0.006, 1.9, 7), '#66717a', 0, 0.14, 0.0, -0.95), part(arc(0.157, 0.012, 0.009, 1.9, 7).translate(0, -0.055, 0), '#0c0d0e', 0, 0.14, 0.0, -0.95)]],
-  panels: () => ['Spine2', [part(box(0.18, 0.06, 0.012), '#737a80', 0, 0.1, 0.167, -0.25), part(box(0.25, 0.085, 0.012), '#737a80', 0, -0.02, -0.188)]],
+  shield: () => ['Head', [part(arc(0.119, 0.085, 0.005, 1.8, 8).translate(0, -0.05, 0), '#66717a', 0, 0.15, 0.035, -1.0), part(arc(0.12, 0.01, 0.007, 1.6, 7).translate(0, -0.094, 0), '#4b545b', 0, 0.15, 0.035, -1.0),
+    ...[0.1, -0.1].map((x) => part(cyl(0.015, 0.012, 10), '#0c0d0e', x, 0.15, 0.035, 0, 0, FLAT))]],
+  panels: () => ['Spine2', [part(box(0.18, 0.06, 0.012), '#737a80', 0, 0.1, 0.173, -0.25), part(box(0.25, 0.085, 0.012), '#737a80', 0, -0.02, -0.188)]],
   roll: (c) => ['Spine2', [part(cyl(0.072, 0.4, 12), c.cloth, 0, -0.17, -0.2, 0, 0, FLAT), part(box(0.03, 0.16, 0.16), '#2a231b', 0.11, -0.17, -0.2), part(box(0.03, 0.16, 0.16), '#2a231b', -0.11, -0.17, -0.2)]],
 };
 /** A crew's kit as [bone name, one geometry] pairs: one draw call per bone that carries something. */

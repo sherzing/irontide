@@ -15,8 +15,8 @@ export const CREWS = {
   runners: { side: 2, name: 'Low Tide Runners', blurb: 'Beach crews. Sand plate, dark red flashes, a bedroll.', plate: '#ccb07c', stripe: '#8e211d', cloth: '#6e6c44', suit: '#1d1913', visor: '#ffe4a6', kit: ['roll', 'scarf'] },
   // Drafts for the factions slice (docs/sdlc/factions/spec.md): the two candidates for the law's second crew. Hidden, so no
   // match deals them and no menu lists them; they stand on the sheet only (node scripts/crew-sheet.mjs out.jpg nightsection quaypatrol).
-  nightsection: { side: 1, hidden: true, name: 'Night Section', blurb: 'All black. A plain helmet, goggles pushed up, the face covered, a coil of rope.', plate: '#1e2023', stripe: '#25282b', cloth: '#17191b', suit: '#0b0c0d', visor: '#1b1d1f', face: 'cloth', wear: '#2b2d30', kit: ['lid', 'goggles', 'rope'] },
-  quaypatrol: { side: 1, hidden: true, name: 'Quay Patrol', blurb: 'Armed police. All black, a round helmet with its visor tipped up, a plain grey panel on chest and back.', plate: '#1e2023', stripe: '#25282b', cloth: '#17191b', suit: '#0b0c0d', visor: '#1b1d1f', face: 'cloth', wear: '#2b2d30', kit: ['dome', 'shield', 'panels'] },
+  nightsection: { side: 1, hidden: true, name: 'Night Section', blurb: 'All black. Goggles pushed up on the helmet, the face covered, a coil of rope.', plate: '#1e2023', stripe: '#25282b', cloth: '#17191b', suit: '#0b0c0d', visor: '#1b1d1f', face: 'cloth', wear: '#2b2d30', kit: ['goggles', 'rope'] },
+  quaypatrol: { side: 1, hidden: true, name: 'Quay Patrol', blurb: 'Armed police. All black, a clear visor tipped up, a plain grey panel on chest and back.', plate: '#1e2023', stripe: '#25282b', cloth: '#17191b', suit: '#0b0c0d', visor: '#1b1d1f', face: 'cloth', wear: '#2b2d30', kit: ['shield', 'panels'] },
   // what stands on the range: nobody can choose it
   target: { side: 0, hidden: true, name: 'Range target', blurb: '', plate: '#f4f1ea', stripe: '#d92a1c', cloth: '#d92a1c', suit: '#7d8389', visor: '#ffffff', kit: [] },
 };
