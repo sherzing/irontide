@@ -29,9 +29,10 @@ crews are the game's own: drawn from scratch, with invented names, no real unit'
 
 1. **Two factions in place of two colours.** The law wears uniform; those it is sent against wear their own
    clothes. That one rule tells a side at first glance, by dress alone: no mark over anyone.
-2. **Two crews in each faction**, four in place of eight. The law: special forces in the American way, and in
-   the British way, all in black with a respirator. The others: irregular fighters in olive green and tan,
-   heads wrapped, and a cartel's gunmen in their own clothes with a vest over them.
+2. **Two crews in each faction**, four in place of eight. The law: special forces in the American way, and a
+   crew all in black, in the British way or as armed police, which the owner picks on the sheet. The others:
+   irregular fighters in olive green and tan, heads wrapped, and a cartel's gunmen in their own clothes with a
+   vest over them.
 3. **A crew reads from the head and the chest**: headgear, mask, vest and what hangs on it are modelled on the
    one body every soldier has; the rest is paint.
 4. **No soldier is a signal.** Nothing blue, red or bright is on a soldier or floats over him. A teammate's
@@ -40,7 +41,7 @@ crews are the game's own: drawn from scratch, with invented names, no real unit'
    there. Their arms are their crew's. The score names their faction first, marked as theirs.
 6. **The screen speaks of factions.** Score and scoreboard read the factions' names; blue and red stay only
    where they give nobody away: a flag's cloth, the compass, the digits of the score.
-7. **The owner judges before it is played**: the four on a sheet, then a quiz of single soldiers at 10, 30 and
+7. **The owner judges before it is played**: the crews on a sheet, then a quiz of single soldiers at 10, 30 and
    60 m in every level's light. After that it is played on the beta.
 
 ## Guardrails

@@ -9,18 +9,21 @@ intent: [intent.md](intent.md) · every point marked **[assumed]** is mine and t
   clothes. On screen they need a name each: **Watch** and **Freight** **[assumed]**. In the code a faction is
   the team it always was (1 and 2).
 - **Crew**: one of a faction's two looks; four in all. Looks only.
-- **Uniform**: one dark colour from head to foot, with a helmet or a respirator. **Own clothes**: no helmet,
+- **Uniform**: one dark colour from head to foot, with a helmet. **Own clothes**: no helmet,
   top and trousers of two different colours, nothing matching the next man.
 - **Entry card**: what a player sees when going into a match that has sides.
 
 ## The four crews
 
-Names **[assumed]**. The range target stays as it is.
+Names **[assumed]**. The range target stays as it is. The Watch's second crew has two candidates: both are
+drawn for the sheet, the owner picks one there, and the other is dropped before the quiz (D-209). The first
+draft's respirator is gone: the owner found it odd.
 
 | Faction | Crew | Head | Chest | Paint |
 | --- | --- | --- | --- | --- |
 | Watch | Boarding Team, the American way | helmet with rails, headset | plate carrier, pouches | one dark grey-green |
-| Watch | Night Section, the British way | hood and respirator | black vest, rope | all black |
+| Watch | *(candidate)* Night Section, the British way | plain helmet, goggles up, face cloth | black vest, rope | all black |
+| Watch | *(candidate)* Quay Patrol, armed police | rounder helmet, clear visor tipped up | vest with a plain grey panel, no word | all black |
 | Freight | Hill Men | head wrapped in a scarf | chest rig over a jacket | olive top, tan trousers |
 | Freight | Runners, a cartel's gunmen | cap or bare head, a neck scarf | a vest over a shirt | shirt and jeans of their own |
 
@@ -30,7 +33,7 @@ repainted, by part of the body where a top must differ from the trousers. No law
 
 ## What is built
 
-1. **Four crews in place of the eight** (`shared/crews.js`), as in the table.
+1. **Four crews in place of the eight** (`shared/crews.js`), as in the table, with the candidate the owner picked.
 2. **No soldier is a signal.** No colour on a soldier or his kit is stronger than a saturation of 0.45 or
    brighter than 0.8 (today's lime has 0.77, the orange 0.88, the white plate is 0.91 bright). No visor glows.
    The one exception is a flag on its carrier's back: a carrier is meant to be seen.
@@ -58,8 +61,9 @@ repainted, by part of the body where a top must differ from the trousers. No law
 
 ## Stages
 
-1. **The sheet and the quiz.** The four crews on the bench, and the quiz. Nothing changes in a match that is
-   merged. The owner judges; a crew that fails is drawn again before anything else is built.
+1. **The sheet and the quiz.** Five soldiers on the bench: the three settled crews and both candidates. The
+   owner picks the Watch's second crew, then calls the quiz on the four. Nothing changes in a match that is
+   merged. A crew that fails is drawn again before anything else is built.
 2. **In the match.** Points 2 to 8, on the preview.
 3. **Played on the beta**, friendly fire off, for a week. The shot report counts the rounds a player fires that
    pass through a teammate, with level and distance. That number is where friendly fire starts from; this
@@ -67,9 +71,11 @@ repainted, by part of the body where a top must differ from the trousers. No law
 
 ## Acceptance
 
-1. **Sheet.** `node scripts/crew-sheet.mjs` shows four crews, front, back and at 40 m. `shared/crews.js` holds
-   none of the eight old ids. A script reads every colour of a crew and its kit: none over 0.45 saturation or
-   0.8 brightness; both law crews one colour head to foot; both of the others with top and trousers apart.
+1. **Sheet.** `node scripts/crew-sheet.mjs` shows the crews front, back and at 40 m: five until the owner has
+   picked, four after, and the dropped candidate is in no file. `shared/crews.js` holds none of the eight old
+   ids. A script reads every colour of a crew and its kit: none over 0.45 saturation or 0.8 brightness; every
+   law crew one colour head to foot and with a helmet; both of the others with top and trousers apart and
+   without one.
 2. **Quiz.** A page shows 48 single soldiers, one at a time for one second each, then asks: Watch or Freight?
    They are cut from the game as a player sees them at 1600 × 900: every crew at 10, 30 and 60 m, standing and
    crouched, spread over the light of all six levels, in an order fixed by a seed. **48 of 48 passes.** A wrong
