@@ -13,14 +13,21 @@ export const CREWS = {
   nightshift: { side: 2, name: 'Night Shift', blurb: 'Dock gang. Signal orange, grey flashes, a hard-hat brim and lamp.', plate: '#f0701e', stripe: '#e8e8e2', cloth: '#3c3f44', suit: '#151515', visor: '#ffd590', kit: ['brim'] },
   deadfreight: { side: 2, name: 'Dead Freight', blurb: 'Smugglers. Oxblood plate, bone flashes, a scarf.', plate: '#822327', stripe: '#eae1ca', cloth: '#4c4c4f', suit: '#111113', visor: '#ff5040', kit: ['scarf'] },
   runners: { side: 2, name: 'Low Tide Runners', blurb: 'Beach crews. Sand plate, dark red flashes, a bedroll.', plate: '#ccb07c', stripe: '#8e211d', cloth: '#6e6c44', suit: '#1d1913', visor: '#ffe4a6', kit: ['roll', 'scarf'] },
-  // Drafts for the factions slice (docs/sdlc/factions/spec.md): the two candidates for the law's second crew. Hidden, so no
-  // match deals them and no menu lists them; they stand on the sheet only (node scripts/crew-sheet.mjs out.jpg nightsection quaypatrol).
-  nightsection: { side: 1, hidden: true, name: 'Night Section', blurb: 'All black. Goggles pushed up on the helmet, the face covered, a coil of rope.', plate: '#1e2023', stripe: '#25282b', cloth: '#17191b', suit: '#0b0c0d', visor: '#1b1d1f', face: 'cloth', wear: '#2b2d30', kit: ['goggles', 'rope'] },
-  quaypatrol: { side: 1, hidden: true, name: 'Quay Patrol', blurb: 'Armed police. All black, a clear visor tipped up, a plain grey panel on chest and back.', plate: '#1e2023', stripe: '#25282b', cloth: '#17191b', suit: '#0b0c0d', visor: '#1b1d1f', face: 'cloth', wear: '#2b2d30', kit: ['shield', 'panels'] },
-  // The owner's favourite of the looks so far: Clearance Divers without the air tanks. Drawn twice: as it is today, and
-  // with its teal inside the spec's rule that no soldier is a signal (saturation at most 0.45, no glass that glows).
-  diversplain: { side: 1, hidden: true, name: 'Without the tanks', blurb: 'Graphite plate, teal flashes.', plate: '#353c42', stripe: '#20d6c2', cloth: '#1f5252', suit: '#0d1012', visor: '#3df2da', kit: [] },
-  diversquiet: { side: 1, hidden: true, name: 'Without the tanks, teal toned down', blurb: 'Graphite plate, quiet teal flashes, dark glass.', plate: '#353c42', stripe: '#549992', cloth: '#2d5252', suit: '#0d1012', visor: '#62b2a8', face: 'glass', kit: [] },
+  // The four crews of the factions slice (docs/sdlc/factions/spec.md), as drafts. Hidden, so no match deals them and no
+  // menu lists them; they stand on the sheet only (node scripts/crew-sheet.mjs out.jpg boarding clearance hillmen gunmen).
+  // The law (side 1) wears one dark colour from head to foot and a visor of glass; the others (side 2) wear a top and
+  // trousers of their own and cloth over head and face. node scripts/crew-check.mjs holds them to that.
+  //   parts: paints for one part of the body in place of the crew's own: head, torso, waist, arms, hands, hips, legs, feet.
+  //          Besides the four paints a part takes wear (the scratches' colour) and trim (the steel's: a helmet's frame)
+  //   face: 'glass' is a visor that does not glow, 'cloth' a covered face
+  boarding: { side: 1, hidden: true, name: 'Boarding Team', blurb: 'One dark grey-green from head to foot, a headset on the helmet.', plate: '#474e3d', stripe: '#6a6e58', cloth: '#3a4033', suit: '#12140f', visor: '#8a7a55', face: 'glass', kit: ['headset'] },
+  clearance: { side: 1, hidden: true, name: 'Clearance Divers', blurb: 'Graphite with quiet teal flashes and dark glass.', plate: '#353c42', stripe: '#559992', cloth: '#2e5252', suit: '#0d1012', visor: '#62b2a8', face: 'glass', kit: [] },
+  hillmen: { side: 2, hidden: true, name: 'Hill Men', blurb: 'Irregulars. An olive jacket under a khaki rig, tan trousers, head and face wrapped in a scarf, a bedroll.', plate: '#5b6541', stripe: '#9c8f6c', cloth: '#4b5436', suit: '#2a2e1e', visor: '#8f8366', face: 'cloth', kit: ['shemagh', 'bedroll'],
+    parts: { head: { plate: '#a59877', stripe: '#6e6048', cloth: '#8f8366', suit: '#4a4233', trim: '#7d7156', wear: '#857a5e' }, torso: { plate: '#6a5d40', wear: '#4f452f' }, hands: { plate: '#7a694b', suit: '#2b2620' },
+      hips: { plate: '#9d8a64', cloth: '#7d6d4f', suit: '#3a3226', wear: '#7d6d51' }, legs: { plate: '#a18e68', cloth: '#7f6f51', suit: '#75674c', wear: '#7d6d51' }, feet: { plate: '#4a3d2d', suit: '#241e17' } } },
+  gunmen: { side: 2, hidden: true, name: 'Runners', blurb: "A cartel's gunmen. A pale hooded top under a dark vest, washed jeans, a cloth over the face.", plate: '#b0a68f', stripe: '#8f8773', cloth: '#a0977f', suit: '#8a826e', wear: '#8c846f', visor: '#3b3632', face: 'cloth', kit: [],
+    parts: { head: { plate: '#aba18a', stripe: '#948b76', cloth: '#9c937c', suit: '#3b3632', trim: '#8f8773' }, torso: { plate: '#3b3632', stripe: '#55504a', cloth: '#4a4540', suit: '#1d1a18', wear: '#2a2624' }, hands: { plate: '#3b3632', suit: '#2a2624', wear: '#2a2624' },
+      hips: { plate: '#515a65', cloth: '#474f59', suit: '#2a2624', wear: '#3d444d' }, legs: { plate: '#535c67', cloth: '#484f59', suit: '#3d444d', wear: '#3d444d' }, feet: { plate: '#4d4035', suit: '#231e19', wear: '#2f2720' } } },
   // what stands on the range: nobody can choose it
   target: { side: 0, hidden: true, name: 'Range target', blurb: '', plate: '#f4f1ea', stripe: '#d92a1c', cloth: '#d92a1c', suit: '#7d8389', visor: '#ffffff', kit: [] },
 };

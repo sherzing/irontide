@@ -9,7 +9,7 @@ import { G, blankTexture } from './globals.js';
 import { Ragdoll, SHOVE, LIFT } from './ragdoll.js';
 import { raySphere, rayCapsule, CROUCH_SCALE, LEAN, leanOf, SLIDE, SLIDING } from '../../shared/collision.js';
 import { CREWS } from '../../shared/crews.js';
-import { repaint, kitFor, hang } from './crewkit.js';
+import { repaint, partMask, kitFor, hang } from './crewkit.js';
 
 const TEAM_CSS = ['#e8e2d0', '#7fb8ff', '#ff8a70'];
 const _view = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _sphere = new THREE.Sphere(new THREE.Vector3(), 3);
@@ -429,7 +429,9 @@ export class Characters {
     if (!CREWS[id]) id = team === 2 ? 'wreckers' : 'watch';
     let L = this.looks.get(id);
     if (L) return L;
-    const crew = CREWS[id], src = this.bodyMat.map, map = new THREE.CanvasTexture(repaint(src.image, crew));
+    const crew = CREWS[id], src = this.bodyMat.map;
+    if (crew.parts && !this.mask) this.src.scene.traverse((o) => { if (o.isSkinnedMesh && o.material.name === 'VanguardBodyMat') this.mask = partMask(o, src.image.width, src.image.height); });      // made once, when the first crew that paints by part is worn
+    const map = new THREE.CanvasTexture(repaint(src.image, crew, crew.parts && this.mask));
     map.flipY = src.flipY; map.colorSpace = src.colorSpace; map.wrapS = src.wrapS; map.wrapT = src.wrapT; map.channel = src.channel; map.anisotropy = 4;
     const body = this.bodyMat.clone(); body.name = 'VanguardBodyMat'; body.map = map;
     const visor = this.visorMat.clone(); visor.map = null; visor.color.set(crew.visor).multiplyScalar(0.55); visor.emissive.set(crew.visor); visor.emissiveIntensity = 0.35; visor.roughness = 0.25; visor.metalness = 0.6;
