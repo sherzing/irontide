@@ -10,8 +10,8 @@ intent: [intent.md](intent.md) · every point marked **[assumed]** is mine and t
   the team it always was (1 and 2).
 - **Crew**: one of a faction's two looks; four in all. Looks only.
 - **Uniform**: one dark paint from head to foot, a hard helmet, a visor of glass that does not glow. **Own
-  clothes**: a top and trousers of two different colours, paler than a uniform, cloth over head and face, no
-  glass **[assumed: cloth in place of "no helmet", see below]**.
+  clothes**: a top and trousers of two different colours, paler than a uniform, and no helmet. How no helmet
+  is shown is the owner's to pick on the sheet: a head and a face of his own, or the helmet painted as cloth.
 - **Entry card**: what a player sees when going into a match that has sides.
 
 ## The four crews
@@ -24,17 +24,22 @@ and over its own bright teal (D-209 to D-212).
 | --- | --- | --- | --- | --- |
 | Watch | Boarding Team | brown glass, a headset on the helmet | nothing more | dark grey-green from head to foot |
 | Watch | Clearance Divers | dark teal glass | nothing | graphite, quiet teal flashes |
-| Freight | Hill Men | head and face wrapped in a sand scarf | a scarf round the neck, a bedroll | an olive jacket under a khaki rig, tan trousers, brown boots |
-| Freight | Runners, a cartel's gunmen | a pale hood, a dark cloth over the face | nothing | a pale top under a dark vest, washed jeans, brown boots |
+| Freight | Hill Men | a flat wool cap, a full beard *(or: head and face wrapped in a sand scarf)* | a scarf round the neck, a bedroll | an olive jacket under a khaki rig, tan trousers, brown boots |
+| Freight | Runners, a cartel's gunmen | short dark hair, dark glasses, a moustache *(or: a pale hood, a dark cloth over the face)* | nothing | a pale top under a dark vest, washed jeans, brown boots |
 
 A crew is the body's one texture repainted (`client/src/crewkit.js`), by part of the body where a top must
 differ from the trousers: head, torso, waist, arms, hands, hips, legs, feet. Little is hung on it: on the
 sheet, paint is what looked right. No law crew wears tan or olive **[assumed]**.
 
-Nothing is hung over the head. The body's head is a helmet already, 0.20 m across and 0.23 m from front to
-back, and a shell over it reads as a ball on the body, which the owner threw out (D-210). So none of the
-others has a bare head or a cap: the head is that shape painted as a wrapped scarf or a hood, its steel
-painted too **[assumed]**. A bare head needs a head modelled in the helmet's place; that is a new decision.
+Nothing is hung over the helmet. It is 0.20 m across, 0.23 m deep and 0.26 m high, and a shell over it reads
+as a ball on the body, which the owner threw out (D-210). For the others the owner asked for no helmet and a
+face (D-213). Both ways are drawn, the owner picks one, and the other leaves the files:
+
+- **A head of his own.** The helmet's triangles are taken off the body and a head modelled in code
+  (`client/src/crewhead.js`) stands in the collar; with what it wears it is no larger than the helmet was.
+  One face a crew. Open before a match: what a shot hits stays as large as the helmet (a ball of 0.125 m),
+  the head is smaller **[assumed: settled in stage 2]**.
+- **Cloth.** The helmet's shape painted as a wrapped scarf or a hood, its steel painted too.
 
 ## What is built
 
@@ -66,8 +71,8 @@ painted too **[assumed]**. A bare head needs a head modelled in the helmet's pla
 
 ## Stages
 
-1. **The sheet and the quiz.** The four crews on the bench, as hidden drafts beside today's eight (drawn:
-   branch `factions-sheet`). The owner judges the sheet, then calls the quiz on the four. Nothing changes in a
+1. **The sheet and the quiz.** The four crews on the bench, the Freight's two both ways, as hidden drafts
+   beside today's eight (drawn: branch `factions-sheet`). The owner judges the sheet, then calls the quiz on the four. Nothing changes in a
    match that is merged. A crew that fails is drawn again before anything else is built.
 2. **In the match.** Points 2 to 8, on the preview.
 3. **Played on the beta**, friendly fire off, for a week. The shot report counts the rounds a player fires that
@@ -80,7 +85,8 @@ painted too **[assumed]**. A bare head needs a head modelled in the helmet's pla
    dropped candidate is in any file. Once they are in the match, `shared/crews.js` holds none of the eight old
    ids. `node scripts/crew-check.mjs` reads every colour of a crew and its kit and fails on one over 0.45
    saturation or 0.8 brightness, on a law crew that is not one dark paint with a visor of glass, and on one of
-   the others whose top and trousers are not apart or whose head and face are not cloth.
+   the others whose top and trousers are not apart, or who shows a helmet: neither cloth over head and face nor
+   a head of his own, or a head larger than the helmet.
 2. **Quiz.** A page shows 48 single soldiers, one at a time for one second each, then asks: Watch or Freight?
    They are cut from the game as a player sees them at 1600 × 900: every crew at 10, 30 and 60 m, standing and
    crouched, spread over the light of all six levels, in an order fixed by a seed. **48 of 48 passes.** A wrong
