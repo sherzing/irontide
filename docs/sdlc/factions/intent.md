@@ -30,7 +30,7 @@ crews are the game's own: drawn from scratch, with invented names, no real unit'
 1. **Two factions in place of two colours.** The law wears uniform; those it is sent against wear their own
    clothes. That one rule tells a side at first glance, by dress alone: no mark over anyone.
 2. **Two crews in each faction**, four in place of eight. The law: special forces in the American way, and a
-   crew all in black, in the British way or as armed police, which the owner picks on the sheet. The others:
+   second crew in dark dress, which the owner picks on the sheet from the candidates drawn there. The others:
    irregular fighters in olive green and tan, heads wrapped, and a cartel's gunmen in their own clothes with a
    vest over them.
 3. **A crew reads from the head and the chest**: headgear, mask, vest and what hangs on it are modelled on the

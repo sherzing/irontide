@@ -15,15 +15,19 @@ intent: [intent.md](intent.md) · every point marked **[assumed]** is mine and t
 
 ## The four crews
 
-Names **[assumed]**. The range target stays as it is. The Watch's second crew has two candidates: both are
-drawn for the sheet, the owner picks one there, and the other is dropped before the quiz (D-209). The first
-draft's respirator is gone: the owner found it odd.
+Names **[assumed]**. The range target stays as it is. The Watch's second crew has three candidates: all are
+drawn for the sheet, the owner picks one there, and the others are dropped before the quiz (D-209, D-211).
+The first draft's respirator is gone: the owner found it odd. The favourite so far is the third, today's
+Clearance Divers without the air tanks. As it stands it breaks "No soldier is a signal" below (its teal has a
+saturation of 0.85, its face plate glows), so it is drawn twice, as it is and inside that rule, and the owner
+chooses on the sheet which of the two it is to be.
 
 | Faction | Crew | Head | Chest | Paint |
 | --- | --- | --- | --- | --- |
 | Watch | Boarding Team, the American way | rails and a headset on the helmet | plate carrier, pouches | one dark grey-green |
 | Watch | *(candidate)* Night Section, the British way | goggles pushed up on the helmet, face covered | black vest, rope | all black |
 | Watch | *(candidate)* Quay Patrol, armed police | a clear visor tipped up on the helmet, face covered | vest with a plain grey panel, no word | all black |
+| Watch | *(candidate, the favourite so far)* today's Clearance Divers without the air tanks | a teal face plate, teal bars on the helmet | nothing added | graphite, teal flashes |
 | Freight | Hill Men | head wrapped in a scarf | chest rig over a jacket | olive top, tan trousers |
 | Freight | Runners, a cartel's gunmen | cap or bare head, a neck scarf | a vest over a shirt | shirt and jeans of their own |
 
@@ -66,7 +70,7 @@ can pass, a cap or a bare head needs the head taken off and another put in its p
 
 ## Stages
 
-1. **The sheet and the quiz.** Five soldiers on the bench: the three settled crews and both candidates. The
+1. **The sheet and the quiz.** Six soldiers on the bench: the three settled crews and the three candidates. The
    owner picks the Watch's second crew, then calls the quiz on the four. Nothing changes in a match that is
    merged. A crew that fails is drawn again before anything else is built.
 2. **In the match.** Points 2 to 8, on the preview.
@@ -76,8 +80,8 @@ can pass, a cap or a bare head needs the head taken off and another put in its p
 
 ## Acceptance
 
-1. **Sheet.** `node scripts/crew-sheet.mjs` shows the crews front, back and at 40 m: five until the owner has
-   picked, four after, and the dropped candidate is in no file. `shared/crews.js` holds none of the eight old
+1. **Sheet.** `node scripts/crew-sheet.mjs` shows the crews front, back and at 40 m: six until the owner has
+   picked, four after, and no dropped candidate is in any file. `shared/crews.js` holds none of the eight old
    ids. A script reads every colour of a crew and its kit: none over 0.45 saturation or 0.8 brightness; every
    law crew one colour head to foot and with a helmet; both of the others with top and trousers apart and
    without one.
