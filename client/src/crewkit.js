@@ -2,6 +2,7 @@
 // the kit strapped to his bones. Judge a change on the sheet: `node scripts/crew-sheet.mjs out.jpg` (dev server on 5177).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { bareHead } from './crewhead.js';
 
 const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -13,16 +14,16 @@ export const PARTS = ['head', 'torso', 'arms', 'hands', 'hips', 'legs', 'feet', 
 const PART_OF = [[/Head/, 0], [/Neck|Spine|Shoulder/, 1], [/Hand/, 3], [/Arm/, 2], [/Hips/, 4], [/Foot|Toe/, 6], [/Leg/, 5]];      // the first that fits a bone's name: a finger is a hand's, a forearm an arm's
 const BIT = 0.01, WAIST = 7;      // BIT: what the other parts hold of a piece of the texture, as a share of the whole texture, under which the piece is all one part's
 /**
- * Which part of the body each texel of the body's texture clothes: PARTS' index, w * h of them. A triangle belongs to
- * the part whose bones move it most, and is drawn into the texture where its own corners lie. The gutters between
- * the pieces take the part next to them, since a soldier far off is drawn from them too. One piece of the texture runs
- * from the belly to the ankles: what the torso holds of it is the waist.
+ * Which part of the body each triangle of the body's mesh is: PARTS' index. A triangle belongs to the part whose bones
+ * move it most. A piece of the texture (triangles that share a corner) that is all one part but for a bit is that part to
+ * its edge: a pad is not cut in two where the bones meet. One piece runs from the belly to the ankles: what the torso
+ * holds of it is the waist.
  */
-export function partMask(mesh, w, h) {
+function triParts(mesh) {
   const geo = mesh.geometry, uv = geo.attributes.uv, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, idx = geo.index;
   const of = mesh.skeleton.bones.map((b) => (PART_OF.find(([re]) => re.test(b.name)) || [0, 1])[1]);
   const n = idx ? idx.count : uv.count, at = (t) => (idx ? idx.getX(t) : t), tris = n / 3, NP = PARTS.length, wt = new Float32Array(NP);
-  // a triangle's part, its size in the texture, and the piece of the texture it lies in (triangles that share a corner)
+  // a triangle's part, its size in the texture, and the piece of the texture it lies in
   const piece = Int32Array.from({ length: uv.count }, (_, i) => i), root = (i) => { while (piece[i] !== i) i = piece[i] = piece[piece[i]]; return i; };
   const part = new Uint8Array(tris), size = new Float32Array(tris);
   for (let t = 0; t < tris; t++) {
@@ -32,13 +33,30 @@ export function partMask(mesh, w, h) {
     part[t] = p; size[t] = 0.5 * Math.abs((uv.getX(b) - uv.getX(a)) * (uv.getY(c) - uv.getY(a)) - (uv.getY(b) - uv.getY(a)) * (uv.getX(c) - uv.getX(a)));
     piece[root(a)] = root(b); piece[root(b)] = root(c);
   }
-  // a piece that is all one part but for a bit is that part to its edge: a pad is not cut in two where the bones meet
   const share = new Map();
   for (let t = 0; t < tris; t++) { const r = root(at(t * 3)); let v = share.get(r); if (!v) share.set(r, v = new Float32Array(NP)); v[part[t]] += size[t]; }
   for (const v of share.values()) { let p = 0, all = 0; for (let k = 0; k < NP; k++) { all += v[k]; if (v[k] > v[p]) p = k; } v.whole = all - v[p] < BIT ? p : -1; }
+  for (let t = 0; t < tris; t++) { const whole = share.get(root(at(t * 3))).whole; part[t] = whole >= 0 ? whole : part[t] === 1 ? WAIST : part[t]; }
+  return { part, at, tris };
+}
+/** The body without its helmet, for a crew that wears a head of its own (crewhead.js): the same corners, fewer triangles. */
+export function headless(mesh) {
+  const { part, at, tris } = triParts(mesh), keep = [], geo = new THREE.BufferGeometry();
+  for (let t = 0; t < tris; t++) if (part[t]) keep.push(at(t * 3), at(t * 3 + 1), at(t * 3 + 2));
+  for (const [name, a] of Object.entries(mesh.geometry.attributes)) geo.setAttribute(name, a);
+  geo.setIndex(keep);
+  return geo;
+}
+/**
+ * Which part of the body each texel of the body's texture clothes: PARTS' index, w * h of them. A triangle is drawn into
+ * the texture where its own corners lie. The gutters between the pieces take the part next to them, since a soldier far
+ * off is drawn from them too.
+ */
+export function partMask(mesh, w, h) {
+  const uv = mesh.geometry.attributes.uv, { part, at, tris } = triParts(mesh);
   let mask = new Uint8Array(w * h).fill(255);
   for (let t = 0; t < tris; t++) {
-    const whole = share.get(root(at(t * 3))).whole, p = whole >= 0 ? whole : part[t] === 1 ? WAIST : part[t], P = [];
+    const p = part[t], P = [];
     for (let k = 0; k < 3; k++) { const i = at(t * 3 + k); P.push(uv.getX(i) * w - 0.5, uv.getY(i) * h - 0.5); }
     const [ax, ay, bx, by, cx, cy] = P, turn = Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)); if (!turn) continue;
     const l0 = Math.hypot(bx - ax, by - ay) * 0.5, l1 = Math.hypot(cx - bx, cy - by) * 0.5, l2 = Math.hypot(ax - cx, ay - cy) * 0.5;      // half a texel outside an edge still counts
@@ -128,6 +146,7 @@ const KIT = {
 export function kitFor(crew) {
   const byBone = new Map();
   for (const id of crew.kit) { const [bone, parts] = KIT[id](crew); byBone.set(bone, [...(byBone.get(bone) || []), ...parts]); }
+  if (crew.head) byBone.set('Head', [...(byBone.get('Head') || []), ...bareHead(crew.head)]);
   return [...byBone].map(([bone, parts]) => [bone, mergeGeometries(parts)]);
 }
 /** A kit geometry hung on a bone. Bones are in centimetres, so the mount scales metres up to them. */

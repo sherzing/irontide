@@ -9,7 +9,7 @@ import { G, blankTexture } from './globals.js';
 import { Ragdoll, SHOVE, LIFT } from './ragdoll.js';
 import { raySphere, rayCapsule, CROUCH_SCALE, LEAN, leanOf, SLIDE, SLIDING } from '../../shared/collision.js';
 import { CREWS } from '../../shared/crews.js';
-import { repaint, partMask, kitFor, hang } from './crewkit.js';
+import { repaint, partMask, headless, kitFor, hang } from './crewkit.js';
 
 const TEAM_CSS = ['#e8e2d0', '#7fb8ff', '#ff8a70'];
 const _view = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _sphere = new THREE.Sphere(new THREE.Vector3(), 3);
@@ -243,7 +243,7 @@ class Body {
   /** Made ready for a living soldier of this team, in this crew's colours and kit. */
   wear(team, crew) {
     const look = this.owner.look(crew, team);
-    for (const m of this.skin) m.material = look.body;
+    for (const m of this.skin) { m.material = look.body; m.geometry = look.geo; }
     for (const m of this.visors) m.material = look.visor;
     if (this.crew !== look.id) { for (const k of this.kit) k.removeFromParent(); this.kit = look.kit.map(([bone, geo]) => hang(this.bones[bone], geo)); this.crew = look.id; }
     for (const m of this.meshes) m.boundingSphere.radius = this.owner.reach;
@@ -419,7 +419,7 @@ export class Characters {
     this.reach = sphere ? sphere.radius : 0;
     this.gun = gunParts();
     this.looks = new Map();
-    this.src.scene.traverse((o) => { if (o.isMesh) this[o.material.name === 'VanguardBodyMat' ? 'bodyMat' : 'visorMat'] = o.material; });
+    this.src.scene.traverse((o) => { if (o.isMesh) this[o.material.name === 'VanguardBodyMat' ? 'bodyMat' : 'visorMat'] = o.material; if (o.isSkinnedMesh && o.material.name === 'VanguardBodyMat') this.bodyMesh = o; });
     // One soldier stands in the scene unseen and for good: a level's shader warm-up (Engine.precompile) compiles what is in
     // the scene, and without him the soldiers' programs would be compiled when the first of them appears in a match.
     const crew = Object.keys(CREWS)[0]; this.takeBody(CREWS[crew].side, crew);
@@ -430,14 +430,15 @@ export class Characters {
     let L = this.looks.get(id);
     if (L) return L;
     const crew = CREWS[id], src = this.bodyMat.map;
-    if (crew.parts && !this.mask) this.src.scene.traverse((o) => { if (o.isSkinnedMesh && o.material.name === 'VanguardBodyMat') this.mask = partMask(o, src.image.width, src.image.height); });      // made once, when the first crew that paints by part is worn
+    if (crew.parts && !this.mask) this.mask = partMask(this.bodyMesh, src.image.width, src.image.height);      // made once, when the first crew that paints by part is worn
+    if (crew.head && !this.bare) this.bare = headless(this.bodyMesh);      // likewise: the body without its helmet, for a crew with a head of its own
     const map = new THREE.CanvasTexture(repaint(src.image, crew, crew.parts && this.mask));
     map.flipY = src.flipY; map.colorSpace = src.colorSpace; map.wrapS = src.wrapS; map.wrapT = src.wrapT; map.channel = src.channel; map.anisotropy = 4;
     const body = this.bodyMat.clone(); body.name = 'VanguardBodyMat'; body.map = map;
-    const visor = this.visorMat.clone(); visor.map = null; visor.color.set(crew.visor).multiplyScalar(0.55); visor.emissive.set(crew.visor); visor.emissiveIntensity = 0.35; visor.roughness = 0.25; visor.metalness = 0.6;
+    const visor = this.visorMat.clone(); visor.map = null; visor.visible = !crew.head; visor.color.set(crew.visor || '#000').multiplyScalar(0.55); visor.emissive.set(crew.visor || '#000'); visor.emissiveIntensity = 0.35; visor.roughness = 0.25; visor.metalness = 0.6;
     if (crew.face === 'cloth') { visor.color.set(crew.visor); visor.emissiveIntensity = 0; visor.roughness = 0.95; visor.metalness = 0; }      // a covered face where the others have glass
     if (crew.face === 'glass') visor.emissiveIntensity = 0;      // glass that does not glow
-    this.looks.set(id, L = { id, body, visor, kit: kitFor(crew) });
+    this.looks.set(id, L = { id, body, visor, kit: kitFor(crew), geo: crew.head ? this.bare : this.bodyMesh.geometry });
     return L;
   }
   /**

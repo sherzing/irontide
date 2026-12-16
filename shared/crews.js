@@ -29,6 +29,18 @@ export const CREWS = {
     parts: { head: { plate: '#aba18a', stripe: '#948b76', cloth: '#9c937c', suit: '#3b3632', trim: '#8f8773' }, torso: { plate: '#3b3632', stripe: '#55504a', cloth: '#4a4540', suit: '#1d1a18', wear: '#2a2624' }, hands: { plate: '#3b3632', suit: '#2a2624', wear: '#2a2624' },
       hips: { plate: '#515a65', cloth: '#474f59', suit: '#2a2624', wear: '#3d444d' }, legs: { plate: '#535c67', cloth: '#484f59', suit: '#3d444d', wear: '#3d444d' }, feet: { plate: '#4d4035', suit: '#231e19', wear: '#2f2720' } } },
   // what stands on the range: nobody can choose it
+  // The same two with no helmet. head: takes the helmet off the body and stands a head of its own in the collar
+  // (client/src/crewhead.js): skin, hair, beard ('full', or 'stubble' with a moustache), cap, glasses. Drawn beside the
+  // cloth heads for the owner to choose between.
+  hillbare: { side: 2, hidden: true, name: 'Hill Men', blurb: 'Irregulars. An olive jacket under a khaki rig, tan trousers, a flat wool cap, a full beard, a scarf round the neck, a bedroll.', plate: '#5b6541', stripe: '#9c8f6c', cloth: '#4b5436', suit: '#2a2e1e', kit: ['shemagh', 'bedroll'],
+    head: { skin: '#b08a6b', hair: '#231d19', beard: 'full', cap: '#8b7b5e' },
+    parts: { torso: { plate: '#6a5d40', wear: '#4f452f' }, hands: { plate: '#7a694b', suit: '#2b2620' },
+      hips: { plate: '#9d8a64', cloth: '#7d6d4f', suit: '#3a3226', wear: '#7d6d51' }, legs: { plate: '#a18e68', cloth: '#7f6f51', suit: '#75674c', wear: '#7d6d51' }, feet: { plate: '#4a3d2d', suit: '#241e17' } } },
+  gunbare: { side: 2, hidden: true, name: 'Runners', blurb: "A cartel's gunmen. A pale top under a dark vest, washed jeans, dark glasses, a moustache.", plate: '#b0a68f', stripe: '#8f8773', cloth: '#a0977f', suit: '#8a826e', wear: '#8c846f', kit: [],
+    head: { skin: '#a07d61', hair: '#1c1816', beard: 'stubble', glasses: '#15171a' },
+    parts: { torso: { plate: '#3b3632', stripe: '#55504a', cloth: '#4a4540', suit: '#1d1a18', wear: '#2a2624' }, hands: { plate: '#3b3632', suit: '#2a2624', wear: '#2a2624' },
+      hips: { plate: '#515a65', cloth: '#474f59', suit: '#2a2624', wear: '#3d444d' }, legs: { plate: '#535c67', cloth: '#484f59', suit: '#3d444d', wear: '#3d444d' }, feet: { plate: '#4d4035', suit: '#231e19', wear: '#2f2720' } } },
+  // what stands on the range: nobody can choose it
   target: { side: 0, hidden: true, name: 'Range target', blurb: '', plate: '#f4f1ea', stripe: '#d92a1c', cloth: '#d92a1c', suit: '#7d8389', visor: '#ffffff', kit: [] },
 };
 export const CREW_IDS = Object.keys(CREWS).filter((id) => !CREWS[id].hidden);
