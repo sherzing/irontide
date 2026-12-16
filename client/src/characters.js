@@ -434,6 +434,7 @@ export class Characters {
     const body = this.bodyMat.clone(); body.name = 'VanguardBodyMat'; body.map = map;
     const visor = this.visorMat.clone(); visor.map = null; visor.color.set(crew.visor).multiplyScalar(0.55); visor.emissive.set(crew.visor); visor.emissiveIntensity = 0.35; visor.roughness = 0.25; visor.metalness = 0.6;
     if (crew.face === 'cloth') { visor.color.set(crew.visor); visor.emissiveIntensity = 0; visor.roughness = 0.95; visor.metalness = 0; }      // a covered face where the others have glass
+    if (crew.face === 'glass') visor.emissiveIntensity = 0;      // glass that does not glow
     this.looks.set(id, L = { id, body, visor, kit: kitFor(crew) });
     return L;
   }

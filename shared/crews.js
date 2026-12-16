@@ -17,6 +17,10 @@ export const CREWS = {
   // match deals them and no menu lists them; they stand on the sheet only (node scripts/crew-sheet.mjs out.jpg nightsection quaypatrol).
   nightsection: { side: 1, hidden: true, name: 'Night Section', blurb: 'All black. Goggles pushed up on the helmet, the face covered, a coil of rope.', plate: '#1e2023', stripe: '#25282b', cloth: '#17191b', suit: '#0b0c0d', visor: '#1b1d1f', face: 'cloth', wear: '#2b2d30', kit: ['goggles', 'rope'] },
   quaypatrol: { side: 1, hidden: true, name: 'Quay Patrol', blurb: 'Armed police. All black, a clear visor tipped up, a plain grey panel on chest and back.', plate: '#1e2023', stripe: '#25282b', cloth: '#17191b', suit: '#0b0c0d', visor: '#1b1d1f', face: 'cloth', wear: '#2b2d30', kit: ['shield', 'panels'] },
+  // The owner's favourite of the looks so far: Clearance Divers without the air tanks. Drawn twice: as it is today, and
+  // with its teal inside the spec's rule that no soldier is a signal (saturation at most 0.45, no glass that glows).
+  diversplain: { side: 1, hidden: true, name: 'Without the tanks', blurb: 'Graphite plate, teal flashes.', plate: '#353c42', stripe: '#20d6c2', cloth: '#1f5252', suit: '#0d1012', visor: '#3df2da', kit: [] },
+  diversquiet: { side: 1, hidden: true, name: 'Without the tanks, teal toned down', blurb: 'Graphite plate, quiet teal flashes, dark glass.', plate: '#353c42', stripe: '#549992', cloth: '#2d5252', suit: '#0d1012', visor: '#62b2a8', face: 'glass', kit: [] },
   // what stands on the range: nobody can choose it
   target: { side: 0, hidden: true, name: 'Range target', blurb: '', plate: '#f4f1ea', stripe: '#d92a1c', cloth: '#d92a1c', suit: '#7d8389', visor: '#ffffff', kit: [] },
 };
