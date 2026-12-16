@@ -9,40 +9,36 @@ intent: [intent.md](intent.md) · every point marked **[assumed]** is mine and t
   clothes. On screen they need a name each: **Watch** and **Freight** **[assumed]**. In the code a faction is
   the team it always was (1 and 2).
 - **Crew**: one of a faction's two looks; four in all. Looks only.
-- **Uniform**: one dark colour from head to foot, with a helmet. **Own clothes**: no helmet,
-  top and trousers of two different colours, nothing matching the next man.
+- **Uniform**: one dark paint from head to foot, a hard helmet, a visor of glass that does not glow. **Own
+  clothes**: a top and trousers of two different colours, paler than a uniform, cloth over head and face, no
+  glass **[assumed: cloth in place of "no helmet", see below]**.
 - **Entry card**: what a player sees when going into a match that has sides.
 
 ## The four crews
 
-Names **[assumed]**. The range target stays as it is. The Watch's second crew has three candidates: all are
-drawn for the sheet, the owner picks one there, and the others are dropped before the quiz (D-209, D-211).
-The first draft's respirator is gone: the owner found it odd. The favourite so far is the third, today's
-Clearance Divers without the air tanks. As it stands it breaks "No soldier is a signal" below (its teal has a
-saturation of 0.85, its face plate glows), so it is drawn twice, as it is and inside that rule, and the owner
-chooses on the sheet which of the two it is to be.
+Names **[assumed]**. The range target stays as it is. The Watch's second crew is today's Clearance Divers
+without the air tanks and with its teal toned down: the owner picked it on the sheet over two crews in black
+and over its own bright teal (D-209 to D-212).
 
-| Faction | Crew | Head | Chest | Paint |
+| Faction | Crew | Head | Hung on him | Paint |
 | --- | --- | --- | --- | --- |
-| Watch | Boarding Team, the American way | rails and a headset on the helmet | plate carrier, pouches | one dark grey-green |
-| Watch | *(candidate)* Night Section, the British way | goggles pushed up on the helmet, face covered | black vest, rope | all black |
-| Watch | *(candidate)* Quay Patrol, armed police | a clear visor tipped up on the helmet, face covered | vest with a plain grey panel, no word | all black |
-| Watch | *(candidate, the favourite so far)* today's Clearance Divers without the air tanks | a teal face plate, teal bars on the helmet | nothing added | graphite, teal flashes |
-| Freight | Hill Men | head wrapped in a scarf | chest rig over a jacket | olive top, tan trousers |
-| Freight | Runners, a cartel's gunmen | cap or bare head, a neck scarf | a vest over a shirt | shirt and jeans of their own |
+| Watch | Boarding Team | brown glass, a headset on the helmet | nothing more | dark grey-green from head to foot |
+| Watch | Clearance Divers | dark teal glass | nothing | graphite, quiet teal flashes |
+| Freight | Hill Men | head and face wrapped in a sand scarf | a scarf round the neck, a bedroll | an olive jacket under a khaki rig, tan trousers, brown boots |
+| Freight | Runners, a cartel's gunmen | a pale hood, a dark cloth over the face | nothing | a pale top under a dark vest, washed jeans, brown boots |
 
-Head and chest are modelled and hung on the one body (`client/src/crewkit.js`); the rest is its one texture
-repainted, by part of the body where a top must differ from the trousers. No law crew wears tan or olive
-**[assumed]**: the owner's "delta force" look is kept in its cut, not in its colours.
+A crew is the body's one texture repainted (`client/src/crewkit.js`), by part of the body where a top must
+differ from the trousers: head, torso, waist, arms, hands, hips, legs, feet. Little is hung on it: on the
+sheet, paint is what looked right. No law crew wears tan or olive **[assumed]**.
 
-The body's head is a helmet already, 0.20 m across and 0.23 m from front to back. A law crew keeps it and is
-told by what sits on it: a shell hung over it has to be larger than it everywhere and reads as a ball on the
-body, which the owner threw out on the first draft (D-210). For the others this is open: a scarf wrapped close
-can pass, a cap or a bare head needs the head taken off and another put in its place (bead irontide-biw.11).
+Nothing is hung over the head. The body's head is a helmet already, 0.20 m across and 0.23 m from front to
+back, and a shell over it reads as a ball on the body, which the owner threw out (D-210). So none of the
+others has a bare head or a cap: the head is that shape painted as a wrapped scarf or a hood, its steel
+painted too **[assumed]**. A bare head needs a head modelled in the helmet's place; that is a new decision.
 
 ## What is built
 
-1. **Four crews in place of the eight** (`shared/crews.js`), as in the table, with the candidate the owner picked.
+1. **Four crews in place of the eight** (`shared/crews.js`), as in the table.
 2. **No soldier is a signal.** No colour on a soldier or his kit is stronger than a saturation of 0.45 or
    brighter than 0.8 (today's lime has 0.77, the orange 0.88, the white plate is 0.91 bright). No visor glows.
    The one exception is a flag on its carrier's back: a carrier is meant to be seen.
@@ -70,9 +66,9 @@ can pass, a cap or a bare head needs the head taken off and another put in its p
 
 ## Stages
 
-1. **The sheet and the quiz.** Six soldiers on the bench: the three settled crews and the three candidates. The
-   owner picks the Watch's second crew, then calls the quiz on the four. Nothing changes in a match that is
-   merged. A crew that fails is drawn again before anything else is built.
+1. **The sheet and the quiz.** The four crews on the bench, as hidden drafts beside today's eight (drawn:
+   branch `factions-sheet`). The owner judges the sheet, then calls the quiz on the four. Nothing changes in a
+   match that is merged. A crew that fails is drawn again before anything else is built.
 2. **In the match.** Points 2 to 8, on the preview.
 3. **Played on the beta**, friendly fire off, for a week. The shot report counts the rounds a player fires that
    pass through a teammate, with level and distance. That number is where friendly fire starts from; this
@@ -80,11 +76,11 @@ can pass, a cap or a bare head needs the head taken off and another put in its p
 
 ## Acceptance
 
-1. **Sheet.** `node scripts/crew-sheet.mjs` shows the crews front, back and at 40 m: six until the owner has
-   picked, four after, and no dropped candidate is in any file. `shared/crews.js` holds none of the eight old
-   ids. A script reads every colour of a crew and its kit: none over 0.45 saturation or 0.8 brightness; every
-   law crew one colour head to foot and with a helmet; both of the others with top and trousers apart and
-   without one.
+1. **Sheet.** `node scripts/crew-sheet.mjs` shows the four crews front, back and at 15 and 40 m, and no
+   dropped candidate is in any file. Once they are in the match, `shared/crews.js` holds none of the eight old
+   ids. `node scripts/crew-check.mjs` reads every colour of a crew and its kit and fails on one over 0.45
+   saturation or 0.8 brightness, on a law crew that is not one dark paint with a visor of glass, and on one of
+   the others whose top and trousers are not apart or whose head and face are not cloth.
 2. **Quiz.** A page shows 48 single soldiers, one at a time for one second each, then asks: Watch or Freight?
    They are cut from the game as a player sees them at 1600 × 900: every crew at 10, 30 and 60 m, standing and
    crouched, spread over the light of all six levels, in an order fixed by a seed. **48 of 48 passes.** A wrong
