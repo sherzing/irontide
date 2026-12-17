@@ -26,7 +26,8 @@ A match of rounds evens the sides before a round and tells a moved player "You a
 1. **The side area** stands on the opening screen beside the buttons, seen without opening anything. It reads
    "You are with the Watch", shows the player's own soldier for that faction, turning slowly, and smaller
    beside him the faction's other crew under "also your side". Each has his crew's name under him. A click on
-   a soldier opens the Crew drawer; **Change** opens the question.
+   a soldier opens the Crew drawer; **Change**, in the area's top line, opens the question. The area is as
+   wide as its two soldiers: no part of it is kept for a button alone (D-216).
    - Answer kept: the same, with "kept" beside the name.
    - Answer *deal me a side*: "Your side is dealt when you join", with the player's two soldiers, one for each
      faction, each under his faction's name.
