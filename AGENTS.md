@@ -423,9 +423,13 @@ needs neither a browser nor the assets goes into the workflow too.
   `Game.onFlag`). A level takes part by naming two stands (`flags`); without them a `ctf` room plays team deathmatch.
   `node scripts/sim-test.mjs` plays the rules through and a bot match on every level; a change to the bots' orders is
   judged by the takes and captures it prints, because bots that stop to fight never reach a flag.
-- **Crews** (`shared/crews.js`) are looks only: the body texture repainted and kit hung on bones
-  (`client/src/crewkit.js`). `node scripts/crew-sheet.mjs out.jpg` shows them all, front and back. BLUE's crews
-  stay cold-coloured and RED's warm: that is how a team is told apart.
+- **Crews** (`shared/crews.js`) are looks only: the body texture repainted, by part of the body where a top must
+  differ from the trousers, kit hung on bones (`client/src/crewkit.js`), and for a crew without a helmet a head of
+  its own (`client/src/crewhead.js`). A side is told by dress alone: the Watch (team 1) wears one dark paint, the
+  helmet and glass that does not glow; the Freight (team 2) a top and trousers of two colours and no helmet; nothing
+  on a soldier is bright. `node scripts/crew-check.mjs` holds every crew to that and exits 1 when one breaks it.
+  `node scripts/crew-sheet.mjs out.jpg` shows them all, front and back (`bg=#8d9399` for the dark ones,
+  `view=close`, `turn=1.5708` for the profile).
 - **Room list.** The menu lists the server's open rooms from `GET /status` (`client/src/rooms.js`); what a room
   says of its match comes from `GameSim.status()`. Judge a change with a server running:
   `node scripts/ui-shot.mjs out http://localhost:<port> rooms` puts players into two rooms, saves the menu and

@@ -8,7 +8,7 @@ import { canvasTex } from './materials.js';
 import { G, blankTexture } from './globals.js';
 import { Ragdoll, SHOVE, LIFT } from './ragdoll.js';
 import { raySphere, rayCapsule, CROUCH_SCALE, LEAN, leanOf, SLIDE, SLIDING } from '../../shared/collision.js';
-import { CREWS } from '../../shared/crews.js';
+import { CREWS, crewsOf } from '../../shared/crews.js';
 import { repaint, partMask, headless, kitFor, hang } from './crewkit.js';
 
 const TEAM_CSS = ['#e8e2d0', '#7fb8ff', '#ff8a70'];
@@ -25,6 +25,7 @@ const HIT = [
   ['LeftUpLeg', 'LeftLeg', 0.115, 'legs'], ['LeftLeg', 'LeftFoot', 0.09, 'legs'], ['LeftFoot', 'LeftToeBase', 0.075, 'legs'],
   ['RightUpLeg', 'RightLeg', 0.115, 'legs'], ['RightLeg', 'RightFoot', 0.09, 'legs'], ['RightFoot', 'RightToeBase', 0.075, 'legs'],
 ];
+const HEAD_FAR = 6;      // a head of a crew's own is drawn in its plain form (crewhead.js) from where it is under 18 pixels high on a screen of 900: this many metres times the tangent of half the view's angle
 const HEAD = [0, 10, 1.5], HEAD_R = 0.125;      // the head's middle in the Head bone's own frame (centimetres), and its radius in metres
 const _head = new THREE.Vector3();
 /**
@@ -245,7 +246,7 @@ class Body {
     const look = this.owner.look(crew, team);
     for (const m of this.skin) { m.material = look.body; m.geometry = look.geo; }
     for (const m of this.visors) m.material = look.visor;
-    if (this.crew !== look.id) { for (const k of this.kit) k.removeFromParent(); this.kit = look.kit.map(([bone, geo]) => hang(this.bones[bone], geo)); this.crew = look.id; }
+    if (this.crew !== look.id) { for (const k of this.kit) k.removeFromParent(); this.kit = look.kit.map(([bone, geo, far]) => hang(this.bones[bone], geo, far)); this.crew = look.id; this.plain = false; }
     for (const m of this.meshes) m.boundingSphere.radius = this.owner.reach;
     for (const [b, p, q] of this.pose0) { b.position.copy(p); b.quaternion.copy(q); }
     this.root.add(this.gun); this.gun.scale.setScalar(1); this.hold();      // the rifle is placed in the soldier's own frame, and his hands on it (HOLD)
@@ -254,6 +255,8 @@ class Body {
     this.root.scale.set(1, 1, 1); this.loose.position.y = 0; this.root.visible = this.loose.visible = false;
     this.owner.engine.scene.add(this.root, this.loose);
   }
+  /** A head of the crew's own has a second form in few triangles (crewhead.js): on, that one is drawn. */
+  far(on) { if (this.plain === on) return; this.plain = on; for (const k of this.kit) if (k.lod) { k.lod[0].visible = !on; k.lod[1].visible = on; } }
   /** Put away until the next soldier needs one. */
   stow() { this.root.removeFromParent(); this.loose.removeFromParent(); }
   /** Killed where it stands. hit: { vx, vz, dir, power, head } as Ragdoll.start takes them. */
@@ -426,7 +429,7 @@ export class Characters {
   }
   /** A crew's materials and kit, made the first time someone wears it. An id this build does not know gets the side's first crew. */
   look(id, team) {
-    if (!CREWS[id]) id = team === 2 ? 'wreckers' : 'watch';
+    if (!CREWS[id]) id = crewsOf(team === 2 ? 2 : 1)[0];
     let L = this.looks.get(id);
     if (L) return L;
     const crew = CREWS[id], src = this.bodyMat.map;
@@ -436,7 +439,6 @@ export class Characters {
     map.flipY = src.flipY; map.colorSpace = src.colorSpace; map.wrapS = src.wrapS; map.wrapT = src.wrapT; map.channel = src.channel; map.anisotropy = 4;
     const body = this.bodyMat.clone(); body.name = 'VanguardBodyMat'; body.map = map;
     const visor = this.visorMat.clone(); visor.map = null; visor.visible = !crew.head; visor.color.set(crew.visor || '#000').multiplyScalar(0.55); visor.emissive.set(crew.visor || '#000'); visor.emissiveIntensity = 0.35; visor.roughness = 0.25; visor.metalness = 0.6;
-    if (crew.face === 'cloth') { visor.color.set(crew.visor); visor.emissiveIntensity = 0; visor.roughness = 0.95; visor.metalness = 0; }      // a covered face where the others have glass
     if (crew.face === 'glass') visor.emissiveIntensity = 0;      // glass that does not glow
     this.looks.set(id, L = { id, body, visor, kit: kitFor(crew), geo: crew.head ? this.bare : this.bodyMesh.geometry });
     return L;
@@ -456,6 +458,7 @@ export class Characters {
     return {
       show: (crew) => { body.wear(CREWS[crew]?.side, crew); scene.add(body.root); body.root.visible = true; },
       face: (a) => { turn = a; },
+      far: (on) => body.far(on),      // the head's plain form, to judge it on the sheet
       aim: (y = 0.93, d = 5) => { cam.position.set(0, y + d * 0.024, d); cam.lookAt(0, y, 0); },      // the height looked at and the distance: the sheet's close view of head and chest
       frame: (dt, spin = 0.6) => {
         if (canvas.clientWidth && (canvas.clientWidth !== w || canvas.clientHeight !== h)) { w = canvas.clientWidth; h = canvas.clientHeight; r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
@@ -480,9 +483,11 @@ export class Characters {
     const cam = this.engine.camera, frame = this.frame = (this.frame || 0) + 1;
     _view.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _frustum.setFromProjectionMatrix(_view);
     const coarse = (p) => { _sphere.center.set(p.x, p.y + 0.9, p.z); return !_frustum.intersectsSphere(_sphere) || p.distanceToSquared(cam.position) > 60 * 60; };
-    for (const c of this.map.values()) c.update(dt, rt, myTeam !== 0 && c.info.team === myTeam, coarse(c.pos), (frame + c.id) % 3 === 0);
+    const lens = Math.tan(cam.fov * Math.PI / 360), far = (p) => p.distanceToSquared(cam.position) * lens * lens > HEAD_FAR * HEAD_FAR;
+    for (const c of this.map.values()) { c.body.far(far(c.pos)); c.update(dt, rt, myTeam !== 0 && c.info.team === myTeam, coarse(c.pos), (frame + c.id) % 3 === 0); }
     for (let i = this.lying.length - 1; i >= 0; i--) {
       const b = this.lying[i];
+      b.far(far(b.root.position));
       if (b.fall(dt, coarse(b.root.position), (frame + i) % 3 === 0)) { this.store(b); this.lying.splice(i, 1); }
     }
   }

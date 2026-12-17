@@ -41,11 +41,14 @@ function faceAt(t, x) {
  * A head as the parts of one kit geometry for the Head bone. head: { skin, hair, beard: 'full' | 'stubble' (with a
  * moustache), cap: the colour of a flat wool cap, glasses: the colour of a pair of dark glasses }.
  */
-export function bareHead(head) {
+/** far: the same head in a tenth of the triangles, for a soldier too far off to show the difference (Characters.update). */
+export function bareHead(head, far = false) {
   const skin = new THREE.Color(head.skin), hair = new THREE.Color(head.hair), lip = skin.clone().lerp(new THREE.Color('#7a3f3a'), 0.35), dark = new THREE.Color('#2a1d18');
   // rings closer together over the face, corners closer together at the front
-  const ts = []; for (let t = -0.03; t < 0.099; t += 0.026) ts.push(t); for (let t = 0.1; t < 0.899; t += 0.0125) ts.push(t); for (let i = 0; i <= 5; i++) ts.push(0.9 + 0.02 * i);
-  const M = 80, pos = [], col = [], idx = [], c = new THREE.Color(), out = new THREE.Vector3();
+  const ts = [];
+  if (far) { ts.push(-0.03, 0.035); for (let t = 0.1; t < 0.899; t += 0.04) ts.push(t); ts.push(0.9, 0.95, 1); }
+  else { for (let t = -0.03; t < 0.099; t += 0.026) ts.push(t); for (let t = 0.1; t < 0.899; t += 0.0125) ts.push(t); for (let i = 0; i <= 5; i++) ts.push(0.9 + 0.02 * i); }
+  const M = far ? 28 : 80, pos = [], col = [], idx = [], c = new THREE.Color(), out = new THREE.Vector3();
   for (const t of ts) for (let j = 0; j < M; j++) {
     const s = -Math.PI + 2 * Math.PI * j / M, [x, y, z] = surface(Math.min(t, 1), s - 0.42 * Math.sin(s)), ax = Math.abs(x), a = Math.abs(Math.atan2(x, z)) * 180 / Math.PI;
     const hl = line(HAIRLINE, a), hw = smooth(hl - 0.07, hl + 0.04, t), bl = line(BEARDLINE, a);
@@ -64,8 +67,8 @@ export function bareHead(head) {
   skull.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); skull.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); skull.setIndex(idx); skull.computeVertexNormals();
   skull = skull.toNonIndexed();
   const flesh = '#' + skin.clone().multiplyScalar(0.92).getHexString(), w = ring(0.45)[0], eyeY = up(0.517), parts = [skull];
-  const blob = (x, y, z) => new THREE.SphereGeometry(1, 10, 8).scale(x, y, z), box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-  parts.push(part(new THREE.CylinderGeometry(0.052, 0.06, 0.2, 14), flesh, 0, Y0 - 0.05, ZC - 0.024, 0.14));      // the neck, down into the collar
+  const blob = (x, y, z) => new THREE.SphereGeometry(1, far ? 6 : 10, far ? 4 : 8).scale(x, y, z), box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+  parts.push(part(new THREE.CylinderGeometry(0.052, 0.06, 0.2, far ? 8 : 14), flesh, 0, Y0 - 0.05, ZC - 0.024, 0.14));      // the neck, down into the collar
   for (const s of [1, -1]) {
     parts.push(part(blob(0.009, 0.03, 0.017), flesh, s * (w + 0.002), up(0.45), ZC - 0.006, 0, -s * 0.5));      // an ear, standing off at the back
     parts.push(part(box(0.034, 0.005, 0.007), head.hair, s * 0.032, up(0.582), faceAt(0.582, 0.032) + 0.001, 0, s * 0.25, s * 0.07));      // a brow, lower towards the nose
@@ -73,7 +76,7 @@ export function bareHead(head) {
     else parts.push(part(box(0.05, 0.035, 0.006), head.glasses, s * 0.034, eyeY - 0.004, faceAt(0.517, 0.034) + 0.013, 0.1, s * 0.18), part(box(0.004, 0.006, 0.092), head.glasses, s * 0.069, eyeY + 0.004, ZC + 0.045, 0, -s * 0.2));      // a lens and its arm to the ear
   }
   if (head.glasses) parts.push(part(box(0.022, 0.006, 0.005), head.glasses, 0, eyeY + 0.006, faceAt(0.52, 0) + 0.008));
-  if (head.cap) parts.push(part(new THREE.CylinderGeometry(0.086, 0.09, 0.04, 20), head.cap, 0, up(0.94), ZC + 0.004, -0.06),      // a flat wool cap: its crown, and the rim it is rolled up into
-    part(new THREE.TorusGeometry(0.083, 0.016, 8, 20), '#' + new THREE.Color(head.cap).multiplyScalar(0.8).getHexString(), 0, up(0.845), ZC + 0.004, Math.PI / 2 - 0.06));
+  if (head.cap) parts.push(part(new THREE.CylinderGeometry(0.086, 0.09, 0.04, far ? 12 : 20), head.cap, 0, up(0.94), ZC + 0.004, -0.06),      // a flat wool cap: its crown, and the rim it is rolled up into
+    part(new THREE.TorusGeometry(0.083, 0.016, far ? 5 : 8, far ? 12 : 20), '#' + new THREE.Color(head.cap).multiplyScalar(0.8).getHexString(), 0, up(0.845), ZC + 0.004, Math.PI / 2 - 0.06));
   return parts;
 }

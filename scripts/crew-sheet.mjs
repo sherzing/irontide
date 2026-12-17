@@ -4,6 +4,7 @@
 //     crew ...     the ones named (a hidden one too); without, all that can be chosen
 //     view=close   head and chest from near, front and back, in place of the whole soldier
 //     bg=#8d9399   what he stands in front of: a dark crew needs a pale ground
+//     far=1        a head of the crew's own in its plain form, as a soldier far off wears it
 //     turn=1.57    how far he is turned from the viewer in the upper row, radians (the lower row is its mirror from behind)
 // Needs the dev server: npx vite --port 5177 (BASE overrides the address).
 import { launch } from './browser.mjs';
@@ -13,7 +14,7 @@ const opt = Object.fromEntries(rest.filter((a) => a.includes('=')).map((a) => a.
 const { browser, page, errors } = await launch();
 await page.goto(`${process.env.BASE || 'http://127.0.0.1:5177'}/?q=low`);
 await page.waitForFunction(() => window.__irontide?.chars.looks);
-const img = await page.evaluate(async ({ only, close, bg, turn }) => {
+const img = await page.evaluate(async ({ only, close, bg, turn, plain }) => {
   const { chars } = window.__irontide;
   const crews = window.__irontide.crews, ids = only.length ? only : Object.keys(crews).filter((id) => !crews[id].hidden);
   const cw = Math.min(420, Math.floor(1600 / ids.length)), ch = Math.round(cw * 1.7), far = close ? 0 : 110;
@@ -24,7 +25,7 @@ const img = await page.evaluate(async ({ only, close, bg, turn }) => {
   const pale = parseInt(bg.slice(1, 3), 16) + parseInt(bg.slice(3, 5), 16) + parseInt(bg.slice(5, 7), 16) > 330;      // the ground's lightness decides the colour of the labels
   const small = (m) => (900 / (2 * m * Math.tan(55 * Math.PI / 360))) / (ch / (2 * 5 * Math.tan(12 * Math.PI / 180)));
   ids.forEach((id, i) => {
-    p.show(id);
+    p.show(id); p.far(plain);
     for (const [row, a] of [[0, turn], [1, Math.PI - turn]]) {
       if (close) p.aim(1.42, 2.1); else p.aim();
       p.face(a); p.frame(row ? 0 : 0.3, 0); g.drawImage(c, i * cw, 26 + row * ch, cw, ch);
@@ -33,7 +34,7 @@ const img = await page.evaluate(async ({ only, close, bg, turn }) => {
     g.fillStyle = crews[id].side === 1 ? '#8fc4ff' : crews[id].side === 2 ? '#ff9a80' : '#ddd'; g.font = '600 15px system-ui'; g.textAlign = 'center'; g.fillText(crews[id].name, i * cw + cw / 2, 18);
   });
   return sheet.toDataURL('image/jpeg', 0.9);
-}, { only, close: opt.view === 'close', bg: opt.bg || '#20262c', turn: opt.turn ? +opt.turn : opt.view === 'close' ? 0.55 : 0.4 });
+}, { only, plain: opt.far === '1', close: opt.view === 'close', bg: opt.bg || '#20262c', turn: opt.turn ? +opt.turn : opt.view === 'close' ? 0.55 : 0.4 });
 writeFileSync(out, Buffer.from(img.split(',')[1], 'base64'));
 console.log('errors:', errors.length, errors.slice(0, 3).join(' | '));
 await browser.close();

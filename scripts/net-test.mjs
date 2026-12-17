@@ -6,6 +6,7 @@ import { LEVELS } from '../shared/levels/index.js';
 import { levelColliders, levelHazards } from '../shared/props.js';
 import { GOODS } from '../shared/goods.js';
 import { blastAt } from '../shared/blast.js';
+import { crewsOf } from '../shared/crews.js';
 const base = process.argv[2] || 'ws://localhost:8090';
 const connect = (name, room = 'test', mode = 'tdm', fill = 6, more = '') => new Promise((res, rej) => {
   const ws = new WebSocket(`${base}/ws?name=${name}&room=${room}&mode=${mode}&fill=${fill}${more}`), c = { ws, name, msgs: {}, hi: null, snap: null, closed: null, flag: [], sab: [], goods: [], dmg: [], spawns: 0 };
@@ -31,6 +32,13 @@ const status = await (await fetch(base.replace('ws', 'http') + '/status')).json(
   const seen = d.flag.map((m) => `${m.ev} ${m.f} by ${m.by === c.hi.id ? 'Carol' : m.by}`).join(', '), st = (await (await fetch(base.replace('ws', 'http') + '/status')).json()).find((r) => r.room === 'flagtest');
   console.log('flag room:', c.hi.mode, '| both flags in hi:', c.hi.flags.length === 2, '| dave is told:', seen, '| score', JSON.stringify(st?.score), '| capture counted:', seen === 'take 2 by Carol, cap 2 by Carol' && st?.score?.join() === '1,0' && d.flag[1].ts[1] === 1);
   c.ws.close(); d.ws.close();
+}
+// a crew this build does not know (a player of another build, or one stored with a crew that is gone): they are dealt one
+// of their side's, and every soldier of the room wears a crew of their own side
+{
+  const c = await connect('Erin', 'crewtest', 'tdm', 6, '&look=divers,wreckers,nobody'), me = c.hi.ents.find((e) => e.id === c.hi.id);
+  console.log('a crew the server does not know:', me.crew, 'on side', me.team, '| one of their side\'s:', crewsOf(me.team).includes(me.crew), '| every soldier wears a crew of their side:', c.hi.ents.length === 6 && c.hi.ents.every((e) => crewsOf(e.team).includes(e.crew)));
+  c.ws.close();
 }
 // Sabotage: the attacker sets the charge and the defender is told and sees the fuse; the defender disarms it and the round
 // is theirs; a third player who joins during the round is not in it, and is in the next

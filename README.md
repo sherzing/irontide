@@ -76,9 +76,10 @@ whoever shot, but nobody behind something solid. A hazard beside it follows. It 
 after 90 s, once nobody is within 12 m. A red barrel with the yellow warning mark is a fuel drum; the blue barrels
 are plain cover. Bots do not aim at hazards, and their bullets count.
 
-Eight crews decide what a soldier wears, four for each side: Harbour Watch, Cutter Crew, Clearance Divers and Bar Pilots on
-BLUE; Wreckers, Night Shift, Dead Freight and Low Tide Runners on RED. A player picks one for each side under **Crew** in
-the menu; bots are dealt crews of their side. A crew is looks only (`shared/crews.js`).
+Four crews decide what a soldier wears, two for each faction. The Watch is the law and wears uniform and a helmet:
+Boarding Team and Clearance Divers. The Freight wears its own clothes and no helmet: Hill Men and Runners. A side is
+told by that dress alone. A player picks one crew for each faction under **Crew** in the menu; bots are dealt crews of
+their side. A crew is looks only (`shared/crews.js`).
 
 ## Run
 

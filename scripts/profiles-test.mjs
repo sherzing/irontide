@@ -6,7 +6,7 @@
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { launch } from './browser.mjs';
-import { crewsOf } from '../shared/crews.js';
+import { CREWS, CREW_IDS, crewsOf } from '../shared/crews.js';
 
 const port = +(process.argv[2] || 5182), base = `http://localhost:${port}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -283,6 +283,23 @@ try {
       await p.close();
     }
     void p1; }
+
+  // ------------------------------------------------------------ a crew that is gone (docs/sdlc/factions/spec.md, Acceptance 8)
+  say('A crew that is gone');
+  { const e = JSON.parse(moved['irontide.p.p1']);
+    await put({ ...moved, 'irontide.p.p1': JSON.stringify({ ...e, look: { b: 'divers', r: 'wreckers', d: 'r' } }) }); errors.length = 0;
+    const p = await tab('/');
+    const got = await p.evaluate(() => { const w = window.__irontide, s = w.settings; return { b: s.look.b, r: s.look.r, d: s.look.d, said: document.querySelector('#menuMsg').textContent, drawn: [w.chars.look('divers', 1).id, w.chars.look('wreckers', 2).id, w.chars.look('nobody', 0).id] }; });
+    need(got.b === crewsOf(1)[0] && got.r === crewsOf(2)[0] && got.d === 'r' && got.said === '', `a player stored with two crews this build no longer has wears each faction's first and is told nothing, found ${JSON.stringify(got)}`);
+    need(same(got.drawn, [crewsOf(1)[0], crewsOf(2)[0], crewsOf(1)[0]]), `a soldier whose crew this build does not know is drawn in his side's first, found ${got.drawn}`);
+    await p.click('[data-drawer="crew"]'); await p.waitForTimeout(600);
+    need(await p.evaluate(() => document.querySelector('#crewName').textContent) === CREWS[crewsOf(2)[0]].name, 'the Crew drawer opens on the crew they now wear');
+    await p.evaluate(() => window.__irontide.playLocal({ mode: 'tdm', level: 'drydock', fill: 8, skill: 'easy' }));
+    await p.waitForFunction(() => { const g = window.__irontide.game; return g.active && g.me?.alive; });
+    const worn = await p.evaluate(() => [...window.__irontide.game.roster.values()].map((r) => [r.team, r.crew]));
+    need(worn.length === 8 && worn.every(([team, crew]) => crewsOf(team).includes(crew)) && CREW_IDS.length === 4, `a team match deals the four crews and each to its own side, found ${JSON.stringify(worn)}`);
+    await p.evaluate(() => window.__irontide.toMenu()); await p.waitForTimeout(400);
+    await p.close(); clean(); }
 
   // ------------------------------------------------------------ no store
   say('No store');

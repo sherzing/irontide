@@ -85,7 +85,7 @@ the record in `irontide.coach`) becomes the first player on the first load.
 | Field of view (`fov`) | 60–100 | 78 |
 | Volume (`volume`) | 0–100 | 80 |
 | Controls (`keys`), in the menu's Controls drawer | every action of a match on up to two keys or mouse buttons (left, right, wheel click and the two side buttons); only the actions the player changed are stored; "Restore defaults" removes them | the table `ACTIONS` in `client/src/binds.js`: W A S D, left Shift, Space, left Ctrl or C, Q and E, the mouse buttons, R, 1–5, F, Tab, Enter |
-| Crew (`look`), in the menu's Crew drawer | one crew for BLUE (`b`), one for RED (`r`), and which of the two is worn in a deathmatch (`d`) | Harbour Watch, Wreckers, the BLUE one |
+| Crew (`look`), in the menu's Crew drawer | one crew for the Watch (`b`), one for the Freight (`r`), and which of the two is worn in a deathmatch (`d`) | Boarding Team, Hill Men, the Watch's one |
 | Quick match (`q`) | game type, level, bots 1–63, bot skill, dangerous goods (`goods`: `off`, `on`), One life for team deathmatch (`onelife`: `off`, `on`) and its round's time (`lifeRound`: 180, 240, 300 or 360) | deathmatch, 9 bots, Regular, without dangerous goods, without One life, 3:00 |
 | Campaign (`c`) | difficulty | Regular |
 | Multiplayer (`m`) | server, room, mode, level, fill 0–64, dangerous goods for a new room (`goods`: `off`, `on`), One life for a new room of team deathmatch (`onelife`, `lifeRound`, as above) | this host, `public`, team deathmatch, Drydock, 12, without dangerous goods, without One life |
@@ -148,7 +148,7 @@ restart the server.
 | What the server logs as odd for a player, how often it looks, and how many messages a second a client may send | `ODD`, `LOOK` and `FLOOD` in `server/index.js` |
 | What a player's client reports to the server and how often; what counts as a slow frame or a late snapshot | `EVERY`, `SLOW` and `DRY` in `client/src/health.js` |
 | How many sounds play at once, and from what distance a shot loses its crack and its action | `VOICES` and `NEAR` in `client/src/audio.js` |
-| Crews: names, sides, colours, kit | `CREWS` in `shared/crews.js`; the shape of each kit item in `KIT` in `client/src/crewkit.js` |
+| Crews: names, factions, colours, kit, heads | `CREWS` and `FACTION` in `shared/crews.js`; the shape of each kit item in `KIT` in `client/src/crewkit.js`; a head without a helmet in `client/src/crewhead.js` |
 | The training course: steps, what the range officer says, where the targets stand | `campaign` and `TARGETS` in `shared/levels/range.js` |
 | Which weapons exist and their number keys | `WEAPON_ORDER` in `shared/weapons.js`. A weapon in `WEAPONS` that is not in the order is put aside: no player or bot gets it (the submachine gun, since the machine gun took its place) |
 | What a crouch leaves of one weapon's spread and kick, where it differs from the rest (the machine gun: a crouch stands in for its bipod); how much later a bot brings a heavy weapon onto a target | `crouch` and `slow` in a weapon's entry |

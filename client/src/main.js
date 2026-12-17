@@ -27,7 +27,7 @@ import { setupPlayers } from './profileui.js';
 import { coachStore } from './coach.js';
 import { LoadCost, costLine } from './loadcost.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../../shared/levels/index.js';
-import { CREWS, crewsOf } from '../../shared/crews.js';
+import { CREWS, FACTION, crewsOf } from '../../shared/crews.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
 import { WEAPON_ORDER } from '../../shared/weapons.js';
 
@@ -48,7 +48,7 @@ if (params.get('perf')) settings.perf = params.get('perf') === '0' ? 'off' : 'on
 if (params.get('full')) settings.full = params.get('full') === '0' ? 'off' : 'on';
 if (params.get('trace')) settings.trace = params.get('trace') === '0' ? 'off' : 'on';
 if (LEVELS[params.get('level')] && !LEVELS[params.get('level')].training) settings.q.level = settings.m.level = params.get('level');
-/** The player's crew choices as the sim takes them when they join: "blue,red,deathmatch". */
+/** The player's crew choices as the sim takes them when they join: the Watch's, the Freight's, a deathmatch's. */
 const lookString = () => [settings.look.b, settings.look.r, settings.look[settings.look.d === 'r' ? 'r' : 'b']].join(',');
 // The controls (binds.js): settings.keys holds only the actions the player changed, and what cannot be read in it gives defaults.
 const binds = new Binds(settings.keys);
@@ -239,7 +239,7 @@ const menuMsg = (text, info = false) => { const el = $('#menuMsg'); el.textConte
 let crewView = null, crewShown = null;
 function showCrew(id) {
   crewShown = id; crewView ||= chars.preview($('#crewCanvas')); crewView.show(id);
-  const c = CREWS[id]; $('#crewName').textContent = c.name; $('#crewSide').textContent = c.side === 1 ? 'BLUE side' : 'RED side'; $('#crewBlurb').textContent = c.blurb;
+  const c = CREWS[id]; $('#crewName').textContent = c.name; $('#crewSide').textContent = `The ${FACTION[c.side]}`; $('#crewBlurb').textContent = c.blurb;
 }
 // The Controls panel (bindui.js), and the places of the menu that name a key.
 const kbd = (a) => `<kbd>${(binds.first(a) ? binds.name(a, true) : '–').replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`)}</kbd>`;
