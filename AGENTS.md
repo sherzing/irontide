@@ -252,6 +252,13 @@ needs neither a browser nor the assets goes into the workflow too.
   deathmatch with the setting `oneLife`: no jobs, and its bots take orders only in a round's last seconds. sim-test
   plays five matches of bots alone on each level with the fewest players it suits and prints who won and how many
   rounds the clock ended. On screen: `node scripts/ui-shot.mjs out http://localhost:<port> onelife` (`LEVEL=<id>`).
+- **Friendly fire** is a match option, `opts.ff`, off unless a match is opened with it. Two questions, two rules:
+  who is an enemy (`GameSim.hostile`: what bots hunt, spawns keep away from, alarms sound for) and who a round can
+  hit (`canHit` in `shared/friendly.js`: with the option, anyone but the shooter). Only the places that let a round
+  land ask the second: `Game.tryFire` in the browser, `judge`, `botFire`, and a blast when it says whose it was.
+  The rule knows no mode. A teammate killed is told as `own` in the `dmg` and `kill` messages and costs a kill
+  (`GameSim.kill`). `node scripts/friendly.mjs` holds the rule, the score and that a match without the option is
+  what it was; sim-test runs it too.
 - **Dangerous goods** (`shared/goods.js`) is a match option, `opts.goods`, never a mission's. Which props are hazards
   is `hazard` in `PROP_DEFS` (`shared/props.js`); `levelHazards(level)` lists a level's, and a hazard's number in that
   list is how the sim and a client name it to each other. With the option the world is built from

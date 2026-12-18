@@ -20,7 +20,7 @@ node server/index.js --port 9000 --mode dm --fill 24 --skill hard
 
 `GET /status` returns the open rooms as JSON, one object each: `room` (its name), `mode`, `level`, `players` (the
 humans in it), `names` (their callsigns), `bots`, `max` (the cap), `recommended` (the level's suggested size) and
-`phase` (`play` or `end`), `goods` (`true` when it is played with dangerous goods) and `oneLife` (`true` for team deathmatch with One life). A match adds `left` (seconds), `score` (`[BLUE, RED]`: kills, or captures in capture the flag; the leader's kills in a
+`phase` (`play` or `end`), `goods` (`true` when it is played with dangerous goods), `oneLife` (`true` for team deathmatch with One life) and `ff` (`true` when it is played with friendly fire). A match adds `left` (seconds), `score` (`[BLUE, RED]`: kills, or captures in capture the flag; the leader's kills in a
 deathmatch) and `limit`; a Sabotage room, and one with One life, has no `left`, and adds `round` and the rounds won as `score`; a co-op room
 adds `stage` and `stages` instead. Any web page may read it: the menu on
 another host lists this server's rooms when a player names it under Server.
@@ -53,6 +53,7 @@ it asks (every 3 s, every 15 s while the server does not answer) is `EVERY` and 
 | `fill` | Fill to | Players that bots fill the room up to, 0–64 |
 | `level` | Level | Level id: `drydock`, `breakers`, `crosswind`, `ropewalk`, `highrise` or `topside`. A co-op room always plays Drydock, the level with the mission |
 | `goods` | Dangerous goods (the checkbox in the second If new row) | `1`: the room is played with dangerous goods, in any mode but co-op. Anything else, or nothing: without |
+| `ff` | Friendly fire | `1`: in the room a round can hit a soldier of the shooter's own side, in any mode with sides or co-op; a deathmatch ignores it. Anything else, or nothing: without. The first player decides, as with the level and the mode |
 
 ## 3. Player
 
@@ -144,6 +145,8 @@ restart the server.
 | What a player's shot can hit on a soldier | `HIT`, `HEAD` and `HEAD_R` in `client/src/characters.js` |
 | What a bot's shot can hit | `hitCharacter` in `shared/collision.js` |
 | Which shots the server refuses: rate, range, line of sight, and how far it trusts the client's own account | `humanFire` and `judge` in `shared/sim.js`; for a hit on a hazard, `Goods.claims` in `shared/goods.js` |
+| Who a round can hit: an enemy, or with friendly fire anyone but the shooter; who counts as one's own side | `canHit` and `ownSide` in `shared/friendly.js` (the match's option is `opts.ff`) |
+| What a teammate's death costs with friendly fire: a kill, and in team deathmatch a point, never under 0 | `kill` in `shared/sim.js` |
 | How many shots that arrive in one bunch the server accepts (a second's worth), and how fast it lets them out (twice the weapon's rate) | `credit` in `humanFire`, and `pace`, in `shared/sim.js` |
 | What the server logs as odd for a player, how often it looks, and how many messages a second a client may send | `ODD`, `LOOK` and `FLOOD` in `server/index.js` |
 | What a player's client reports to the server and how often; what counts as a slow frame or a late snapshot | `EVERY`, `SLOW` and `DRY` in `client/src/health.js` |
