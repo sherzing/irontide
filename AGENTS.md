@@ -516,6 +516,9 @@ needs neither a browser nor the assets goes into the workflow too.
   says of its match comes from `GameSim.status()`. Judge a change with a server running:
   `node scripts/ui-shot.mjs out http://localhost:<port> rooms` puts players into two rooms, saves the menu and
   joins one by a click. A server that may not be ours answers too: its text goes in as text, never as HTML.
+  A room's row is a grid, and Join is tied to its rows (`button.room .join` in `client/src/ui.css`): a new line in
+  the row is one column wide and moves Join's row with it, as `.aim` does. `rooms` fails when Join leaves a room's
+  last line.
 - **Training.** `shared/levels/range.js` is a level with `training: true` whose campaign is the course. Its
   `enemies` with `target` set are practice targets: they never shoot and get back up where they stood.
 - **Coach.** A menu mode for everyone: `client/src/coachui.js` (the menu mode, the report), `coach.js` (the

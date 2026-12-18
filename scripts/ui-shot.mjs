@@ -136,6 +136,20 @@ if (want('rooms')) {
     await page.goto(base + '/?q=medium'); await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
     await page.click('[data-opt="mode"] [data-v="multi"]'); await page.waitForSelector('button.room[data-room="ui-shot pier"]'); await frames(4);
     console.log('rooms listed:', JSON.stringify(await G(() => [...document.querySelectorAll('button.room')].map((b) => [...b.children].map((c) => c.textContent).filter(Boolean).join(' | ')))));
+    // A room's row: its lines stand close under one another, and Join ends at the right on the last of them
+    const rowFaults = await G(() => {
+      const u = Math.min(innerWidth / 1600, innerHeight / 900), out = [];
+      for (const b of document.querySelectorAll('button.room')) {
+        const box = (q) => { const x = b.querySelector(q)?.getBoundingClientRect(); return x && x.height ? x : null; };
+        const lines = ['.who', '.aim', '.goods', '.names', '.state'].map(box).filter(Boolean), join = box('.join'), last = lines[lines.length - 1];
+        const gap = Math.max(0, ...lines.slice(1).map((x, i) => x.top - lines[i].bottom));
+        if (gap > 8 * u) out.push(`${b.dataset.room}: ${Math.round(gap / u)} units of nothing between two of its lines`);
+        if (join && Math.abs(join.bottom - last.bottom) > 6 * u) out.push(`${b.dataset.room}: Join ends ${Math.round((last.bottom - join.bottom) / u)} units above its last line`);
+      }
+      return out;
+    });
+    console.log(rowFaults.length ? 'room rows FAILED: ' + rowFaults.join('; ') : 'room rows ok: the lines of each room stand close under one another and Join ends on the last');
+    if (rowFaults.length) process.exitCode = 1;
     console.log('on the Multiplayer button:', await G(() => document.querySelector('#playing').textContent), '| the button reads:', await G(() => document.querySelector('#goLabel').textContent));
     await shot('menu-rooms');
     await page.click('button.room[data-room="ui-shot pier"]'); await alive();
