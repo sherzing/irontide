@@ -68,6 +68,14 @@ with), to the side with more soldiers up, and with equal numbers it is drawn and
 30 seconds everyone still up shows on the compass, and bots go for the nearest. The first side to win six rounds wins;
 the sides swap bases after round 5, and after eleven rounds the side with more of them has the match.
 
+**Friendly fire** is an option of Team deathmatch and of Sabotage, off until it is ticked where the match is set up.
+With it a round stops at the first soldier it meets, of either side: a teammate in the line is hit as an enemy would
+be, and is cover for the enemy behind him. Who fired reads "Own side" under the sights and sees another hit mark; who
+was hit reads "Hit by your own side" and the name. A teammate killed takes a kill off the one who did it, and in Team
+deathmatch a point off their side; the list of kills marks it. Bots know the sides and hold their fire while one of
+their own stands in their line. On entering such a match "Friendly fire is on" stands under the sights for five
+seconds, and the scoreboard says so.
+
 **Dangerous goods** is an option of a match, off until it is ticked where the match is set up: with a quick match's
 options, or with what a new room is opened with. With it on, the gas cylinders, welding carts, fuel cans and red fuel
 drums of a level go off when shot. Two rounds of the carbine break one; it hisses for 0.7 s, a flame at its valve, and
@@ -100,6 +108,7 @@ Server options: `node server/index.js --port 8787 --mode tdm|dm|ctf|sab|campaign
 Other machines join by opening `http://<your-ip>:8787` (or entering `<your-ip>:8787` under Multiplayer → Server).
 The first player into a room decides its mode, level and bot fill, and whether it is played with dangerous goods and, in team deathmatch, with One life. The menu's Multiplayer options list the open rooms: level, mode
 ("Team deathmatch · One life" where it is on), who is in each, how far the match is, and a mark on a room with dangerous goods; a click on one joins it, as it is. The list is `GET /status`, read every 3 seconds.
+A room opened with friendly fire keeps it for everyone who joins, whatever their own tick says, and the list marks it.
 
 Installing a packaged release on another machine, with no build there: [INSTALL.md](INSTALL.md). `npm run package` makes the release.
 Hosting it for other people, with hardware requirements: [docs/server-setup.md](docs/server-setup.md).

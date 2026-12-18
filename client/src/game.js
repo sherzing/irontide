@@ -14,6 +14,7 @@ import { tickEvery } from './charge.js';
 import { Health } from './health.js';
 import { DEFAULTS } from './binds.js';
 import { upDown, arrow } from './updown.js';
+import { canHit, ffSaid } from '../../shared/friendly.js';
 
 const V = () => new THREE.Vector3();
 const _a = V(), _b = V(), _c = V(), _d = V(), _n = V();
@@ -151,6 +152,8 @@ export class Game {
         me.deadT = 0; me.rec = newRecoil(); me.fall = null;
         if (!this.obj) this.refill(); else for (const k of WEAPON_ORDER) { const a = me.ammo[k]; a.mag = WEAPONS[k].mag; a.res = Math.max(a.res, WEAPONS[k].mag * 2); }
         this.vm.setWeapon(me.weapon); this.hud.death(null); this.engine.hurt = 0;
+        // the first time they stand in a match with friendly fire: it is said under the sights, where a hit on their own side will be
+        if (this.ff && !this.ffTold) { this.ffTold = true; this.hud.ownSide('Friendly fire is on', '', 5); }
         break;
       }
       case 'fire': this.remoteFire(m); break;
@@ -159,8 +162,10 @@ export class Game {
         if (m.id === me.id) {
           me.hp = m.hp; this.engine.hurt = Math.min(1, this.engine.hurt + 0.35 + m.amt / 90); me.shake = Math.min(1, me.shake + m.amt / 50);
           this.hud.damageFrom(Math.atan2(-(m.from[0] - me.pos.x), -(m.from[2] - me.pos.z))); this.audio.ui('hurt');
+          if (m.own) this.hud.ownSide('Hit by your own side', this.roster.get(m.by)?.name || '', 3);      // friendly fire: who of their own side it was
         }
-        if (m.by === me.id && m.id !== me.id) { this.hud.hitmarker(m.kill); this.audio.ui(m.kill ? 'kill' : m.zone === 'head' ? 'head' : 'hit'); }
+        if (m.by === me.id && m.id !== me.id && m.own) { this.hud.hitmarker(m.kill, true); this.hud.ownSide('Own side'); this.audio.ui('hit'); }      // friendly fire: another mark, the words under the sights, and never the sound of a kill
+        else if (m.by === me.id && m.id !== me.id) { this.hud.hitmarker(m.kill); this.audio.ui(m.kill ? 'kill' : m.zone === 'head' ? 'head' : 'hit'); }
         break;
       }
       case 'kill': {
@@ -168,13 +173,15 @@ export class Game {
         if (v) v.d = m.d; if (k && m.by !== m.id) k.k = m.k;
         if (this.match) this.match.ts = m.ts;
         const mine = me && (m.id === me.id || m.by === me.id);
-        this.hud.killfeed(k?.name || '?', v?.name || '?', m.w, m.hs, mine, m.by === m.id);
+        this.hud.killfeed(k?.name || '?', v?.name || '?', m.w, m.hs, mine, m.by === m.id, !!m.own);
         // where the shot came from: whoever fired it, or the blast that did it, which throws its dead away from it
         const blast = m.w === 'blast' ? this.lastBlast : null, shotFrom = blast ? blast.at : m.by === m.id ? null : me && m.by === me.id ? me.pos : this.chars.get(m.by)?.pos;
         this.chars.get(m.id)?.die(shotFrom, m.w, m.hs);
         if (blast && me && m.id === me.id && this.trace?.on) this.shots?.blast(blast.h, blast.by, 0, true);
         if (me && m.id === me.id) {
           me.alive = false; me.deadT = 0; me.lean = 0; me.slide = 0; me.killer = m.by === m.id ? (blast ? 'a blast' : '') : k?.name || ''; me.reload = null; this.audio.ui('death'); this.aimOn = false; for (const a of ['fire', 'aim']) for (const i of this.binds.inputs(a)) this.held.delete(i);      // a held trigger does not fire for the next life
+          if (m.own && me.killer) me.killer = `your own side: ${me.killer}`;      // friendly fire: the line that names the killer says so ("Killed by your own side: …")
+          this.hud.ownSide('');                                   // and the words under the sights make room for it
           // which way the player goes down: away from the shot, as far as there is room, onto either side
           const from = blast ? blast.at : m.by === m.id ? null : this.chars.get(m.by)?.pos, dx = from ? me.pos.x - from.x : 0, dz = from ? me.pos.z - from.z : 0, l = Math.hypot(dx, dz) || 1;
           const wall = from && this.world.raycast(me.pos.x, me.pos.y + 0.3, me.pos.z, dx / l, 0, dz / l, 1, 'solid'), room = from ? clamp((wall ? wall.t : 1) - 0.35, 0, 0.5) : 0;
@@ -218,6 +225,7 @@ export class Game {
   async handleHi(m) {
     const { level, built } = await this.ensureLevel(m.level);
     this.level = level; this.built = built; this.mode = m.mode; this.card = {};
+    this.ff = ffSaid(m); this.ffTold = false;      // friendly fire: the match says so in its greeting; a server of an older build says nothing, and a round hits no teammate
     this.teams = m.mode === 'tdm' || m.mode === 'ctf' || m.mode === 'sab';
     this.sab = m.sab ? this.readSab(m.sab) : null; this.sabJob = ''; this.charge.show(this.sab && !this.sab.one ? this.sab.sites : null); if (!this.sab?.one) this.charge.set(this.sab?.charge);
     // each flag with its stand: the sim says where that is in this match (a server from before floors does not: then the level's own, on the ground)
@@ -549,7 +557,7 @@ export class Game {
     const wh = this.world.raycast(o.x, o.y, o.z, dir.x, dir.y, dir.z, w.range, 'bullet');
     let best = wh ? wh.t : w.range, victim = null, zone = null;
     for (const c of this.chars.map.values()) {
-      if (!c.alive || (me.team !== 0 && c.info.team === me.team)) continue;
+      if (!c.alive || !canHit(this.ff, me, c.info)) continue;      // with friendly fire a teammate is tested like an enemy: the round stops at the first soldier it meets, and he shields whoever stands behind him
       const h = c.hit(o, dir, best);
       if (h) { best = h.t; victim = c; zone = h.zone; }
     }
@@ -776,7 +784,7 @@ export class Game {
       this.hud.setMatch(this.teams ? { left: this.match.left, tdm: true, a: this.match.ts[1], al: 'Blue', b: this.match.ts[2], bl: 'Red', fa: fs && FLAG_AT[fs[0].at], fb: fs && FLAG_AT[fs[1].at] } : this.match.limit >= 999 ? { left: this.match.left, a: mine?.k ?? 0, al: 'Kills', b: mine?.d ?? 0, bl: 'Deaths' } : { left: this.match.left, a: mine?.k ?? 0, al: 'Kills', b: this.match.limit, bl: 'To win' });      // a match without a kill limit (the coach's) shows deaths instead
     }
     const showScores = (this.act('scores') || (this.ended && this.mode !== 'campaign')) && !this.paused;
-    if (showScores) this.hud.scoreboard(true, { title: `${this.level.name} · ${this.level.training ? 'Training' : MODES[this.mode]}${this.sab?.one ? ' · One life' : ''}`, teams: this.teams, extra: this.mode === 'ctf' ? [['Flags', 'c']] : this.sab && !this.sab.one ? [['Set', 'pl'], ['Disarmed', 'df']] : [], rank: this.mode === 'ctf' ? 'c' : '', rows: [...this.roster.values()].filter((r) => r.crew !== 'target').map((r) => ({ ...r, me: r.id === me.id })) });
+    if (showScores) this.hud.scoreboard(true, { title: `${this.level.name} · ${this.level.training ? 'Training' : MODES[this.mode]}${this.sab?.one ? ' · One life' : ''}`, ff: this.ff, teams: this.teams, extra: this.mode === 'ctf' ? [['Flags', 'c']] : this.sab && !this.sab.one ? [['Set', 'pl'], ['Disarmed', 'df']] : [], rank: this.mode === 'ctf' ? 'c' : '', rows: [...this.roster.values()].filter((r) => r.crew !== 'target').map((r) => ({ ...r, me: r.id === me.id })) });
     else this.hud.scoreboard(false);
     this.hud.update(dt, me.yaw);
   }

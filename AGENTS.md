@@ -265,7 +265,13 @@ needs neither a browser nor the assets goes into the workflow too.
   bots walk through each other. Neither runs without the option. `node scripts/friendly-count.mjs` plays thirty
   seeded team deathmatches with and without it and twenty of Sabotage and fails when more than 3 deaths in 100 are
   by the own side (5 on one level), when the kills a match move by more than a fifth, or when a bot fired with a
-  teammate in its line. A change to how bots aim, move or bunch up needs it run again.
+  teammate in its line. A change to how bots aim, move or bunch up needs it run again. The page learns the option
+  from the greeting (`ffSaid`), never from its own tick: a room keeps what it was opened with. The tick shows for
+  Team deathmatch and Sabotage only (`data-if` in `client/index.html`, `ffTicked` in `client/src/main.js`) and is
+  stored as `q.ff` and `m.ff`, where a missing field is off: no new form of a stored player for it. With a server
+  running: `node scripts/friendly-shot.mjs out http://localhost:<port>` checks the tick and the screen's layout at
+  three sizes, puts two pages on one side into a room, has one shoot the other and reads what both are told
+  (`menu`, `told`, `rooms`, `start` run a part).
 - **Dangerous goods** (`shared/goods.js`) is a match option, `opts.goods`, never a mission's. Which props are hazards
   is `hazard` in `PROP_DEFS` (`shared/props.js`); `levelHazards(level)` lists a level's, and a hazard's number in that
   list is how the sim and a client name it to each other. With the option the world is built from

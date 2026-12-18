@@ -80,13 +80,20 @@ export class Hud {
     const [l, r, u, dn] = this.ci;
     l.style.left = -g - 9 + 'px'; r.style.left = g + 'px'; u.style.top = -g - 9 + 'px'; dn.style.top = g + 'px';
   }
-  hitmarker(kill) { this.hit.classList.toggle('kill', !!kill); this.hitT = kill ? 0.45 : 0.22; this.hit.style.opacity = 1; }
+  /** own: the hit was on the player's own side (friendly fire): a closed cross in the warning colour, never a kill's red. */
+  hitmarker(kill, own = false) { this.hit.classList.toggle('kill', !!kill && !own); this.hit.classList.toggle('own', own); this.hitT = own ? 0.6 : kill ? 0.45 : 0.22; this.hit.style.opacity = 1; }
+  /** Friendly fire, told under the sights: "Own side" to the one who fired, "Hit by your own side" and the name to the one hit. No text takes it away. */
+  ownSide(text, name = '', secs = 2) {
+    const e = this.own ||= document.querySelector('#ownside'), b = document.createElement('b'); b.textContent = name;
+    e.replaceChildren(text || '', ...(name ? [b] : [])); e.classList.toggle('hidden', !text); this.ownT = text ? secs : 0;
+  }
   damageFrom(worldAngle) { const b = document.createElement('b'); this.d.dmg.appendChild(b); this.dmg.push({ b, a: worldAngle, t: 1.6 }); }
 
   // ------------------------------------------------------------------ feeds
-  killfeed(killer, victim, weapon, hs, me, selfKill) {
+  killfeed(killer, victim, weapon, hs, me, selfKill, own = false) {
     const d = document.createElement('div'); if (me) d.className = 'me';
-    d.innerHTML = selfKill ? `${esc(victim)} <em>lost to ${LOST[weapon] || WNAME[weapon] || 'the sea'}</em>` : `${esc(killer)} <em>${WNAME[weapon] || ''}${hs ? ' · head' : ''}</em> ${esc(victim)}`;
+    if (own) d.className = 'own';                             // friendly fire: a teammate killed is marked, and is nobody's kill to be proud of
+    d.innerHTML = own ? `${esc(killer)} <em>own side${WNAME[weapon] ? ' · ' + WNAME[weapon] : ''}</em> ${esc(victim)}` : selfKill ? `${esc(victim)} <em>lost to ${LOST[weapon] || WNAME[weapon] || 'the sea'}</em>` : `${esc(killer)} <em>${WNAME[weapon] || ''}${hs ? ' · head' : ''}</em> ${esc(victim)}`;
     const k = this.d.kill; k.prepend(d); while (k.children.length > 6) k.lastChild.remove(); setTimeout(() => d.remove(), 6100);
   }
   chat(name, text) { const d = document.createElement('div'); d.innerHTML = `<b>${esc(name)}</b>${esc(text)}`; const l = this.d.chat; l.appendChild(d); while (l.children.length > 6) l.firstChild.remove(); setTimeout(() => d.remove(), 9100); }
@@ -161,7 +168,7 @@ export class Hud {
     else { const n = rows.length > 40 ? 3 : rows.length > 16 ? 2 : 1, per = Math.ceil(rows.length / n); cols = Array.from({ length: n }, (_, c) => ({ cls: '', head: 'Player', rows: rows.slice(c * per, (c + 1) * per), from: c * per })); }
     const table = (c) => `<table class="${c.cls}"><tr><th class="r">#</th><th>${c.head}</th>${extra.map(([h]) => `<th class="n">${h}</th>`).join('')}<th class="n">Kills</th><th class="n">Deaths</th></tr>${c.rows.map((r, i) =>
       `<tr class="${r.me ? 'me' : ''}"><td class="r">${c.from + i + 1}</td><td>${esc(r.name)}${r.bot ? '<span class="bot">BOT</span>' : ''}</td>${extra.map(([, k]) => `<td class="n">${r[k] || 0}</td>`).join('')}<td class="n">${r.k}</td><td class="n">${r.d}</td></tr>`).join('')}</table>`;
-    const html = `<h3>${esc(data.title)}</h3><div class="sub lbl">${rows.length} players${data.teams ? ' · blue vs red' : ''}</div><div class="cols">${cols.map(table).join('')}</div>`;
+    const html = `<h3>${esc(data.title)}</h3><div class="sub lbl">${rows.length} players${data.teams ? ' · blue vs red' : ''}${data.ff ? '<b class="ff"> · friendly fire</b>' : ''}</div><div class="cols">${cols.map(table).join('')}</div>`;
     if (this.set('sbHtml', html)) { el.innerHTML = html; el.dataset.cols = cols.length; el.style.setProperty('--n', Math.max(8, ...cols.map((c) => c.rows.length))); }
   }
 
@@ -258,6 +265,7 @@ export class Hud {
   // ------------------------------------------------------------------ per frame
   update(dt, viewYaw) {
     if (this.hitT > 0) { this.hitT -= dt; if (this.hitT <= 0) this.hit.style.opacity = 0; }
+    if (this.ownT > 0) { this.ownT -= dt; if (this.ownT <= 0) this.own.classList.add('hidden'); }
     if (this.subT > 0) { this.subT -= dt; if (this.subT <= 0) this.d.sub.style.opacity = 0; }
     for (let i = this.dmg.length - 1; i >= 0; i--) {
       const d = this.dmg[i]; d.t -= dt;

@@ -90,6 +90,7 @@ the record in `irontide.coach`) becomes the first player on the first load.
 | Quick match (`q`) | game type, level, bots 1–63, bot skill, dangerous goods (`goods`: `off`, `on`), One life for team deathmatch (`onelife`: `off`, `on`) and its round's time (`lifeRound`: 180, 240, 300 or 360) | deathmatch, 9 bots, Regular, without dangerous goods, without One life, 3:00 |
 | Campaign (`c`) | difficulty | Regular |
 | Multiplayer (`m`) | server, room, mode, level, fill 0–64, dangerous goods for a new room (`goods`: `off`, `on`), One life for a new room of team deathmatch (`onelife`, `lifeRound`, as above) | this host, `public`, team deathmatch, Drydock, 12, without dangerous goods, without One life |
+| Friendly fire (`q.ff` for a quick match, `m.ff` for a new room) | `off`, `on`. It counts for Team deathmatch and Sabotage, where its tick shows. A stored player without the field has it off | `off` |
 
 Address-bar parameters, mainly for testing:
 
@@ -107,6 +108,7 @@ Address-bar parameters, mainly for testing:
 | `&round=120` | The seconds a round lasts for `auto=sab`, and for `auto=tdm` with `onelife=1` (there 180 at the least) |
 | `&onelife=1` | One life for `auto=tdm`, and for a room of team deathmatch that `auto=multi` opens: rounds, a life a round. Not kept: without `auto` the menu's checkbox decides |
 | `&goods=1` | Dangerous goods for `auto=dm`, `tdm`, `ctf` or `sab`, and for the room `auto=multi` opens: the level's hazards go off when shot. Not kept: without `auto` the menu's checkbox decides |
+| `&ff=1` | Friendly fire for `auto=tdm`, `sab` or `ctf`, and for the room `auto=multi` opens: a round can hit the shooter's own side. A deathmatch has no sides and ignores it. Without it a start by `auto` has none, whatever the menu's checkbox says. Not kept: without `auto` the checkbox decides, and only for Team deathmatch and Sabotage |
 | `&level=crosswind` | The level for quick match and for a new multiplayer room |
 | `?coach=1` | Opens the menu on the Coach mode (a training session whose bots follow the player). The mode is in the menu without it too. `?auto=coach` starts a session |
 
@@ -147,6 +149,8 @@ restart the server.
 | Which shots the server refuses: rate, range, line of sight, and how far it trusts the client's own account | `humanFire` and `judge` in `shared/sim.js`; for a hit on a hazard, `Goods.claims` in `shared/goods.js` |
 | Who a round can hit: an enemy, or with friendly fire anyone but the shooter; who counts as one's own side | `canHit` and `ownSide` in `shared/friendly.js` (the match's option is `opts.ff`) |
 | What a teammate's death costs with friendly fire: a kill, and in team deathmatch a point, never under 0 | `kill` in `shared/sim.js` |
+| What a player is told of a hit on their own side: the mark, the words under the sights and how long they stand, the mark in the list of kills | `hitmarker`, `ownSide` and `killfeed` in `client/src/hud.js`, called from `case 'dmg'` and `case 'kill'` in `client/src/game.js`; what is said on entering a match with it: `case 'spawn'` there |
+| For which game types the Friendly fire tick shows and counts | `ffTicked` in `client/src/main.js`, and the `data-if` of its two ticks in `client/index.html` (they stand in the rows of Dangerous goods: a row of their own does not fit the opening screen at 1280 × 720) |
 | With friendly fire, how near its line a soldier of its own side holds a bot's fire, how far ahead of it he must stand, how wide its sights keep clear of him | `LINE` in `shared/bots.js` (`mateInLine`, `mateInSights`); how far ahead of a bot's eye its muzzle is, from where its round can meet its own side: `MUZZLE` in `shared/friendly.js` |
 | How many deaths by the own side a match of bots may have with friendly fire, and by how much its kills may move | `BAR` in `scripts/friendly-count.mjs` |
 | How many shots that arrive in one bunch the server accepts (a second's worth), and how fast it lets them out (twice the weapon's rate) | `credit` in `humanFire`, and `pace`, in `shared/sim.js` |
