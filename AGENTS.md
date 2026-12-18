@@ -452,6 +452,15 @@ needs neither a browser nor the assets goes into the workflow too.
   that nothing drifts, and that the mode key still goes through a weapon's ways to fire.
   `node scripts/bot-kills.mjs <folder with shared/> [easy|real]` counts the kills of the seeded bot matches that
   sim-test holds, for any build's rules.
+  A player chooses with the switch "Shooting" under the options (`settings.shooting`, stored with the player); a
+  room that is open keeps its own way, and the player who asked for the other reads a line on entering
+  (`client/src/shooting.js` holds the words). The setting is not named `aim`: that one is how the aim button works.
+  `node scripts/shooting-test.mjs <free port>` (needs a build, starts its own server) clicks through it: each value
+  for a quick match, the campaign and a new room, a room joined with the other value, and, with
+  `OLD=<folder of an older build>`, a server that knows no way of shooting.
+  The row of the switch is the last the opening screen has room for: `W=1280 H=720 node scripts/ui-shot.mjs out
+  http://localhost:<port> fit` shows every row of options at once and says how many units are left above the title
+  (2 in Multiplayer). One life and the time of its rounds share a line to make that room.
 - **Rifle.** A soldier the others see does not carry his rifle in a swinging hand: it is placed before his right
   shoulder in one of three holds (at aim, ready, carried at a run; `HOLD` in `client/src/characters.js`) and both arms
   are bent to reach it. A bot shows "sights up" (bit 16 of the state flags) while it has someone in sight. A shot

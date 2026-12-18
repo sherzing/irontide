@@ -99,7 +99,7 @@ export class Hud {
     d.innerHTML = own ? `${esc(killer)} <em>own side${WNAME[weapon] ? ' · ' + WNAME[weapon] : ''}</em> ${esc(victim)}` : selfKill ? `${esc(victim)} <em>lost to ${LOST[weapon] || WNAME[weapon] || 'the sea'}</em>` : `${esc(killer)} <em>${WNAME[weapon] || ''}${hs ? ' · head' : ''}</em> ${esc(victim)}`;
     const k = this.d.kill; k.prepend(d); while (k.children.length > 6) k.lastChild.remove(); setTimeout(() => d.remove(), 6100);
   }
-  chat(name, text) { const d = document.createElement('div'); d.innerHTML = `<b>${esc(name)}</b>${esc(text)}`; const l = this.d.chat; l.appendChild(d); while (l.children.length > 6) l.firstChild.remove(); setTimeout(() => d.remove(), 9100); }
+  chat(name, text, ms = 9100) { const d = document.createElement('div'); d.innerHTML = `<b>${esc(name)}</b>${esc(text)}`; if (ms !== 9100) d.style.animationDuration = `${ms - 100}ms`;      /* a line that stays longer fades later */ const l = this.d.chat; l.appendChild(d); while (l.children.length > 6) l.firstChild.remove(); setTimeout(() => d.remove(), ms); }
   netstat(t) { if (this.set('net', t)) this.d.net.textContent = t; }
 
   // ------------------------------------------------------------------ match / objective

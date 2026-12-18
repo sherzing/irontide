@@ -44,6 +44,11 @@ standing, less kneeling (crouch), least with the weapon rested on a top: stand s
 bench with the sights up and every long weapon settles onto it. A heavy weapon wanders more in the arms and less on
 its bipod. **B** or **V** changes what one pull fires, where a weapon has a choice.
 
+That is **Real** shooting. The switch **Shooting** under the options of a quick match, the campaign and a new room
+also offers **Easy**: the sights stay where they point, and a held trigger opens the cone instead. A match is played
+one way by everyone in it, bots included; a room keeps the way it was opened with, and the room list says which.
+Training and the Coach are always real.
+
 **Q** and **E** lean the soldier to the left and to the right while held. The view goes 40 cm to the side: enough to
 look and shoot round a corner with the head and one shoulder showing and the rest behind it. Everyone else sees the
 lean, and their shots are tested against the soldier as he leans. Bots do not lean; they see and shoot at a player who does.

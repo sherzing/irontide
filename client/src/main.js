@@ -31,6 +31,7 @@ import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../../shared/levels/i
 import { CREWS, crewsOf } from '../../shared/crews.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
 import { WEAPON_ORDER, wayOf } from '../../shared/weapons.js';
+import { wayWords } from './shooting.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -231,6 +232,9 @@ function refreshUI() {
     : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'sab' ? ` · rounds of ${m.round / 60}:00` : ''}${m.mode === 'tdm' && m.onelife === 'on' ? ` · One life, rounds of ${m.lifeRound / 60}:00` : ''}${m.mode !== 'campaign' && m.goods === 'on' ? ' · dangerous goods' : ''}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
     : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag', sab: SAB_NAME }[q.mode] || 'Deathmatch')}${q.mode === 'sab' ? ` · rounds of ${q.round / 60}:00` : ''}${q.mode === 'tdm' && q.onelife === 'on' ? ` · One life, rounds of ${q.lifeRound / 60}:00` : ''} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}${q.goods === 'on' ? ' · dangerous goods' : ''}`;
   if (open ? open.ff : mode === 'multi' ? ffTicked(m) : mode === 'quick' && ffTicked(q)) $('#summary').insertAdjacentText('beforeend', ' · friendly fire');      // an open room: what it was opened with
+  // the way of shooting the match will have: the switch's, or the open room's own (a server of an older build says nothing: real). Training and the Coach are real always and say nothing
+  if (!co && mode !== 'range') $('#summary').insertAdjacentHTML('beforeend', ` · ${wayWords(open ? open.aim : settings.shooting)}`);
+  $('#shootSeg').classList.toggle('kept', !!open);       // the room is open: it keeps the way it was opened with, whatever the switch says
   rooms.mark(m.room || 'public'); $('#multiOpts').classList.toggle('joining', !!open); $('#roomsHost').textContent = serverAddr().host;
   $('#whoName').textContent = profiles.name();
   $('#playing').textContent = rooms.playing || ''; $('#playing').title = rooms.playing ? `${count(rooms.playing, 'player')} in open rooms` : '';
@@ -328,10 +332,10 @@ async function play(makeTransport) {
     engine.canvas.requestPointerLock?.()?.catch?.(() => {});
   } catch (err) { toMenu(err.message || String(err)); }
 }
-// The way of shooting of the match about to start (docs/sdlc/shooting-choice/spec.md): 'real' or 'easy'. A scripted start
-// (`?auto=`) is real unless `&aim=easy` stands beside it: a script says what it measures. Training and the Coach teach
-// the real way and say so themselves.
-const aimAsked = () => (params.get('auto') ? wayOf(params.get('aim')) : 'real');
+// The way of shooting of the match about to start (docs/sdlc/shooting-choice/spec.md): 'real' or 'easy', as the switch
+// "Shooting" stands. A scripted start (`?auto=`) is real unless `&aim=easy` stands beside it, whatever the switch says:
+// a script says what it measures. Training and the Coach teach the real way and say so themselves.
+const aimAsked = () => wayOf(params.get('auto') ? params.get('aim') : settings.shooting);
 const playLocal = (opts) => play(async () => new LocalTransport({ aim: aimAsked(), ...opts }, settings.name, lookString()));
 // Dangerous goods (shared/goods.js): the checkbox of a quick match, or of a new room; `&goods=1` beside `?auto=` says it for a scripted start.
 const goodsAsked = (o) => (params.get('auto') && params.has('goods') ? params.get('goods') === '1' : o.goods === 'on');
@@ -351,6 +355,8 @@ const startMulti = () => { menuMsg('Connecting…', true); play(async () => {
   if (oneLifeAsked(settings.m)) { q.set('onelife', 1); q.set('round', settings.m.lifeRound); }      // One life and its round's time, likewise
   if (goodsAsked(settings.m)) q.set('goods', 1);                       // and dangerous goods; a room that is open keeps what it was opened with
   if (ffAsked(settings.m)) q.set('ff', 1);                             // and friendly fire, likewise
+  if (aimAsked() === 'easy') q.set('aim', 'easy');                     // the way of shooting, for a room that is new; one that is open keeps its own
+  game.wayAsked = aimAsked();                                          // and what was asked, so that the player is told when the room is played the other way
   const t = new WsTransport(`${serverAddr().ws}/ws?${q}`); await t.ready; return t;
 }); };
 $('#go').onclick = () => ({ range: startRange, quick: startQuick, campaign: startCampaign, multi: startMulti, coach: startCoach })[settings.mode]();

@@ -15,6 +15,7 @@ import { Health } from './health.js';
 import { DEFAULTS } from './binds.js';
 import { upDown, arrow } from './updown.js';
 import { canHit, ffSaid } from '../../shared/friendly.js';
+import { otherWayLine } from './shooting.js';
 
 const V = () => new THREE.Vector3();
 const _a = V(), _b = V(), _c = V(), _d = V(), _n = V();
@@ -31,6 +32,7 @@ export class Game {
     Object.assign(this, ctx);        // engine, fx, audio, vm, hud, chars, flags, charge, settings, binds, ensureLevel(id) -> {level, built}
     this.active = false; this.held = new Set(); this.aimOn = false; this.look = { x: 0, y: 0 };      // held: the keys and buttons that are down · aimOn: click-to-aim is on
     this.aim = 'real'; this.W = WEAPONS;                    // the way of shooting of the match being played, and its weapons: set by the greeting (handleHi)
+    this.wayAsked = 'real';                                 // the way the player asked a room for (main.js sets it before a room is joined)
     this.firePressed = false; this.fireAt = 0; this.roster = new Map(); this.debugInput = null; this.fireMode = {};
     this.bindInput();
   }
@@ -232,6 +234,7 @@ export class Game {
     // (a server of an older build says nothing: real). this.W is the weapons as that way has them; what a shot does
     // (spreadOf, swayOf, kick) goes by the weapon it is handed, so nothing below asks which way it is.
     this.aim = wayOf(m.opts?.aim); this.W = weaponsOf(this.aim);
+    { const line = this.net.local ? null : otherWayLine(m.opts?.aim, this.wayAsked); if (line) this.hud.chat('Shooting', line, 15000); }      // a room keeps its own way: say so to a player who asked for the other
     this.teams = m.mode === 'tdm' || m.mode === 'ctf' || m.mode === 'sab';
     this.sab = m.sab ? this.readSab(m.sab) : null; this.sabJob = ''; this.charge.show(this.sab && !this.sab.one ? this.sab.sites : null); if (!this.sab?.one) this.charge.set(this.sab?.charge);
     // each flag with its stand: the sim says where that is in this match (a server from before floors does not: then the level's own, on the ground)

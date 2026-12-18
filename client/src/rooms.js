@@ -2,6 +2,7 @@
 // What a server answers is drawn as text only: it may be someone else's server.
 import { LEVELS } from '../../shared/levels/index.js';
 import { NAME as SAB_NAME } from '../../shared/sabotage.js';
+import { WAY_NAME } from './shooting.js';
 
 const MODE = { dm: 'Deathmatch', tdm: 'Team deathmatch', ctf: 'Capture the flag', sab: SAB_NAME, campaign: 'Co-op mission' };
 const EVERY = 3000, SLOW = 15000, PATIENCE = 2500, TYPING = 600;      // ms between questions, and to a server that does not answer; ms to wait for an answer; ms a typed address must rest
@@ -23,6 +24,7 @@ function entry(r) {
     goods: r.goods === true,                                // the room plays with dangerous goods
     ff: r.ff === true,                                      // and with friendly fire
     oneLife: r.oneLife === true,                            // team deathmatch in rounds, a life a round
+    aim: r.aim === 'easy' || r.aim === 'real' ? r.aim : '',  // the way of shooting; a server of an older build says nothing, and its rooms are real
   };
 }
 /** How far along a room's match is, in a few words. */
@@ -90,6 +92,7 @@ export class RoomList {
   row(room) {
     const b = el('button', 'room'), row = { b }; b.type = 'button'; b.dataset.room = room;
     for (const [k, tag] of [['level', 'b'], ['mode', 'em'], ['who', 'span'], ['goods', 'span'], ['names', 'span'], ['state', 'span'], ['join', 'i']]) b.append(row[k] = el(tag, k));
+    row.who.after(row.aim = el('span', 'aim'));              // the way of shooting, on its own line under who is in the room
     b.classList.toggle('on', room === this.marked);
     this.rows.set(room, row);
     return row;
@@ -102,6 +105,7 @@ export class RoomList {
       const text = { level: LEVELS[r.level]?.name || r.level, mode: MODE[r.mode] + (r.oneLife ? ' · One life' : ''), who: [`Room ${r.room}`, count(r.players, 'player'), r.bots ? count(r.bots, 'bot') : ''].filter(Boolean).join(' · '),
         goods: r.goods ? '◆ Dangerous goods' : '', names: r.names.join(', '), state: progress(r), join: full ? 'Full' : 'Join' };
       if (r.ff) text.goods = (text.goods ? text.goods + ' · ' : '') + '◆ Friendly fire';      // beside the room's other mark
+      text.aim = r.aim ? WAY_NAME[r.aim] + ' shooting' : '';
       for (const k in text) if (row[k].textContent !== text[k]) row[k].textContent = text[k];
       row.b.disabled = full;
       if (this.list.children[i] !== row.b) this.list.insertBefore(row.b, this.list.children[i] || null);      // a row that stays where it is keeps the keyboard's focus

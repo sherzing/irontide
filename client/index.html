@@ -84,8 +84,10 @@
         <div class="row"><label>Game type</label><div class="seg" data-opt="q.mode"><button data-v="dm">Deathmatch</button><button data-v="tdm">Team deathmatch</button><button data-v="ctf">Capture the flag</button><button data-v="sab" data-name="sab"></button></div></div>
         <div class="row"><label>Level</label><div class="seg levels" data-opt="q.level"></div></div>
         <div class="row" data-if="q.mode=sab"><label>Round</label><div class="seg" data-opt="q.round"><button data-v="60">1:00</button><button data-v="120">2:00</button><button data-v="180">3:00</button><button data-v="240">4:00</button><button data-v="300">5:00</button><button data-v="360">6:00</button></div><span class="lbl">first to six rounds</span></div>
+        <div class="two tight"><!-- One life and the time of its rounds share a line -->
         <div class="row" data-if="q.mode=tdm"><label>Option</label><label class="check"><input type="checkbox" data-opt="q.onelife"><span>One life</span></label><span class="lbl">rounds: who goes down is out until the next</span></div>
         <div class="row" data-if="q.mode=tdm&amp;q.onelife=on"><label>Round</label><div class="seg" data-opt="q.lifeRound"><button data-v="180">3:00</button><button data-v="240">4:00</button><button data-v="300">5:00</button><button data-v="360">6:00</button></div><span class="lbl">first to six rounds</span></div>
+        </div>
         <div class="two">
           <div class="row"><label>Bots</label><div class="rng"><input type="range" min="1" max="63" data-opt="q.bots"><span class="val" data-val="q.bots"></span></div></div>
           <div class="row"><label>Skill</label><div class="seg" data-opt="q.skill"><button data-v="easy">Recruit</button><button data-v="normal">Regular</button><button data-v="hard">Veteran</button></div></div>
@@ -109,13 +111,16 @@
         </div>
         <div class="row" data-new><label>Level</label><div class="seg levels" data-opt="m.level"></div><span class="lbl">if the room is new</span></div>
         <div class="row" data-new data-if="m.mode=sab"><label>Round</label><div class="seg" data-opt="m.round"><button data-v="60">1:00</button><button data-v="120">2:00</button><button data-v="180">3:00</button><button data-v="240">4:00</button><button data-v="300">5:00</button><button data-v="360">6:00</button></div><span class="lbl">if the room is new</span></div>
+        <div class="two tight"><!-- One life and the time of its rounds share a line -->
         <div class="row" data-new data-if="m.mode=tdm"><label>If new</label><label class="check"><input type="checkbox" data-opt="m.onelife"><span>One life</span></label><span class="lbl">rounds: who goes down is out until the next</span></div>
         <div class="row" data-new data-if="m.mode=tdm&amp;m.onelife=on"><label>Round</label><div class="seg" data-opt="m.lifeRound"><button data-v="180">3:00</button><button data-v="240">4:00</button><button data-v="300">5:00</button><button data-v="360">6:00</button></div><span class="lbl">if the room is new</span></div>
+        </div>
         <div class="row" data-new data-if="m.mode!=campaign"><label>If new</label><label class="check"><input type="checkbox" data-opt="m.goods"><span>Dangerous goods</span></label><span class="lbl">gas cylinders and fuel go off when shot</span>
           <label class="check" data-if="m.mode!=dm&amp;m.mode!=ctf&amp;m.mode!=campaign" title="A round can hit a soldier of your own side"><input type="checkbox" data-opt="m.ff"><span>Friendly fire</span></label>
         </div>
         <div class="row" data-new><label>Fill to</label><div class="rng"><input type="range" min="0" max="64" data-opt="m.fill"><span class="val" data-val="m.fill"></span></div><span class="lbl">players, bots take empty slots</span></div>
       </div>
+      <div class="row" id="shootRow" data-if="mode!=range&amp;mode!=coach"><label>Shooting</label><div class="seg" id="shootSeg" data-opt="shooting"><button data-v="easy" title="The sights stay where they point, and a held trigger opens the cone">Easy</button><button data-v="real" title="The sights wander by how the weapon is held: steadier kneeling, steadiest rested on a top">Real</button></div><label class="check" title="The same switch as Trace pauses and shots in Settings"><input type="checkbox" data-opt="trace"><span>Trace</span></label><span class="lbl">pauses and shots go to the server's log</span></div>
     </div>
     <div class="summary" id="summary"></div>
   </section>

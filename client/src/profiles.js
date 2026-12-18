@@ -15,6 +15,7 @@ import { LEVELS, DEFAULT_LEVEL } from '../../shared/levels/index.js';
 import { crewsOf } from '../../shared/crews.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
 import { Binds } from './binds.js';
+import { WAYS } from '../../shared/weapons.js';
 
 export const NAME_MAX = 16;                     // characters of a player's name, and of a callsign
 const FILE_MAX = 1 << 20, FILE_V = 1;           // a player's file: at most this many bytes; the form this build writes
@@ -22,7 +23,7 @@ const ROOT = 'irontide', PKEY = 'irontide.p.', CKEY = 'irontide.coach.', OLD_COA
 const ID = /^p[1-9]\d{0,8}$/;
 const MODES = ['range', 'quick', 'campaign', 'multi', 'coach'], SKILLS = ['easy', 'normal', 'hard'], ON = ['on', 'off'];
 /** What a player owns, as the settings object names it. `m` is theirs but for `m.server`, which is the machine's. */
-export const FIELDS = ['name', 'sens', 'invertY', 'aim', 'fov', 'mode', 'q', 'c', 'm', 'look', 'keys'];
+export const FIELDS = ['name', 'sens', 'invertY', 'aim', 'fov', 'mode', 'shooting', 'q', 'c', 'm', 'look', 'keys'];
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
@@ -43,6 +44,7 @@ export function cleanProfile(raw, callsign) {
   const out = {
     name: text(s.name, NAME_MAX, callsign), sens: num(s.sens, 2, 40, 14), invertY: one(s.invertY, ON, 'off'), aim: one(s.aim, ['toggle', 'hold'], 'toggle'), fov: num(s.fov, 60, 100, 78),
     mode: one(s.mode, MODES, 'quick'),
+    shooting: one(s.shooting, WAYS, 'real'),      // the way of shooting their own matches are opened with (shooting.js); a player from before the switch, and nonsense: real
     q: { mode: one(q.mode, ['dm', 'tdm', 'ctf', 'sab'], 'dm'), round: one(String(q.round), ROUNDS, '240'), level: level(q.level), bots: Math.round(num(q.bots, 1, MAX_PLAYERS - 1, 9)), skill: one(q.skill, SKILLS, 'normal'), goods: one(q.goods, ON, 'off'), onelife: one(q.onelife, ON, 'off'), lifeRound: one(String(q.lifeRound), LIFE_ROUNDS, '180') },      // goods: dangerous goods, unticked until the player ticks it
     c: { skill: one(c.skill, SKILLS, 'normal') },
     m: { room: text(m.room, 24, 'public'), mode: one(m.mode, ['dm', 'tdm', 'ctf', 'sab', 'campaign'], 'tdm'), round: one(String(m.round), ROUNDS, '240'), level: level(m.level), fill: Math.round(num(m.fill, 0, MAX_PLAYERS, 12)), goods: one(m.goods, ON, 'off'), onelife: one(m.onelife, ON, 'off'), lifeRound: one(String(m.lifeRound), LIFE_ROUNDS, '180') },

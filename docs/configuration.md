@@ -20,7 +20,7 @@ node server/index.js --port 9000 --mode dm --fill 24 --skill hard
 
 `GET /status` returns the open rooms as JSON, one object each: `room` (its name), `mode`, `level`, `players` (the
 humans in it), `names` (their callsigns), `bots`, `max` (the cap), `recommended` (the level's suggested size) and
-`phase` (`play` or `end`), `goods` (`true` when it is played with dangerous goods), `oneLife` (`true` for team deathmatch with One life) and `ff` (`true` when it is played with friendly fire). A match adds `left` (seconds), `score` (`[BLUE, RED]`: kills, or captures in capture the flag; the leader's kills in a
+`phase` (`play` or `end`), `goods` (`true` when it is played with dangerous goods), `aim` (the way of shooting, `real` or `easy`; a server of an older build leaves it out, and its rooms are real), `oneLife` (`true` for team deathmatch with One life) and `ff` (`true` when it is played with friendly fire). A match adds `left` (seconds), `score` (`[BLUE, RED]`: kills, or captures in capture the flag; the leader's kills in a
 deathmatch) and `limit`; a Sabotage room, and one with One life, has no `left`, and adds `round` and the rounds won as `score`; a co-op room
 adds `stage` and `stages` instead. Any web page may read it: the menu on
 another host lists this server's rooms when a player names it under Server.
@@ -54,6 +54,7 @@ it asks (every 3 s, every 15 s while the server does not answer) is `EVERY` and 
 | `level` | Level | Level id: `drydock`, `breakers`, `crosswind`, `ropewalk`, `highrise` or `topside`. A co-op room always plays Drydock, the level with the mission |
 | `goods` | Dangerous goods (the checkbox in the second If new row) | `1`: the room is played with dangerous goods, in any mode but co-op. Anything else, or nothing: without |
 | `ff` | Friendly fire | `1`: in the room a round can hit a soldier of the shooter's own side, in any mode with sides or co-op; a deathmatch ignores it. Anything else, or nothing: without. The first player decides, as with the level and the mode |
+| `aim` | Shooting (the switch under the options, Real unless the player chose Easy) | `easy`: the room is played the easy way, sights that stay where they point, by everyone who joins. Anything else, or nothing: the real way. The game's page sends `easy` while its switch says so; a page of an older build sends nothing |
 
 ## 3. Player
 
@@ -87,6 +88,7 @@ the record in `irontide.coach`) becomes the first player on the first load.
 | Volume (`volume`) | 0–100 | 80 |
 | Controls (`keys`), in the menu's Controls drawer | every action of a match on up to two keys or mouse buttons (left, right, wheel click and the two side buttons); only the actions the player changed are stored; "Restore defaults" removes them | the table `ACTIONS` in `client/src/binds.js`: W A S D, left Shift, Space, left Ctrl or C, Q and E, the mouse buttons, R, 1–5, F, Tab, Enter |
 | Crew (`look`), in the menu's Crew drawer | one crew for BLUE (`b`), one for RED (`r`), and which of the two is worn in a deathmatch (`d`) | Harbour Watch, Wreckers, the BLUE one |
+| Shooting (`shooting`), the switch under the options of a quick match, the campaign and a room | the way of shooting the player's own matches are opened with: `real` or `easy`. A room that is open keeps its own. Training and the Coach are real always | `real`, also for a player stored before the switch and for a word that is neither |
 | Quick match (`q`) | game type, level, bots 1–63, bot skill, dangerous goods (`goods`: `off`, `on`), One life for team deathmatch (`onelife`: `off`, `on`) and its round's time (`lifeRound`: 180, 240, 300 or 360) | deathmatch, 9 bots, Regular, without dangerous goods, without One life, 3:00 |
 | Campaign (`c`) | difficulty | Regular |
 | Multiplayer (`m`) | server, room, mode, level, fill 0–64, dangerous goods for a new room (`goods`: `off`, `on`), One life for a new room of team deathmatch (`onelife`, `lifeRound`, as above) | this host, `public`, team deathmatch, Drydock, 12, without dangerous goods, without One life |
@@ -109,7 +111,7 @@ Address-bar parameters, mainly for testing:
 | `&onelife=1` | One life for `auto=tdm`, and for a room of team deathmatch that `auto=multi` opens: rounds, a life a round. Not kept: without `auto` the menu's checkbox decides |
 | `&goods=1` | Dangerous goods for `auto=dm`, `tdm`, `ctf` or `sab`, and for the room `auto=multi` opens: the level's hazards go off when shot. Not kept: without `auto` the menu's checkbox decides |
 | `&ff=1` | Friendly fire for `auto=tdm`, `sab` or `ctf`, and for the room `auto=multi` opens: a round can hit the shooter's own side. A deathmatch has no sides and ignores it. Without it a start by `auto` has none, whatever the menu's checkbox says. Not kept: without `auto` the checkbox decides, and only for Team deathmatch and Sabotage |
-| `&aim=easy` | The easy way of shooting for a start by `auto=dm`, `tdm`, `ctf`, `sab` or `campaign`: sights that stay where they point, as in release 0.1.0. Without it a start by `auto` is played the real way, whatever the menu says: a script says what it measures. `auto=range` and `auto=coach` are real always |
+| `&aim=easy` | The easy way of shooting for a start by `auto=dm`, `tdm`, `ctf`, `sab` or `campaign`, and for the room `auto=multi` opens: sights that stay where they point, as in release 0.1.0. Without it a start by `auto` is played the real way, whatever the menu's switch says: a script says what it measures. `auto=range` and `auto=coach` are real always. Not kept: without `auto` the switch decides |
 | `&level=crosswind` | The level for quick match and for a new multiplayer room |
 | `?coach=1` | Opens the menu on the Coach mode (a training session whose bots follow the player). The mode is in the menu without it too. `?auto=coach` starts a session |
 
