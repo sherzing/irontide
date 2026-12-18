@@ -420,7 +420,9 @@ needs neither a browser nor the assets goes into the workflow too.
   share of aimed rounds and of bursts that land on a plate of 0.5 by 1 m, and fails when a number leaves what was
   measured (`docs/sdlc/weapons-model/spec.md`, Acceptance 1 and 2); `node scripts/ballistics.mjs table` prints that
   part alone, and `WEAPONS=<file> node scripts/ballistics.mjs` judges another copy of the table. Two runs print the
-  same: its random numbers are seeded.
+  same: its random numbers are seeded. One rule of damage is held there too: a head shot from the bolt rifle kills a
+  soldier at every distance the rifle reaches, in both ways of shooting, and a hit on the body or a limb never kills
+  in one (D-224). Change its `dmg`, `head`, `legs` or `falloff` and that check says whether the rule still holds.
 - **Aim.** A shot leaves the screen's centre along the view of the frame it is fired in. With the sights up the view
   itself wanders, by the weapon and by how it is held (`SWAY`, `swayOf`, `swayStep`): the camera is turned by the
   drift, so the rule holds, and what is left around the centre is the weapon's `scatter`. Without the sights there is

@@ -241,6 +241,24 @@ if (!only || only === 'table') {
     const up = (n) => WEAPONS[n].recoil[0] * DEG, hard = ['shotgun', 'marksman'], mid = ['pistol', 'carbine'], soft = ['smg', 'lmg'];
     check(Math.min(...hard.map(up)) > Math.max(...mid.map(up)) && Math.min(...mid.map(up)) > Math.max(...soft.map(up)), `kick a round: shotgun ${f2(up('shotgun'))}° and bolt rifle ${f2(up('marksman'))}° over pistol ${f2(up('pistol'))}° and carbine ${f2(up('carbine'))}°, these over submachine gun ${f2(up('smg'))}° and machine gun ${f2(up('lmg'))}°`);
     check(names.every((n) => (WEAPONS[n].modes || []).every((m) => table[n].stand[{ auto: 'five', three: 'three', one: 'single', bolt: 'single' }[m]])) && !!WEAPONS.carbine.modes, 'the table has a row for each way a weapon fires');
+    {
+      // The bolt rifle's rule (docs/sdlc/weapons-model/spec.md, point 9; D-224): a head shot from it kills wherever the rifle
+      // reaches, in either way of shooting; a hit on the body or a limb never kills in one. Every decimetre of its reach is
+      // asked, of the damage the game itself deals (damageAt): the rule holds by the numbers, and this keeps them to it.
+      const FULL = 100 /* a soldier's health, shared/sim.js */, ways = T.weaponsOf ? T.WAYS.map((way) => [way, T.weaponsOf(way)]) : [['real', WEAPONS]], alive = [], inOne = []; let least = Infinity, most = 0;
+      for (const [way, tab] of ways) {
+        const w = tab.marksman; let lives = null, kills = null;
+        for (let i = 0; i <= w.range * 10; i++) {
+          const d = i / 10, head = damageAt(w, d, 'head'), rest = Math.max(damageAt(w, d, 'body'), damageAt(w, d, 'legs'));
+          least = Math.min(least, head); most = Math.max(most, rest);
+          if (head < FULL) lives ??= `${way}: ${head} at ${d} m`;
+          if (rest >= FULL) kills ??= `${way}: ${rest} at ${d} m`;
+        }
+        if (lives) alive.push(lives); if (kills) inOne.push(kills);
+      }
+      check(!alive.length, `bolt rifle: a head shot kills a soldier of ${FULL} at every distance up to its reach of ${WEAPONS.marksman.range} m, in ${ways.length > 1 ? 'either way of shooting' : 'this table'} (the least it does: ${least})${alive.length ? ` (not so, first in ${alive.join('; ')})` : ''}`);
+      check(!inOne.length, `bolt rifle: a hit on the body or a limb does not kill in one (the most it does: ${most})${inOne.length ? ` (not so, first in ${inOne.join('; ')})` : ''}`);
+    }
   }
   if (SWAYS) {
     // ---- the sheets (Acceptance 2), and the keys and modes the table holds (Acceptance 5)
