@@ -92,7 +92,8 @@ face a crew. Two things follow from it:
 2. **Quiz.** A page shows 48 single soldiers, one at a time for one second each, then asks: Watch or Freight?
    They are cut from the game as a player sees them at 1600 × 900: every crew at 10, 30 and 60 m, standing and
    crouched, spread over the light of all six levels, in an order fixed by a seed. **48 of 48 passes.** A wrong
-   call is listed with its crew, level and distance. A quiz closed halfway keeps its calls.
+   call is listed with its crew, level and distance. A quiz closed halfway keeps its calls. A third answer,
+   "can't tell" (the owner, 2026-12-18, D-225), is no right call and is listed apart from the wrong ones.
 3. **Equal to see.** On the quiz's pictures the contrast of a soldier against what is round him, averaged over
    all 48, differs between the factions by no more than a fifth **[assumed: the measure and the fifth]**.
 4. **Nothing floats.** In a scripted team match no name is drawn over any soldier at any distance. A teammate
