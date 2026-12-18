@@ -119,9 +119,11 @@ export const BOT_BEST = 0.45;
  * What a bot's aim error is multiplied by for its weapon and the way it holds it (the weapons model, D-198): the
  * drift of that position against the mean standing drift of what bots carry. So the weapons stand to each other as
  * their sheets say, and the skill table still says how good bots are on the whole. Rested: the bot stands still, and
- * the top of something is before it; no steadier than BOT_BEST. Bots do not kneel.
+ * the top of something is before it; no steadier than BOT_BEST. Bots do not kneel. w: the weapon as the match has it
+ * (GameSim.W): in an easy match there is no drift to go by, and a bot shoots as it did before the weapons model.
  */
 export function botHold(world, e, w, speed) {
+  if (w.easy) return w.easy.bot ?? 1;                      // an easy match: as before the weapons model, one error for every weapon but the bolt rifle (EASY in weapons.js)
   const rested = !!w.rest && speed < REST.slow && restAhead(world, e.x, e.y, e.z, e.yaw, PLAYER.radius) > 0;
   return Math.max(BOT_BEST, w.sway[positionOf(w, false, rested)] / MEAN_DRIFT);
 }
@@ -197,7 +199,7 @@ export function mateInSights(sim, e, o, d, w) {
 export function botThink(sim, e, dt, now) {
   if (e.ai.mode === 'target') return targetThink(e, dt);
   const ai = e.ai, sk = ai.skill, world = sim.world, nav = sim.nav;
-  const w = WEAPONS[e.weapon];
+  const w = sim.W[e.weapon];
   const eyeY = e.y + PLAYER.eye;
 
   // ---------------- perception

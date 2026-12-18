@@ -30,7 +30,7 @@ import { LoadCost, costLine } from './loadcost.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../../shared/levels/index.js';
 import { CREWS, crewsOf } from '../../shared/crews.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
-import { WEAPON_ORDER } from '../../shared/weapons.js';
+import { WEAPON_ORDER, wayOf } from '../../shared/weapons.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -328,7 +328,11 @@ async function play(makeTransport) {
     engine.canvas.requestPointerLock?.()?.catch?.(() => {});
   } catch (err) { toMenu(err.message || String(err)); }
 }
-const playLocal = (opts) => play(async () => new LocalTransport(opts, settings.name, lookString()));
+// The way of shooting of the match about to start (docs/sdlc/shooting-choice/spec.md): 'real' or 'easy'. A scripted start
+// (`?auto=`) is real unless `&aim=easy` stands beside it: a script says what it measures. Training and the Coach teach
+// the real way and say so themselves.
+const aimAsked = () => (params.get('auto') ? wayOf(params.get('aim')) : 'real');
+const playLocal = (opts) => play(async () => new LocalTransport({ aim: aimAsked(), ...opts }, settings.name, lookString()));
 // Dangerous goods (shared/goods.js): the checkbox of a quick match, or of a new room; `&goods=1` beside `?auto=` says it for a scripted start.
 const goodsAsked = (o) => (params.get('auto') && params.has('goods') ? params.get('goods') === '1' : o.goods === 'on');
 // Friendly fire (shared/friendly.js): the checkbox of a quick match, or of a new room, unticked until a player ticks it. It
@@ -339,8 +343,8 @@ const ffAsked = (o) => (params.get('auto') ? params.get('ff') === '1' : ffTicked
 const oneLifeAsked = (o) => o.mode === 'tdm' && (params.get('auto') && params.has('onelife') ? params.get('onelife') === '1' : o.onelife === 'on');
 const startQuick = () => { const one = oneLifeAsked(settings.q); playLocal({ mode: settings.q.mode, level: settings.q.level, fill: settings.q.bots + 1, skill: settings.q.skill, round: one ? +settings.q.lifeRound : +settings.q.round, goods: goodsAsked(settings.q), ff: ffAsked(settings.q), oneLife: one }); };
 const startCampaign = () => playLocal({ mode: 'campaign', level: CAMPAIGN_LEVEL, skill: settings.c.skill });
-const startRange = () => playLocal({ mode: 'campaign', level: RANGE_LEVEL });
-const startCoach = () => playLocal({ level: settings.q.level, ...coachUi.train() });
+const startRange = () => playLocal({ mode: 'campaign', level: RANGE_LEVEL, aim: 'real' });
+const startCoach = () => playLocal({ level: settings.q.level, ...coachUi.train(), aim: 'real' });
 const startMulti = () => { menuMsg('Connecting…', true); play(async () => {
   const q = new URLSearchParams({ name: settings.name, room: settings.m.room || 'public', mode: settings.m.mode, fill: settings.m.fill, level: settings.m.level, look: lookString() });
   if (settings.m.mode === 'sab') q.set('round', settings.m.round);      // the round's time, for a room that is new

@@ -109,6 +109,7 @@ Address-bar parameters, mainly for testing:
 | `&onelife=1` | One life for `auto=tdm`, and for a room of team deathmatch that `auto=multi` opens: rounds, a life a round. Not kept: without `auto` the menu's checkbox decides |
 | `&goods=1` | Dangerous goods for `auto=dm`, `tdm`, `ctf` or `sab`, and for the room `auto=multi` opens: the level's hazards go off when shot. Not kept: without `auto` the menu's checkbox decides |
 | `&ff=1` | Friendly fire for `auto=tdm`, `sab` or `ctf`, and for the room `auto=multi` opens: a round can hit the shooter's own side. A deathmatch has no sides and ignores it. Without it a start by `auto` has none, whatever the menu's checkbox says. Not kept: without `auto` the checkbox decides, and only for Team deathmatch and Sabotage |
+| `&aim=easy` | The easy way of shooting for a start by `auto=dm`, `tdm`, `ctf`, `sab` or `campaign`: sights that stay where they point, as in release 0.1.0. Without it a start by `auto` is played the real way, whatever the menu says: a script says what it measures. `auto=range` and `auto=coach` are real always |
 | `&level=crosswind` | The level for quick match and for a new multiplayer room |
 | `?coach=1` | Opens the menu on the Coach mode (a training session whose bots follow the player). The mode is in the menu without it too. `?auto=coach` starts a session |
 
@@ -144,6 +145,8 @@ restart the server.
 | Weapons: damage, fire rate, magazine, pellets, reload, the cone without the sights (`spread`, `moveSpread`, `bloom`) | `WEAPONS` in `shared/weapons.js`. `node scripts/ballistics.mjs` prints what the table does to a target |
 | A weapon's character: what its card says, its weight, recoil energy, scatter, and how far its sights wander standing, kneeling and rested | its `sheet` in `shared/weapons.js`, each number marked measured or derived. What a sheet leaves out is scaled from the carbine's (`RULES`, `build`); the game's `sway`, `scatter`, `recoil` and `climb` are written from the sheet, so change the sheet |
 | How the sights wander: the rates of the drift, how fast it follows a change of position, what a walk adds | `SWAY` in `shared/weapons.js`. `node scripts/aim-lab.mjs sway` measures it in the running game |
+| The easy way of shooting: each weapon's cone with the sights up, its kick and climb, what a crouch and a rest leave of them, what a bot's error is multiplied by | `EASY`, `EASY_ADS` and `EASY_HOLD` in `shared/weapons.js`. They are release 0.1.0's: `node scripts/ballistics.mjs easy` fires them beside that release's own file (`scripts/weapons-live.js`) and fails on a difference |
+| Which way of shooting a match is played by, and what a match that says nothing gets | `aim` in a match's options (`GameSim` in `shared/sim.js`): `real` or `easy`, real for anything else (`wayOf` in `shared/weapons.js`); the training range is real always |
 | What a position does to the kick | `RECOIL` in `shared/weapons.js` (`stand`, `kneel`, `rest`, `bipod`: up and to the side) |
 | What one pull fires, per weapon, and the number of rounds in a burst | `modes` in the weapon's entry (the first is what it starts on) and `BURST` in `shared/weapons.js`; the key is the action `mode` in `client/src/binds.js` |
 | What bots carry, and how steady a bot can get | `BOT_WEAPONS` and `BOT_BEST` in `shared/bots.js` |

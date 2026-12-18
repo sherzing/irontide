@@ -2,12 +2,15 @@
 // own hit volumes and its own server checks. Run it after changing a weapon, the sway, the recoil or the server's
 // fire checks.
 //   node scripts/ballistics.mjs            every table, then the checks; exit code 1 if a check fails
-//   node scripts/ballistics.mjs table      one table: sheets | table | first | spray | taps | server
+//   node scripts/ballistics.mjs table      one table: sheets | table | first | spray | taps | server | easy
 //   WEAPONS=<file> node scripts/ballistics.mjs table      the same table for another weapons file (one from before the
 //                                          sway was built counts as: no sway, its cone with the sights up)
 // THE TABLE is the weapons model's measure (docs/sdlc/weapons-model/spec.md, Acceptance 1): a plate of 0.5 x 1.0 m, the
 // manuals' target, aimed at its middle, and the aim left alone. The older tables shoot at a soldier, 1.8 m tall and
 // standing still, aimed at mid-chest. Nobody corrects the aim: a player who pulls down does better.
+// EASY is the other way of shooting a match can be played by (docs/sdlc/shooting-choice/spec.md, Acceptance 1): the
+// live game's, from before the weapons model. It is fired beside the live game's own weapons file, kept word for word
+// in scripts/weapons-live.js, and has to give its figures to the last digit.
 // Chance is drawn from one fixed start, so two runs print the same.
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
@@ -15,9 +18,13 @@ import { hitCharacter, World } from '../shared/collision.js';
 import { GameSim, TICK } from '../shared/sim.js';
 
 const T = await import(process.env.WEAPONS ? pathToFileURL(resolve(process.env.WEAPONS)).href : '../shared/weapons.js');
-const { WEAPONS, damageAt, spreadOf, newRecoil, kick, recoilStep } = T;
+const { WEAPONS, damageAt, spreadOf } = T;
 const SWAYS = !!T.swayOf, POSITIONS = T.POSITIONS || { stand: 'standing', kneel: 'kneeling', rest: 'rested' }, BURST = T.BURST || 3;
-{ let a = 0x1d2c3b4a; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/** Chance from a fixed start: what follows draws the same numbers on every run, and two runs from one start the same as each other. */
+const seed = (a = 0x1d2c3b4a) => { Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+seed();
+/** What is fired: W, a table of weapons, by the rules R of the file it is from. The game's own unless a section says otherwise (EASY). */
+let W = WEAPONS, R = T;
 
 const EYE = 1.62, CHEST = 1.25, N = 3000, only = process.argv[2], MIL = 0.001;
 const PLATE = [0.5, 1.0], RANGES = [10, 25, 50, 100, 200];
@@ -33,15 +40,16 @@ const stanceOf = (pos, o = {}) => ({ ads: 1, speed: 0, bloom: 0, air: false, ...
  * view is from where it was at the end, the sway left out.
  */
 function fire(name, { dist = 20, ads = 1, speed = 0, pos = 'stand', shots = 1, gap = 0, fps = 60, after = 0, burst = 0, pause = 0.35 }) {
-  const w = WEAPONS[name], dt = 1 / fps, r = newRecoil(), pitch0 = Math.atan2(CHEST - EYE, dist), out = [], ang = [];
+  const w = W[name], dt = 1 / fps, r = R.newRecoil(), pitch0 = Math.atan2(CHEST - EYE, dist), out = [], ang = [];
   const crouch = pos === 'kneel', rested = pos === 'rest', st = () => ({ ads, speed, bloom: r.bloom, air: false, crouch, rested });
-  const sw = SWAYS ? T.swayStep(T.newSway(Math.random, T.swayOf(w, st())), 0, T.swayOf(w, st()), ads) : { p: 0, y: 0 };
+  const sways = !!R.swayOf && R.swayOf(w, st()) > 0;      // a way of shooting without drift has no sway to step: it would add nothing, and draw chance the live game's file does not
+  const sw = sways ? R.swayStep(R.newSway(Math.random, R.swayOf(w, st())), 0, R.swayOf(w, st()), ads) : { p: 0, y: 0 };
   let pitch = pitch0, yaw = 0, t = 0, next = 0, last = -9;
   const frame = () => {
-    if (SWAYS) T.swayStep(sw, dt, T.swayOf(w, st()), ads);
+    if (sways) R.swayStep(sw, dt, R.swayOf(w, st()), ads);
     if (out.length < shots && t >= next) {
       next = t + (burst && (out.length + 1) % burst === 0 ? pause : Math.max(60 / w.rpm, gap)); last = t;
-      const cone = spreadOf(w, st()), zones = [], at = [], vp = pitch + sw.p, vy = yaw + sw.y;
+      const cone = R.spreadOf(w, st()), zones = [], at = [], vp = pitch + sw.p, vy = yaw + sw.y;
       for (let p = 0; p < (w.pellets || 1); p++) {
         const a = Math.sqrt(Math.random()) * cone, th = Math.random() * Math.PI * 2;
         let x = Math.cos(th) * Math.tan(a), y = Math.sin(th) * Math.tan(a), z = -1; const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
@@ -49,19 +57,19 @@ function fire(name, { dist = 20, ads = 1, speed = 0, pos = 'stand', shots = 1, g
         const h = hitCharacter(0, EYE, 0, x * cy + z2 * sy, y2, -x * sy + z2 * cy, w.range, 0, 0, -dist, 0);
         zones.push(h ? h.zone : null); at.push([vy + Math.cos(th) * a, vp - pitch0 + Math.sin(th) * a, Math.cos(th) * a, Math.sin(th) * a]);
       }
-      out.push(zones); ang.push(at); kick(w, r, ads, crouch, Math.random, rested);
+      out.push(zones); ang.push(at); R.kick(w, r, ads, crouch, Math.random, rested);
     }
-    const [dp, dy] = recoilStep(w, r, dt, t - last); pitch += dp; yaw += dy; t += dt;
+    const [dp, dy] = R.recoilStep(w, r, dt, t - last); pitch += dp; yaw += dy; t += dt;
   };
   while (out.length < shots) frame();
   for (const end = t + after; t < end;) frame();
   return { out, ang, off: Math.hypot(pitch - pitch0, yaw) * 180 / Math.PI };
 }
 function stats(name, o) {
-  const w = WEAPONS[name], per = Array(o.shots).fill(0); let dmg = 0, kills = 0, ttk = 0;
+  const w = W[name], per = Array(o.shots).fill(0); let dmg = 0, kills = 0, ttk = 0;
   for (let n = 0; n < N; n++) {
     let hp = 100, dead = -1;
-    fire(name, o).out.forEach((zones, i) => { let any = false; for (const z of zones) if (z) { any = true; hp -= damageAt(w, o.dist, z); } if (any) per[i]++; if (hp <= 0 && dead < 0) dead = i; });
+    fire(name, o).out.forEach((zones, i) => { let any = false; for (const z of zones) if (z) { any = true; hp -= R.damageAt(w, o.dist, z); } if (any) per[i]++; if (hp <= 0 && dead < 0) dead = i; });
     dmg += 100 - hp; if (dead >= 0) { kills++; ttk += dead * Math.max(60 / w.rpm, o.gap || 0); }
   }
   return { per: per.map((v) => Math.round(v / N * 100)), dmg: Math.round(dmg / N), kill: Math.round(kills / N * 100), ttk: kills ? (ttk / kills).toFixed(2) : '   -' };
@@ -332,5 +340,57 @@ if (!only) {
     check(worst < 0.05, `lmg: the view is back where it was 1.2 s after a belt of ${L.mag} (off by ${worst.toFixed(3)} degrees)`);
   }
 }
+// ---- easy shooting (docs/sdlc/shooting-choice/spec.md, Acceptance 1) -------------------------------------------------
+// Last of all: it draws its chance from starts of its own, so what stands above prints what it always printed.
+if (SWAYS && (!only || only === 'easy')) {
+  console.log('\nEASY SHOOTING: the live game\'s, from before the weapons model, beside the live game\'s own file (scripts/weapons-live.js)');
+  const L = await import('./weapons-live.js'), E = T.weaponsOf?.('easy'), DEG = 180 / Math.PI, deg = (v) => (v * DEG).toFixed(2).padStart(5);
+  if (!E) check(false, 'the weapons file knows a second way of shooting (weaponsOf)');
+  else {
+    const all = names.filter((n) => L.WEAPONS[n] && E[n]), rests = (n) => !!L.WEAPONS[n].rest, near = (a, b) => Math.abs(a - b) <= 1e-12;
+    const holds = (n) => [[false, false], [true, false], ...(rests(n) ? [[false, true], [true, true]] : [])];      // [crouched, rested]: the live game rested two weapons only
+    /** The same pulls by the easy table and by the live file, each from one start of chance: [easy, live]. */
+    const both = (f) => { const out = [[E, T], [L.WEAPONS, L]].map(([w, r]) => { W = w; R = r; seed(0x51ced); return f(); }); W = WEAPONS; R = T; return out; };
+    // the cone, in every state a player can be in
+    let states = 0; const cone = [];
+    for (const n of all) for (const ads of [0, 0.5, 1]) for (const speed of [0, 2.9, 4.6, 6.7]) for (const bloom of [0, 0.004, 0.03, 0.2]) for (const air of [false, true]) for (const [crouch, rested] of holds(n)) {
+      const st = { ads, speed, bloom, air, crouch, rested }, a = T.spreadOf(E[n], st), b = L.spreadOf(L.WEAPONS[n], st); states++;
+      if (!near(a, b)) cone.push(`${n} ${JSON.stringify(st)}: ${deg(a)}° for ${deg(b)}°`);
+    }
+    // the kick: what a held trigger and its pauses do to the view
+    const kicked = (n) => both(() => { const out = [], w = W[n];
+      for (const ads of [0, 1]) for (const [crouch, rested] of holds(n)) { const r = R.newRecoil(); for (let i = 0; i < 16; i++) { R.kick(w, r, ads, crouch, Math.random, rested); out.push(r.p, r.y, r.sum, r.drift, r.bloom, ...R.recoilStep(w, r, 1 / 60, i % 5 === 4 ? 0.6 : 0.01)); } }
+      return out; });
+    const kick = all.filter((n) => { const [a, b] = kicked(n); return a.length !== b.length || a.some((v, i) => !near(v, b[i])); });
+    // what it does to a soldier: the tables above, fired by both
+    const held = {}, differ = [];
+    for (const n of all) {
+      const w = E[n], runs = w.auto ? [10, 20, 40].flatMap((dist) => [1, 0].flatMap((ads) => ['stand', 'kneel'].map((pos) => ({ dist, ads, pos, shots: 10 }))))
+        : [20, 40].filter((d) => d <= w.range).flatMap((dist) => ['stand', 'kneel'].map((pos) => ({ dist, pos, shots: n === 'shotgun' ? 4 : n === 'marksman' ? 3 : 6, gap: n === 'pistol' ? 0.2 : n === 'shotgun' ? 0.5 : 0 })));
+      for (const o of runs) { const [a, b] = both(() => stats(n, o)); if (JSON.stringify(a) !== JSON.stringify(b)) differ.push(`${n} at ${o.dist} m`); if (o.dist === 20 && o.pos === 'stand' && o.ads !== 0) held[n] = [a, b]; }
+    }
+    console.log(`${''.padEnd(16)}cone: sights up    down  down, walking   kick: up   side  climb   at a soldier, 20 m, sights up, standing${''.padEnd(8)}killed    in`);
+    for (const n of all) [[E[n], T, 'easy'], [L.WEAPONS[n], L, 'live']].forEach(([w, r, tag], i) => { const st = (o) => ({ ads: 0, speed: 0, bloom: 0, air: false, crouch: false, rested: false, ...o }), h = held[n][i];
+      console.log(`${(i ? '' : n).padEnd(10)}${tag.padEnd(6)}${deg(r.spreadOf(w, st({ ads: 1 }))).padStart(15)}°${deg(r.spreadOf(w, st())).padStart(7)}°${deg(r.spreadOf(w, st({ speed: 4.6 }))).padStart(14)}°${deg(w.recoil[0]).padStart(10)}°${deg(w.recoil[1]).padStart(6)}°${deg(w.climb).padStart(6)}°   ${h.per.map((v) => pad(v)).join('').padEnd(46)}${pad(h.kill)}%  ${h.ttk}`); });
+    console.log('\nCHECKS: easy shooting');
+    check(all.length === 6 && !cone.length, `the cone is the live game's for ${all.join(', ')} in each of ${states} states: sights up and down and between, still to sprinting, a worked trigger, off the ground, crouched, and rested for the two the live game could rest${cone.length ? ` (not: ${cone.slice(0, 3).join('; ')}${cone.length > 3 ? `; and ${cone.length - 3} more` : ''})` : ''}`);
+    check(!kick.length, `the kick, the climb, the way back and what a worked trigger adds are the live game's, round for round${kick.length ? ` (not: ${kick.join(', ')})` : ''}`);
+    check(!differ.length, `at a soldier the easy table does what the live file does, hit for hit from the same start of chance: a held trigger at 10, 20 and 40 m with and without the sights, single rounds at 20 and 40 m, standing and crouched${differ.length ? ` (not: ${differ.join(', ')})` : ''}`);
+    check(held.carbine?.[0].kill >= 90, `carbine: ten rounds held at 20 m with the sights up kill, standing (${held.carbine?.[0].kill}%, the live game ${held.carbine?.[1].kill}%)`);
+    const order = T.WEAPON_ORDER, pos = { stand: {}, kneel: { crouch: true }, rest: { rested: true } }; let drift = 0;
+    for (const n of order) for (const p of Object.values(pos)) for (const speed of [0, 2.9]) { const sigma = T.swayOf(E[n], { speed, crouch: false, rested: false, ...p }), sw = T.newSway(Math.random, sigma); for (let i = 0; i < 600; i++) { T.swayStep(sw, 1 / 60, sigma, 1); drift = Math.max(drift, Math.abs(sw.y), Math.abs(sw.p)); } }
+    check(drift === 0, `no drift: with the sights up the view of every weapon stays where it points, standing, crouched, rested and at a walk, over 10 s (furthest off: ${(drift / MIL).toFixed(3)} mil)`);
+    const same = ['slot', 'name', 'auto', 'modes', 'rpm', 'dmg', 'head', 'legs', 'pellets', 'mag', 'reserve', 'reload', 'range', 'falloff', 'spread', 'moveSpread', 'bloom', 'maxBloom', 'downBloom', 'adsFov', 'adsTime', 'drawTime', 'bolt', 'bipod', 'hands', 'quiet', 'slow'];
+    const moved = order.flatMap((n) => same.filter((k) => JSON.stringify(E[n][k]) !== JSON.stringify(WEAPONS[n][k])).map((k) => `${n} ${k}`)), rest = order.filter((n) => !!E[n].rest !== !!WEAPONS[n].rest);
+    check(!moved.length && !rest.length && order.every((n) => E[n]), `kept in both ways: the six weapons, the ways to fire, damage, rate, magazine, reload, reach, the cone without the sights, the times to raise and draw, and which weapon can be rested${moved.length || rest.length ? ` (not: ${[...moved, ...rest.map((n) => `${n} rest`)].join(', ')})` : ''}`);
+    W = E; let worst = 0, which = ''; for (const n of order) for (let i = 0; i < 100; i++) { const off = fire(n, { dist: 20, shots: 4, after: 1.2 }).off; if (off > worst) { worst = off; which = n; } } W = WEAPONS;
+    check(worst < 0.05, `the view is back where it was 1.2 s after four shots (off by ${worst.toFixed(3)} degrees at most, ${which})`);
+    const st = (o) => ({ ads: 1, speed: 0, bloom: 0.01, air: false, crouch: false, rested: false, ...o }), plain = order.filter((n) => E[n].rest && !rests(n));
+    const asKnelt = plain.every((n) => T.spreadOf(E[n], st({ rested: true })) === T.spreadOf(E[n], st({ crouch: true })) && JSON.stringify(both(() => { const r = T.newRecoil(); T.kick(E[n], r, 1, false, Math.random, true); return r; })[0]) === JSON.stringify(both(() => { const r = T.newRecoil(); T.kick(E[n], r, 1, true, Math.random, false); return r; })[0]));
+    check(asKnelt, `rested, a weapon the live game could not rest (${plain.join(', ')}) shoots as it does crouched: the live game has no number for it`);
+    check(T.weaponsOf('real') === WEAPONS && T.weaponsOf() === WEAPONS && T.weaponsOf('x') === WEAPONS && T.wayOf('easy') === 'easy' && T.wayOf('EASY') === 'real' && T.wayOf(1) === 'real' && order.every((n) => !WEAPONS[n].easy && WEAPONS[n].sway && !E[n].sway), 'a match that says nothing, or nonsense, is played the real way, and the real table is what it was');
+    check(T.patternOf(E.shotgun) === L.WEAPONS.shotgun.spread && T.patternOf(WEAPONS.shotgun) === WEAPONS.shotgun.scatter, `a bot's pellets scatter as in the live game, inside ${deg(T.patternOf(E.shotgun)).trim()}°; the real way ${deg(T.patternOf(WEAPONS.shotgun)).trim()}°`);
+  }
+}
 if (failed.length) { console.log(`\n${failed.length} check(s) failed`); process.exit(1); }
-if (!only || only === 'table') console.log('\nall checks passed');
+if (!only || only === 'table' || only === 'easy') console.log('\nall checks passed');

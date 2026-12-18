@@ -4,8 +4,8 @@
 import { GameSim, TICK, MAX_PLAYERS } from '../shared/sim.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../shared/levels/index.js';
 import { PLAYER, LEAN, leanBits, leanShift } from '../shared/collision.js';
-import { WEAPONS, WEAPON_ORDER, HEARD, CARRY, heard, carries, REST, restAhead, restEye, restLean } from '../shared/weapons.js';
-import { GAIT, SKILLS, skillAt } from '../shared/bots.js';
+import { WEAPONS, WEAPON_ORDER, HEARD, CARRY, heard, carries, REST, restAhead, restEye, restLean, weaponsOf } from '../shared/weapons.js';
+import { GAIT, SKILLS, skillAt, botHold, BOT_BEST } from '../shared/bots.js';
 import { CTF, HOME, HELD, DOWN } from '../shared/ctf.js';
 import { seeded, watchFloor } from './floor.mjs';
 import { NavGrid } from '../shared/nav.js';
@@ -387,6 +387,42 @@ console.log('\nWeapons model: a bot\'s aim by weapon and position');
     if (!(lr.share > l.share && mr.share > m.share)) fail(`rested, a bot must land more than standing: the machine gun ${pc(lr)} against ${pc(l)}, the bolt rifle ${pc(mr)} against ${pc(m)}`);
     console.log(`  a bot at 30 m, rounds landed: carbine standing ${pc(c)}; machine gun standing ${pc(l)}, rested on a top ${pc(lr)}; bolt rifle standing ${pc(m)}, rested ${pc(mr)}`, process.exitCode ? '' : 'OK');
   }
+}
+
+// ---- easy and real shooting: one way a match, and the bots follow it (docs/sdlc/shooting-choice/spec.md, Acceptance 3 and 4)
+console.log('\nEasy and real shooting');
+{
+  const q = { send() {}, broadcast() {} }, at = (o) => new GameSim({ level: 'drydock', mode: 'dm', fill: 4, ...o }, q), E = weaponsOf('easy');
+  const plain = at({}), easy = at({ aim: 'easy' }), odd = at({ aim: 'EASY' }), camp = at({ aim: 'easy', mode: 'campaign' }), range = at({ aim: 'easy', mode: 'campaign', level: 'range' });
+  if (plain.opts.aim !== 'real' || plain.status().aim !== 'real' || plain.W !== WEAPONS || odd.opts.aim !== 'real' || odd.W !== WEAPONS) fail('a match that says nothing of the way of shooting, or nonsense, is not played the real way');
+  if (easy.opts.aim !== 'easy' || easy.status().aim !== 'easy' || easy.W !== E || camp.opts.aim !== 'easy') fail('a match opened easy, a deathmatch or the campaign, is not played the easy way');
+  if (range.opts.aim !== 'real' || range.W !== WEAPONS) fail('the training range was opened easy: it has the real way only');
+  // the greeting says it to everyone who comes in, and nobody who comes in can say otherwise: addPlayer takes no way
+  const his = [], room = new GameSim({ level: 'drydock', mode: 'tdm', fill: 4, aim: 'easy' }, { send: (id, m) => { if (m.t === 'hi') his.push(m.opts?.aim); }, broadcast() {} });
+  room.addPlayer(1, 'A'); room.addPlayer(2, 'B');
+  if (his.join() !== 'easy,easy' || room.status().aim !== 'easy') fail('the greeting of an easy match told its players ' + his.join() + ', and its status says ' + room.status().aim);
+  // a bot's error: in an easy match one for every weapon but the bolt rifle, as in the live game; in a real one by the weapon's drift
+  const bot = [...room.ents.values()].find((e) => e.bot), real = new GameSim({ level: 'drydock', mode: 'tdm', fill: 4 }, q); real.addPlayer(1, 'A');
+  const holds = (sim) => Object.fromEntries(WEAPON_ORDER.map((k) => [k, botHold(sim.world, bot, sim.W[k], 4)]));      // at a walk: nothing rests
+  const he = holds(room), hr = holds(real);
+  if (WEAPON_ORDER.some((k) => he[k] !== (k === 'marksman' ? 0.45 : 1))) fail('a bot of an easy match: its error is multiplied by ' + JSON.stringify(he) + ', not by 1 and 0.45 for the bolt rifle');
+  if (!(hr.lmg > hr.carbine && hr.carbine > hr.smg && WEAPON_ORDER.every((k) => hr[k] >= BOT_BEST && hr[k] !== 1))) fail('a bot of a real match no longer goes by its weapon\'s drift: ' + JSON.stringify(hr));
+  // Bots shoot as in the live game. LIVE: the kills a match that release 0.1.0 gives for the five seeded matches of "the
+  // numbers held" (node scripts/bot-kills.mjs <a folder with that release's shared/>). An easy match is held within a
+  // fifth of it; a real one is held by "the numbers held" below, to a tenth of what the weapons model gave.
+  const LIVE = { drydock: 183.6, breakers: 183.4, crosswind: 305.2, ropewalk: 126.6, highrise: 140.4, topside: 75.4 }, lines = [];
+  for (const [id, live] of Object.entries(LIVE)) {
+    const rec = recommendedPlayers(LEVELS[id]); let sum = 0;
+    for (let i = 0; i < 5; i++) {
+      const back = seeded(20261202 + i * 7919), m = mk({ level: id, mode: 'dm', fill: rec.max, skill: 'normal', scoreLimit: 1e9, aim: 'easy' }); m.addPlayer(1, 'T');
+      run(m, 180); back(); sum += [...m.ents.values()].reduce((n, e) => n + e.kills, 0);
+    }
+    const mean = sum / 5; lines.push(LEVELS[id].name + ' ' + mean.toFixed(0) + ' (' + live.toFixed(0) + ')');
+    if (Math.abs(mean - live) > live * 0.2) fail(LEVELS[id].name + ', easy: ' + mean.toFixed(1) + ' kills a match on average, the live game ' + live + ': more than a fifth apart');
+  }
+  console.log('  one way a match: real unless opened easy, the training range real always, every player told by the greeting');
+  console.log('  a bot\'s error by weapon, easy: ' + WEAPON_ORDER.map((k) => k + ' ' + he[k]).join(', ') + '; real: ' + WEAPON_ORDER.map((k) => k + ' ' + hr[k].toFixed(2)).join(', '));
+  console.log('  easy, kills a match, the mean of five seeds, and the live game\'s in brackets: ' + lines.join(', '), process.exitCode ? '' : 'OK');
 }
 
 // ---- coach level: bot skill as one number, changed while a match runs

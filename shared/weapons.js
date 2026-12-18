@@ -19,6 +19,12 @@
 //   quiet: a silenced weapon. Bots take notice of its shots only within this many metres (HEARD for a loud one); other
 //     players hear it up to CARRY times as far, get no mark on the compass and see neither flash nor tracer.
 // scripts/ballistics.mjs prints what the table does to a target, and fails when it leaves what was measured.
+//
+// A match is played one of two ways (docs/sdlc/shooting-choice/spec.md). REAL is everything above. EASY is the game's
+// shooting from before the weapons model: sights that stay where they point, a cone that grows under a worked trigger
+// with the sights up too, and the kick of that time (EASY, below the table). Everything else of a weapon is the same in
+// both. A match takes its table once (weaponsOf), and spreadOf, swayOf and kick go by the table they are handed: no
+// caller asks which way it is.
 const D = Math.PI / 180, MIL = 0.001;
 const measured = (v, from) => ({ v, mark: 'measured', from }), derived = (v, from) => ({ v, mark: 'derived', from });
 export const WEAPONS = {
@@ -137,6 +143,40 @@ function build(w, c) {
   w.recoil = [s.kick.v * D, s.side.v * D]; w.climb = RULES.climb * s.kick.v * D;
 }
 for (const w of Object.values(WEAPONS)) build(w, WEAPONS.carbine.sheet);
+/**
+ * EASY: the numbers of the easy way of shooting, which are those of release 0.1.0, the last before the weapons model
+ * (scripts/weapons-live.js keeps that file, and scripts/ballistics.mjs fires the two side by side: they must agree).
+ *   ads      half-angle of the cone with the sights up, rad. A walk adds 0.4 of moveSpread to it and a worked trigger
+ *            a quarter of its bloom (EASY_ADS): with the sights up a held trigger opens up, where the real way climbs.
+ *   recoil, climb   [up, side] a round kicks the view, and the most one burst lifts it.
+ *   crouch, rest    [cone, kick] what a crouch, and a weapon rested on a top, leave of them (EASY_HOLD where a weapon
+ *            has none). The live game rested the two weapons with a bipod only; rested, any other shoots as crouched.
+ *   bot      what a bot's aim error is multiplied by (1 where there is none): the bolt rifle's was the one that differed.
+ * The submachine gun's are the ones it had before it was put aside (D-89): the live game's file still holds them.
+ */
+export const EASY = {
+  carbine: { ads: 0.12 * D, recoil: [0.5 * D, 0.2 * D], climb: 2.4 * D },
+  lmg: { ads: 0.15 * D, recoil: [0.56 * D, 0.26 * D], climb: 1.3 * D, crouch: [0.5, 0.6], rest: [0.4, 0.4] },
+  shotgun: { ads: 2.2 * D, recoil: [2.6 * D, 0.7 * D], climb: 5 * D },
+  marksman: { ads: 0.02 * D, recoil: [2.4 * D, 0.5 * D], climb: 4 * D, rest: [0.4, 0.4], bot: 0.45 },
+  smg: { ads: 0.3 * D, recoil: [0.42 * D, 0.24 * D], climb: 2.2 * D },
+  pistol: { ads: 0.25 * D, recoil: [1.0 * D, 0.4 * D], climb: 3.2 * D },
+};
+export const EASY_ADS = { walk: 0.4, bloom: 0.25 }, EASY_HOLD = [0.75, 0.85];
+/** The two ways a match is played, the first being what a match that says nothing gets. */
+export const WAYS = ['real', 'easy'];
+/** The way of shooting a word stands for: 'easy', or 'real' for anything else. */
+export const wayOf = (v) => (v === 'easy' ? 'easy' : 'real');
+/**
+ * The weapons as a match of that way has them. Real: WEAPONS itself. Easy: each weapon with its kick and climb of that
+ * time and `easy`, its numbers above; without sway and scatter, which the easy way does not have.
+ */
+const TABLES = { real: WEAPONS, easy: Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, { ...w, recoil: EASY[k].recoil, climb: EASY[k].climb, sway: null, scatter: null, easy: EASY[k] }])) };
+export const weaponsOf = (way) => TABLES[wayOf(way)];
+/** Easy: [cone, kick] what the way a weapon is held leaves of them. */
+const easyHold = (w, crouch, rested) => (rested && w.rest ? w.easy.rest || w.easy.crouch || EASY_HOLD : crouch ? [w.easy.crouch?.[0] ?? EASY_HOLD[0], w.easy.crouch?.[1] ?? EASY_HOLD[1]] : [1, 1]);
+/** Half-angle of the cone a bot's pellets scatter in, round its aim, rad: the pattern, or in an easy match the weapon's cone without the sights, as it was. */
+export const patternOf = (w) => (w.easy ? w.spread : w.scatter);
 /** What one pull of the trigger fires, as the HUD names it. three: BURST rounds, or what the magazine holds. */
 export const MODES = { auto: 'Auto', three: 'Three', one: 'Single', bolt: 'Bolt' };
 export const BURST = 3;
@@ -225,11 +265,13 @@ export const HIP = { crouch: 0.75, air: 0.05 };
 /**
  * Half-angle of the cone a shot leaves in, radians. s: { ads: 0..1 sights up, speed: m/s, bloom: rad, air, crouch }.
  * With the sights down it is the weapon's cone, wider at a walk and under a worked trigger, as it always was. With
- * them up it is the scatter alone: what the shooter adds is the sway, and that moves the view (swayOf).
+ * them up it is the scatter alone: what the shooter adds is the sway, and that moves the view (swayOf). In an easy
+ * match nothing moves the view, and the cone with the sights up is the weapon's own of that way (EASY).
  */
 export function spreadOf(w, s) {
-  const air = s.air ? HIP.air : 0, down = Math.min(s.bloom, w.downBloom ?? s.bloom);
-  const hip = (w.spread + w.moveSpread * Math.min(1, s.speed / 4.5) + down + air) * (s.crouch ? w.crouch ?? HIP.crouch : 1);
+  const air = s.air ? HIP.air : 0, down = Math.min(s.bloom, w.downBloom ?? s.bloom), walk = w.moveSpread * Math.min(1, s.speed / 4.5);
+  if (w.easy) return (w.spread + (w.easy.ads - w.spread) * s.ads + walk * (1 - s.ads * (1 - EASY_ADS.walk)) + down + (s.bloom * EASY_ADS.bloom - down) * s.ads + air) * easyHold(w, s.crouch, s.rested)[0];      // easy: one cone from sights down to sights up, by what the hold leaves of it
+  const hip = (w.spread + walk + down + air) * (s.crouch ? w.crouch ?? HIP.crouch : 1);
   return hip + (w.scatter + air - hip) * s.ads;
 }
 
@@ -249,8 +291,8 @@ export const SWAY = {
 for (const k of ['yaw', 'pitch']) { const n = Math.sqrt(2 / SWAY[k].reduce((a, [, c]) => a + c * c, 0)); SWAY[k] = SWAY[k].map(([f, c]) => [f, c * n]); }      // shares to amplitudes: one axis has sigma 1
 /** The drift at `t` s for the starts `ph` (one per turn, from `at` on), in sigmas. parts: SWAY.yaw or SWAY.pitch. */
 export function swayUnit(parts, t, ph, at = 0) { let v = 0; for (let i = 0; i < parts.length; i++) v += parts[i][1] * Math.sin(6.283185307179586 * (parts[i][0] * t + ph[at + i])); return v; }
-/** Sigma to a side of the drift a position leaves with the sights up, radians. s: { speed: m/s, crouch, rested }. */
-export const swayOf = (w, s) => w.sway[positionOf(w, s.crouch, s.rested)] * (1 + SWAY.walk * Math.min(1, s.speed / SWAY.pace));
+/** Sigma to a side of the drift a position leaves with the sights up, radians: none in an easy match. s: { speed: m/s, crouch, rested }. */
+export const swayOf = (w, s) => (w.easy ? 0 : w.sway[positionOf(w, s.crouch, s.rested)] * (1 + SWAY.walk * Math.min(1, s.speed / SWAY.pace)));
 /** A player's sway: p, y = what it adds to the view now, rad; amp: its sigma with the sights up; ph: where each turn began. sigma: the drift it starts with. */
 export const newSway = (rnd = Math.random, sigma = 0) => ({ t: rnd() * 10, amp: sigma, to: sigma, up: false, p: 0, y: 0, ph: Array.from({ length: SWAY.yaw.length + SWAY.pitch.length }, rnd) });
 /**
@@ -270,7 +312,8 @@ export function swayStep(sw, dt, sigma, ads, rnd = Math.random) {
 /**
  * land, back: 1/s the kick reaches the view and leaves it again. ads: what the sights, up, leave of the kick.
  * stand, kneel, rest, bipod: [up, side] what the position leaves of it. A bipod takes the lift and leaves the gun
- * free to the sides: that is how the measured bursts lie (research, row 15).
+ * free to the sides: that is how the measured bursts lie (research, row 15). In an easy match a crouch and a rest
+ * leave what EASY says, up and to the side alike.
  */
 export const RECOIL = { land: 28, back: 9, ads: 0.72, stand: [1, 1], kneel: [0.85, 0.85], rest: [0.7, 0.85], bipod: [0.2, 1] };
 /** Seconds after a shot before the view starts back: never between two shots of a held trigger. */
@@ -279,7 +322,7 @@ const rest = (w) => (w.auto ? 60 / w.rpm + 0.04 : 0.1);
 export const newRecoil = () => ({ p: 0, y: 0, up: 0, side: 0, sum: 0, drift: 0, bloom: 0 });
 /** One shot. The view climbs w.climb in a burst and then only wobbles; the side kick pulls back towards the middle. */
 export function kick(w, r, ads, crouch, rnd = Math.random, rested = false) {
-  const pos = positionOf(w, crouch, rested), [ku, ks] = RECOIL[pos === 'rest' && w.bipod ? 'bipod' : pos], a = ads > 0.5 ? RECOIL.ads : 1;
+  const pos = positionOf(w, crouch, rested), easy = w.easy && easyHold(w, crouch, rested)[1], [ku, ks] = w.easy ? [easy, easy] : RECOIL[pos === 'rest' && w.bipod ? 'bipod' : pos], a = ads > 0.5 ? RECOIL.ads : 1;
   const full = w.recoil[0] * a * ku * (0.85 + rnd() * 0.3), room = w.climb * a * ku - r.sum;
   const up = room > full ? full : room + (rnd() - 0.5) * 0.4 * full, side = (rnd() - 0.5) * 2 * w.recoil[1] * a * ks - r.drift * 0.25;
   r.p += up; r.sum += up; r.y += side; r.drift += side;

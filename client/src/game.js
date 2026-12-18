@@ -5,7 +5,7 @@ import { HOLD } from './characters.js';
 import { levelColliders, levelHazards } from '../../shared/props.js';
 import { GOODS, KINDS } from '../../shared/goods.js';
 import { BLAST, JET } from './fx.js';
-import { WEAPONS, WEAPON_ORDER, BURST, spreadOf, swayOf, newSway, swayStep, newRecoil, kick, recoilStep, recoilPulled, REST, restAhead, restEye, restLean } from '../../shared/weapons.js';
+import { WEAPONS, WEAPON_ORDER, BURST, spreadOf, swayOf, newSway, swayStep, newRecoil, kick, recoilStep, recoilPulled, REST, restAhead, restEye, restLean, weaponsOf, wayOf } from '../../shared/weapons.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
 import { HELD, DOWN } from '../../shared/ctf.js';
 import { NAME as SAB_NAME, SAB, HELD as C_HELD, DOWN as C_DOWN, SET as C_SET, FREEZE, LIVE } from '../../shared/sabotage.js';
@@ -30,6 +30,7 @@ export class Game {
   constructor(ctx) {
     Object.assign(this, ctx);        // engine, fx, audio, vm, hud, chars, flags, charge, settings, binds, ensureLevel(id) -> {level, built}
     this.active = false; this.held = new Set(); this.aimOn = false; this.look = { x: 0, y: 0 };      // held: the keys and buttons that are down · aimOn: click-to-aim is on
+    this.aim = 'real'; this.W = WEAPONS;                    // the way of shooting of the match being played, and its weapons: set by the greeting (handleHi)
     this.firePressed = false; this.fireAt = 0; this.roster = new Map(); this.debugInput = null; this.fireMode = {};
     this.bindInput();
   }
@@ -227,6 +228,10 @@ export class Game {
     const { level, built } = await this.ensureLevel(m.level);
     this.level = level; this.built = built; this.mode = m.mode; this.card = {};
     this.ff = ffSaid(m); this.ffTold = false;      // friendly fire: the match says so in its greeting; a server of an older build says nothing, and a round hits no teammate
+    // The way of shooting is the match's (docs/sdlc/shooting-choice/spec.md): 'real', or 'easy' where the greeting says so
+    // (a server of an older build says nothing: real). this.W is the weapons as that way has them; what a shot does
+    // (spreadOf, swayOf, kick) goes by the weapon it is handed, so nothing below asks which way it is.
+    this.aim = wayOf(m.opts?.aim); this.W = weaponsOf(this.aim);
     this.teams = m.mode === 'tdm' || m.mode === 'ctf' || m.mode === 'sab';
     this.sab = m.sab ? this.readSab(m.sab) : null; this.sabJob = ''; this.charge.show(this.sab && !this.sab.one ? this.sab.sites : null); if (!this.sab?.one) this.charge.set(this.sab?.charge);
     // each flag with its stand: the sim says where that is in this match (a server from before floors does not: then the level's own, on the ground)
@@ -545,7 +550,7 @@ export class Game {
   /** Resting a weapon. The pose the others see: a soldier with his weapon on a rest is as high as the rest, whatever the crouch key says. */
   crouched() { const me = this.me; return me.perched ? me.eye < (PLAYER.crouchEye + PLAYER.eye) / 2 : me.crouch; }
   tryFire(now) {
-    const me = this.me, w = WEAPONS[me.weapon], a = me.ammo[me.weapon];
+    const me = this.me, w = this.W[me.weapon], a = me.ammo[me.weapon];
     if (me.reload || this.vm.drawT < 1 || me.bolt >= 0) { me.burst = 0; return; }
     if (now < me.nextFire) return;
     if (a.mag <= 0) { me.burst = 0; if (this.firePressed) { this.audio.click('dry'); this.startReload(); } return; }
@@ -632,7 +637,7 @@ export class Game {
       this.crouchHeld = wantCrouch;
       const sliding = me.slide > 0;
       if (wantCrouch || sliding) me.crouch = true; else if (me.crouch && this.world.canStand(me.pos.x, me.pos.y, me.pos.z)) me.crouch = false;
-      const w = WEAPONS[me.weapon];
+      const w = this.W[me.weapon];
       this.adsWanted = adsHeld && !me.reload && this.vm.drawT > 0.6;
       const sprint = !frozen && this.act('sprint') && f > 0 && !this.adsWanted && !me.crouch && !me.reload && now - me.lastShot > 0.25;
       me.sprinting = sprint;

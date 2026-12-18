@@ -130,7 +130,7 @@ Every setting and where it lives: [docs/configuration.md](docs/configuration.md)
 | `server/index.js` | Static file server (compresses code and models in transit) + WebSocket rooms, one `GameSim` per room |
 | `install.sh`, `scripts/package.mjs` | The installer for a packaged release, and the script that packs one into `release/` |
 | `assets-src/`, `public/assets/` | The downloaded textures, models and skies, and what `scripts/optimize-assets.mjs` builds from them for the game. Neither is in git |
-| `scripts/` | Asset fetcher and builder, headless sim test (`sim-test.mjs`), what a first visit downloads (`load-test.mjs`), server protocol test (`net-test.mjs`), the model of what the weapons do (`ballistics.mjs`), a level's sight lines and walking distances (`level-lines.mjs`), Playwright screenshot/playtest tools and benches (`aim-lab.mjs`, `crew-sheet.mjs`, `death-strip.mjs`, `vm-lab.mjs`) |
+| `scripts/` | Asset fetcher and builder, headless sim test (`sim-test.mjs`), what a first visit downloads (`load-test.mjs`), server protocol test (`net-test.mjs`), the model of what the weapons do, in both ways of shooting (`ballistics.mjs`; `weapons-live.js` is release 0.1.0's weapons file, which the easy way is held to), the kills of the seeded bot matches for any build's rules (`bot-kills.mjs`), a level's sight lines and walking distances (`level-lines.mjs`), Playwright screenshot/playtest tools and benches (`aim-lab.mjs`, `crew-sheet.mjs`, `death-strip.mjs`, `vm-lab.mjs`) |
 
 Solo modes run the very same `GameSim` in-process (`LocalTransport`), so quick match, campaign and multiplayer share one code path.
 
@@ -225,7 +225,7 @@ magazine well in the same place, so the hand poses in `viewmodel.js` fit each of
 node scripts/sim-test.mjs                      # every level: spawn checks, full-match placement, a bot match; then complete matches and the campaign (no browser)
 node scripts/floor-test.mjs                    # a hundred seeded bot matches a level: does every bot stay on the floor (no browser, three minutes)
 node scripts/net-test.mjs ws://localhost:8787  # joins 64 clients, checks the 65th is refused
-node scripts/ballistics.mjs                    # what the weapons do to a target, and what the server makes of honest shots (no browser)
+node scripts/ballistics.mjs                    # what the weapons do to a target, real and easy, and what the server makes of honest shots (no browser)
 node scripts/play-test.mjs /tmp/shot "http://localhost:8787/?auto=dm&bots=6&level=breakers"   # drives a match in headless Chromium
 ```
 

@@ -2,7 +2,7 @@
 // solo play (quick game / campaign) and server/index.js runs it per room for multiplayer.
 import { World, PLAYER, hitCharacter, leanShift, CROUCH_SCALE } from './collision.js';
 import { NavGrid } from './nav.js';
-import { WEAPONS, WEAPON_ORDER, damageAt, heard } from './weapons.js';
+import { WEAPONS, WEAPON_ORDER, damageAt, heard, weaponsOf, wayOf, patternOf } from './weapons.js';
 import { levelColliders } from './props.js';
 import { LEVELS, DEFAULT_LEVEL } from './levels/index.js';
 import { botThink, botAlert, makeAI, BOT_NAMES, BOT_WEAPONS, skillOf } from './bots.js';
@@ -20,6 +20,7 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 
 export class GameSim {
   /** opts: {level, mode:'dm'|'tdm'|'ctf'|'sab'|'campaign', fill, skill, scoreLimit, timeLimit, goods, oneLife, round, ff}; out: {send(id,msg), broadcast(msg, exceptId)} */
+  // and opts.aim: 'real' | 'easy', the way of shooting (below)
   constructor(opts, out) {
     this.opts = { level: DEFAULT_LEVEL, mode: 'dm', fill: 8, skill: 'normal', timeLimit: 600, ...opts };
     this.level = LEVELS[this.opts.level] || LEVELS[DEFAULT_LEVEL];
@@ -33,6 +34,10 @@ export class GameSim {
     this.opts.scoreLimit ??= this.mode === 'ctf' ? CTF.caps : this.mode === 'sab' ? SAB.win : this.opts.oneLife ? ONE.win : this.mode === 'tdm' ? 50 : 25;
     this.opts.goods = !!this.opts.goods && this.mode !== 'campaign';      // dangerous goods: a match option; a mission and the training range never have it
     this.ff = this.opts.ff = !!this.opts.ff && this.mode !== 'dm';      // friendly fire: a match option, off unless asked for. It is no mode's own; a deathmatch has no sides to mean it for
+    // The way of shooting (docs/sdlc/shooting-choice/spec.md): a match is played one way by everyone in it, players and
+    // bots, and keeps it. 'real' unless it is opened 'easy'; the training range teaches the real way and has no other.
+    this.opts.aim = this.level.training ? 'real' : wayOf(this.opts.aim);
+    this.W = weaponsOf(this.opts.aim);                      // the weapons as this match has them. What differs by the way is read from here: a bot's aim (bots.js) and its pellets; the rest of a weapon is the same in both
     this.out = out;
     this.world = new World(levelColliders(this.level, this.opts.goods), this.level.killY);      // below its killY a fall kills: the level's own, or the world's (-1.2 m)
     this.nav = new NavGrid(this.world, this.level.bounds, this.level.navCell);
@@ -63,6 +68,7 @@ export class GameSim {
     for (const e of this.ents.values()) { if (!e.bot) names.push(e.name); else if (!this.camp) bots++; lead = Math.max(lead, e.kills); }      // a mission's bots are the enemy, not players
     const s = { mode: this.mode, level: this.level.id, names, bots, phase: this.phase, goods: !!this.goods, oneLife: !!this.one };      // goods: played with dangerous goods; oneLife: team deathmatch in rounds
     s.ff = this.ff;                                         // played with friendly fire
+    s.aim = this.opts.aim;                                  // the way of shooting, 'real' or 'easy'
     if (this.camp) return { ...s, stage: Math.min(this.camp.stage + 1, this.level.campaign.stages.length), stages: this.level.campaign.stages.length };
     if (this.rounds) return { ...s, round: this.rounds.round, score: this.rounds.won.slice(1), limit: this.rounds.rules.win };      // no match clock: the rounds won
     return { ...s, left: Math.max(0, Math.ceil(this.timeLeft)), score: this.teams ? this.teamScore.slice(1) : lead, limit: this.opts.scoreLimit };
@@ -285,7 +291,7 @@ export class GameSim {
     for (let p = 0; p < n; p++) {
       let d = aim;
       if (n > 1) {                                           // pellets scatter inside the weapon's pattern, round the bot's aim
-        const r = Math.sqrt(Math.random()) * w.scatter, th = Math.random() * 6.2832, k = Math.tan(r), ux = -aim[2], uz = aim[0], ul = Math.hypot(ux, uz) || 1;
+        const r = Math.sqrt(Math.random()) * patternOf(this.W[e.weapon]), th = Math.random() * 6.2832, k = Math.tan(r), ux = -aim[2], uz = aim[0], ul = Math.hypot(ux, uz) || 1;
         d = [aim[0] + (ux / ul) * Math.cos(th) * k, aim[1] + Math.sin(th) * k, aim[2] + (uz / ul) * Math.cos(th) * k];
         const l = Math.hypot(d[0], d[1], d[2]); d = [d[0] / l, d[1] / l, d[2] / l];
       }

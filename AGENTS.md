@@ -437,6 +437,19 @@ needs neither a browser nor the assets goes into the workflow too.
   browser, with `npx vite --port 5177`: `node scripts/aim-lab.mjs volumes out.jpg` paints what a shot hits over
   the soldier, `sights out.png` shows each sight against the screen's centre, `lag` measures a shot trailing a
   turning view (0 is right).
+- **Two ways of shooting.** A match is played `real` (everything under Weapons and Aim above) or `easy`: the
+  shooting of release 0.1.0, with sights that stay where they point (`EASY` in `shared/weapons.js`). It is the
+  match's option `aim`, set when the match is opened and told to every player by the greeting; a match that says
+  nothing is real, and so is every start by `?auto=` without `&aim=easy`, so a check measures what it measured.
+  A match takes its weapons once (`weaponsOf`: `GameSim.W`, `Game.W`), and `spreadOf`, `swayOf` and `kick` go by the
+  weapon they are handed: write no `if (easy)` outside `shared/weapons.js`, hand the match's weapon on. What does not
+  differ by the way (damage, rate, magazine, the ways to fire) may be read from `WEAPONS`. Bots follow the match
+  (`botHold`, `patternOf`). `node scripts/ballistics.mjs easy` fires the easy table beside the release's own file,
+  kept word for word in `scripts/weapons-live.js`, and fails on any difference: change an easy number only if that
+  file is wrong. `node scripts/aim-lab.mjs sway easy` (with `BASE=` a served build) measures in the running game
+  that nothing drifts, and that the mode key still goes through a weapon's ways to fire.
+  `node scripts/bot-kills.mjs <folder with shared/> [easy|real]` counts the kills of the seeded bot matches that
+  sim-test holds, for any build's rules.
 - **Rifle.** A soldier the others see does not carry his rifle in a swinging hand: it is placed before his right
   shoulder in one of three holds (at aim, ready, carried at a run; `HOLD` in `client/src/characters.js`) and both arms
   are bent to reach it. A bot shows "sights up" (bit 16 of the state flags) while it has someone in sight. A shot

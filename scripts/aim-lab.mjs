@@ -10,6 +10,8 @@
 //   node scripts/aim-lab.mjs lag                 how far a shot trails the view while the view turns: 0 is right
 //   node scripts/aim-lab.mjs sway                how far the sights drift while they are up, for each weapon standing, kneeling and rested on a bench of
 //                                                the training range, against its sheet (shared/weapons.js); and that a round goes where they point
+//   node scripts/aim-lab.mjs sway easy           the same question of a match played the easy way (docs/sdlc/shooting-choice/spec.md): the sights must
+//                                                stay where they point, standing, at a walk and crouched; and a match that says nothing must drift
 // Needs the dev server: npx vite --port 5177 (BASE overrides the address).
 import { launch } from './browser.mjs';
 import { writeFileSync } from 'node:fs';
@@ -17,6 +19,73 @@ import { LEAN, SLIDE, SLIDING, leanBits, leanOf } from '../shared/collision.js';
 const [mode, out] = process.argv.slice(2);
 const base = process.env.BASE || 'http://127.0.0.1:5177';
 const { browser, page, errors } = await launch();
+if (mode === 'sway' && out === 'easy') {
+  // A deathmatch on Drydock, started as a script starts it, once with `&aim=easy` and once without. The bot is taken out
+  // of the fight, so nobody shoots the player while the view is measured. With the mouse still the view against the aim
+  // must be 0 in the easy match, to the last digit: there is no drift to be small. Frames are the game's own, a sixtieth
+  // of a second each.
+  const { WEAPON_ORDER, weaponsOf, spreadOf, WEAPONS } = await import('../shared/weapons.js'), E = weaponsOf('easy'), MIL = 0.001, mil = (v) => (v / MIL).toFixed(2);
+  const want = WEAPON_ORDER.map((n) => ({ n, name: E[n].name, beat: 60 / E[n].rpm, cone: spreadOf(E[n], { ads: 1, speed: 0, bloom: E[n].maxBloom, air: false, crouch: false, rested: false }) }));
+  const measure = async (aim) => {
+    await page.goto(`${base}/?auto=dm&bots=1&dr=0&q=low&level=drydock${aim ? `&aim=${aim}` : ''}`);
+    await page.waitForFunction(() => window.__irontide?.game.me?.alive);
+    await page.waitForTimeout(1500);
+    return page.evaluate(async (want) => {
+      const { game, engine } = window.__irontide, me = game.me, cam = engine.camera, wait = (s) => new Promise((r) => setTimeout(r, s * 1000)), rows = [];
+      for (const e of game.net.sim.ents.values()) if (e.bot) { e.bot = false; e.ai = null; }
+      const frames = (n) => { for (let i = 0; i < n; i++) game.frame(1 / 60); }, at = (o) => { game.debugInput = { yaw: me.yaw, pitch: 0, keys: [], ads: true, fire: false, ...o }; };
+      const off = () => Math.hypot(cam.rotation.x - me.pitch, cam.rotation.y - me.yaw);
+      /** n frames: the furthest the view is from the aim in any of them, rad, and the mean speed over the ground. keys(i): what is held in frame i. */
+      const far = (n, keys) => { let m = 0, v = 0; for (let i = 0; i < n; i++) { if (keys) at({ keys: keys(i) }); game.frame(1 / 60); m = Math.max(m, off()); v += Math.hypot(me.vel.x, me.vel.z) / n; } return { far: m, speed: v }; };
+      const fired = []; let firing = false; const ray = game.world.raycast.bind(game.world), fire = game.tryFire.bind(game), fwd = new cam.position.constructor();
+      game.world.raycast = (ox, oy, oz, dx, dy, dz, max, kind) => { if (firing && kind === 'bullet') { cam.getWorldDirection(fwd); fired.push(Math.acos(Math.min(1, dx * fwd.x + dy * fwd.y + dz * fwd.z))); } return ray(ox, oy, oz, dx, dy, dz, max, kind); };
+      game.tryFire = (now) => { firing = true; try { fire(now); } finally { firing = false; } };
+      for (const w of want) {
+        const row = { weapon: w.n };
+        at({ ads: false }); game.switchWeapon(w.n); await wait(1.2); frames(90); me.hp = 100;
+        at({}); frames(120); row.up = game.vm.adsT; row.stand = far(600).far;
+        const walk = far(360, (i) => [Math.floor(i / 45) % 2 ? 'KeyS' : 'KeyW']); row.walk = walk.far; row.speed = walk.speed;      // forth and back, so no wall ends the walk
+        at({ keys: ['KeyC'] }); frames(150); row.kneel = far(300, () => ['KeyC']).far; row.crouched = me.crouch;
+        at({}); frames(60);
+        if (w.fire) { fired.length = 0; for (let k = 0; k < 4; k++) { at({ fire: true }); await wait(0.4); at({}); await wait(Math.max(0.5, w.beat + 0.4)); } row.rounds = fired.length; row.round = Math.max(0, ...fired); me.ammo[w.n].mag = 5; }
+        rows.push(row);
+      }
+      // What one pull fires (Acceptance 7): the mode key, by the way the game takes a key, goes through the weapon's ways to
+      // fire; a long pull in each says what it fires. Real time: a round leaves when the game says it may.
+      const modes = {}, pulled = async (n) => { me.reload = null; me.ammo[n].mag = 24; at({ ads: false }); await wait(0.5); at({ ads: false, fire: true }); await wait(1.3); at({ ads: false }); await wait(1.0); return 24 - me.ammo[n].mag; };
+      if (want[0].fire) for (const n of ['carbine', 'smg', 'lmg']) {
+        at({ ads: false }); game.switchWeapon(n); await wait(1.4); const seen = [];
+        for (const _ of game.W[n].modes) { const mode = game.modeOf(n); seen.push([mode, await pulled(n)]); game.down('KeyB'); game.held.delete('KeyB'); await wait(0.1); }
+        modes[n] = { seen, back: game.modeOf(n), says: document.querySelector('#ammo .mode')?.textContent };
+      }
+      return { way: game.aim, table: !!game.W.carbine.easy, rows, modes };
+    }, want.map((w) => ({ ...w, fire: aim === 'easy' })));
+  };
+  const easy = await measure('easy'), bad = [];
+  console.table(easy.rows.map((r, i) => ({ weapon: want[i].name, 'standing, mil': mil(r.stand), 'at a walk, mil': `${mil(r.walk)} (${r.speed.toFixed(1)} m/s)`, 'crouched, mil': mil(r.kneel), 'a round off the sights, mil': `${mil(r.round)} (its cone under a worked trigger ${mil(want[i].cone)}, ${r.rounds} rounds)` })));
+  if (easy.way !== 'easy' || !easy.table) bad.push(`a match started with &aim=easy is played the ${easy.way} way`);
+  easy.rows.forEach((r, i) => {
+    const w = want[i];
+    if (r.stand !== 0 || r.walk !== 0 || r.kneel !== 0) bad.push(`${w.name}: with the sights up and the mouse still the view left the aim by ${mil(r.stand)} mil standing, ${mil(r.walk)} at a walk, ${mil(r.kneel)} crouched`);
+    if (r.up < 0.99) bad.push(`${w.name}: the sights were not up`);
+    if (r.speed < 1) bad.push(`${w.name}: the walk was no walk (${r.speed.toFixed(2)} m/s)`);
+    if (!r.crouched) bad.push(`${w.name}: the crouch key did not crouch`);
+    if (r.rounds < 2 || r.round > w.cone + 0.05 * MIL) bad.push(`${w.name}: a round left ${mil(r.round)} mil off where the sights pointed; its cone is ${mil(w.cone)} at the most (${r.rounds} rounds seen)`);
+  });
+  { const m = easy.modes, said = (n) => m[n].seen.map(([mode, shots]) => `${mode} ${shots}`).join(', '), fires = (n, want) => m[n].seen.length === want.length && m[n].seen.every(([mode, shots], i) => mode === want[i][0] && (want[i][1] ? shots === want[i][1] : shots >= 2));
+    console.log(`the mode key in an easy match, and the rounds one long pull fires: carbine ${said('carbine')}; submachine gun ${said('smg')}; machine gun ${said('lmg')}`);
+    if (!fires('carbine', [['auto'], ['three', 3], ['one', 1]]) || m.carbine.back !== 'auto') bad.push(`carbine: the mode key should go auto, three, one and back, firing 3 and 1 a pull; found ${said('carbine')}, then ${m.carbine.back}`);
+    if (!fires('smg', [['auto'], ['one', 1]]) || m.smg.back !== 'auto') bad.push(`submachine gun: the mode key should go auto, one and back, firing 1 a pull; found ${said('smg')}, then ${m.smg.back}`);
+    if (!fires('lmg', [['auto']]) || m.lmg.back !== 'auto' || m.lmg.says !== 'Auto') bad.push(`machine gun: it has one way to fire; found ${said('lmg')}, then ${m.lmg.back}, the HUD says ${m.lmg.says}`); }
+  const real = await measure('');
+  const c = real.rows[0], sheet = WEAPONS.carbine.sway.stand;
+  console.log(`a match that says nothing: the ${real.way} way; the carbine's view left the aim by up to ${mil(c.stand)} mil standing (its sheet's drift: ${mil(sheet)} mil to a side)`);
+  if (real.way !== 'real' || real.table || !(c.stand > sheet)) bad.push(`a match that says nothing is played the ${real.way} way, and its carbine drifts ${mil(c.stand)} mil at the most`);
+  console.log('errors:', errors.length); if (errors.length) console.log(errors.slice(0, 3).join('\n'));
+  console.log(bad.length || errors.length ? `sway FAILED: ${bad.join('; ')}` : 'sway ok (easy): in an easy match the sights of every weapon stay where they point, standing, at a walk and crouched; a round leaves inside its cone; the mode key goes through the ways each weapon fires; a match that says nothing drifts');
+  await browser.close();
+  process.exit(bad.length || errors.length ? 1 : 0);
+}
 if (mode === 'sway') {
   // The drift is measured in the game's own frames, 600 of a sixtieth of a second: ten seconds, which hold whole turns of
   // every part of it (SWAY). The view against where the player aims is what is measured, not the sway's own numbers.
