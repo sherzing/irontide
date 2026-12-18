@@ -41,9 +41,11 @@ if (want('fit')) {
   await frames(10);
   const tick = async (sel) => { if (!(await G((s) => document.querySelector(s).checked, sel))) await page.click(sel); };
   const CASES = [['quick', async () => { await page.click('[data-opt="q.mode"] [data-v="tdm"]'); await tick('[data-opt="q.onelife"]'); }], ['campaign', async () => {}],
-    ['multi', async () => { await page.click('[data-opt="m.mode"] [data-v="tdm"]'); await tick('[data-opt="m.onelife"]'); }]];
+    ['multi', async () => { await page.click('[data-opt="m.mode"] [data-v="tdm"]'); await tick('[data-opt="m.onelife"]'); }],
+    // the longest summary line there is: a room name of 24 wide letters, the level with the longest name, the longest round
+    ['multi-long', async () => { await page.click('[data-opt="mode"] [data-v="multi"]'); await page.fill('[data-opt="m.room"]', 'W'.repeat(24)); await page.click('[data-opt="m.level"] [data-v="crosswind"]'); await page.click('[data-opt="m.lifeRound"] [data-v="360"]'); }]];
   for (const [mode, set] of CASES) {
-    await page.click(`[data-opt="mode"] [data-v="${mode}"]`); await set(); await frames(6);
+    await page.click(`[data-opt="mode"] [data-v="${mode.split('-')[0]}"]`); await set(); await frames(6);
     const m = await G(() => {
       const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, seen = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
       const hero = document.querySelector('.hero'), top = box(document.querySelector('.topbar')), rooms = document.querySelector('.rooms'), rb = rooms && seen(rooms) ? box(rooms) : null;
@@ -57,7 +59,7 @@ if (want('fit')) {
           over: kids.some((k, i) => kids.slice(i + 1).some((o) => { const a = box(k), c = box(o); return a.r > c.l + 1 && a.l < c.r - 1 && a.b > c.t + 1 && a.t < c.b - 1; })) };
       });
       const sum = document.querySelector('#summary');
-      return { px, topbar: top.b, hero: box(hero), rows, summary: { lines: lines(sum), text: sum.textContent.trim() }, scroll: [document.documentElement.scrollHeight - innerHeight, document.querySelector('#menu').scrollHeight - document.querySelector('#menu').clientHeight] };
+      return { px, topbar: top.b, hero: box(hero), rows, summary: { lines: lines(sum), text: sum.textContent.trim(), right: box(sum).r }, legend: box(document.querySelector('#legend')).l, scroll: [document.documentElement.scrollHeight - innerHeight, document.querySelector('#menu').scrollHeight - document.querySelector('#menu').clientHeight] };
     });
     const room = (m.hero.t - m.topbar) / m.px, faults = [];
     if (room < 0) faults.push(`the hero reaches ${(-room).toFixed(0)} units under the top bar`);
@@ -70,6 +72,8 @@ if (want('fit')) {
       if (r.over) faults.push(`in the row "${r.name}" one thing covers another`);
     }
     if (m.scroll[0] > 1 || m.scroll[1] > 1) faults.push(`the page scrolls (${m.scroll.join(', ')} px)`);
+    if (m.summary.lines > 2) faults.push(`the summary line takes ${m.summary.lines} lines`);
+    if (m.summary.right > m.legend - 4) faults.push('the summary line reaches the legend of keys');
     console.log(`${faults.length ? 'fit FAILED' : 'fit ok'}: ${mode} at ${size.width} x ${size.height}: ${m.rows.length} rows of options, ${room.toFixed(0)} units of room left above the hero${m.summary.lines > 1 ? `, the summary in ${m.summary.lines} lines` : ''}${faults.length ? ': ' + faults.join('; ') : ''}`);
     console.log(`  summary: ${m.summary.text}`);
     if (faults.length) { bad.push(mode); process.exitCode = 1; }
