@@ -1,7 +1,7 @@
 # Friendly fire: spec
 
-status: written 2026-12-18 from the owner's four answers of that day (D-223) · the build follows it and does
-not wait · bead irontide-7vj · intent: [intent.md](intent.md) · every point marked **[assumed]** is mine and
+status: written 2026-12-18 from the owner's four answers of that day (D-223) · built the same day on branch
+`friendly-fire-build` and on the preview, switched off until chosen; what the build settled is marked *(built)* · bead irontide-7vj · intent: [intent.md](intent.md) · every point marked **[assumed]** is mine and
 the owner's to overturn
 
 ## Words
@@ -26,10 +26,12 @@ Sabotage.
    as it is, so bots hunt, spawns keep away and alarms sound as today. The rule knows no mode: a mode with
    sides gets friendly fire by being offered the switch.
 2. **A round stops at the first soldier it meets**, of either side, with the weapon's damage for that distance
-   and that part of the body. A teammate in the line is cover for the enemy behind him.
+   and that part of the body. A teammate in the line is cover for the enemy behind him. *(built)* A bot's
+   round meets its own side only from its muzzle on, half a metre ahead: bots walk through each other, and a
+   soldier standing in the shooter's own place is not hit. A player's round is as written.
 3. **A blast** set off by a player or a bot counts as theirs for a teammate too, with the option on.
 4. **The score.** A teammate killed takes one kill off the one who did it, and in team deathmatch one point
-   off their side, never under 0 **[assumed]**. The one killed has a death. Where rounds are the score (One
+   off their side, never under 0 **[assumed]**; *(built)* a soldier's own kills may go under 0. The one killed has a death. Where rounds are the score (One
    life, Sabotage) no round changes hands for it: the side is a soldier short **[assumed]**.
 5. **Told to both.**
    - The one who fired: the hit mark is a different one, and "Own side" stands under the sights for 2 s.
@@ -40,9 +42,13 @@ Sabotage.
    while a soldier of its own side, a player included, stands within half a metre of its line and nearer than
    the target; it keeps its aim and goes on moving as it would. A soldier who steps into a burst can still be
    hit. A bot shot by its own side does not shoot back **[assumed]**. Bots do not step out of a player's line.
+   *(built)* The line runs from the muzzle to the target's chest. A bot also holds a round that its own
+   sights, with their error, show on a teammate where it last saw him: the half-metre rule alone left 10
+   deaths in 100 by the own side.
 7. **The switch.** A tick "Friendly fire" beside Dangerous goods, unticked for a new player, shown when the
    game type is Team deathmatch (with or without One life) or Sabotage, for a quick match and in the "If new"
-   rows of a room. Stored with the player. The summary line and the room list name it.
+   rows of a room. Stored with the player. The summary line and the room list name it. *(built)* It stands
+   in the Dangerous goods row, and counts only where it shows.
    - A room keeps what it was opened with; the server refuses a hit on a teammate in a room without it.
    - A player is told on entering: the line that names their side adds "friendly fire is on", and the
      scoreboard's head says it **[assumed]**.
@@ -79,6 +85,8 @@ Sabotage.
    own side, on no level more than 5; the kills a match stay within a fifth of the same matches without it;
    no bot fires with a teammate within half a metre of its line and nearer than its target (counted: 0).
    Twenty seeded Sabotage matches: at most 5 deaths in 100 by the own side, and every match ends.
+   *(built, second round of work)* 2.1 in 100 over the thirty matches (3.8 on Topside), kills a match 90
+   for 92; Sabotage 0.5 in 100; rounds with a teammate in the line: 0 (`reports/friendly-fire/count.txt`).
 8. **The switch.** The tick shows for Team deathmatch and Sabotage and for nothing else; it survives a reload
    and travels in the player's file; nonsense in the stored field is off (`profiles-test`); the room list
    and the summary line name it; `&ff=1` starts a match with it.
