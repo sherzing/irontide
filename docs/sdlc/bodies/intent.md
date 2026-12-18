@@ -1,7 +1,7 @@
 # A body of its own for each crew: intent
 
-status: draft 2026-12-17, from the owner's words and four answers of that day (D-217) · frozen once the owner
-accepts it · bead irontide-t2u
+status: accepted by the owner 2026-12-18 (D-220) and frozen · written 2026-12-17 from the owner's words and
+four answers of that day (D-217) · bead irontide-t2u
 
 ## Problem
 

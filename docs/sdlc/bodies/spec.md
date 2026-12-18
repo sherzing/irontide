@@ -1,8 +1,8 @@
 # A body of its own for each crew: spec
 
-status: draft 2026-12-17, from the owner's four answers of that day (D-217) · for the owner to accept · bead
-irontide-t2u · intent: [intent.md](intent.md) · every point marked **[assumed]** is mine and the owner's to
-overturn
+status: accepted by the owner 2026-12-18 (D-220), as written: the points marked **[assumed]** were mine and
+stand with it · written 2026-12-17 from the owner's four answers of that day (D-217) · bead irontide-t2u ·
+intent: [intent.md](intent.md)
 
 ## Words
 
