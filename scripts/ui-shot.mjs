@@ -88,7 +88,7 @@ if (want('weapons')) {
   const read = (sel) => G((sel) => [...document.querySelectorAll(sel)].map((c) => { const r = c.getBoundingClientRect(), t = (q) => [...c.querySelectorAll(q)].map((e) => e.textContent); return {
     key: c.dataset.weapon, name: t('header b')[0], is: t('header .lbl')[0], digit: t('header kbd')[0] ?? null, words: t('.words p span'), rows: t('dt').map((d, i) => [d, t('dd')[i]]),
     tags: [...new Set([...c.querySelectorAll('*')].map((e) => e.tagName))].sort().join(' '), box: [r.left, r.top, r.right, r.bottom], seen: getComputedStyle(c).visibility !== 'hidden' && r.width > 0 }; }), sel);
-  const same = (c) => { const w = cardOf(c.key); return c.name === w.name && c.is === w.is && c.words.join('|') === [w.for, w.good, w.bad].join('|') && JSON.stringify(c.rows) === JSON.stringify(w.rows); };
+  const same = (c, way = 'real') => { const w = cardOf(c.key, way); return c.name === w.name && c.is === w.is && c.words.join('|') === [w.for, w.good, w.bad].join('|') && JSON.stringify(c.rows) === JSON.stringify(w.rows); };
   const size = page.viewportSize(), inside = (c) => c.box[0] >= 0 && c.box[1] >= 0 && c.box[2] <= size.width + 0.5 && c.box[3] <= size.height + 0.5;
   await page.goto(base + '/?q=low', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
@@ -101,7 +101,19 @@ if (want('weapons')) {
     need(cards.every((c, i) => c.digit === String(i + 1)), `each card names its key (${cards.map((c) => c.digit).join(' ')})`);
     need(cards.every((c) => c.seen && inside(c)) && scroll <= 1, `all six lie inside a screen of ${size.width} x ${size.height} with nothing to scroll (${Math.max(0, scroll)} px over)`);
     need(cards.every((c) => c.tags === 'B DD DIV DL DT HEADER I KBD P SPAN'), `a card is made of its own parts only: its texts went in as text (${[...new Set(cards.map((c) => c.tags))].join(' / ')})`); }
+  // The cards are for the way of shooting the next match has (docs/sdlc/shooting-choice/spec.md, Acceptance 8): with the
+  // switch on Real they and the line under the heading are as they were; on Easy neither speaks of sights that wander.
+  const drawer = () => G(() => ({ sub: document.querySelector('#weaponsSub').textContent, all: document.querySelector('#drawer-weapons').innerText, ways: [...new Set([...document.querySelectorAll('#weaponCards .wcard')].map((c) => c.dataset.way))].join() }));
+  { const d = await drawer(); need(d.ways === 'real' && /sights wander/.test(d.sub) && /Sights wander at/i.test(d.all), `with the switch on Real the cards and the line under the heading speak of sights that wander ("${d.sub.slice(0, 60)}…")`); }
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  await page.click('#shootSeg [data-v="easy"]'); await frames(4); await page.click('[data-drawer="weapons"]'); await page.waitForTimeout(600); await shot('weapons-menu-easy');
+  { const cards = await read('#weaponCards .wcard'), d = await drawer(), scroll = await G(() => { const e = document.querySelector('#drawer-weapons'); return e.scrollHeight - e.clientHeight; });
+    need(cards.length === 6 && d.ways === 'easy' && cards.every((c) => same(c, 'easy')), 'with the switch on Easy each card says what the easy way\'s card says: its words, its cone in place of the wandering sights, its kick');
+    need(!/wander|drift|sway|stead/i.test(d.all), `and nothing in the drawer speaks of sights that wander: the line under the heading reads "${d.sub}"`);
+    need(cards.every((c) => c.seen && inside(c)) && scroll <= 1, `the easy cards lie inside a screen of ${size.width} x ${size.height} with nothing to scroll (${Math.max(0, scroll)} px over)`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200); await page.click('[data-opt="mode"] [data-v="range"]'); await frames(4); await page.click('[data-drawer="weapons"]'); await page.waitForTimeout(600);
+    const r = await drawer(); need(r.ways === 'real' && /sights wander/.test(r.sub), 'with Training chosen the cards are the real way\'s, whatever the switch says');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200); await page.click('[data-opt="mode"] [data-v="quick"]'); await page.click('#shootSeg [data-v="real"]'); await frames(4); }
   await page.goto(base + '/?auto=range&q=low'); await alive(); await frames(30);
   for (const w of ['carbine', 'smg']) {
     await G((k) => { const g = window.__irontide.game; g.debugInput = { yaw: 0, pitch: 0, keys: [] }; g.switchWeapon(k); }, w); await page.waitForTimeout(900);

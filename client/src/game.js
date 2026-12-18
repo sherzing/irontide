@@ -741,7 +741,7 @@ export class Game {
       }
       // ---- hud
       const a = me.ammo[me.weapon];
-      if (this.level.training) { this.hud.rangeCard(this.card[me.weapon] || { name: w.name, shots: 0, hits: 0, head: 0, last: 0 }); this.hud.weaponCard(me.weapon); }
+      if (this.level.training) { this.hud.rangeCard(this.card[me.weapon] || { name: w.name, shots: 0, hits: 0, head: 0, last: 0 }); this.hud.weaponCard(me.weapon, this.aim); }
       this.hud.setAmmo(a.mag, a.res, w.name, w.slot, a.mag <= w.mag * 0.25, { size: w.mag, reload: me.reload ? me.reload.t / me.reload.dur : -1, ammo: me.ammo, mode: this.modeOf(me.weapon) });
       this.hud.setRested(me.rested, me.perched, !!w.bipod);
       const px = Math.tan(spreadOf(w, this.stance(this.vm.adsT, speed))) * (innerHeight / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));

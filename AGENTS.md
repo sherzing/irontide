@@ -461,6 +461,11 @@ needs neither a browser nor the assets goes into the workflow too.
   The row of the switch is the last the opening screen has room for: `W=1280 H=720 node scripts/ui-shot.mjs out
   http://localhost:<port> fit` shows every row of options at once and says how many units are left above the title
   (2 in Multiplayer). One life and the time of its rounds share a line to make that room.
+  A card is for a way (`cardOf(key, way)`): the easy one has the cone at 50 m where the real one has the wandering
+  sights, the easy kick, and words of its own (`good`, `bad` in `EASY`) where the sheet's speak of wandering. The
+  Weapons drawer shows the cards of the way the next match has; `ui-shot.mjs ... weapons` checks both, and
+  ballistics holds the easy words to the easy numbers. Write an easy word for every sheet word that would be
+  untrue without drift.
 - **Rifle.** A soldier the others see does not carry his rifle in a swinging hand: it is placed before his right
   shoulder in one of three holds (at aim, ready, carried at a run; `HOLD` in `client/src/characters.js`) and both arms
   are bent to reach it. A bot shows "sights up" (bit 16 of the state flags) while it has someone in sight. A shot

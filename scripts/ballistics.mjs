@@ -408,6 +408,28 @@ if (SWAYS && (!only || only === 'easy')) {
     check(asKnelt, `rested, a weapon the live game could not rest (${plain.join(', ')}) shoots as it does crouched: the live game has no number for it`);
     check(T.weaponsOf('real') === WEAPONS && T.weaponsOf() === WEAPONS && T.weaponsOf('x') === WEAPONS && T.wayOf('easy') === 'easy' && T.wayOf('EASY') === 'real' && T.wayOf(1) === 'real' && order.every((n) => !WEAPONS[n].easy && WEAPONS[n].sway && !E[n].sway), 'a match that says nothing, or nonsense, is played the real way, and the real table is what it was');
     check(T.patternOf(E.shotgun) === L.WEAPONS.shotgun.spread && T.patternOf(WEAPONS.shotgun) === WEAPONS.shotgun.scatter, `a bot's pellets scatter as in the live game, inside ${deg(T.patternOf(E.shotgun)).trim()}°; the real way ${deg(T.patternOf(WEAPONS.shotgun)).trim()}°`);
+    {
+      // The cards of an easy match (docs/sdlc/shooting-choice/spec.md, Acceptance 8): no word of sights that wander, no
+      // number the table does not hold, and what their words claim is so by the easy numbers. A real card is as it was.
+      const D = Math.PI / 180, cm = (rad) => { const v = 2 * (rad / MIL) * MIL * T.CARD.at * 100; return v < 10 ? +v.toFixed(1) : Math.round(v); }, wide = (n, bloom) => T.spreadOf(E[n], st({ bloom }));
+      const speaks = [], digits = [], strange = [], WANDER = /wander|drift|sway|stead/i;
+      for (const n of order) {
+        const w = E[n], s = w.sheet, c = T.cardOf(n, 'easy');
+        if (WANDER.test([c.for, c.good, c.bad, ...c.rows.flat()].join(' '))) speaks.push(n);
+        for (const k of ['good', 'bad']) if (/\d/.test(c[k])) digits.push(`${n} ${k}`);
+        const held = new Set([s.weight.v, w.rpm, w.mag, w.pellets, w.falloff[0], w.range, w.quiet, T.CARD.at, +(w.recoil[0] / D).toFixed(2), cm(wide(n, 0)), cm(wide(n, w.maxBloom))].filter((v) => v != null));
+        for (const [label, text] of c.rows) for (const m of `${label} ${text}`.match(/\d+(\.\d+)?/g) || []) if (!held.has(+m)) strange.push(`${n} "${label}: ${text}" (${m})`);
+      }
+      check(!speaks.length, `no easy card speaks of sights that wander${speaks.length ? ` (${speaks.join(', ')} does)` : ''}`);
+      check(!digits.length && !strange.length, `an easy card's words hold no number of their own, and its rows none the table does not hold${digits.length || strange.length ? ` (${[...digits, ...strange].join('; ')})` : ''}`);
+      check(order.every((n) => JSON.stringify(T.cardOf(n, 'real')) === JSON.stringify(T.cardOf(n)) && /wander/.test(T.cardOf(n).rows.flat().join(' '))) && order.some((n) => T.cardOf(n, 'easy').bad !== T.cardOf(n).bad), 'a real card is the card it was, wandering row and all; an easy card has words of its own where the real ones speak of it');
+      const K = (n) => E[n].recoil[0], ratio = [['the shotgun kicks like five carbine rounds', K('shotgun') / K('carbine'), 4.5, 5.5], ['the submachine gun kicks a little less than the carbine', K('smg') / K('carbine'), 0.75, 0.95],
+        ['the pistol has twice the carbine\'s kick', K('pistol') / K('carbine'), 1.8, 2.2], ['the pistol has twice the carbine\'s cone', wide('pistol', 0) / wide('carbine', 0), 1.8, 2.2],
+        ['the submachine gun\'s cone is more than twice the carbine\'s', wide('smg', 0) / wide('carbine', 0), 2.0001, 99], ['under a held trigger the machine gun\'s cone opens twice as wide as the carbine\'s', wide('lmg', E.lmg.maxBloom) / wide('carbine', E.carbine.maxBloom), 1.8, 2.2],
+        ['crouched, the machine gun has half the cone', T.spreadOf(E.lmg, st({ crouch: true })) / T.spreadOf(E.lmg, st({})), 0.4, 0.55], ['rested, less', T.spreadOf(E.lmg, st({ rested: true })) / T.spreadOf(E.lmg, st({ crouch: true })), 0, 0.9999],
+        ['without the scope the bolt rifle\'s cone is the widest of all', E.marksman.spread / Math.max(...order.filter((n) => n !== 'marksman').map((n) => E[n].spread)), 1.0001, 99]];
+      for (const [what, v, lo, hi] of ratio) check(v >= lo && v <= hi, `as its easy card says, ${what} (${f2(v)})`);
+    }
   }
 }
 if (failed.length) { console.log(`\n${failed.length} check(s) failed`); process.exit(1); }

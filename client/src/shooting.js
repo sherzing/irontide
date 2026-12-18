@@ -11,7 +11,7 @@ export const wayWords = (way) => `${WAY_NAME[wayOf(way)].toLowerCase()} shooting
 /** What the Weapons drawer says of a way under its heading. */
 export const WAY_SAYS = {
   real: 'Each on its key · sights wander least rested on a top, less kneeling, most standing · a round goes where they point',
-  easy: 'Each on its key · easy shooting: the sights stay where they point, and a worked trigger opens the cone',
+  easy: 'Each on its key · easy shooting: the sights stay where they point, and a held trigger opens the cone',
 };
 /**
  * The line a player reads on entering a room that is played another way than they asked for, or null where the two

@@ -152,15 +152,27 @@ for (const w of Object.values(WEAPONS)) build(w, WEAPONS.carbine.sheet);
  *   crouch, rest    [cone, kick] what a crouch, and a weapon rested on a top, leave of them (EASY_HOLD where a weapon
  *            has none). The live game rested the two weapons with a bipod only; rested, any other shoots as crouched.
  *   bot      what a bot's aim error is multiplied by (1 where there is none): the bolt rifle's was the one that differed.
+ *   good, bad   what the weapon's card says in an easy match, where its sheet's words speak of sights that wander or
+ *            of a kick the easy way does not have. They hold no numbers; scripts/ballistics.mjs holds them to the table.
  * The submachine gun's are the ones it had before it was put aside (D-89): the live game's file still holds them.
  */
 export const EASY = {
-  carbine: { ads: 0.12 * D, recoil: [0.5 * D, 0.2 * D], climb: 2.4 * D },
-  lmg: { ads: 0.15 * D, recoil: [0.56 * D, 0.26 * D], climb: 1.3 * D, crouch: [0.5, 0.6], rest: [0.4, 0.4] },
-  shotgun: { ads: 2.2 * D, recoil: [2.6 * D, 0.7 * D], climb: 5 * D },
-  marksman: { ads: 0.02 * D, recoil: [2.4 * D, 0.5 * D], climb: 4 * D, rest: [0.4, 0.4], bot: 0.45 },
-  smg: { ads: 0.3 * D, recoil: [0.42 * D, 0.24 * D], climb: 2.2 * D },
-  pistol: { ads: 0.25 * D, recoil: [1.0 * D, 0.4 * D], climb: 3.2 * D },
+  carbine: { ads: 0.12 * D, recoil: [0.5 * D, 0.2 * D], climb: 2.4 * D,
+    bad: 'A held trigger climbs and opens the cone: at a distance fire single rounds or short bursts.' },
+  lmg: { ads: 0.15 * D, recoil: [0.56 * D, 0.26 * D], climb: 1.3 * D, crouch: [0.5, 0.6], rest: [0.4, 0.4],
+    good: 'Crouched, or rested on a top, it is at its best: half the cone or less, and a held trigger hardly lifts the sights. A belt lasts.',
+    bad: 'Three carbines heavy and slow to raise. Under a held trigger its cone opens twice as wide as the carbine\'s.' },
+  shotgun: { ads: 2.2 * D, recoil: [2.6 * D, 0.7 * D], climb: 5 * D,
+    good: 'One pull, eight pellets: inside a room one round ends it.',
+    bad: 'The pellets spread wide: past the length of a room few of them land. It kicks like five carbine rounds, and every round is pumped.' },
+  marksman: { ads: 0.02 * D, recoil: [2.4 * D, 0.5 * D], climb: 4 * D, rest: [0.4, 0.4], bot: 0.45,
+    good: 'Through the scope its round goes where the cross points and keeps its force all the way: a hit on the head kills at any distance.',
+    bad: 'Without the scope its cone is the widest of all. Every round kicks hard and is followed by the bolt.' },
+  smg: { ads: 0.3 * D, recoil: [0.42 * D, 0.24 * D], climb: 2.2 * D,
+    good: 'The lightest long weapon and the first up, and it kicks a little less than the carbine.',
+    bad: 'A slow, heavy round that soon loses its force, and a cone more than twice the carbine\'s.' },
+  pistol: { ads: 0.25 * D, recoil: [1.0 * D, 0.4 * D], climb: 3.2 * D,
+    bad: 'Twice the carbine\'s cone and twice its kick, and a round that soon loses its force. It cannot be rested.' },
 };
 export const EASY_ADS = { walk: 0.4, bloom: 0.25 }, EASY_HOLD = [0.75, 0.85];
 /** The two ways a match is played, the first being what a match that says nothing gets. */
@@ -191,21 +203,25 @@ export const POSITIONS = { stand: 'standing', kneel: 'kneeling', rest: 'rested' 
 /**
  * A weapon's card, for the menu and the training range: the sheet's words, and rows of [label, text] whose numbers
  * are the table's own. The drift is given as what it is at CARD.at m: the width the sights wander over two times
- * in three.
+ * in three. way: the way of shooting the card is for. An easy card says nothing of wandering sights, for there are
+ * none: in that row's place stands how wide the cone is at CARD.at m, aimed and under a held trigger, and its kick and
+ * its words are the easy way's (EASY).
  */
 export const CARD = { at: 50 };
-export function cardOf(key) {
-  const w = WEAPONS[key], s = w.sheet, cm = (mil) => { const v = 2 * mil * MIL * CARD.at * 100; return v < 10 ? v.toFixed(1) : String(Math.round(v)); };
+export function cardOf(key, way = 'real') {
+  const w = weaponsOf(way)[key], s = w.sheet, e = w.easy, cm = (mil) => { const v = 2 * mil * MIL * CARD.at * 100; return v < 10 ? v.toFixed(1) : String(Math.round(v)); };
+  const cone = (bloom) => cm(spreadOf(w, { ads: 1, speed: 0, bloom, air: false, crouch: false, rested: false }) / MIL);      // the rule itself, so the card says what it does
   const rows = [
     ['Weight', `${s.weight.v} kg`],
     ['Fires', `${w.pellets ? `${w.pellets} pellets · ` : ''}${w.modes.map((m) => MODES[m]).join(', ')}${w.auto ? ` · ${w.rpm} a minute` : ''}`],
     ['Holds', `${w.mag} rounds`],
     ['Reach', `full force to ${w.falloff[0]} m · gone at ${w.range} m`],
-    [`Sights wander at ${CARD.at} m`, Object.entries(s.sway).map(([p, n]) => `${cm(n.v)} cm ${POSITIONS[p]}`).join(' · ')],
-    ['Kick', `${s.kick.v.toFixed(2)}° a round`],
+    e ? [`Spread at ${CARD.at} m`, `${cone(0)} cm aimed${w.maxBloom ? ` · ${cone(w.maxBloom)} cm under a held trigger` : ''}`]
+      : [`Sights wander at ${CARD.at} m`, Object.entries(s.sway).map(([p, n]) => `${cm(n.v)} cm ${POSITIONS[p]}`).join(' · ')],
+    ['Kick', `${(e ? w.recoil[0] / D : s.kick.v).toFixed(2)}° a round`],
   ];
   if (w.quiet) rows.push(['Heard', `by bots within ${w.quiet} m`]);
-  return { key, name: w.name, is: s.is, for: s.for, good: s.good, bad: s.bad, rows };
+  return { key, name: w.name, is: s.is, for: s.for, good: e?.good ?? s.good, bad: e?.bad ?? s.bad, rows };
 }
 export const HEARD = 32;       // m: bots this near take notice of a shot
 export const CARRY = 2.5;      // a silenced shot reaches a player's ear this many times as far as it reaches a bot's

@@ -126,12 +126,12 @@ export class Hud {
     const t = kind === 'defend' ? `Hold <b>${left}s</b> · Hostiles <b>${en}</b>` : kind === 'score' ? (en ? `Targets to drop <b>${en}</b>` : '') : en ? `Hostiles remaining <b>${en}</b>` : '';
     if (this.set('objE', t)) d.objE.innerHTML = t;
   }
-  /** The training range: the card of the weapon in hand, at the left of the lane. key: the weapon, or null for no card. */
-  weaponCard(key) {
-    if (!this.set('wcard', key || '')) return;
+  /** The training range: the card of the weapon in hand, at the left of the lane. key: the weapon, or null for no card. way: the match's way of shooting. */
+  weaponCard(key, way = 'real') {
+    if (!this.set('wcard', key ? key + ' ' + way : '')) return;
     const box = document.getElementById('wcard'); if (!box) return;
     box.classList.toggle('hidden', !key);
-    if (key) box.replaceChildren(weaponCard(key, this.binds?.first(key) ? this.binds.name(key, true) : null)); else box.replaceChildren();
+    if (key) box.replaceChildren(weaponCard(key, this.binds?.first(key) ? this.binds.name(key, true) : null, way)); else box.replaceChildren();
   }
   /** The range card under the objective: what the player's shots with this weapon have done. c: null | { name, shots, hits, head, last } */
   rangeCard(c) {

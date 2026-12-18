@@ -31,7 +31,7 @@ import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../../shared/levels/i
 import { CREWS, crewsOf } from '../../shared/crews.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
 import { WEAPON_ORDER, wayOf } from '../../shared/weapons.js';
-import { wayWords } from './shooting.js';
+import { wayWords, WAY_SAYS } from './shooting.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -194,6 +194,11 @@ function serverAddr() {
 // the open rooms of that server, drawn beside the Multiplayer options; a click on one joins it
 const rooms = new RoomList({ panel: $('#rooms'), url: () => serverAddr().http + '/status', watching: () => inMenu,
   onJoin: (room) => { setOpt('m.room', room); startMulti(); }, onChange: () => refreshUI() });
+/** The way of shooting the menu speaks of: the open room's own, else the switch's; Training and the Coach are real. */
+const menuWay = () => { const open = settings.mode === 'multi' ? rooms.get(settings.m.room || 'public') : null; return settings.mode === 'range' || settings.mode === 'coach' ? 'real' : wayOf(open ? open.aim : settings.shooting); };
+let cardsWay = null;      // the way of shooting the Weapons drawer's cards were last drawn for
+/** The Weapons drawer: a card for each weapon and the line under the heading, for the way of shooting the next match has. */
+const showCards = () => { cardsWay = menuWay(); fillCards($('#weaponCards'), binds, cardsWay); $('#weaponsSub').textContent = WAY_SAYS[cardsWay]; };
 // the sliders go up to the game's cap; the band on each marks the size the level suits
 const SIZE = { 'q.bots': { max: MAX_PLAYERS - 1, others: 1 }, 'm.fill': { max: MAX_PLAYERS, others: 0 } };
 for (const [opt, o] of Object.entries(SIZE)) document.querySelector(`input[data-opt="${opt}"]`).max = o.max;
@@ -233,7 +238,8 @@ function refreshUI() {
     : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag', sab: SAB_NAME }[q.mode] || 'Deathmatch')}${q.mode === 'sab' ? ` · rounds of ${q.round / 60}:00` : ''}${q.mode === 'tdm' && q.onelife === 'on' ? ` · One life, rounds of ${q.lifeRound / 60}:00` : ''} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}${q.goods === 'on' ? ' · dangerous goods' : ''}`;
   if (open ? open.ff : mode === 'multi' ? ffTicked(m) : mode === 'quick' && ffTicked(q)) $('#summary').insertAdjacentText('beforeend', ' · friendly fire');      // an open room: what it was opened with
   // the way of shooting the match will have: the switch's, or the open room's own (a server of an older build says nothing: real). Training and the Coach are real always and say nothing
-  if (!co && mode !== 'range') $('#summary').insertAdjacentHTML('beforeend', ` · ${wayWords(open ? open.aim : settings.shooting)}`);
+  if (!co && mode !== 'range') $('#summary').insertAdjacentHTML('beforeend', ` · ${wayWords(menuWay())}`);
+  if (cardsWay && cardsWay !== menuWay() && $('#drawer-weapons').classList.contains('open')) showCards();      // the switch was moved with the cards on screen
   $('#shootSeg').classList.toggle('kept', !!open);       // the room is open: it keeps the way it was opened with, whatever the switch says
   rooms.mark(m.room || 'public'); $('#multiOpts').classList.toggle('joining', !!open); $('#roomsHost').textContent = serverAddr().host;
   $('#whoName').textContent = profiles.name();
@@ -272,7 +278,7 @@ const players = setupPlayers({ profiles, root: $('#drawer-players'), onPlayer: p
 function openDrawer(id) {
   controls.cancel(); players.cancel();
   if (id === 'players') players.render();
-  if (id === 'weapons') fillCards($('#weaponCards'), binds);      // each time: the key on a card is the player's own
+  if (id === 'weapons') showCards();                              // each time: the key on a card is the player's own, and the cards are for the way the next match is played
   for (const d of document.querySelectorAll('.drawer')) d.classList.toggle('open', d.id === 'drawer-' + id && !d.classList.contains('open'));
   if ($('#drawer-crew').classList.contains('open') && !crewShown) showCrew(settings.look[settings.look.d === 'r' ? 'r' : 'b']);
   $('#menu').classList.toggle('drawer-open', !!document.querySelector('.drawer.open'));
