@@ -10,6 +10,7 @@ import { Ragdoll, SHOVE, LIFT } from './ragdoll.js';
 import { raySphere, rayCapsule, CROUCH_SCALE, LEAN, leanOf, SLIDE, SLIDING } from '../../shared/collision.js';
 import { CREWS, crewsOf } from '../../shared/crews.js';
 import { repaint, partMask, headless, kitFor, hang } from './crewkit.js';
+import { hasBody, ownBody } from './crewbody.js';
 
 const TEAM_CSS = ['#e8e2d0', '#7fb8ff', '#ff8a70'];
 const _view = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _sphere = new THREE.Sphere(new THREE.Vector3(), 3);
@@ -18,7 +19,7 @@ const _view = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _sphere = new
  * and a ball round his head. Arms count as legs, but a shot that goes on into the body is a body shot: the arms of a
  * soldier who holds a rifle are before his chest. Judge a change with `node scripts/aim-lab.mjs volumes out.jpg`.
  */
-const HIT = [
+export const HIT = [
   ['Hips', 'Spine2', 0.18, 'body'], ['Spine2', 'Neck', 0.15, 'body'], ['LeftArm', 'RightArm', 0.135, 'body'], ['LeftUpLeg', 'RightUpLeg', 0.14, 'body'],
   ['LeftArm', 'LeftForeArm', 0.085, 'legs'], ['LeftForeArm', 'LeftHand', 0.07, 'legs'], ['LeftHand', 'LeftHandMiddle1', 0.06, 'legs'],
   ['RightArm', 'RightForeArm', 0.085, 'legs'], ['RightForeArm', 'RightHand', 0.07, 'legs'], ['RightHand', 'RightHandMiddle1', 0.06, 'legs'],
@@ -26,7 +27,7 @@ const HIT = [
   ['RightUpLeg', 'RightLeg', 0.115, 'legs'], ['RightLeg', 'RightFoot', 0.09, 'legs'], ['RightFoot', 'RightToeBase', 0.075, 'legs'],
 ];
 const HEAD_FAR = 6;      // a head of a crew's own is drawn in its plain form (crewhead.js) from where it is under 18 pixels high on a screen of 900: this many metres times the tangent of half the view's angle
-const HEAD = [0, 10, 1.5], HEAD_R = 0.125;      // the head's middle in the Head bone's own frame (centimetres), and its radius in metres
+export const HEAD = [0, 10, 1.5], HEAD_R = 0.125;      // the head's middle in the Head bone's own frame (centimetres), and its radius in metres
 const _head = new THREE.Vector3();
 /**
  * A full lean (Q and E), on top of whatever the soldier is doing: the pelvis tilts, each of the three spine joints bends and
@@ -188,11 +189,12 @@ class Body {
     holdAt(HOLD.ready, turn, pitch, _p0, P, Q);
     if (run > 0.001) { const q = holdAt(HOLD.run, turn, pitch, _p0, _p2, _g4); P.lerp(_p2, run); Q.slerp(q, run); }
     if (aim > 0.001) { const q = holdAt(HOLD.aim, turn, pitch, _p0, _p2, _g4); P.lerp(_p2, aim); Q.slerp(q, aim); }
+    if (this.look?.reach) P.add(_p2.set(0, 0, -this.look.reach).applyQuaternion(Q));      // a body of a crew's own may hold it further forward (crewbody.js)
     if (kick > 0.001) { P.add(_p2.set(0, 0.004 * kick, 0.03 * kick).applyQuaternion(Q)); Q.multiply(_g4.setFromEuler(_eu.set(0.035 * kick, 0, 0))); }
     _g4.setFromEuler(_eu.set(0, turn, 0));                              // the elbows point down and out, whichever way he looks
     this.reach(R, _p0, _g2, _p2.copy(GRIP_AT).applyQuaternion(Q).add(P), _p6.fromArray(HOLD.elbow[0]).applyQuaternion(_g4).clone(), _g2);
     R.hand.quaternion.copy(_g2).invert().multiply(Q).multiply(GRIP_Q);  // the right hand as it always held the rifle
-    const far = (L.l1 + L.l2) * 0.98; let f = HOLD.fore[2];             // the left hand as far along the rifle as it reaches
+    const far = (L.l1 + L.l2) * 0.98; let f = HOLD.fore[2] + (this.look?.reach || 0);      // the left hand as far along the rifle as it reaches; on a rifle held further forward it stays where it was
     for (let i = 0; i < 4 && _p2.set(HOLD.fore[0], HOLD.fore[1], f).applyQuaternion(Q).add(P).distanceTo(_p1) > far; i++) f += 0.05;
     this.reach(L, _p1, _g3, _p2, _p0.fromArray(HOLD.elbow[1]).applyQuaternion(_g4), _g3);
     L.hand.quaternion.copy(L.q0[2]);
@@ -243,10 +245,10 @@ class Body {
   }
   /** Made ready for a living soldier of this team, in this crew's colours and kit. */
   wear(team, crew) {
-    const look = this.owner.look(crew, team);
-    for (const m of this.skin) { m.material = look.body; m.geometry = look.geo; }
+    const look = this.look = this.owner.look(crew, team);
     for (const m of this.visors) m.material = look.visor;
     if (this.crew !== look.id) { for (const k of this.kit) k.removeFromParent(); this.kit = look.kit.map(([bone, geo, far]) => hang(this.bones[bone], geo, far)); this.crew = look.id; this.plain = false; }
+    for (const m of this.skin) { m.material = look.body; m.geometry = this.plain && look.far ? look.far : look.geo; }
     for (const m of this.meshes) m.boundingSphere.radius = this.owner.reach;
     for (const [b, p, q] of this.pose0) { b.position.copy(p); b.quaternion.copy(q); }
     this.root.add(this.gun); this.gun.scale.setScalar(1); this.hold();      // the rifle is placed in the soldier's own frame, and his hands on it (HOLD)
@@ -255,8 +257,12 @@ class Body {
     this.root.scale.set(1, 1, 1); this.loose.position.y = 0; this.root.visible = this.loose.visible = false;
     this.owner.engine.scene.add(this.root, this.loose);
   }
-  /** A head of the crew's own has a second form in few triangles (crewhead.js): on, that one is drawn. */
-  far(on) { if (this.plain === on) return; this.plain = on; for (const k of this.kit) if (k.lod) { k.lod[0].visible = !on; k.lod[1].visible = on; } }
+  /** A head of the crew's own has a second form in few triangles (crewhead.js), and so has a body of its own (crewbody.js): on, those are drawn. */
+  far(on) {
+    if (this.plain === on) return; this.plain = on;
+    for (const k of this.kit) if (k.lod) { k.lod[0].visible = !on; k.lod[1].visible = on; }
+    if (this.look.far) for (const m of this.skin) m.geometry = on ? this.look.far : this.look.geo;
+  }
   /** Put away until the next soldier needs one. */
   stow() { this.root.removeFromParent(); this.loose.removeFromParent(); }
   /** Killed where it stands. hit: { vx, vz, dir, power, head } as Ragdoll.start takes them. */
@@ -410,7 +416,7 @@ class Char {
 }
 
 export class Characters {
-  constructor(engine) { this.engine = engine; this.map = new Map(); this.lying = []; this.spare = []; this.world = null; }      // world: the collision World bodies fall in, set by the game
+  constructor(engine) { this.engine = engine; this.map = new Map(); this.lying = []; this.spare = []; this.world = null; this.drafts = false; }      // world: the collision World bodies fall in, set by the game; drafts: see look
   async load() {
     this.src = await loadModel('Soldier.glb');
     // Bounds for frustum culling: a skinned mesh's geometry bounds are those of the bind pose in bone space, so take
@@ -427,12 +433,22 @@ export class Characters {
     // the scene, and without him the soldiers' programs would be compiled when the first of them appears in a match.
     const crew = Object.keys(CREWS)[0]; this.takeBody(CREWS[crew].side, crew);
   }
-  /** A crew's materials and kit, made the first time someone wears it. An id this build does not know gets the side's first crew. */
+  /**
+   * A crew's materials and kit, made the first time someone wears it. An id this build does not know gets the side's first crew.
+   * A crew wears a body of its own (crewbody.js) once the owner has passed it on the sheet (`body` on the crew in
+   * shared/crews.js); with `drafts` set, which only the bench scripts do (body-sheet, body-check, aim-lab with crew=<id>),
+   * every body there is is drawn.
+   * A body that cannot be made says so once, and the crew wears the common one.
+   */
   look(id, team) {
     if (!CREWS[id]) id = crewsOf(team === 2 ? 2 : 1)[0];
-    let L = this.looks.get(id);
+    const crew = CREWS[id], own = hasBody(id) && (crew.body || this.drafts), key = own ? id + '+' : id;
+    let L = this.looks.get(key);
     if (L) return L;
-    const crew = CREWS[id], src = this.bodyMat.map;
+    const src = this.bodyMat.map;
+    let cut = null;
+    if (own) try { cut = ownBody(id, crew, this.bodyMesh, src.image); } catch (e) { console.warn(`${crew.name}: no body of its own could be made (${e.message}), so it wears the common one`); }
+    if (cut) return this.dress(key, id, crew, cut);
     if (crew.parts && !this.mask) this.mask = partMask(this.bodyMesh, src.image.width, src.image.height);      // made once, when the first crew that paints by part is worn
     if (crew.head && !this.bare) this.bare = headless(this.bodyMesh);      // likewise: the body without its helmet, for a crew with a head of its own
     const map = new THREE.CanvasTexture(repaint(src.image, crew, crew.parts && this.mask));
@@ -440,7 +456,16 @@ export class Characters {
     const body = this.bodyMat.clone(); body.name = 'VanguardBodyMat'; body.map = map;
     const visor = this.visorMat.clone(); visor.map = null; visor.visible = !crew.head; visor.color.set(crew.visor || '#000').multiplyScalar(0.55); visor.emissive.set(crew.visor || '#000'); visor.emissiveIntensity = 0.35; visor.roughness = 0.25; visor.metalness = 0.6;
     if (crew.face === 'glass') visor.emissiveIntensity = 0;      // glass that does not glow
-    this.looks.set(id, L = { id, body, visor, kit: kitFor(crew), geo: crew.head ? this.bare : this.bodyMesh.geometry });
+    this.looks.set(key, L = { id, body, visor, kit: kitFor(crew), geo: crew.head ? this.bare : this.bodyMesh.geometry });
+    return L;
+  }
+  /** The look of a crew in a body of its own: cut is what ownBody made. */
+  dress(key, id, crew, cut) {
+    const src = this.bodyMat.map, map = cut.map, body = this.bodyMat.clone(), visor = this.visorMat.clone();
+    map.flipY = src.flipY; map.colorSpace = src.colorSpace; map.channel = src.channel; map.anisotropy = 4;
+    body.name = 'VanguardBodyMat'; body.map = map; body.normalMap = null; visor.visible = false;      // its folds are shapes, not the plates' bumps
+    const L = { id, body, visor, kit: kitFor(crew), geo: cut.geo, far: cut.far, reach: cut.reach };
+    this.looks.set(key, L);
     return L;
   }
   /**
@@ -459,6 +484,8 @@ export class Characters {
       show: (crew) => { body.wear(CREWS[crew]?.side, crew); scene.add(body.root); body.root.visible = true; },
       face: (a) => { turn = a; },
       far: (on) => body.far(on),      // the head's plain form, to judge it on the sheet
+      body, scene, cam,               // for the sheet of a body of a crew's own (scripts/body-sheet.mjs), which poses him itself
+      draw: () => { const lamps = G.tLampCol.value; G.tLampCol.value = blankTexture; r.render(scene, cam); G.tLampCol.value = lamps; },
       aim: (y = 0.93, d = 5) => { cam.position.set(0, y + d * 0.024, d); cam.lookAt(0, y, 0); },      // the height looked at and the distance: the sheet's close view of head and chest
       frame: (dt, spin = 0.6) => {
         if (canvas.clientWidth && (canvas.clientWidth !== w || canvas.clientHeight !== h)) { w = canvas.clientWidth; h = canvas.clientHeight; r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }

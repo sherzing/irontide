@@ -430,6 +430,17 @@ needs neither a browser nor the assets goes into the workflow too.
   on a soldier is bright. `node scripts/crew-check.mjs` holds every crew to that and exits 1 when one breaks it.
   `node scripts/crew-sheet.mjs out.jpg` shows them all, front and back (`bg=#8d9399` for the dark ones,
   `view=close`, `turn=1.5708` for the profile).
+- **Bodies.** A crew may have a body of its own (`client/src/crewbody.js`): clothes drawn in code, tube by tube, in
+  the common body's frame at rest (centimetres: x his right, y his front, z up from his soles), every corner
+  following the bones the common body follows there; the hands are the common body's. A match draws it only once the
+  crew's row in `shared/crews.js` says `body: true`; until then it is for the sheet alone. A piece that lies on
+  another (belt, strap, pocket, sole) is given `on`, or it cuts into what is under it when he bends. With
+  `npx vite --port 5177`: `node scripts/body-sheet.mjs <folder> <crew>` puts it beside the common body in every
+  stance, `node scripts/body-check.mjs <crew>` holds it to its bound of triangles, the skeleton, what a shot hits
+  (cloth at most 5 cm outside) and the common body as its fallback, and `node scripts/aim-lab.mjs volumes out.jpg
+  crew=<id>` paints what a shot hits over it. The rifle's butt ends behind the shoulder, where only the common
+  body's armour hides it: a cut's `reach` holds the rifle that much further forward, and
+  `node scripts/aim-lab.mjs rifle out.jpg crew=<id>` says whether both hands still reach it.
 - **Room list.** The menu lists the server's open rooms from `GET /status` (`client/src/rooms.js`); what a room
   says of its match comes from `GameSim.status()`. Judge a change with a server running:
   `node scripts/ui-shot.mjs out http://localhost:<port> rooms` puts players into two rooms, saves the menu and

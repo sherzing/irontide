@@ -19,7 +19,7 @@ const BIT = 0.01, WAIST = 7;      // BIT: what the other parts hold of a piece o
  * its edge: a pad is not cut in two where the bones meet. One piece runs from the belly to the ankles: what the torso
  * holds of it is the waist.
  */
-function triParts(mesh) {
+export function triParts(mesh) {
   const geo = mesh.geometry, uv = geo.attributes.uv, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, idx = geo.index;
   const of = mesh.skeleton.bones.map((b) => (PART_OF.find(([re]) => re.test(b.name)) || [0, 1])[1]);
   const n = idx ? idx.count : uv.count, at = (t) => (idx ? idx.getX(t) : t), tris = n / 3, NP = PARTS.length, wt = new Float32Array(NP);

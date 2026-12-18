@@ -8,11 +8,13 @@
 //                                                has his sights up; the rifle must lie along his view then, and both hands reach it
 //   node scripts/aim-lab.mjs sights <out.png>    each weapon with its sights up, 3x, and a green cross on the screen's centre, where the shot goes
 //   node scripts/aim-lab.mjs lag                 how far a shot trails the view while the view turns: 0 is right
+// volumes, lean, slide and rifle take crew=<id> after the picture: the soldier then wears that crew, in a body of its own where it has
+// one (client/src/crewbody.js), passed by the owner or not; with body=common he wears it on the common body, to compare.
 // Needs the dev server: npx vite --port 5177 (BASE overrides the address).
 import { launch } from './browser.mjs';
 import { writeFileSync } from 'node:fs';
 import { LEAN, SLIDE, SLIDING, leanBits, leanOf } from '../shared/collision.js';
-const [mode, out] = process.argv.slice(2);
+const [mode, out] = process.argv.slice(2), crew = (process.argv.slice(4).find((a) => a.startsWith('crew=')) || '').slice(5), own = !process.argv.includes('body=common');
 const base = process.env.BASE || 'http://127.0.0.1:5177';
 const { browser, page, errors } = await launch();
 const body = mode === 'volumes' || mode === 'lean' || mode === 'slide' || mode === 'rifle', R = leanBits(1), L = leanBits(-1), UP = 16;      // UP: the sights-up flag
@@ -23,14 +25,15 @@ const STANCES = mode === 'lean' ? [['standing', 0, 0], ['leaning right', 0, R], 
 await page.goto(`${base}/?auto=dm&bots=1&level=drydock&dr=0&q=${body ? 'low' : 'medium'}`);
 await page.waitForFunction(() => window.__irontide?.game.me?.alive && window.__irontide.chars.map.size > 0);
 await page.waitForTimeout(800);
-const res = await page.evaluate(async ({ mode, body, states }) => {
-  const { game, engine, chars } = window.__irontide, sim = game.net.sim, me = game.me, rad = Math.PI / 180;
+const res = await page.evaluate(async ({ mode, body, states, crew, own }) => {
+  const { game, engine, chars, crews } = window.__irontide, sim = game.net.sim, me = game.me, rad = Math.PI / 180;
   const wait = (s) => new Promise((r) => setTimeout(r, s * 1000)), now = () => performance.now() / 1000;
   game.net.paused = true;                                   // the match stands still: only this script moves anything
   let after = null; const render = engine.render.bind(engine), V3 = engine.camera.position.constructor;
 
   if (body) {
     const c = [...chars.map.values()][0];
+    if (crew) { if (!crews[crew]) return { error: `no crew ${crew}` }; chars.drafts = own; c.body.wear(crews[crew].side, crew); c.body.root.visible = c.body.loose.visible = true; }
     let best = -1, x, z;                                    // the most open floor of a few hundred tries
     for (let i = 0; i < 600; i++) {
       const p = sim.nav.randomPoint(); let open = 0;
@@ -134,7 +137,8 @@ const res = await page.evaluate(async ({ mode, body, states }) => {
     me.ammo.marksman.mag = 5;
   }
   return { rows };
-}, { mode, body, states: STANCES });
+}, { mode, body, states: STANCES, crew, own });
+if (res.error) { console.log(res.error); await browser.close(); process.exit(1); }
 if (mode === 'lean') {
   // The leaning player's view is LEAN.reach to the side of his feet and LEAN.drop lower than upright. The soldier others see must have his head there.
   const front = res.rows.filter((r) => r.from === 'front'), upright = (r) => front.find((u) => (u.flags & 1) === (r.flags & 1) && !leanOf(u.flags)), cm = (v) => Math.round(v * 100);
