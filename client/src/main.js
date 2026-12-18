@@ -136,7 +136,7 @@ async function loadLevel(id) {
 
 const game = new Game({ engine, fx, audio, vm, hud, chars, flags, charge, settings, binds, ensureLevel });
 // The pause trace (trace.js): laps through each frame, and what it caught goes to the server's log.
-const trace = game.trace = new Trace(engine, () => ({ level: game.level?.id, mode: game.mode, online: !!(game.net && !game.net.local), ping: game.net?.ping, kept: loaded.size, match: game.net, at: game.active ? game.shots.place() : '' })); trace.show(settings.trace === 'on');
+const trace = game.trace = new Trace(engine, () => ({ level: game.level?.id, mode: game.mode, way: game.way, online: !!(game.net && !game.net.local), ping: game.net?.ping, kept: loaded.size, match: game.net, at: game.active ? game.shots.place() : '' })); trace.show(settings.trace === 'on');
 game.shots = new ShotLog(game, trace); trace.onRate = () => game.shots.tally();      // the trace's record of the player's shots (shotlog.js)
 // A lost WebGL context leaves a still picture while the match goes on: stop it and say what to do.
 engine.canvas.addEventListener('webglcontextlost', () => toMenu('The browser lost the graphics card (WebGL context lost). Reload the page (F5) to play on.'));
@@ -419,7 +419,7 @@ function menuCamera(dt) {
 }
 function loop(now) {
   const dt = Math.min(clock.getDelta(), 0.1);
-  trace.frame(now, game.active && !inMenu && !game.paused);
+  trace.frame(now, game.active && game.way != null && !inMenu && !game.paused);      // way: the match's greeting is here, so the trace's opening line can name its way of shooting
   perf.frame(now);
   frames++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; hud.netstat(`${fps} fps${game.net && !game.net.local ? ` · ${game.net.ping} ms` : ''} · ${engine.qualityName}${engine.dyn < 0.99 ? ` · ${Math.round(engine.dyn * 100)}% res` : ''}`); }
   if (inMenu && current) menuCamera(dt); else { engine.fade = 1; game.frame(dt); }

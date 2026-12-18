@@ -12,8 +12,9 @@
 //     browser keeps to itself, as Ctrl+W, never reaches the page, so the held keys are all such a line can name.
 //   - In multiplayer, a wait of more than DRY ms for a snapshot: the frames go on but the others stand still.
 //   - The graphics driver taking the game's drawing away (WebGL context lost) and giving it back.
-//   - Quietly, without a note on screen: at each match start how many levels the page keeps built and how many
-//     textures and meshes are on the graphics card, and every RATE s the frame rate and the slowest frame (sluggish).
+//   - Quietly, without a note on screen: at each match start the way of shooting it is played by (easy or real), how
+//     many levels the page keeps built and how many textures and meshes are on the graphics card, and every RATE s
+//     the frame rate and the slowest frame (sluggish).
 //   - Every shot: where from, what it did, where the soldier nearest the aim stood, and why it passed him (shotlog.js).
 //   - Quietly: what each load of a level cost (loadcost.js): the seconds and where they went, the megabytes downloaded,
 //     the files taken from the browser's cache.
@@ -22,6 +23,7 @@
 // a match ends with where the player stood and looked.
 import { gpuName } from './perf.js';
 import { inputName } from './binds.js';
+import { wayOf, wayWords } from './shooting.js';
 
 const AROUND = 1500;    // ms before the mouse is let go from which a key, a button or a change of the window is named
 const AFTER = 700;      // ms the line waits for what follows: a key coming up, the window losing focus
@@ -109,7 +111,7 @@ export class Trace {
       const w = this.where();
       if (w.match !== this.match) {
         this.match = w.match; this.t0 = now;
-        if (this.on) this.add('match', `match starts | ${w.kept} level${w.kept === 1 ? '' : 's'} kept built | ${this.memory(s)} | preset ${this.engine.qualityName}`, { kept: w.kept, textures: s.textures, geos: s.geos }, 0, true);
+        if (this.on) this.add('match', `match starts | ${wayWords(w.way)} | ${w.kept} level${w.kept === 1 ? '' : 's'} kept built | ${this.memory(s)} | preset ${this.engine.qualityName}`, { way: wayOf(w.way), kept: w.kept, textures: s.textures, geos: s.geos }, 0, true);      // the way of shooting first: a trace is read by it
       }
       this.snapAt = 0; this.state = s; this.rateAt = now; this.frames = 0; this.worst = 0;
     } else if (this.on && playing && gap > LATE && !this.hidden) this.slow(now, gap, s);

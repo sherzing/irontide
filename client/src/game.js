@@ -41,6 +41,7 @@ export class Game {
   async start(transport, name) {
     this.net = transport; this.name = name; this.roster.clear(); this.chars.clear(); this.hud.reset();
     this.me = null; this.match = null; this.obj = null; this.ended = false; this.msgQueue = []; this.ready = false; this.world = null; this.pendingHi = null;
+    this.way = null;      // the way of shooting this match's greeting names; null until the greeting is here (the trace's opening line waits for it)
     this.flagState = null; this.flagJob = ''; this.flags.show(null);      // capture the flag: where the two flags are, and the standing order on screen
     this.sab = null; this.charge.show(null); this.watchId = 0; this.watchStep = 0; this.watchOn = false; this.sabTick = 0;      // Sabotage: what the sim says of the match; whom the view follows while this player is down
     this.goods = null; this.lastBlast = null;               // dangerous goods: the level's hazards as the sim has them, and the blast that went off last
@@ -135,6 +136,7 @@ export class Game {
 
   // ------------------------------------------------------------------ protocol
   onMessage(m) {
+    if (m.t === 'hi') this.way = wayOf(m.opts?.aim);      // known before the level is built; the weapons go by it (this.aim) once handleHi has run
     if (m.t === 'hi') { this.pendingHi = m; return; }
     if (!this.ready) { this.msgQueue.push(m); return; }
     const me = this.me;

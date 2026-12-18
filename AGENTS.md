@@ -161,13 +161,14 @@ needs neither a browser nor the assets goes into the workflow too.
   allowed). `before=<other build's url>` compares two builds instead. The four places are the open floor nearest
   each quarter of a level, by the bots' grid: a prop set down on one moves the place and the whole picture with
   it (a fuel drum moved Drydock's first by 2 m), so a place that fails in many fields has moved.
-- **Pauses.** The option Trace pauses and shots (`&trace=1`) times each part of every frame (`trace.lap(...)` in the loop in
+- **Pauses.** The option Trace pauses and shots (`&trace=1`; the tick Trace on the opening screen is the same
+  setting) times each part of every frame (`trace.lap(...)` in the loop in
   `main.js` and in `Game.frame`). A frame more than 80 ms late, the mouse let go (the pause screen), and in
   multiplayer a snapshot more than 250 ms late show in a corner and go to the log of the server that served the page,
   as `[trace <id>] <seconds into the match> <level> <mode>: frame <ms> | <part> <ms> ... | outside the game <ms> | <what
   changed>`. "Outside the game" is time no lap covers: the browser, the driver, garbage collection. Read the live
-  game's with `journalctl --user -u irontide | grep trace`. Quietly it also logs each match start (levels kept,
-  textures) and the frame rate every 10 s, and loudly a lost WebGL context. A line about a moment in a match ends
+  game's with `journalctl --user -u irontide | grep trace`. Quietly it also logs each match start (the way of
+  shooting first, `match starts | easy shooting | ...`, then levels kept, textures) and the frame rate every 10 s, and loudly a lost WebGL context. A line about a moment in a match ends
   with where the player stood and looked.
 - **The mouse let go.** A page is not told why a browser ends the mouse lock, and a browser may keep the press of
   Esc to itself. So the line for it says only what the page saw: `pause screen: the mouse was let go: <the one
