@@ -29,16 +29,19 @@ A match of rounds evens the sides before a round and tells a moved player "You a
    a soldier opens the Crew drawer; **Change**, in the area's top line, opens the question. The area is as
    wide as its two soldiers: no part of it is kept for a button alone (D-216).
    - Answer kept: the same, with "kept" beside the name.
-   - Answer *deal me a side*: "Your side is dealt when you join", with the player's two soldiers, one for each
-     faction, each under his faction's name.
-   - Deathmatch chosen on the menu: "Deathmatch: no sides" and the soldier worn in one.
+   - Answer *deal me a side*: "Dealt when you join", with the player's two soldiers, one for each faction,
+     each under his faction's name.
+   - Deathmatch chosen on the menu: "Deathmatch", "No sides" and the soldier worn in one.
+   - In Multiplayer the list of rooms stands above the area: the soldiers are drawn at two thirds and the list
+     ends above them (two rooms whole, the rest by scrolling).
    - Campaign, Training and a co-op room: "You are with the Watch", without Change **[assumed]**.
    - A new player, and a player stored before this build: the Watch, asked at every Drop in **[assumed]**.
 2. **The question.** Drop in on a match with sides (team deathmatch, capture the flag, Sabotage; a quick match
    or a room, new or open) asks "Which side?" over the menu: the Watch with its soldier, the Freight with its
    soldier, and *Deal me a side*; the last answer is marked. Under them a tick: "Keep this and do not ask
    again". **Go** starts the match, **Back** closes the question and starts nothing. Keys for either hand: the
-   arrows or A and D move the mark, Enter or Space is Go, Escape is Back **[assumed: these keys]**.
+   arrows or A and D move the mark, the up and down arrows or W and S set the tick, Enter or Space is Go, Escape
+   or Backspace is Back **[assumed: these keys]**.
 3. **Kept.** With the tick set, Drop in starts at once, as today. Change in the side area opens the same
    question without starting a match; there the tick can be taken off.
 4. **Keeping to the answer.** *Deal me a side* is today's rule. Otherwise:
@@ -52,8 +55,9 @@ A match of rounds evens the sides before a round and tells a moved player "You a
 5. **The line.** On entering a match with sides the player reads "You are with the Watch · Boarding Team" at
    the top of the screen for 3 s **[assumed: the time]**. A refused answer reads "The Watch is full. You are
    with the Freight this match." for 5 s. A player moved before a round reads "You are with the Freight now:
-   the sides were evened." Nothing waits for the line: the match runs and the player can shoot and be shot.
-   None in a deathmatch, in co-op or in Training.
+   the sides were evened." for 5 s. Nothing waits for the line: the match runs and the player can shoot and be
+   shot. None in a deathmatch, in co-op or in Training. A refusal is told by the server's greeting, which
+   says what it took the player's answer for (`asked`).
 6. **Sides change before a match only** **[assumed]**. In a room: leave, answer again, join again.
 7. **Stored with the player**: the answer and the tick are part of a player's settings, like their crew, and
    travel in their file **[assumed]**.
@@ -66,7 +70,8 @@ A match of rounds evens the sides before a round and tells a moved player "You a
 
 1. **A picture first.** The side area, the question and the line as pictures on the spec's page, for the owner
    to judge before anything is built.
-2. **Built, on the preview**: points 1 to 8.
+2. **Built, on the preview**: points 1 to 8. *Built 2026-12-18* on branch `your-side`; the wording above follows
+   the build where it had to choose.
 
 ## Acceptance
 
@@ -95,7 +100,7 @@ A match of rounds evens the sides before a round and tells a moved player "You a
    evening before a round moves the bot. With no bot to move, it moves the player who joined last, and that
    player reads the line.
 8. **Line.** It shows within half a second of the first spawn, with the right faction and crew, and is gone
-   after 3 s; the refused one names the side that was full and stays 5 s. A script fires a round while it
+   3 s after it is first drawn; the refused one names the side that was full and stays 5 s. A script fires a round while it
    shows, and the round counts. In a deathmatch, in co-op and in Training no line.
 9. **Stored** (`scripts/profiles-test.mjs`): answer and tick survive a reload and travel in a player's file. A
    player stored before this build opens asked, with the Watch marked. A file with nonsense in the field gets
