@@ -1,7 +1,7 @@
 # Friendly fire: intent
 
-status: draft 2026-12-15, written on the owner's word (D-206) · not yet grilled: the questions at the end are its
-first round · it waits for factions, which the owner put first (D-207) · frozen once accepted · bead irontide-7vj
+status: written 2026-12-15 on the owner's word (D-206), grilled 2026-12-18 (D-223): the answers are at the end
+· factions came first (D-207) and its crews are built · frozen once the owner accepts it · bead irontide-7vj
 
 ## Problem
 
@@ -26,8 +26,9 @@ which side I'm on and who are my team mates."
 
 ## Outcome
 
-1. **Team deathmatch can be played with friendly fire.** A round then hits whoever it meets first, of either
-   side, and stops there. Without it a match plays as today.
+1. **Team deathmatch and Sabotage can be played with friendly fire.** A round then hits whoever it meets
+   first, of either side, and stops there. Without it a match plays as today. The rule itself belongs to no
+   mode: another mode with sides gets it by being offered the switch.
 2. **A player knows their own side at any moment of a match**, without opening the scoreboard.
 3. **A teammate is told from an enemy before the trigger is pulled**: at the distances and in the light the
    levels are fought in, by someone who has never learned the crews, and without reading a name.
@@ -58,13 +59,16 @@ since the game has no accounts. Voices and calls ("friendly!").
   soldier for the wrong side, the sign is drawn again before friendly fire is switched on anywhere.
 - **Fights freeze.** If nobody fires into a fight a teammate is in and the owner finds the matches duller.
 
-## Open, for the grill's first round
+## Settled in the grill
 
-Settled with factions on 2026-12-15 (D-207, D-208): factions is a slice of its own and comes first; four crews;
-a teammate is told by dress alone, his name only under the sights within 20 m; checked by the owner's quiz at
-10, 30 and 60 m, then played on the beta.
+2026-12-15 (D-207, D-208): factions is a slice of its own and comes first; four crews; a teammate is told by
+dress alone, his name only under the sights within 20 m; checked by the owner's quiz at 10, 30 and 60 m.
 
-1. A setting that starts unticked, of team deathmatch only (One life with it), or of every team mode?
-2. A hit on one's own side: the full damage, less, or thrown back at the one who fired? And in the score?
-3. Bots: do they also step out of a player's line? How many deaths by one's own side may a seeded match have?
-4. Do bots tell a side as a player must, by sight and with mistakes, or do they simply know it?
+2026-12-18 (D-223), the owner's four answers:
+
+1. **Order**: the spec and the build now, as an option that starts switched off, on the preview; the quiz is
+   built beside it and decides whether friendly fire goes into the live game.
+2. **Where**: "team deathmatch and sabotage would makes sense. but in general, once you build it as part of the
+   targeting and damage model, it should be easy to be added to any game mode and not be limited".
+3. **A hit on one's own side**: the full damage, and a teammate killed costs a point.
+4. **Bots** know the sides and hold their fire while one of their own stands in the line.

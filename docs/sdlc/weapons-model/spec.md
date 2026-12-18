@@ -55,6 +55,10 @@ Each stage goes to the preview alone, is judged by the owner, and can be taken b
 8. **Bots** take the same ratios on their error (Q11): by weapon, and supported when one stands still behind a top.
    *(built)* The ratio is taken against the mean of what bots carry, so that bots as a whole stay as good as they
    were; a supported bot is no steadier than the bolt rifle's bots were (0.45). Bots stand: they do not kneel.
+9. **A head shot from the bolt rifle kills** (the owner, 2026-12-18, D-224), at every distance it reaches and in
+   both ways of shooting. A hit on the body or a limb stays as the table has it: 88 and 70 of a soldier's 100
+   up to 80 m, so two to kill. *(As the numbers stand it is so already: 194 close by, 165 at 250 m; the rule and
+   its check keep it so when numbers move.)*
 
 **Stage 2: weight** (Q9, all four). Time to raise and to draw; sway that grows while the sights stay up; walking
 and running speed; and the weapon trailing a quick turn. The view itself follows the mouse as today: it is the
@@ -101,6 +105,8 @@ twice the zero.
    - shotgun: its pellets 10 to 25 cm apart at 20 m; bolt rifle, supported: at least 0.85 at 200 m;
    - kick per round: shotgun and bolt rifle over pistol and carbine, these over submachine gun and machine gun.
    Written first, and red on today's table. Run twice, it prints the same.
+   It fails when a head shot from the bolt rifle would leave a soldier alive at any distance up to its reach,
+   in either way of shooting, and when a body hit from it kills in one.
 2. **The sheets.** A check fails when a number in a sheet has no mark *measured* or *derived*, or a card shows a
    weight or range the table does not hold.
 3. **Sway, in the browser** (`node scripts/aim-lab.mjs sway`): for each weapon and position the drift measured over
