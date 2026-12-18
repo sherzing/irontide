@@ -1,7 +1,7 @@
 # Your side on the menu: intent
 
-status: draft 2026-12-17, from the owner's words and three answers of that day (D-215) · frozen once the owner
-accepts it · bead irontide-3y4
+status: accepted by the owner 2026-12-18 (D-219) and frozen · written 2026-12-17 from the owner's words and
+three answers of that day (D-215) · bead irontide-3y4
 
 ## Problem
 

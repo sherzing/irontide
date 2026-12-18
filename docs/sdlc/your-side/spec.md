@@ -1,8 +1,8 @@
 # Your side on the menu: spec
 
-status: draft 2026-12-17, from the owner's three answers of that day (D-215) · for the owner to accept · bead
-irontide-3y4 · intent: [intent.md](intent.md) · every point marked **[assumed]** is mine and the owner's to
-overturn
+status: accepted by the owner 2026-12-18 (D-219), as written: the points marked **[assumed]** were mine and
+stand with it · written 2026-12-17 from the owner's three answers of that day (D-215) · bead irontide-3y4 ·
+intent: [intent.md](intent.md)
 
 ## Words
 
