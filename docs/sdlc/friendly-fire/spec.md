@@ -98,7 +98,9 @@ friendly fire is offered for rooms without bots only, and the owner decides.
 
 ## Said beforehand
 
-- **The sides are told by dress alone**, and the owner has not taken the quiz. On the preview a wrong call
-  costs a point; that is what the preview is for.
+- **The sides are not yet told by dress alone.** The owner's quiz gave 25 of 48 (D-226): nobody is told at
+  60 m, and the Runners read as the Watch. Factions answers with a teammate's name under the crosshair at any
+  distance and with lighter Runners (D-227). Until the quiz's new bar is met friendly fire stays on the
+  preview, where a wrong call costs a point.
 - **A player can shoot teammates on purpose.** The game has no accounts, so nothing follows but the score.
 - **Bots that hold their fire shoot less** in a crowd. Acceptance 7 keeps that within a fifth.

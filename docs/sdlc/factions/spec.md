@@ -53,8 +53,9 @@ face a crew. Two things follow from it:
    brighter than 0.8 (the old lime had 0.77, the orange 0.88, and the white plate was 0.91 bright). No visor glows.
    The one exception is a flag on its carrier's back: a carrier is meant to be seen.
 3. **Nothing floats over a soldier.** The name over a teammate goes. A teammate's name shows under the
-   crosshair, in white, when the crosshair rests on him within 20 m with nothing solid between: there within
-   0.15 s, gone 0.3 s after **[assumed: the two times]**. Never an enemy's. A player who is down and watching
+   crosshair, in white, when the crosshair rests on him with nothing solid between, at any distance and with
+   or without the sights (the owner, 2026-12-18, D-227; it was 20 m): there within 0.15 s, gone 0.3 s after
+   **[assumed: the two times]**. Never an enemy's. A player who is down and watching
    still reads whom they watch.
 4. **Telling a player their side, and changing it**, is a slice of its own since 2026-12-17
    ([your side](../your-side/spec.md), D-215): an area on the opening screen, a question at Drop in and a line
@@ -94,10 +95,13 @@ face a crew. Two things follow from it:
    crouched, spread over the light of all six levels, in an order fixed by a seed. **48 of 48 passes.** A wrong
    call is listed with its crew, level and distance. A quiz closed halfway keeps its calls. A third answer,
    "can't tell" (the owner, 2026-12-18, D-225), is no right call and is listed apart from the wrong ones.
+   *The owner's first run: 25 of 48 (D-226).* **The bar since then** (D-227): the 32 pictures at 10 and 30 m,
+   all called right, cut again with the lighter Runners. The sixteen at 60 m are cut through the bolt rifle's
+   scope, shown and listed, and do not count **[assumed: through the scope, and not counted]**.
 3. **Equal to see.** On the quiz's pictures the contrast of a soldier against what is round him, averaged over
    all 48, differs between the factions by no more than a fifth **[assumed: the measure and the fifth]**.
 4. **Nothing floats.** In a scripted team match no name is drawn over any soldier at any distance. A teammate
-   under the crosshair at 10 m: his name within 0.15 s. At 25 m: none. Behind a wall at 10 m: none. An enemy
+   under the crosshair at 10 m: his name within 0.15 s. At 25 m and at 60 m: his name. Behind a wall at 10 m: none. An enemy
    at 10 m: none. The crosshair moved off him: gone within 0.5 s.
 5. *(the card: moved to [your side](../your-side/spec.md).)*
 6. **Arms.** A first-person picture of each crew shows its sleeve and glove (`scripts/arms-shot.mjs`), and
