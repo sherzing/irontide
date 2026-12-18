@@ -60,7 +60,8 @@ face a crew. Two things follow from it:
    ([your side](../your-side/spec.md), D-215): an area on the opening screen, a question at Drop in and a line
    on entering a match, in place of the entry card this spec had.
 5. *(moved with point 4.)*
-6. **The player's arms are their crew's**: sleeves and gloves in first person follow it.
+6. **The player's arms are their crew's**: sleeves and gloves in first person follow it. *Built 2026-12-18*
+   (D-218): sleeve and glove are read from the crew's row in `shared/crews.js`, as the body has them.
 7. **The screen speaks of factions.** The score shows the player's faction first, marked as theirs. Score,
    scoreboard, the end of a match, the lines of Control and the Crew drawer say Watch and Freight; the words
    "blue" and "red" appear nowhere. The two colours stay on a flag's cloth, on the compass and in the digits
@@ -98,7 +99,8 @@ face a crew. Two things follow from it:
    under the crosshair at 10 m: his name within 0.15 s. At 25 m: none. Behind a wall at 10 m: none. An enemy
    at 10 m: none. The crosshair moved off him: gone within 0.5 s.
 5. *(the card: moved to [your side](../your-side/spec.md).)*
-6. **Arms.** A first-person picture of each crew shows its sleeve and glove (`scripts/vm-shot.mjs`).
+6. **Arms.** A first-person picture of each crew shows its sleeve and glove (`scripts/arms-shot.mjs`), and
+   `crew-check` holds the arms to the rule of point 2.
 7. **Words.** A script plays every team mode to its end and reads every text the page shows: score,
    scoreboard, end, Control's lines, objective, menu, Crew drawer. "blue" and "red" occur in none.
 8. **A stored crew that is gone.** A player stored with an old crew, and a player's file of an older build,
