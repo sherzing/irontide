@@ -147,6 +147,8 @@ restart the server.
 | Which shots the server refuses: rate, range, line of sight, and how far it trusts the client's own account | `humanFire` and `judge` in `shared/sim.js`; for a hit on a hazard, `Goods.claims` in `shared/goods.js` |
 | Who a round can hit: an enemy, or with friendly fire anyone but the shooter; who counts as one's own side | `canHit` and `ownSide` in `shared/friendly.js` (the match's option is `opts.ff`) |
 | What a teammate's death costs with friendly fire: a kill, and in team deathmatch a point, never under 0 | `kill` in `shared/sim.js` |
+| With friendly fire, how near its line a soldier of its own side holds a bot's fire, how far ahead of it he must stand, how wide its sights keep clear of him | `LINE` in `shared/bots.js` (`mateInLine`, `mateInSights`); how far ahead of a bot's eye its muzzle is, from where its round can meet its own side: `MUZZLE` in `shared/friendly.js` |
+| How many deaths by the own side a match of bots may have with friendly fire, and by how much its kills may move | `BAR` in `scripts/friendly-count.mjs` |
 | How many shots that arrive in one bunch the server accepts (a second's worth), and how fast it lets them out (twice the weapon's rate) | `credit` in `humanFire`, and `pace`, in `shared/sim.js` |
 | What the server logs as odd for a player, how often it looks, and how many messages a second a client may send | `ODD`, `LOOK` and `FLOOD` in `server/index.js` |
 | What a player's client reports to the server and how often; what counts as a slow frame or a late snapshot | `EVERY`, `SLOW` and `DRY` in `client/src/health.js` |

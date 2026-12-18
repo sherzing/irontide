@@ -258,7 +258,14 @@ needs neither a browser nor the assets goes into the workflow too.
   land ask the second: `Game.tryFire` in the browser, `judge`, `botFire`, and a blast when it says whose it was.
   The rule knows no mode. A teammate killed is told as `own` in the `dmg` and `kill` messages and costs a kill
   (`GameSim.kill`). `node scripts/friendly.mjs` holds the rule, the score and that a match without the option is
-  what it was; sim-test runs it too.
+  what it was; sim-test runs it too. Bots know the sides and, with the option, hold their fire twice over
+  (`shared/bots.js`): while one of their own side stands within half a metre of the line to the target
+  (`mateInLine`, `LINE`), and for any round their sights show on him (`mateInSights`, by where the bot last saw
+  him, so who steps into its fire can still be hit). A bot's round meets its own side from the muzzle on (`MUZZLE`):
+  bots walk through each other. Neither runs without the option. `node scripts/friendly-count.mjs` plays thirty
+  seeded team deathmatches with and without it and twenty of Sabotage and fails when more than 3 deaths in 100 are
+  by the own side (5 on one level), when the kills a match move by more than a fifth, or when a bot fired with a
+  teammate in its line. A change to how bots aim, move or bunch up needs it run again.
 - **Dangerous goods** (`shared/goods.js`) is a match option, `opts.goods`, never a mission's. Which props are hazards
   is `hazard` in `PROP_DEFS` (`shared/props.js`); `levelHazards(level)` lists a level's, and a hazard's number in that
   list is how the sim and a client name it to each other. With the option the world is built from

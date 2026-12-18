@@ -14,5 +14,12 @@ export const canHit = (ff, a, b) => a.id !== b.id && (!!ff || a.team === 0 || a.
 /** Is b of a's own side? Never in a match without sides, and nobody is their own teammate. */
 export const ownSide = (a, b) => a.id !== b.id && a.team !== 0 && a.team === b.team;
 
+/**
+ * m a bot's muzzle is ahead of its eye. A bot's round is fired from its eye, and bots walk through each other: one
+ * that stands in another's place would be hit by a round that, from a rifle, left the barrel beyond him. So a bot's
+ * round meets a soldier of its own side from the muzzle on, and it is from there that a bot minds its line.
+ */
+export const MUZZLE = 0.5;
+
 /** Does a match's greeting ('hi') say it is played with friendly fire? A server of an older build says nothing: off. */
 export const ffSaid = (hi) => hi?.opts?.ff === true;

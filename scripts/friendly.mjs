@@ -1,16 +1,18 @@
 // Friendly fire: who a round can hit, what a teammate's death costs, and that a match without the option is what it
-// was (docs/sdlc/friendly-fire/spec.md; Acceptance 1 to 5 and 9). No browser and no server: the sim alone.
+// was (docs/sdlc/friendly-fire/spec.md; Acceptance 1 to 5, 7 and 9). No browser and no server: the sim alone.
 //   node scripts/friendly.mjs        these checks alone, in a few seconds
 //   node scripts/sim-test.mjs        runs them with all the others
+// The count over thirty matches of bots (Acceptance 7) is scripts/friendly-count.mjs.
 import { fileURLToPath } from 'node:url';
 import { GameSim, TICK } from '../shared/sim.js';
-import { canHit, ffSaid } from '../shared/friendly.js';
+import { canHit, ffSaid, MUZZLE } from '../shared/friendly.js';
 import { WEAPONS, damageAt } from '../shared/weapons.js';
 import { PLAYER } from '../shared/collision.js';
 import { blast } from '../shared/blast.js';
 import { LIVE } from '../shared/rounds.js';
 import { GOODS } from '../shared/goods.js';
 import { reached } from '../shared/blast.js';
+import { mateInLine, mateInSights, LINE } from '../shared/bots.js';
 import { seeded } from './floor.mjs';
 
 const ZONES = [['head', 1.58], ['body', 1.15], ['legs', 0.5]];      // a part of the body, and a height a level round meets it at
@@ -166,12 +168,73 @@ export function friendlyChecks(fail) {
   }
   said.push('a blast, and a cylinder a player shot: a teammate it kills is nobody\'s without the option, and with it theirs, at a kill less; their own death by it is nobody\'s');
 
-  // the rule is no mode's own: capture the flag with the option set by script plays to its end
-  { const b = seeded(20261218 + 31); let own = 0, deaths = 0;
-    const m = new GameSim({ level: 'drydock', mode: 'ctf', fill: 16, skill: 'normal', timeLimit: 90, ff: true }, { send() {}, broadcast: (x) => { if (x.t === 'kill') { deaths++; if (x.own) own++; } } });
-    m.addPlayer(1, 'T'); for (let t = 0; m.phase === 'play' && t < 20 * 100; t++) m.tick(TICK); b();
-    if (m.phase !== 'end' || m.ff !== true) bad(`capture the flag with the option set by script: the option ${m.ff}, the match in phase ${m.phase} after 100 s of a 90 s match`);
-    said.push(`capture the flag takes the option by script and its match of sixteen ends (${own} of ${deaths} deaths by the own side)`); }
+  // bots know the sides and hold their fire: the line. A living soldier of its own side, a player too, within half a
+  // metre of the line to the target, ahead of the muzzle and nearer than the target
+  { const s = game({ ff: true }), l = stand(s), A = P(s, 1), B = P(s, 3), C = P(s, 2), eye = () => [A.x, A.y + PLAYER.eye, A.z];
+    const inLine = () => mateInLine(s, A, eye(), C), put = (along, side = 0, up = 0) => { stand(s); B.x = A.x + l.dx * along - l.dz * side; B.z = A.z + l.dz * along + l.dx * side; B.y = A.y + up; };
+    put(5); if (inLine() !== B) bad('a teammate 5 m ahead on the line to the target is not seen in it');
+    put(5, LINE.near - 0.05); if (inLine() !== B) bad(`a teammate ${LINE.near - 0.05} m beside the line is not seen in it`);
+    put(5, LINE.near + 0.05); if (inLine()) bad(`a teammate ${LINE.near + 0.05} m beside the line holds the fire`);
+    put(11); if (inLine()) bad('a teammate beyond the target holds the fire');
+    put(LINE.ahead - 0.1, 0.3); if (inLine()) bad('a teammate shoulder to shoulder, short of the muzzle, holds the fire');
+    put(5, 0, 4); if (inLine()) bad('a teammate a floor above the line holds the fire');
+    put(5); B.alive = false; if (inLine()) bad('a teammate who is down holds the fire');
+    put(5); B.team = 2; if (inLine()) bad('an enemy in the line holds the fire'); B.team = 1;
+    said.push(`a bot's line: a living teammate within ${LINE.near} m of it, past the muzzle and nearer than the target is in it; one beside it, beyond the target, shoulder to shoulder, a floor above or down is not`);
+
+    // the sights: the round it is about to fire, by where it last saw its own side
+    const look = (list) => { A.ai = { mates: list.map((m) => ({ m, x: m.x, y: m.y, z: m.z, flags: m.flags, yaw: m.yaw })) }; };
+    const sights = (h, w = 'carbine') => mateInSights(s, A, [A.x, A.y + h, A.z], [l.dx, 0, l.dz], WEAPONS[w]);
+    put(5); look([B]); if (sights(1.15) !== B) bad('a round that would meet a teammate first is not seen on him');
+    put(5, 0.6); look([B]); if (sights(1.15)) bad('a round that passes a teammate by 0.6 m is held');
+    const wide = Math.tan(WEAPONS.shotgun.spread) * 5;      // how far its pellets stray from the aim at 5 m
+    put(5, wide + 0.2); look([B]); if (sights(1.15, 'shotgun') !== B) bad(`a shotgun's pattern, ${wide.toFixed(2)} m wide at 5 m, over a teammate ${(wide + 0.2).toFixed(2)} m beside the aim is not held`);
+    put(5, wide + 1.5); look([B]); if (sights(1.15, 'shotgun')) bad(`a shotgun is held for a teammate ${(wide + 1.5).toFixed(2)} m beside the aim at 5 m`);
+    put(11); look([B]); if (sights(1.15)) bad('a round that meets the enemy before the teammate behind him is held');
+    put(5); look([]); B.x += 30; look([B]); put(5); if (sights(1.15)) bad('a bot holds for a teammate where he is, not where it last saw him');      // he stepped in since its look
+    A.ai = null;
+    said.push('a bot\'s sights: it does not fire the round that would meet a teammate first, where it last saw him; nor a shotgun whose pattern covers him'); }
+  // the muzzle: a bot's round meets its own side from half a metre on, an enemy from the eye on
+  for (const foe of [false, true]) {
+    const s = game({ ff: true }), l = stand(s), A = P(s, 1), B = P(s, 3), C = P(s, 2), near = foe ? C : B, far = foe ? B : C;
+    near.x = A.x + l.dx * 0.1; near.z = A.z + l.dz * 0.1; far.x = A.x + l.dx * 10; far.z = A.z + l.dz * 10;
+    s.botFire(A, [A.x, A.y + 1.15, A.z], [l.dx, 0, l.dz], 1);
+    if (foe ? near.hp === 100 : near.hp !== 100 || far.hp === 100) bad(`a bot's round with ${foe ? 'an enemy' : 'a teammate'} standing in its place, ${MUZZLE - 0.4} m ahead: he has ${near.hp}, the one 10 m ahead ${far.hp}`);
+  }
+  said.push(`a bot's round meets its own side from the muzzle on, ${MUZZLE} m ahead: bots walk through each other, and one in another's place is not shot by it`);
+
+  // a seeded match of bots with the option: no bot fires with a teammate plainly in its line, few die by their own
+  // side, and it ends; the rule is no mode's own, so capture the flag, with the option set by script, likewise.
+  // "Plainly": measured here on the plan, well inside the rule (0.3 m of the line, 1 m past the bot, 1 m short of the target, the same floor)
+  { const one = (ff, mode = 'tdm') => {
+      const b = seeded(20261218 + 31); let m, held = 0, shots = 0, own = 0, deaths = 0;
+      const plainly = (e, o, t) => {
+        const dx = t.x - o[0], dz = t.z - o[2], len = Math.hypot(dx, dz); if (len < 2) return false;
+        for (const x of m.ents.values()) {
+          if (x === e || !x.alive || x.team !== e.team || Math.abs(x.y - e.y) > 1) continue;
+          const along = ((x.x - o[0]) * dx + (x.z - o[2]) * dz) / len, side = Math.abs((x.x - o[0]) * dz - (x.z - o[2]) * dx) / len;
+          if (along > 1 && along < len - 1 && side < 0.3) return true;
+        }
+        return false;
+      };
+      const seen = (x) => {
+        if (x.t === 'kill') { deaths++; if (x.own) own++; }
+        if (x.t !== 'fire') return;
+        const e = m.ents.get(x.id); if (!e?.bot) return; shots++;
+        const t = m.ents.get(e.ai.target); if (t && plainly(e, x.o, t)) held++;
+      };
+      m = new GameSim({ level: 'drydock', mode, fill: 16, skill: 'normal', scoreLimit: 1e9, timeLimit: 90, ff }, { send() {}, broadcast: seen });
+      m.addPlayer(1, 'T'); for (let t = 0; m.phase === 'play' && t < 20 * 100; t++) m.tick(TICK); b();
+      return { held, shots, own, deaths, ended: m.phase === 'end', ff: m.ff };
+    };
+    const off = one(false), on = one(true), ctf = one(true, 'ctf');
+    if (off.own) bad(`without the option ${off.own} of ${off.deaths} deaths in a match of bots are by the own side`);
+    if (!off.held) bad('without the option no bot fired with a teammate in its line in 90 s on Drydock: the check sees nothing');
+    if (on.held) bad(`with the option bots fired ${on.held} of ${on.shots} rounds with a teammate plainly in their line`);
+    if (!on.ended || !ctf.ended || !ctf.ff) bad(`a match of bots with the option did not end: team deathmatch ${on.ended}, capture the flag ${ctf.ended} (its option ${ctf.ff})`);
+    if (ctf.held) bad(`capture the flag with the option: bots fired ${ctf.held} rounds with a teammate plainly in their line`);
+    if (on.own * 10 > on.deaths || ctf.own * 10 > ctf.deaths) bad(`with the option ${on.own} of ${on.deaths} deaths are by the own side in team deathmatch and ${ctf.own} of ${ctf.deaths} in capture the flag: more than one in ten`);
+    said.push(`90 s of sixteen on Drydock: without the option bots fire ${off.held} of ${off.shots} rounds with a teammate plainly in their line and none dies by his own side; with it ${on.held} of ${on.shots}, and ${on.own} of ${on.deaths} deaths are by the own side; capture the flag with it set by script ends too (${ctf.own} of ${ctf.deaths})`); }
 
   // off is today: a seeded match says the same with nothing said and with the option said off
   { const one = (opts) => { const b = seeded(20261218 + 77), n = { kill: 0, fire: 0, dmg: 0 }; const m = new GameSim({ level: 'ropewalk', mode: 'tdm', fill: 12, skill: 'normal', ...opts }, { send() {}, broadcast: (x) => { if (x.t in n) n[x.t]++; } });

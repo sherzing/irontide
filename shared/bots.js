@@ -1,6 +1,8 @@
 // Bot AI. Runs inside GameSim (browser for solo play, Node for multiplayer).
 import { PLAYER, LEAN, leanShift } from './collision.js';
 import { WEAPONS } from './weapons.js';
+import { hitCharacter, CROUCH_SCALE } from './collision.js';      // friendly fire: a bot's line and its sights (mateInLine, mateInSights)
+import { ownSide, MUZZLE } from './friendly.js';
 
 // react: seconds from seeing someone to the first shot · err: aim error in degrees · turn: rad/s the view turns on a target
 // dmg: share of a weapon's damage · burst: shots in a burst · pause: seconds between bursts · head: chance to aim at the head
@@ -108,6 +110,75 @@ function backOnGrid(world, nav, e) {
   return best;
 }
 
+/**
+ * Friendly fire, what a bot minds before it fires (docs/sdlc/friendly-fire/spec.md, point 6). near: m from its line
+ * within which a soldier of its own side holds its fire. ahead: m he must be ahead of the bot to count: a soldier
+ * shoulder to shoulder with it is beside its muzzle, not before it. pad: m its sights keep clear of him.
+ */
+export const LINE = { near: 0.5, ahead: MUZZLE, pad: 0.1 };
+/**
+ * The soldier of e's own side who stands in e's line, or null: living, a player or a bot, within LINE.near m of the
+ * line from o (e's eye) to the middle of its target's chest, more than LINE.ahead m along it and nearer than the
+ * target. The line is measured to his middle from feet to head, so one a floor above or below is not in it. A bot
+ * knows the sides: it never takes him for an enemy, and with him there it does not fire.
+ */
+export function mateInLine(sim, e, o, tgt) {
+  const dx = tgt.x - o[0], dy = tgt.y + (tgt.flags & 1 ? 0.85 : 1.22) - o[1], dz = tgt.z - o[2], a = dx * dx + dy * dy + dz * dz, len = Math.sqrt(a);
+  if (len <= LINE.ahead) return null;
+  for (const m of sim.ents.values()) {
+    if (!m.alive || !ownSide(e, m)) continue;
+    // the nearest points of two stretches: the line, o + s (dx, dy, dz), and his middle, (m.x, m.y + u h, m.z), s and u from 0 to 1
+    const h = PLAYER.height * (m.flags & 1 ? CROUCH_SCALE : 1), rx = o[0] - m.x, ry = o[1] - m.y, rz = o[2] - m.z;
+    const c = dx * rx + dy * ry + dz * rz, b = dy * h, f = h * ry, ee = h * h, den = a * ee - b * b;
+    let s = den > 1e-9 ? clamp((b * f - c * ee) / den, 0, 1) : 0, u = (b * s + f) / ee;
+    if (u < 0) { u = 0; s = clamp(-c / a, 0, 1); } else if (u > 1) { u = 1; s = clamp((b - c) / a, 0, 1); }
+    if (s * len <= LINE.ahead || s >= 1) continue;          // beside its muzzle or behind it; at the target or beyond him
+    if (Math.hypot(rx + dx * s, ry + dy * s - u * h, rz + dz * s) < LINE.near) return m;
+  }
+  return null;
+}
+/** Where a bot last saw the soldiers of its own side: taken with each look (botThink), so up to a quarter of a second old. */
+function matesSeen(sim, e) {
+  const list = [];
+  for (const m of sim.ents.values()) if (m.alive && ownSide(e, m)) list.push({ m, x: m.x, y: m.y, z: m.z, flags: m.flags, yaw: m.yaw });
+  return list;
+}
+/**
+ * The soldier of e's own side its sights are on, or null: the round it is about to fire along d from o, with weapon
+ * w, would meet him before it met an enemy or a wall. A bot sees where its sights are when it presses the trigger,
+ * so it does not fire that round. It goes by where it last saw him (matesSeen): who steps into its fire since its
+ * last look can still be hit. A shotgun's pellets go where they will inside their pattern: with it the whole pattern
+ * must be clear of him.
+ */
+export function mateInSights(sim, e, o, d, w) {
+  const seen = e.ai?.mates; if (!seen || !seen.length) return null;
+  const wh = sim.world.raycast(o[0], o[1], o[2], d[0], d[1], d[2], w.range, 'bullet');
+  let reach = wh ? wh.t : w.range;
+  if (!(w.pellets > 1)) for (const t of sim.ents.values()) {      // an enemy the round meets first takes it
+    if (!t.alive || !sim.hostile(e, t)) continue;
+    const lean = leanShift(t.yaw, t.flags), h = hitCharacter(o[0], o[1], o[2], d[0], d[1], d[2], reach, t.x, t.y, t.z, t.flags & 1, lean[0], lean[1]);
+    if (h) reach = h.t;
+  }
+  if (reach <= MUZZLE) return null;
+  const wide = w.pellets > 1 ? Math.tan(w.spread) : 0, mx = o[0] + d[0] * MUZZLE, my = o[1] + d[1] * MUZZLE, mz = o[2] + d[2] * MUZZLE;
+  for (const s of seen) {
+    if (!s.m.alive) continue;
+    if (wide) {                                             // the pattern: a cone round the aim, as wide at his distance as the pellets scatter
+      for (const up of [0.3, 0.9, 1.5]) {
+        const vx = s.x - o[0], vy = s.y + up * (s.flags & 1 ? CROUCH_SCALE : 1) - o[1], vz = s.z - o[2], along = vx * d[0] + vy * d[1] + vz * d[2];
+        if (along <= MUZZLE || along >= reach) continue;
+        if (Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - along * along)) < along * wide + 0.3 + LINE.pad) return s.m;
+      }
+      continue;
+    }
+    const lean = leanShift(s.yaw, s.flags);
+    for (const [sx, sy] of [[0, 0], [LINE.pad, 0], [-LINE.pad, 0], [0, LINE.pad], [0, -LINE.pad]]) {      // the round, and one a hand's breadth to each side of it
+      const px = -d[2] * sx, pz = d[0] * sx;
+      if (hitCharacter(mx + px, my + sy, mz + pz, d[0], d[1], d[2], reach - MUZZLE, s.x, s.y, s.z, s.flags & 1, lean[0], lean[1])) return s.m;
+    }
+  }
+  return null;
+}
 export function botThink(sim, e, dt, now) {
   if (e.ai.mode === 'target') return targetThink(e, dt);
   const ai = e.ai, sk = ai.skill, world = sim.world, nav = sim.nav;
@@ -117,6 +188,7 @@ export function botThink(sim, e, dt, now) {
   // ---------------- perception
   if (now >= ai.nextSee) {
     ai.nextSee = now + 0.14 + Math.random() * 0.1;
+    if (sim.ff) ai.mates = matesSeen(sim, e);                 // friendly fire: where its own side stands, as of this look
     let best = null, bd = 1e9, peek = false;                  // peek: only his head shows, and that is what to shoot at
     const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw);
     for (const t of sim.ents.values()) {
@@ -292,6 +364,7 @@ export function botThink(sim, e, dt, now) {
 
   // ---------------- fire
   if (!work && tgt && ai.visible && now >= ai.reactAt && now >= ai.reloadUntil && now >= ai.nextShot && Math.abs(dy) < 0.14) {
+    if (sim.ff && mateInLine(sim, e, [e.x, eyeY, e.z], tgt)) return;      // friendly fire: one of its own side stands in its line. It holds its fire, keeps its aim and goes on moving as it would
     if (ai.burst <= 0) {
       if (now < ai.pauseUntil) return;
       ai.burst = Math.round(rnd(sk.burst[0], sk.burst[1]));
@@ -307,6 +380,7 @@ export function botThink(sim, e, dt, now) {
     const yaw = Math.atan2(-(tgt.x + lx * part - e.x), -(tgt.z + lz * part - e.z)) + gauss() * err;
     const pitch = Math.atan2(ty - eyeY, d) + gauss() * err;
     const cp = Math.cos(pitch);
+    if (sim.ff && mateInSights(sim, e, [e.x, eyeY, e.z], [-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp], w)) return;      // friendly fire: its sights are on one of its own side. It does not fire this round
     sim.botFire(e, [e.x, eyeY, e.z], [-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp], sk.dmg);
     ai.burst--; ai.ammo--;
     ai.nextShot = now + 60 / w.rpm + (w.auto ? 0 : rnd(0.12, 0.4));

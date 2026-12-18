@@ -11,7 +11,7 @@ import { OneLife, ONE } from './onelife.js';
 import { crewFor } from './crews.js';
 import { Flags, CTF } from './ctf.js';
 import { Goods } from './goods.js';
-import { canHit, ownSide } from './friendly.js';
+import { canHit, ownSide, MUZZLE } from './friendly.js';
 
 export const MAX_PLAYERS = 64;      // the game's hard cap per match; levels advertise the size they suit (recommendedPlayers)
 export const TICK = 1 / 20;
@@ -294,6 +294,11 @@ export class GameSim {
       for (const t of this.ents.values()) {
         if (!t.alive || !this.canHit(e, t)) continue;       // with friendly fire the round stops at the first soldier it meets, of either side
         const lean = leanShift(t.yaw, t.flags);
+        if (ownSide(e, t)) {                                 // one of its own side: from the muzzle on (MUZZLE in shared/friendly.js)
+          const h = best > MUZZLE && hitCharacter(o[0] + d[0] * MUZZLE, o[1] + d[1] * MUZZLE, o[2] + d[2] * MUZZLE, d[0], d[1], d[2], best - MUZZLE, t.x, t.y, t.z, t.flags & 1, lean[0], lean[1]);
+          if (h) { best = h.t + MUZZLE; victim = t; zone = h.zone; }
+          continue;
+        }
         const h = hitCharacter(o[0], o[1], o[2], d[0], d[1], d[2], best, t.x, t.y, t.z, t.flags & 1, lean[0], lean[1]);
         if (h) { best = h.t; victim = t; zone = h.zone; }
       }
