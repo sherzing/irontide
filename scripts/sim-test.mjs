@@ -22,6 +22,7 @@ import { GOODS, KINDS, THERE, HISS, GONE } from '../shared/goods.js';
 import { blastAt } from '../shared/blast.js';
 import { hazardFacts, hazardShort, RULES as GOODS_RULES, LATER as GOODS_LATER } from './hazards.mjs';
 import { ONE, oneLifeTime } from '../shared/onelife.js';
+import { friendlyChecks } from './friendly.mjs';
 
 const count = {};
 const tally = (m) => { count[m.t] = (count[m.t] || 0) + 1; };
@@ -914,6 +915,13 @@ console.log('\nOne life: team deathmatch in rounds, a life a round');
   }
   console.log('  bots alone, five matches a level: ' + lines.join(' · '));
 }
+
+// ---- Friendly fire: who a round can hit, what a teammate's death costs, and that a match without the option is as
+// it was (docs/sdlc/friendly-fire/spec.md, Acceptance 1 to 5 and 9). The checks are scripts/friendly.mjs, which also
+// runs alone.
+console.log('\nFriendly fire: a round can hit the shooter\'s own side where a match is opened with it');
+{ let failed = 0; for (const l of friendlyChecks((m) => { failed++; fail(m); })) console.log('  ' + l); if (!failed) console.log('  OK'); }
+
 // ---- Resting a weapon, the rule (docs/sdlc/rest-weapon/spec.md, point 2; D-180, D-182, D-183)
 console.log('\nResting a weapon: the tops a bipod stands on, and where the view is then');
 {

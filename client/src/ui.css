@@ -265,6 +265,10 @@ button.who b { max-width: calc(var(--px) * 230); overflow: hidden; text-overflow
 #hitmarker::before { left: 14px; top: 0; width: 2px; height: 30px; -webkit-mask: linear-gradient(#000 35%, transparent 35%, transparent 65%, #000 65%); mask: linear-gradient(#000 35%, transparent 35%, transparent 65%, #000 65%); }
 #hitmarker::after { top: 14px; left: 0; height: 2px; width: 30px; -webkit-mask: linear-gradient(90deg, #000 35%, transparent 35%, transparent 65%, #000 65%); mask: linear-gradient(90deg, #000 35%, transparent 35%, transparent 65%, #000 65%); }
 #hitmarker.kill::before, #hitmarker.kill::after { background: var(--danger); }
+/* friendly fire: a hit on the player's own side is a closed cross in the warning colour, where an enemy's is four ticks */
+#hitmarker.own::before, #hitmarker.own::after { background: var(--warn); -webkit-mask: none; mask: none; }
+#ownside { position: absolute; left: 50%; top: calc(50% + var(--px) * 64); transform: translateX(-50%); padding: calc(var(--px) * 5) calc(var(--px) * 14); background: rgba(6, 9, 11, 0.7); border-bottom: 2px solid var(--warn); font: 600 calc(var(--px) * 15) var(--f-ui); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; color: var(--warn); }
+#ownside b { margin-left: calc(var(--px) * 10); font-weight: 600; color: var(--ink); }
 #dmgdir { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 #dmgdir b { position: absolute; left: -70px; top: -190px; width: 140px; height: 46px; border-top: 5px solid rgba(255, 70, 44, 0.92); border-radius: 50% 50% 0 0 / 100% 100% 0 0; transform-origin: 70px 190px; filter: blur(0.6px) drop-shadow(0 0 6px rgba(255, 40, 20, 0.8)); }
 
@@ -309,6 +313,7 @@ button.who b { max-width: calc(var(--px) * 230); overflow: hidden; text-overflow
 #killfeed { position: absolute; right: calc(var(--px) * 28); top: calc(var(--px) * 24); display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--px) * 4); font: 600 calc(var(--px) * 17) var(--f-ui); letter-spacing: 0.04em; }
 #killfeed div { padding: calc(var(--px) * 3) calc(var(--px) * 10); background: rgba(6, 9, 11, 0.55); border-right: 2px solid transparent; animation: fadeout 6s forwards; }
 #killfeed .me { border-right-color: var(--acc); background: rgba(10, 40, 36, 0.62); }
+#killfeed .own { border-right-color: var(--warn); } #killfeed .own em { color: var(--warn); }      /* friendly fire: a teammate killed */
 #killfeed em { font: 500 calc(var(--px) * 11) var(--f-mono); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 0 calc(var(--px) * 8); }
 @keyframes fadeout { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
@@ -412,6 +417,7 @@ button.who b { max-width: calc(var(--px) * 230); overflow: hidden; text-overflow
 #scoreboard[data-cols="2"] { width: calc(var(--px) * 1040); } #scoreboard[data-cols="3"] { width: calc(var(--px) * 1360); }
 #scoreboard h3 { margin: 0; font: 400 calc(var(--px) * 30) / 1 var(--f-logo); letter-spacing: 0.1em; text-transform: uppercase; }
 #scoreboard .sub { margin: calc(var(--px) * 5) 0 calc(var(--px) * 12); }
+#scoreboard .sub .ff { font-weight: 600; color: var(--warn); }
 #scoreboard .cols { display: flex; align-items: flex-start; gap: calc(var(--px) * 24); }
 #scoreboard table { flex: 1 1 0; min-width: 0; table-layout: fixed; border-collapse: collapse; font: 500 min(calc(var(--px) * 18), calc(var(--rh) * 0.68)) / 1 var(--f-ui); letter-spacing: 0.04em; }
 #scoreboard th { text-align: left; padding: calc(var(--px) * 4) calc(var(--px) * 10); border-bottom: 1px solid var(--line); font: 500 calc(var(--px) * 10.5) var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }

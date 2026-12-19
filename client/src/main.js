@@ -229,6 +229,7 @@ function refreshUI() {
     : open ? `Room ${b(open.room)} · ${MATCH[open.mode]} on ${txt(LEVELS[open.level]?.name || open.level)}${open.oneLife ? ' · One life' : ''}${open.goods ? ' · dangerous goods' : ''} · ${open.players} playing`
     : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'sab' ? ` · rounds of ${m.round / 60}:00` : ''}${m.mode === 'tdm' && m.onelife === 'on' ? ` · One life, rounds of ${m.lifeRound / 60}:00` : ''}${m.mode !== 'campaign' && m.goods === 'on' ? ' · dangerous goods' : ''}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
     : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag', sab: SAB_NAME }[q.mode] || 'Deathmatch')}${q.mode === 'sab' ? ` · rounds of ${q.round / 60}:00` : ''}${q.mode === 'tdm' && q.onelife === 'on' ? ` · One life, rounds of ${q.lifeRound / 60}:00` : ''} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}${q.goods === 'on' ? ' · dangerous goods' : ''}`;
+  if (open ? open.ff : mode === 'multi' ? ffTicked(m) : mode === 'quick' && ffTicked(q)) $('#summary').insertAdjacentText('beforeend', ' · friendly fire');      // an open room: what it was opened with
   rooms.mark(m.room || 'public'); $('#multiOpts').classList.toggle('joining', !!open); $('#roomsHost').textContent = serverAddr().host;
   $('#whoName').textContent = profiles.name();
   $('#playing').textContent = rooms.playing || ''; $('#playing').title = rooms.playing ? `${count(rooms.playing, 'player')} in open rooms` : '';
@@ -328,9 +329,13 @@ async function play(makeTransport) {
 const playLocal = (opts) => play(async () => new LocalTransport(opts, settings.name, lookString()));
 // Dangerous goods (shared/goods.js): the checkbox of a quick match, or of a new room; `&goods=1` beside `?auto=` says it for a scripted start.
 const goodsAsked = (o) => (params.get('auto') && params.has('goods') ? params.get('goods') === '1' : o.goods === 'on');
+// Friendly fire (shared/friendly.js): the checkbox of a quick match, or of a new room, unticked until a player ticks it. It
+// shows for Team deathmatch and Sabotage and counts only where it shows. A scripted start has it only with `&ff=1`.
+function ffTicked(o) { return o.ff === 'on' && (o.mode === 'tdm' || o.mode === 'sab'); }
+const ffAsked = (o) => (params.get('auto') ? params.get('ff') === '1' : ffTicked(o));
 // One life (shared/onelife.js): team deathmatch in rounds. The checkbox of a quick match, or of a new room; `&onelife=1` beside `?auto=tdm` says it for a scripted start.
 const oneLifeAsked = (o) => o.mode === 'tdm' && (params.get('auto') && params.has('onelife') ? params.get('onelife') === '1' : o.onelife === 'on');
-const startQuick = () => { const one = oneLifeAsked(settings.q); playLocal({ mode: settings.q.mode, level: settings.q.level, fill: settings.q.bots + 1, skill: settings.q.skill, round: one ? +settings.q.lifeRound : +settings.q.round, goods: goodsAsked(settings.q), oneLife: one }); };
+const startQuick = () => { const one = oneLifeAsked(settings.q); playLocal({ mode: settings.q.mode, level: settings.q.level, fill: settings.q.bots + 1, skill: settings.q.skill, round: one ? +settings.q.lifeRound : +settings.q.round, goods: goodsAsked(settings.q), ff: ffAsked(settings.q), oneLife: one }); };
 const startCampaign = () => playLocal({ mode: 'campaign', level: CAMPAIGN_LEVEL, skill: settings.c.skill });
 const startRange = () => playLocal({ mode: 'campaign', level: RANGE_LEVEL });
 const startCoach = () => playLocal({ level: settings.q.level, ...coachUi.train() });
@@ -339,6 +344,7 @@ const startMulti = () => { menuMsg('Connecting…', true); play(async () => {
   if (settings.m.mode === 'sab') q.set('round', settings.m.round);      // the round's time, for a room that is new
   if (oneLifeAsked(settings.m)) { q.set('onelife', 1); q.set('round', settings.m.lifeRound); }      // One life and its round's time, likewise
   if (goodsAsked(settings.m)) q.set('goods', 1);                       // and dangerous goods; a room that is open keeps what it was opened with
+  if (ffAsked(settings.m)) q.set('ff', 1);                             // and friendly fire, likewise
   const t = new WsTransport(`${serverAddr().ws}/ws?${q}`); await t.ready; return t;
 }); };
 $('#go').onclick = () => ({ range: startRange, quick: startQuick, campaign: startCampaign, multi: startMulti, coach: startCoach })[settings.mode]();
@@ -428,5 +434,5 @@ if (params.get('auto')) {
   else if (a === 'range') startRange();
   else if (a === 'multi') startMulti();
   else if (a === 'coach') startCoach();
-  else playLocal({ mode: ['tdm', 'ctf', 'sab'].includes(a) ? a : 'dm', round: +(params.get('round') || 0) || undefined, level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal', goods: params.get('goods') === '1', oneLife: a === 'tdm' && params.get('onelife') === '1' });
+  else playLocal({ mode: ['tdm', 'ctf', 'sab'].includes(a) ? a : 'dm', round: +(params.get('round') || 0) || undefined, level: settings.q.level, fill: +(params.get('bots') || 9) + 1, skill: params.get('skill') || 'normal', goods: params.get('goods') === '1', ff: params.get('ff') === '1', oneLife: a === 'tdm' && params.get('onelife') === '1' });
 }

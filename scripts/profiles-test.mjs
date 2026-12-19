@@ -307,6 +307,35 @@ try {
     const mine = await p.evaluate(() => { const g = window.__irontide.game; return g.roster.get(g.me.id)?.name; });
     need(mine === 'Echo-2', `in a multiplayer room the scoreboard shows the active player's callsign, found ${mine}`);
     await p.close(); clean(); }
+
+  // ------------------------------------------------------------ friendly fire: unticked until ticked, stored with the player (docs/sdlc/friendly-fire/spec.md, Acceptance 8)
+  say('Friendly fire');
+  { const boxes = (p) => p.evaluate(() => ({ quick: document.querySelector('[data-opt="q.ff"]').checked, room: document.querySelector('[data-opt="m.ff"]').checked }));
+    const entry = async () => JSON.parse((await store())['irontide.p.p1']);
+    const set = (p, opt, on) => p.evaluate(([opt, on]) => { const i = document.querySelector(`[data-opt="${opt}"]`); i.checked = on; i.dispatchEvent(new Event('input', { bubbles: true })); }, [opt, on]);
+    await put({}); errors.length = 0;
+    let p = await tab();
+    { const b = await boxes(p), e = await entry(); need(!b.quick && !b.room && e.q.ff === 'off' && e.m.ff === 'off' && e.v === 1, `a new player finds it unticked and is stored so, in the form of before (1), found ${JSON.stringify(b)}, ${e.q.ff}/${e.m.ff}, form ${e.v}`); }
+    await p.close();
+    await put(OLD); p = await tab('/');                                       // a player stored before there was a tick, with a team deathmatch chosen
+    { const b = await boxes(p), shown = await p.evaluate(() => document.querySelector('[data-opt="q.ff"]').closest('label').getClientRects().length > 0);
+      need(!b.quick && !b.room && shown, `a player stored before there was a tick finds it unticked, and showing for their team deathmatch, found ${JSON.stringify(b)}, showing ${shown}`); }
+    await set(p, 'q.ff', true); await p.waitForTimeout(300);
+    { const e = await entry(); need(e.q.ff === 'on' && e.m.ff === 'off' && e.v === 1, `a tick is stored with the player, the room's box as it was, found ${e.q.ff}/${e.m.ff}, form ${e.v}`); }
+    await p.reload(); await ready(p);
+    { const b = await boxes(p); need(b.quick && !b.room, `and kept over a reload, found ${JSON.stringify(b)}`); }
+    const f = await toFile(p, 'One'), kept = JSON.parse(f.text).settings;
+    need(kept.q.ff === 'on' && kept.m.ff === 'off', `the player's file carries it, found ${kept.q.ff}/${kept.m.ff}`);
+    await p.close(); await put({}); p = await tab('/');                       // another browser: no such player there
+    await fromFile(p, f.text, f.name);
+    { const b = await boxes(p); need((await who(p)).name === 'One' && b.quick && !b.room, `added from the file in a browser without them, the player has it ticked, found ${(await who(p)).name} ${JSON.stringify(b)}`); }
+    const odd = JSON.parse(f.text); let n = 0;                                // nonsense in the stored field is off
+    for (const junk of ['yes', 1, true, null, ['on'], { on: 'on' }, '<b>on</b>']) {
+      await fromFile(p, JSON.stringify({ ...odd, name: `Odd ${++n}`, settings: { ...odd.settings, q: { ...odd.settings.q, ff: junk }, m: { ...odd.settings.m, ff: junk } } }));
+      const b = await boxes(p);
+      need((await who(p)).name === `Odd ${n}` && !b.quick && !b.room && !(await refused(p)), `a file whose tick is ${JSON.stringify(junk)} adds the player with it off and no refusal, found ${(await who(p)).name} ${JSON.stringify(b)} "${await said(p)}"`);
+    }
+    await p.close(); clean(); }
 } catch (e) { fails.push(`${section}: the script stopped: ${e.message.split('\n')[0]}`); console.log(e.stack.split('\n').slice(0, 5).join('\n')); }
 await browser?.close(); server.kill();
 if (fails.length) { console.log(`\n${fails.length} failed:\n- ${fails.join('\n- ')}`); process.exit(1); }

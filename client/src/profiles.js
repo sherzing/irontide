@@ -48,6 +48,9 @@ export function cleanProfile(raw, callsign) {
     m: { room: text(m.room, 24, 'public'), mode: one(m.mode, ['dm', 'tdm', 'ctf', 'sab', 'campaign'], 'tdm'), round: one(String(m.round), ROUNDS, '240'), level: level(m.level), fill: Math.round(num(m.fill, 0, MAX_PLAYERS, 12)), goods: one(m.goods, ON, 'off'), onelife: one(m.onelife, ON, 'off'), lifeRound: one(String(m.lifeRound), LIFE_ROUNDS, '180') },
     look: { b: one(look.b, crewsOf(1), crewsOf(1)[0]), r: one(look.r, crewsOf(2), crewsOf(2)[0]), d: one(look.d, ['b', 'r'], 'b') },
   };
+  // Friendly fire: unticked until the player ticks it. A player stored before there was a tick has no such field, and
+  // nothing said is off: the entry's form stays what it is.
+  out.q.ff = one(q.ff, ON, 'off'); out.m.ff = one(m.ff, ON, 'off');
   const keys = isObj(s.keys) ? new Binds(s.keys).stored() : null;      // the controls: only what can be read, and only what differs from the defaults
   if (keys) out.keys = keys;
   return out;

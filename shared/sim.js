@@ -11,6 +11,7 @@ import { OneLife, ONE } from './onelife.js';
 import { crewFor } from './crews.js';
 import { Flags, CTF } from './ctf.js';
 import { Goods } from './goods.js';
+import { canHit, ownSide, MUZZLE } from './friendly.js';
 
 export const MAX_PLAYERS = 64;      // the game's hard cap per match; levels advertise the size they suit (recommendedPlayers)
 export const TICK = 1 / 20;
@@ -18,7 +19,7 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 
 export class GameSim {
-  /** opts: {level, mode:'dm'|'tdm'|'ctf'|'sab'|'campaign', fill, skill, scoreLimit, timeLimit, goods, oneLife, round}; out: {send(id,msg), broadcast(msg, exceptId)} */
+  /** opts: {level, mode:'dm'|'tdm'|'ctf'|'sab'|'campaign', fill, skill, scoreLimit, timeLimit, goods, oneLife, round, ff}; out: {send(id,msg), broadcast(msg, exceptId)} */
   constructor(opts, out) {
     this.opts = { level: DEFAULT_LEVEL, mode: 'dm', fill: 8, skill: 'normal', timeLimit: 600, ...opts };
     this.level = LEVELS[this.opts.level] || LEVELS[DEFAULT_LEVEL];
@@ -31,6 +32,7 @@ export class GameSim {
     this.opts.oneLife = !!this.opts.oneLife && this.mode === 'tdm';      // One life: a setting of team deathmatch only (Sabotage is one life always)
     this.opts.scoreLimit ??= this.mode === 'ctf' ? CTF.caps : this.mode === 'sab' ? SAB.win : this.opts.oneLife ? ONE.win : this.mode === 'tdm' ? 50 : 25;
     this.opts.goods = !!this.opts.goods && this.mode !== 'campaign';      // dangerous goods: a match option; a mission and the training range never have it
+    this.ff = this.opts.ff = !!this.opts.ff && this.mode !== 'dm';      // friendly fire: a match option, off unless asked for. It is no mode's own; a deathmatch has no sides to mean it for
     this.out = out;
     this.world = new World(levelColliders(this.level, this.opts.goods), this.level.killY);      // below its killY a fall kills: the level's own, or the world's (-1.2 m)
     this.nav = new NavGrid(this.world, this.level.bounds, this.level.navCell);
@@ -52,12 +54,15 @@ export class GameSim {
   // ------------------------------------------------------------------ roster
   humans() { let n = 0; for (const e of this.ents.values()) if (!e.bot) n++; return n; }
   hostile(a, b) { return a.id !== b.id && (a.team === 0 || a.team !== b.team); }
+  /** Can a round of a hit b? An enemy; with friendly fire anyone but a (shared/friendly.js). Who is an enemy, `hostile`, is what bots hunt by, spawns keep away from and alarms sound for. */
+  canHit(a, b) { return canHit(this.ff, a, b); }
   info(e) { return { id: e.id, name: e.name, team: e.team, crew: e.crew, bot: e.bot, k: e.kills, d: e.deaths, c: e.caps, pl: e.sets || 0, df: e.disarms || 0 }; }      // pl, df: charges set and disarmed
   /** What a room list shows of this match: who is in it and how far along it is. `score` is [BLUE, RED] (kills, or captures), or the leader's kills in a deathmatch. */
   status() {
     const names = []; let bots = 0, lead = 0;
     for (const e of this.ents.values()) { if (!e.bot) names.push(e.name); else if (!this.camp) bots++; lead = Math.max(lead, e.kills); }      // a mission's bots are the enemy, not players
     const s = { mode: this.mode, level: this.level.id, names, bots, phase: this.phase, goods: !!this.goods, oneLife: !!this.one };      // goods: played with dangerous goods; oneLife: team deathmatch in rounds
+    s.ff = this.ff;                                         // played with friendly fire
     if (this.camp) return { ...s, stage: Math.min(this.camp.stage + 1, this.level.campaign.stages.length), stages: this.level.campaign.stages.length };
     if (this.rounds) return { ...s, round: this.rounds.round, score: this.rounds.won.slice(1), limit: this.rounds.rules.win };      // no match clock: the rounds won
     return { ...s, left: Math.max(0, Math.ceil(this.timeLeft)), score: this.teams ? this.teamScore.slice(1) : lead, limit: this.opts.scoreLimit };
@@ -253,7 +258,7 @@ export class GameSim {
     for (const h of Array.isArray(m.hits) ? m.hits : []) {
       if (++n > pellets) break;
       const t = this.ents.get(h[0]);
-      if (!t || !t.alive || !this.hostile(e, t)) { this.odd(e, 'gone', m, t); continue; }      // mostly a target that fell to an earlier shot
+      if (!t || !t.alive || !this.canHit(e, t)) { this.odd(e, 'gone', m, t); continue; }      // mostly a target that fell to an earlier shot; and a teammate, in a match without friendly fire
       const d = Math.hypot(t.x - e.x, t.y - e.y, t.z - e.z);
       if (d > w.range + 5) { this.odd(e, 'range', m, t); continue; }
       const k = t.flags & 1 ? CROUCH_SCALE : 1, end = ends[h[2]];
@@ -287,8 +292,13 @@ export class GameSim {
       const wh = this.world.raycast(o[0], o[1], o[2], d[0], d[1], d[2], w.range, 'bullet');
       let best = wh ? wh.t : w.range, victim = null, zone = null;
       for (const t of this.ents.values()) {
-        if (!t.alive || !this.hostile(e, t)) continue;
+        if (!t.alive || !this.canHit(e, t)) continue;       // with friendly fire the round stops at the first soldier it meets, of either side
         const lean = leanShift(t.yaw, t.flags);
+        if (ownSide(e, t)) {                                 // one of its own side: from the muzzle on (MUZZLE in shared/friendly.js)
+          const h = best > MUZZLE && hitCharacter(o[0] + d[0] * MUZZLE, o[1] + d[1] * MUZZLE, o[2] + d[2] * MUZZLE, d[0], d[1], d[2], best - MUZZLE, t.x, t.y, t.z, t.flags & 1, lean[0], lean[1]);
+          if (h) { best = h.t + MUZZLE; victim = t; zone = h.zone; }
+          continue;
+        }
         const h = hitCharacter(o[0], o[1], o[2], d[0], d[1], d[2], best, t.x, t.y, t.z, t.flags & 1, lean[0], lean[1]);
         if (h) { best = h.t; victim = t; zone = h.zone; }
       }
@@ -300,23 +310,31 @@ export class GameSim {
     for (const [victim, amt, zone] of hurt) this.damage(victim, e, amt, zone, e.weapon);
     for (const k of struck) this.goods.hit(this.goods.list[k], e, w.dmg);      // a bot's bullet counts like a player's, whatever its skill
   }
-  /** by: who did it, or null for nobody's account (a blast that hurts its own side). from: where it came from, [x, y, z], when that is not where `by` stands. */
+  /** by: who did it, or null for nobody's account (their own blast; without friendly fire a blast that hurts its own side). from: where it came from, [x, y, z], when that is not where `by` stands. */
   damage(t, by, amt, zone, weapon, from) {
     if (!t.alive || this.phase !== 'play' || (this.rounds && !this.rounds.live)) return;      // in a match of rounds nobody is hurt before a round runs or after it is decided
     t.hp -= amt; t.lastHurt = this.time;
     const at = from || [by.x, by.y, by.z], msg = { t: 'dmg', id: t.id, by: by ? by.id : t.id, amt, zone, hp: Math.max(0, t.hp), from: at.map(r2), kill: t.hp <= 0 };
+    const own = !!by && ownSide(by, t);                    // friendly fire: one of their own side did it, and both are told so
+    if (own) msg.own = true;
     if (!t.bot) this.out.send(t.id, msg);
     if (by && !by.bot && by !== t) this.out.send(by.id, msg);
-    if (t.ai) botAlert(t, by || { x: at[0], y: at[1], z: at[2] }, this.time);
+    if (t.ai && (!own || from)) botAlert(t, (!own && by) || { x: at[0], y: at[1], z: at[2] }, this.time);      // a round of his own side: he knows whose it was, and does not go looking for an enemy there
     if (t.hp <= 0) this.kill(t, by, weapon, zone === 'head');
   }
   kill(t, by, weapon, hs) {
     t.alive = false; t.hp = 0; t.deaths++; t.fireQ.length = 0;
     t.respawnAt = this.rounds ? Infinity : this.time + (t.home ? 2 : this.camp ? 4 : 3);      // in a match of rounds a life lasts the round
     if (this.camp && t.home) { const st = this.level.campaign.stages[this.camp.stage]; if (st?.type === 'score' && (!st.line || st.line === t.line)) this.camp.score++; }
-    if (by && by !== t) { by.kills++; if (by.team && !this.ctf && !this.rounds) this.teamScore[by.team]++; }      // capture the flag scores captures and a match of rounds its rounds, not kills
+    // Friendly fire: a teammate killed is one kill less for the one who did it, under 0 too, and where kills are the score
+    // one point less for their side, never under 0. Where rounds or captures are the score the side is a soldier short.
+    const own = !!by && ownSide(by, t);
+    if (own) { by.kills--; if (!this.ctf && !this.rounds) this.teamScore[by.team] = Math.max(0, this.teamScore[by.team] - 1); }
+    else if (by && by !== t) { by.kills++; if (by.team && !this.ctf && !this.rounds) this.teamScore[by.team]++; }      // capture the flag scores captures and a match of rounds its rounds, not kills
     if (t.temp) t.gone = this.time + 10;
-    this.out.broadcast({ t: 'kill', id: t.id, by: by ? by.id : t.id, w: weapon, hs: !!hs, k: by ? by.kills : 0, d: t.deaths, ts: this.teamScore });
+    const msg = { t: 'kill', id: t.id, by: by ? by.id : t.id, w: weapon, hs: !!hs, k: by ? by.kills : 0, d: t.deaths, ts: this.teamScore };
+    if (own) msg.own = true;                               // by their own side: the list of kills marks it
+    this.out.broadcast(msg);
     if (this.camp || this.phase !== 'play') return;
     const top = this.ctf || this.rounds ? 0 : this.teams ? Math.max(this.teamScore[1], this.teamScore[2]) : by ? by.kills : 0;
     if (top >= this.opts.scoreLimit) this.endMatch();

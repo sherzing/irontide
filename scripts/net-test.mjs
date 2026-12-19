@@ -6,6 +6,9 @@ import { LEVELS } from '../shared/levels/index.js';
 import { levelColliders, levelHazards } from '../shared/props.js';
 import { GOODS } from '../shared/goods.js';
 import { blastAt } from '../shared/blast.js';
+import { GameSim as LocalSim } from '../shared/sim.js';
+import { WEAPONS, damageAt } from '../shared/weapons.js';
+import { openLine } from './friendly.mjs';
 const base = process.argv[2] || 'ws://localhost:8090';
 const connect = (name, room = 'test', mode = 'tdm', fill = 6, more = '') => new Promise((res, rej) => {
   const ws = new WebSocket(`${base}/ws?name=${name}&room=${room}&mode=${mode}&fill=${fill}${more}`), c = { ws, name, msgs: {}, hi: null, snap: null, closed: null, flag: [], sab: [], goods: [], dmg: [], spawns: 0 };
@@ -85,6 +88,41 @@ const status = await (await fetch(base.replace('ws', 'http') + '/status')).json(
       '| the hiss is said:', hiss?.by === a.hi.id && hiss.left === GOODS.hiss, '| the blast, to the one 3 m from it:', !!went && blast().by === a.hi.id, '| its damage:', got, 'of', want, got === want && want > 50 && hurt?.amt === want && hurt.by === a.hi.id,
       '| status names the option:', named, '| a third who asks for it off joins the room as it is:', c.hi.opts.goods === true && c.hi.goods?.[h.k] === -1, '| a hit on a hazard that is gone changes nothing:', b.goods.length === n);
     for (const x of [a, b, c, plain]) x.ws.close();
+  }
+}
+// Friendly fire: in a room opened with the option a player's round on a teammate is taken, both are told it was their
+// own side, and his death costs the one who did it a kill; in a room opened without it the same round is refused;
+// /status names the option; a third who asks for a room without it joins the room as it is
+{
+  const until = async (ok, ms) => { for (let i = 0; i < ms / 50 && !ok(); i++) await sleep(50); return !!ok(); };
+  const l = openLine(new LocalSim({ level: 'drydock', mode: 'tdm', fill: 0 }, { send() {}, broadcast() {} }));
+  if (!l) console.log('friendly fire room: found no 12 m of open floor in a line on Drydock: false');
+  else {
+    const W = WEAPONS.carbine, want = damageAt(W, 5, 'body');
+    /** Three in a room, dealt their sides in the order they come: Lea and Nia on the first, Moe on the second. Lea stands at the line's start, Nia 5 m ahead. c.kills: the kills each was told. */
+    const three = async (room, more) => {
+      const all = [await connect('Lea', room, 'tdm', 0, '&level=drydock' + more), await connect('Moe', room, 'tdm', 0), await connect('Nia', room, 'tdm', 0)];
+      for (const c of all) { c.kills = []; c.ws.on('message', (d) => { const m = JSON.parse(d); if (m.t === 'kill') c.kills.push(m); }); }
+      const st = (c, at) => c.ws.send(JSON.stringify({ t: 'st', p: [l.x + l.dx * at, l.y, l.z + l.dz * at], yw: 0, pt: 0, f: 0, w: 'carbine' }));
+      st(all[0], 0); st(all[2], 5); st(all[1], 11); await sleep(200);
+      return all;
+    };
+    const team = (c, id) => c.hi.ents.find((x) => x.id === id)?.team, eye = [l.x, l.y + PLAYER.eye, l.z], chest = [l.x + l.dx * 5, l.y + 1.2, l.z + l.dz * 5];
+    const fire = (a, b) => a.ws.send(JSON.stringify({ t: 'fire', w: 'carbine', o: eye, e: [chest], hits: [[b.hi.id, 'body', 0]] }));
+    const [a, c, b] = await three('fftest', '&ff=1'), [pa, pc, pb] = await three('ffplain', '');
+    const sides = team(b, a.hi.id) === 1 && team(b, b.hi.id) === 1 && team(b, c.hi.id) === 2 && team(pb, pa.hi.id) === 1 && team(pb, pb.hi.id) === 1;
+    fire(a, b); fire(pa, pb);
+    const hit = await until(() => b.dmg.length && a.dmg.length, 1500), d = b.dmg[0], told = hit && d.id === b.hi.id && d.by === a.hi.id && d.amt === want && d.own === true && a.dmg[0].own === true;
+    await sleep(400); const refused = pb.dmg.length === 0 && pa.dmg.length === 0;
+    for (let i = 0; i < 6 && !b.kills.length; i++) { await sleep(150); fire(a, b); }      // until he is down: a carbine takes five rounds to the body
+    const down = await until(() => b.kills.length, 1500), k = b.kills[0], cost = down && k.id === b.hi.id && k.by === a.hi.id && k.own === true && k.k === -1 && k.ts[1] === 0 && k.ts[2] === 0;
+    const rooms = await (await fetch(base.replace('ws', 'http') + '/status')).json(), named = rooms.find((r) => r.room === 'fftest')?.ff === true && rooms.find((r) => r.room === 'ffplain')?.ff === false;
+    const late = await connect('Oz', 'fftest', 'tdm', 0, '&ff=0'), dm = await connect('Pip', 'ffdm', 'dm', 0, '&ff=1');
+    console.log('friendly fire room: opened with the option:', a.hi.opts.ff === true, '| a room opened without it has none:', pa.hi.opts.ff === false, '| two of one side in each:', sides,
+      '| a round on a teammate is taken, and both are told it was their own side:', !!told, told ? '' : JSON.stringify({ d, shooter: a.dmg[0], want }), '| without the option it is refused:', refused,
+      '| his death costs a kill and no point is made:', !!cost, cost ? '' : JSON.stringify(k), '| status names the option:', named, '| a third who asks for it off joins the room as it is:', late.hi.opts.ff === true,
+      '| a deathmatch has none:', dm.hi.opts.ff === false);
+    for (const x of [a, b, c, pa, pb, pc, late, dm]) x.ws.close();
   }
 }
 // fill the room to the cap and try one more

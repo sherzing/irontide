@@ -15,6 +15,7 @@
   <div id="crosshair"><i class="l"></i><i class="r"></i><i class="u"></i><i class="d"></i><i class="dot"></i></div>
   <div id="rested"><i></i>Bipod set</div>
   <div id="hitmarker"></div>
+  <div id="ownside" class="hidden"></div>
   <div id="dmgdir"></div>
   <div id="compass"><canvas></canvas></div>
   <div id="match" class="hidden"><span class="s s1"><i class="flg"></i><span></span><b></b></span><span class="t">0:00</span><span class="s s2"><b></b><span></span><i class="flg"></i></span></div>
@@ -87,7 +88,9 @@
           <div class="row"><label>Bots</label><div class="rng"><input type="range" min="1" max="63" data-opt="q.bots"><span class="val" data-val="q.bots"></span></div></div>
           <div class="row"><label>Skill</label><div class="seg" data-opt="q.skill"><button data-v="easy">Recruit</button><button data-v="normal">Regular</button><button data-v="hard">Veteran</button></div></div>
         </div>
-        <div class="row"><label>Option</label><label class="check"><input type="checkbox" data-opt="q.goods"><span>Dangerous goods</span></label><span class="lbl">gas cylinders and fuel go off when shot</span></div>
+        <div class="row"><label>Option</label><label class="check"><input type="checkbox" data-opt="q.goods"><span>Dangerous goods</span></label><span class="lbl">gas cylinders and fuel go off when shot</span>
+          <label class="check" data-if="q.mode!=dm&amp;q.mode!=ctf" title="A round can hit a soldier of your own side"><input type="checkbox" data-opt="q.ff"><span>Friendly fire</span></label>
+        </div>
       </div>
       <div data-mode="campaign" class="hidden">
         <div class="row"><label>Mission</label><div class="mission" id="brief"></div></div>
@@ -106,7 +109,9 @@
         <div class="row" data-new data-if="m.mode=sab"><label>Round</label><div class="seg" data-opt="m.round"><button data-v="60">1:00</button><button data-v="120">2:00</button><button data-v="180">3:00</button><button data-v="240">4:00</button><button data-v="300">5:00</button><button data-v="360">6:00</button></div><span class="lbl">if the room is new</span></div>
         <div class="row" data-new data-if="m.mode=tdm"><label>If new</label><label class="check"><input type="checkbox" data-opt="m.onelife"><span>One life</span></label><span class="lbl">rounds: who goes down is out until the next</span></div>
         <div class="row" data-new data-if="m.mode=tdm&amp;m.onelife=on"><label>Round</label><div class="seg" data-opt="m.lifeRound"><button data-v="180">3:00</button><button data-v="240">4:00</button><button data-v="300">5:00</button><button data-v="360">6:00</button></div><span class="lbl">if the room is new</span></div>
-        <div class="row" data-new data-if="m.mode!=campaign"><label>If new</label><label class="check"><input type="checkbox" data-opt="m.goods"><span>Dangerous goods</span></label><span class="lbl">gas cylinders and fuel go off when shot</span></div>
+        <div class="row" data-new data-if="m.mode!=campaign"><label>If new</label><label class="check"><input type="checkbox" data-opt="m.goods"><span>Dangerous goods</span></label><span class="lbl">gas cylinders and fuel go off when shot</span>
+          <label class="check" data-if="m.mode!=dm&amp;m.mode!=ctf&amp;m.mode!=campaign" title="A round can hit a soldier of your own side"><input type="checkbox" data-opt="m.ff"><span>Friendly fire</span></label>
+        </div>
         <div class="row" data-new><label>Fill to</label><div class="rng"><input type="range" min="0" max="64" data-opt="m.fill"><span class="val" data-val="m.fill"></span></div><span class="lbl">players, bots take empty slots</span></div>
       </div>
     </div>

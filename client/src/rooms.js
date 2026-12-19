@@ -21,6 +21,7 @@ function entry(r) {
     phase: r.phase === 'end' ? 'end' : 'play', timed: typeof r.left === 'number', left: num(r.left), limit: num(r.limit),
     score: Array.isArray(r.score) ? [num(r.score[0]), num(r.score[1])] : num(r.score), stage: num(r.stage), stages: num(r.stages), round: num(r.round),
     goods: r.goods === true,                                // the room plays with dangerous goods
+    ff: r.ff === true,                                      // and with friendly fire
     oneLife: r.oneLife === true,                            // team deathmatch in rounds, a life a round
   };
 }
@@ -100,6 +101,7 @@ export class RoomList {
       const row = this.rows.get(r.room) || this.row(r.room), full = r.players >= r.max;
       const text = { level: LEVELS[r.level]?.name || r.level, mode: MODE[r.mode] + (r.oneLife ? ' · One life' : ''), who: [`Room ${r.room}`, count(r.players, 'player'), r.bots ? count(r.bots, 'bot') : ''].filter(Boolean).join(' · '),
         goods: r.goods ? '◆ Dangerous goods' : '', names: r.names.join(', '), state: progress(r), join: full ? 'Full' : 'Join' };
+      if (r.ff) text.goods = (text.goods ? text.goods + ' · ' : '') + '◆ Friendly fire';      // beside the room's other mark
       for (const k in text) if (row[k].textContent !== text[k]) row[k].textContent = text[k];
       row.b.disabled = full;
       if (this.list.children[i] !== row.b) this.list.insertBefore(row.b, this.list.children[i] || null);      // a row that stays where it is keeps the keyboard's focus
