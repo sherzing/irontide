@@ -131,7 +131,6 @@ h1.logo span { color: var(--acc); }
 /* One life and the time of its rounds on one line: the words that explain One life give way to the times once it is ticked */
 .opts .two.tight .row:has(+ .row:not(.hidden)) .lbl, .opts .two.tight .row + .row .lbl { display: none; }
 /* the way of shooting and the trace share the row under the options; a room that is open keeps its own way */
-#shootRow .seg + label.check { margin-left: calc(var(--px) * 14); }
 #shootSeg.kept { opacity: 0.38; }
 .summary { margin-top: calc(var(--px) * 12); padding-top: calc(var(--px) * 10); border-top: 1px solid var(--line); width: calc(var(--px) * 740); font: 500 calc(var(--px) * 11.5) var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--mute); }
 .summary b { color: var(--acc-hi); font-weight: 500; }

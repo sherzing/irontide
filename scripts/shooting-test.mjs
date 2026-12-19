@@ -9,8 +9,9 @@
 //   older   a server of an older build, which knows no way of shooting: OLD=<folder that holds that build's server/ and
 //           shared/, with node_modules in reach> starts it on <port + 1>. The match there is real, and nothing on the
 //           page says easy. Without OLD this part is left out, and the script says so.
-//   trace   the tick "Trace" on the opening screen and the setting in Settings are one; a match started with it posts
-//           its lines to the server, the first of them naming the way of shooting; without it none are posted.
+//   trace   tracing is switched in Settings and on the pause screen, one setting, and nowhere on the opening screen;
+//           a match started with it posts its lines to the server, the first of them naming the way of shooting;
+//           without it none are posted.
 // Frames are counted by stepping the game (game.frame): the test browser may draw a few frames a second.
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -153,25 +154,27 @@ try {
     }
   }
 
-  // ------------------------------------------------------------ the trace tick (Acceptance 9)
+  // ------------------------------------------------------------ the trace switch (Acceptance 9)
   if (want('trace')) {
     say('Trace');
     await empty(); const p = await tab(), posts = [];
     p.on('request', (r) => { if (r.url().endsWith('/trace') && r.method() === 'POST') posts.push(r.postData() || ''); });
-    const both = () => p.evaluate(() => ({ tick: document.querySelector('#shootRow input[data-opt="trace"]').checked, drawer: document.querySelector('#drawer-settings [data-opt="trace"] button.on')?.dataset.v,
+    // stray: switches of the setting that stand anywhere but in Settings and on the pause screen
+    const both = () => p.evaluate(() => ({ stray: [...document.querySelectorAll('[data-opt="trace"]')].filter((e) => !e.closest('#drawer-settings, #pause')).length, drawer: document.querySelector('#drawer-settings [data-opt="trace"] button.on')?.dataset.v,
       pause: document.querySelector('#pause [data-opt="trace"] button.on')?.dataset.v, set: window.__irontide.settings.trace, on: window.__irontide.trace.on }));
     const said = () => p.evaluate(() => window.__irontide.trace.log.filter((e) => e.kind === 'match').map((e) => e.text));
-    { const s = await both(); need(!s.tick && s.drawer === 'off' && s.set === 'off' && !s.on, `a new player finds the trace off in both places, found ${JSON.stringify(s)}`); }
+    const settings = async (v) => { await p.click('[data-drawer="settings"]'); await p.waitForTimeout(450); await p.click(`#drawer-settings [data-opt="trace"] [data-v="${v}"]`); await p.waitForTimeout(200); await p.keyboard.press('Escape'); await p.waitForTimeout(350); };
+    { const s = await both(); need(s.stray === 0 && s.drawer === 'off' && s.pause === 'off' && s.set === 'off' && !s.on, `a new player finds the trace off, and no switch for it on the opening screen, found ${JSON.stringify(s)}`); }
     await mode(p, 'quick'); await pick(p, 'easy'); await p.click('#go'); await playing(p); await p.evaluate(() => { for (let i = 0; i < 30; i++) window.__irontide.game.frame(1 / 60); });
     await p.waitForTimeout(11500);                                                      // a post goes out every 10 s
-    need(posts.length === 0 && (await said()).length === 0, `unticked, a match posts nothing and keeps no line, found ${posts.length} posts`);
+    need(posts.length === 0 && (await said()).length === 0, `switched off, a match posts nothing and keeps no line, found ${posts.length} posts`);
     await toMenu(p);
-    await p.click('#shootRow input[data-opt="trace"]'); await p.waitForTimeout(200);
-    { const s = await both(); need(s.tick && s.drawer === 'on' && s.pause === 'on' && s.set === 'on' && s.on, `ticked on the opening screen, Settings and the pause screen show it on, found ${JSON.stringify(s)}`); }
-    await p.click('[data-drawer="settings"]'); await p.waitForTimeout(450); await p.click('#drawer-settings [data-opt="trace"] [data-v="off"]'); await p.waitForTimeout(200);
-    { const s = await both(); need(!s.tick && s.drawer === 'off' && s.set === 'off' && !s.on, `switched off in Settings, the tick on the opening screen is gone, found ${JSON.stringify(s)}`); }
-    await p.click('#drawer-settings [data-opt="trace"] [data-v="on"]'); await p.waitForTimeout(200); await p.keyboard.press('Escape'); await p.waitForTimeout(350);
-    { const s = await both(); need(s.tick && s.set === 'on', `switched on in Settings, the tick is set, found ${JSON.stringify(s)}`); }
+    await settings('on');
+    { const s = await both(); need(s.drawer === 'on' && s.pause === 'on' && s.set === 'on' && s.on, `switched on in Settings, the pause screen shows it on and the trace runs, found ${JSON.stringify(s)}`); }
+    await settings('off');
+    { const s = await both(); need(s.drawer === 'off' && s.pause === 'off' && s.set === 'off' && !s.on, `switched off in Settings, it is off in both places, found ${JSON.stringify(s)}`); }
+    await settings('on'); await p.reload(); await ready(p);
+    { const s = await both(); need(s.drawer === 'on' && s.set === 'on' && s.on, `switched on again, it is still on after a reload, found ${JSON.stringify(s)}`); }
     for (const way of ['easy', 'real']) {
       posts.length = 0; await pick(p, way); await p.click('#go'); await playing(p);
       await p.evaluate(() => { for (let i = 0; i < 30; i++) window.__irontide.game.frame(1 / 60); });

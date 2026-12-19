@@ -161,8 +161,8 @@ needs neither a browser nor the assets goes into the workflow too.
   allowed). `before=<other build's url>` compares two builds instead. The four places are the open floor nearest
   each quarter of a level, by the bots' grid: a prop set down on one moves the place and the whole picture with
   it (a fuel drum moved Drydock's first by 2 m), so a place that fails in many fields has moved.
-- **Pauses.** The option Trace pauses and shots (`&trace=1`; the tick Trace on the opening screen is the same
-  setting) times each part of every frame (`trace.lap(...)` in the loop in
+- **Pauses.** The option Trace pauses and shots (`&trace=1`; in Settings and on the pause screen, nowhere on the
+  opening screen) times each part of every frame (`trace.lap(...)` in the loop in
   `main.js` and in `Game.frame`). A frame more than 80 ms late, the mouse let go (the pause screen), and in
   multiplayer a snapshot more than 250 ms late show in a corner and go to the log of the server that served the page,
   as `[trace <id>] <seconds into the match> <level> <mode>: frame <ms> | <part> <ms> ... | outside the game <ms> | <what
