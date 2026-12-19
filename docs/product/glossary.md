@@ -55,6 +55,10 @@ _Domain terms, one line each._
   another. **Strength** — the
   damage a hazard takes before it breaks. **Hiss** — the warning between the hit that breaks a hazard and its blast. **Blast** — damage to everyone near a point, less
   with distance, none behind cover.
+- **Friendly fire** — a match option of team deathmatch and Sabotage, off until a player ticks it: with it on, a
+  round stops at the first soldier it meets, of either side. **Own side**, **teammate** — a soldier of the same
+  side in a match with sides. A teammate killed costs the one who did it a kill, and in team deathmatch their side
+  a point.
 
 ## The code
 

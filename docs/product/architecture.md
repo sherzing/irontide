@@ -71,6 +71,13 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   and on each page's, and put back when it stands there again; the bots' grid is not rebuilt. Without the option
   none of this exists and the world is built as it always was. The blue steel barrel collides as the red one, the fuel drum,
   does, so a level turns one into the other without a match that has the option off noticing.
+- **Friendly fire** is a match option without a class: a word of the match (`opts.ff`) and one rule, `canHit` in
+  `shared/friendly.js`, asked by the places that let a round land: a player's shot in the browser, the server's
+  judging of it, a bot's shot, and a blast that says whose it was. Who is an enemy stays the sim's `hostile`, so
+  bots hunt, spawns keep away and alarms sound as without it. Bots hold their fire for a soldier of their own side
+  in their line or in their sights (`shared/bots.js`). A page learns the option from the match's greeting, never
+  from its own tick: a room keeps what it was opened with. The rule knows no mode; the menu offers it for team
+  deathmatch and Sabotage.
 - **The coach** is a menu mode and lives in the client: `coachui.js`
   (its menu mode and the report), `coach.js` (reads the player's view and shots and the match's messages through
   three hooks in `game.js`) and `coachrules.js` (what the record means; no DOM, so Node runs it). It changes one
