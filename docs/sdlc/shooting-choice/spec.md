@@ -41,10 +41,11 @@ the pause screen, and `?trace=1`.
 6. **Stored with the player**, like the other options, and it travels in their file.
 7. **Scripted starts**: `&aim=easy` or `&aim=real` beside `?auto=`; without it real, so every existing check
    measures what it measured. A room: `aim=easy` when it is opened.
-8. **Tracing as a switch.** A tick "Trace" on the opening screen, with a few words on what it sends and where.
-   It is the same setting as the one in Settings: either place shows the other's state. A traced match's
-   opening line names its way of shooting, so a trace can be read by it.
-9. **Later, not now**: the switch moves into Settings on the owner's word.
+8. **Tracing as a switch.** The setting "Trace pauses and shots" in Settings and on the pause screen, one
+   setting, and nowhere on the opening screen (D-228: a tick "Trace" stood in the Shooting row for a day and
+   was taken off). A traced match's opening line names its way of shooting, so a trace can be read by it.
+9. **Later, not now**: the Shooting switch moves into Settings on the owner's word. It stays on the opening
+   screen for now (D-228).
 
 ## Acceptance
 
@@ -67,10 +68,10 @@ the pause screen, and `?trace=1`.
    what the mode says.
 8. **Cards.** In an easy match no card and no line speaks of wandering sights; in a real one they are as today
    (`ui-shot weapons`).
-9. **Trace.** The tick on the opening screen and the setting in Settings are one: set either, the other shows
-   it, and a match started after it posts its lines; unticked, none. The first line of a traced match names
-   the way of shooting.
-10. **Layout.** The opening screen at 1280 × 720, 1600 × 900 and 1710 × 992 with the new row and tick: nothing
+9. **Trace.** No switch of the setting stands on the opening screen. Settings and the pause screen show one
+   state, kept over a reload; a match started with it on posts its lines, off none. The first line of a traced
+   match names the way of shooting.
+10. **Layout.** The opening screen at 1280 × 720, 1600 × 900 and 1710 × 992 with the new row: nothing
     covers anything, nothing scrolls, the row beside Drop in stays one line.
 11. `play-test` on every level in both ways and the range: errors 0, every picture opened.
 
