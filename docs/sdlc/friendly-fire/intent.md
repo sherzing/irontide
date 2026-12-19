@@ -1,6 +1,7 @@
 # Friendly fire: intent
 
-status: written 2026-12-15 on the owner's word (D-206), grilled 2026-12-18 (D-223): the answers are at the end
+status: done 2026-12-19 · the owner played it on the preview, found it good and had it merged (D-229); the
+slice is closed and this folder is history · written 2026-12-15 on the owner's word (D-206), grilled 2026-12-18 (D-223): the answers are at the end
 · factions came first (D-207) and its crews are built · frozen once the owner accepts it · bead irontide-7vj
 
 ## Problem

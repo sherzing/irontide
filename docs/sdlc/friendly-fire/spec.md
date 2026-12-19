@@ -1,6 +1,7 @@
 # Friendly fire: spec
 
-status: written 2026-12-18 from the owner's four answers of that day (D-223) · built the same day on branch
+status: done 2026-12-19 · the owner played it on the preview, found it good and had it merged ("Friendly fire is
+good, merge that please", D-229); on main by itself, see **On main** at the end · written 2026-12-18 from the owner's four answers of that day (D-223) · built the same day on branch
 `friendly-fire-build` and on the preview, switched off until chosen; what the build settled is marked *(built)* · bead irontide-7vj · intent: [intent.md](intent.md) · every point marked **[assumed]** is mine and
 the owner's to overturn
 
@@ -112,3 +113,26 @@ friendly fire is offered for rooms without bots only, and the owner decides.
   preview, where a wrong call costs a point.
 - **A player can shoot teammates on purpose.** The game has no accounts, so nothing follows but the score.
 - **Bots that hold their fire shoot less** in a crowd. Acceptance 7 keeps that within a fifth.
+
+## On main (2026-12-19, D-229)
+
+Friendly fire went to main ahead of the work it was built on (the weapons model's stage 1, the four crews, your
+side, the menu's row on one line): its three commits were replayed onto main alone. What is different there
+until that work follows:
+
+- **Told on entering** (point 7). Main has no line that names a player's side. "Friendly fire is on" stands
+  under the sights for 5 s at the player's first spawn in the match; the scoreboard's head says it as written.
+- **A shotgun's pattern** (point 6) is the weapon's cone on main, which has no scatter of its own yet.
+- **The sides** are BLUE and RED with their eight crews, and a teammate's name floats over him as before. The
+  name under the sights and the words Watch and Freight belong to factions.
+- **The gate** (stage 5, "Said beforehand") is lifted by the owner's word **[inferred]**: friendly fire left the
+  preview before the quiz's new bar was met (D-227). It is off until ticked. The live game gets it with the next
+  deploy, which is the owner's word too.
+- **Acceptance, run again on main.** 1 to 5 and 9: `friendly.mjs` and `sim-test` hold. 3 and 10: `net-test`
+  holds. 7: team deathmatch 2.2 deaths in 100 by the own side (3.9 on Breakers), kills a match 82 for 85, no
+  round with a teammate in the line; Sabotage 1.2 in 100, 20 of 20 ended. 6: the script shoots with the pistol,
+  main's carbine having no single rounds. 8 and 11: `friendly-shot` holds in all four parts, and
+  `profiles-test` with it. 12: `play-test` with `&ff=1`, team deathmatch on the six levels and Sabotage on
+  Highrise: errors 0, every picture opened.
+
+Left unbuilt, as a gap: the tick for Capture the flag and co-op (point 7; bead irontide-7vj.8).
