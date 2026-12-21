@@ -416,7 +416,7 @@ class Char {
 }
 
 export class Characters {
-  constructor(engine) { this.engine = engine; this.map = new Map(); this.lying = []; this.spare = []; this.world = null; this.drafts = false; }      // world: the collision World bodies fall in, set by the game; drafts: see look
+  constructor(engine) { this.engine = engine; this.map = new Map(); this.lying = []; this.spare = []; this.world = null; this.drafts = false; this.common = false; }      // world: the collision World bodies fall in, set by the game; drafts, common: see look
   async load() {
     this.src = await loadModel('Soldier.glb');
     // Bounds for frustum culling: a skinned mesh's geometry bounds are those of the bind pose in bone space, so take
@@ -437,12 +437,13 @@ export class Characters {
    * A crew's materials and kit, made the first time someone wears it. An id this build does not know gets the side's first crew.
    * A crew wears a body of its own (crewbody.js) once the owner has passed it on the sheet (`body` on the crew in
    * shared/crews.js); with `drafts` set, which only the bench scripts do (body-sheet, body-check, aim-lab with crew=<id>),
-   * every body there is is drawn.
+   * every body there is is drawn; with `common` set, which only they do too, every crew is drawn in the common body, passed
+   * or not: that is how a sheet puts the body of before beside the new one.
    * A body that cannot be made says so once, and the crew wears the common one.
    */
   look(id, team) {
     if (!CREWS[id]) id = crewsOf(team === 2 ? 2 : 1)[0];
-    const crew = CREWS[id], own = hasBody(id) && (crew.body || this.drafts), key = own ? id + '+' : id;
+    const crew = CREWS[id], own = hasBody(id) && !this.common && (crew.body || this.drafts), key = own ? id + '+' : id;
     let L = this.looks.get(key);
     if (L) return L;
     const src = this.bodyMat.map;

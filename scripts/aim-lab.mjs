@@ -33,7 +33,7 @@ const res = await page.evaluate(async ({ mode, body, states, crew, own }) => {
 
   if (body) {
     const c = [...chars.map.values()][0];
-    if (crew) { if (!crews[crew]) return { error: `no crew ${crew}` }; chars.drafts = own; c.body.wear(crews[crew].side, crew); c.body.root.visible = c.body.loose.visible = true; }
+    if (crew) { if (!crews[crew]) return { error: `no crew ${crew}` }; chars.drafts = own; chars.common = !own; c.body.wear(crews[crew].side, crew); c.body.root.visible = c.body.loose.visible = true; }
     let best = -1, x, z;                                    // the most open floor of a few hundred tries
     for (let i = 0; i < 600; i++) {
       const p = sim.nav.randomPoint(); let open = 0;

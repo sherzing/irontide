@@ -19,7 +19,7 @@ const res = await page.evaluate(async ({ crew, only, bg, CROUCH }) => {
   const { chars, crews, THREE } = window.__irontide, W = 600, H = 800;
   const c = document.createElement('canvas'); c.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;z-index:-1`; document.body.append(c);
   const p = chars.preview(c), body = p.body, cam = p.cam;
-  chars.drafts = false; p.show(crew); const old = body.look;
+  chars.common = true; p.show(crew); const old = body.look; chars.common = false;      // the common body, also for a crew whose own is passed
   chars.drafts = true; p.show(crew); const own = body.look; chars.drafts = false;
   if (own === old) return { error: 'no body of its own was made for ' + crew };
   p.frame(0, 0);                                            // sizes the picture

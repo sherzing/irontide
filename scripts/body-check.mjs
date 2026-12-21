@@ -22,7 +22,7 @@ const res = await page.evaluate(async ({ crew, CROUCH, cover }) => {
   const { chars, crews, THREE } = window.__irontide, { HIT, HEAD, HEAD_R } = await import('/src/characters.js'), { triParts, PARTS } = await import('/src/crewkit.js');
   const stage = () => { const c = document.createElement('canvas'); c.width = c.height = 64; return chars.preview(c); };
   const A = stage(), B = stage();                           // one soldier in the common body, one in the crew's own
-  chars.drafts = false; A.show(crew); chars.drafts = true; B.show(crew); chars.drafts = false;
+  chars.common = true; A.show(crew); chars.common = false; chars.drafts = true; B.show(crew); chars.drafts = false;      // common: also for a crew whose own body the owner has passed
   const old = A.body.look, own = B.body.look, out = {};
   if (own === old) return { error: `${crew} has no body of its own, or it could not be made` };
 

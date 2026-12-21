@@ -433,7 +433,9 @@ needs neither a browser nor the assets goes into the workflow too.
 - **Bodies.** A crew may have a body of its own (`client/src/crewbody.js`): clothes drawn in code, tube by tube, in
   the common body's frame at rest (centimetres: x his right, y his front, z up from his soles), every corner
   following the bones the common body follows there; the hands are the common body's. A match draws it only once the
-  crew's row in `shared/crews.js` says `body: true`; until then it is for the sheet alone. A piece that lies on
+  crew's row in `shared/crews.js` says `body: true` (the Hill Men's does); until then it is for the sheet alone.
+  The bench scripts set `chars.drafts` to draw a body that is not passed yet and `chars.common` to draw the common
+  one for a crew whose own is. A piece that lies on
   another (belt, strap, pocket, sole) is given `on`, or it cuts into what is under it when he bends. With
   `npx vite --port 5177`: `node scripts/body-sheet.mjs <folder> <crew>` puts it beside the common body in every
   stance, `node scripts/body-check.mjs <crew>` holds it to its bound of triangles, the skeleton, what a shot hits

@@ -1,4 +1,4 @@
-// Crews: what a soldier wears. Looks only: every crew has the same body, the same hit volumes, the same speed.
+// Crews: what a soldier wears. Looks only: every crew has the same skeleton, the same hit volumes, the same speed.
 // A crew belongs to a faction, which is the team it always was: the Watch (1) is the law and wears uniform, the Freight
 // (2) wears its own clothes (docs/sdlc/factions/spec.md). That rule is how a side is told, by dress alone; in a
 // deathmatch anyone wears any of the four. node scripts/crew-check.mjs holds every crew to its faction's rule.
@@ -9,6 +9,8 @@
 //          That is how a top and a pair of trousers get to differ
 //   head: takes the helmet off the body and stands a head of the crew's own in the collar (client/src/crewhead.js):
 //         skin, hair, beard ('full', or 'stubble' with a moustache), cap, glasses
+//   body: the owner has passed this crew's own body on its sheet (client/src/crewbody.js), so a match draws it in
+//         place of the common one; without it the body is drawn for the sheet alone
 // The names are invented, like every name in the game.
 /** What the screen calls the two factions, by team. */
 export const FACTION = { 1: 'Watch', 2: 'Freight' };
@@ -17,7 +19,7 @@ export const CREWS = {
   boarding: { side: 1, name: 'Boarding Team', blurb: 'One dark grey-green from head to foot, a headset on the helmet.', plate: '#474e3d', stripe: '#6a6e58', cloth: '#3a4033', suit: '#12140f', visor: '#8a7a55', face: 'glass', kit: ['headset'] },
   clearance: { side: 1, name: 'Clearance Divers', blurb: 'Graphite with quiet teal flashes and dark glass.', plate: '#353c42', stripe: '#559992', cloth: '#2e5252', suit: '#0d1012', visor: '#62b2a8', face: 'glass', kit: [] },
   // the Freight: a top and trousers of two colours, paler than a uniform, and no helmet
-  hillmen: { side: 2, name: 'Hill Men', blurb: 'Irregulars. An olive jacket under a khaki rig, tan trousers, a flat wool cap, a full beard, a scarf round the neck, a bedroll.', plate: '#5b6541', stripe: '#9c8f6c', cloth: '#4b5436', suit: '#2a2e1e', kit: ['shemagh', 'bedroll'],
+  hillmen: { side: 2, body: true, name: 'Hill Men', blurb: 'Irregulars. An olive jacket under a khaki rig, tan trousers, a flat wool cap, a full beard, a scarf round the neck, a bedroll.', plate: '#5b6541', stripe: '#9c8f6c', cloth: '#4b5436', suit: '#2a2e1e', kit: ['shemagh', 'bedroll'],
     head: { skin: '#b08a6b', hair: '#231d19', beard: 'full', cap: '#8b7b5e' },
     parts: { torso: { plate: '#6a5d40', wear: '#4f452f' }, hands: { plate: '#7a694b', suit: '#2b2620' },
       hips: { plate: '#9d8a64', cloth: '#7d6d4f', suit: '#3a3226', wear: '#7d6d51' }, legs: { plate: '#a18e68', cloth: '#7f6f51', suit: '#75674c', wear: '#7d6d51' }, feet: { plate: '#4a3d2d', suit: '#241e17' } } },
