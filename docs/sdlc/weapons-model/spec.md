@@ -60,6 +60,16 @@ Each stage goes to the preview alone, is judged by the owner, and can be taken b
    up to 80 m, so two to kill. *(As the numbers stand it is so already: 194 close by, 165 at 250 m; the rule and
    its check keep it so when numbers move.)*
 
+10. **The rifles reach as far as the real ones** (the owner, 2026-12-21, D-236, to the page that answered
+   D-231). A round ends where the manuals put the weapon's reach at one man: carbine 500 m, machine gun 600 m,
+   bolt rifle 1,100 m (research, 2). Its force is whole as far as before (25, 30, 80 m) and falls in a line to
+   what the round keeps of its speed at the end: half, 42 in 100, and for the bolt rifle 55 in 100, which is up
+   to 8 above its round's so that point 9 holds to the end. A carbine kills with 5 hits on the body to 200 m,
+   6 at 300 m, 9 at 500 m; the bolt rifle with 2 to about 1,070 m. Before: 120, 120 and 250 m, with nothing
+   left beyond. Shotgun, submachine gun and pistol keep their numbers, which have no source. In a Real match
+   only **[assumed]**: [the shooting choice](../shooting-choice/spec.md), point 2. Bots see 70 m as before.
+   What ends a far shot is now what ends a real one: the drift of the sights and, from stage 3, the drop.
+
 **Stage 2: weight** (Q9, all four). Time to raise and to draw; sway that grows while the sights stay up; walking
 and running speed; and the weapon trailing a quick turn. The view itself follows the mouse as today: it is the
 sights, and with them the round, that come after.
@@ -107,6 +117,8 @@ twice the zero.
    Written first, and red on today's table. Run twice, it prints the same.
    It fails when a head shot from the bolt rifle would leave a soldier alive at any distance up to its reach,
    in either way of shooting, and when a body hit from it kills in one.
+   It fails when a rifle's reach is not point 10's, when the carbine's force is more than 4 in 100 off the speed
+   its round keeps at 100, 200, 300 or 500 m, or when the hits to kill of point 10 change.
 2. **The sheets.** A check fails when a number in a sheet has no mark *measured* or *derived*, or a card shows a
    weight or range the table does not hold.
 3. **Sway, in the browser** (`node scripts/aim-lab.mjs sway`): for each weapon and position the drift measured over

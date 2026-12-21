@@ -9,7 +9,7 @@ the owner's to overturn
 - **Real**: the shooting of the weapons model ([spec](../weapons-model/spec.md)): sights that wander by
   position, kick by weight.
 - **Easy**: the shooting of the live game before it: sights that stay where they point, a cone that grows under
-  a worked trigger, the old kick.
+  a worked trigger, the old kick, and for the three rifles the old reach (D-236).
 - **The way of shooting**: which of the two a match is played by.
 
 ## What is found today
@@ -27,8 +27,14 @@ the pause screen, and `?trace=1`.
    no drift, the old cone with and without the sights, the old kick and climb. The submachine gun, which the
    live game does not have, gets easy numbers scaled from the carbine's as the old pistol's were
    **[assumed]**.
-2. **Kept in both**: the fire modes and their key, the six weapons, damage, rate of fire, magazines, reloads,
-   resting on a top (in easy it steadies the kick as it did, there is no drift to steady), the weapon cards.
+2. **Kept in both**: the fire modes and their key, the six weapons, damage up close, rate of fire, magazines,
+   reloads, resting on a top (in easy it steadies the kick as it did, there is no drift to steady), the weapon
+   cards.
+   - **Not kept: the reach of the three rifles** (the owner, 2026-12-21, D-236; that it is Real's alone is
+     **[assumed]**). Real: carbine 500 m, machine gun 600 m, bolt rifle 1,100 m, with the force falling as the
+     round's speed ([weapons model](../weapons-model/spec.md), point 10). Easy: 120, 120 and 250 m, as the
+     live game has them: without sights that wander, the reach is all that ends a far shot. Shotgun,
+     submachine gun and pistol reach alike in both. The server and the bots go by the match's reach.
 3. **A card says what is true of the way being played.** In easy the rows about wandering sights are left out
    and the line under "Weapons" says so **[assumed]**.
 4. **Bots follow the match.** In real they are as tuned in D-204. In easy they shoot as in the live game.
@@ -74,6 +80,10 @@ the pause screen, and `?trace=1`.
 10. **Layout.** The opening screen at 1280 × 720, 1600 × 900 and 1710 × 992 with the new row: nothing
     covers anything, nothing scrolls, the row beside Drop in stays one line.
 11. `play-test` on every level in both ways and the range: errors 0, every picture opened.
+12. **Reach** (D-236). `ballistics` fails unless every weapon's reach in easy is the live file's and a rifle's
+    in real is the figure above. `sim-test` opens a match of each way and fails unless a player's carbine
+    shot is judged, and a bot's fired, by that match's reach: 500 m and 120 m. A card says "half at 500 m,
+    where it ends" in a real match and "gone at 120 m" in an easy one.
 
 ## Said beforehand
 
