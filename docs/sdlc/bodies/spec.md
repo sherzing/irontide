@@ -44,11 +44,14 @@ new bodies have no more room than today's body gave them; the Watch's have.
    - Boarding Team: fatigues in one dark grey-green, a plate carrier, the helmet with its headset.
    - Clearance Divers: a close graphite suit with quiet teal flashes, the same helmet with dark glass.
    - Hill Men: a loose olive jacket under a khaki rig, loose tan trousers, boots, the bedroll.
-   - Runners: a pale short-sleeved top under a dark vest, bare forearms, washed jeans.
+   - Runners: a light canvas jacket with its sleeves, a pale shirt showing at the belt, pale washed jeans,
+     brown gloves: the look the owner chose on 2026-12-21 (D-235). Before that: a pale short-sleeved top under
+     a dark vest, bare forearms, washed jeans.
 3. **Heads.** The Freight keep the heads they have. The Watch get a helmet modelled as a head of its own,
    one shape for both crews **[assumed]**: today's helmet is part of today's body.
 4. **Hands are today's**, cut from today's body as its head is cut away now, gloved for the Watch and
-   skin for the Freight **[assumed]**. Fingers are the costliest part to model and the least seen.
+   skin for the Freight **[assumed]**; the Runners' are gloved in brown, as their chosen look has them (D-235).
+   Fingers are the costliest part to model and the least seen.
 5. **Paint.** A body carries a texture painted in code: cloth, seams, pockets, wear.
 6. **A far-off form** of every body, switched as the head's is, by how large the soldier is on the screen.
 7. **The rules of dress hold** and `scripts/crew-check.mjs` reads them off the new bodies.

@@ -25,11 +25,13 @@ and over its own bright teal (D-209 to D-212). The owner found the four "a good 
 | Watch | Boarding Team | brown glass, a headset on the helmet | nothing more | dark grey-green from head to foot |
 | Watch | Clearance Divers | dark teal glass | nothing | graphite, quiet teal flashes |
 | Freight | Hill Men | bare: a flat wool cap, a full beard | a scarf round the neck, a bedroll | an olive jacket under a khaki rig, tan trousers, brown boots |
-| Freight | Runners, a cartel's gunmen | bare: short dark hair, dark glasses, a moustache | nothing | a pale top under a dark vest, washed jeans, brown boots |
+| Freight | Runners, a cartel's gunmen | bare: short dark hair, dark glasses, a moustache | nothing | a light canvas jacket, the shirt showing at the belt, pale washed jeans, brown gloves, brown boots |
 
 A crew is the body's one texture repainted (`client/src/crewkit.js`), by part of the body where a top must
 differ from the trousers: head, torso, waist, arms, hands, hips, legs, feet. Little is hung on it: on the
-sheet, paint is what looked right. No law crew wears tan or olive **[assumed]**.
+sheet, paint is what looked right. No law crew wears tan or olive **[assumed]**. The Runners wore a pale top
+under a dark vest until the quiz took them for the Watch (D-226): from behind that was a dark figure. The owner
+chose the jacket from two lighter looks on 2026-12-21 (D-235).
 
 Nothing is hung over the helmet. It is 0.20 m across, 0.23 m deep and 0.26 m high, and a shell over it reads
 as a ball on the body, which the owner threw out (D-210). For the Freight the owner asked for no helmet and a
@@ -96,7 +98,7 @@ face a crew. Two things follow from it:
    call is listed with its crew, level and distance. A quiz closed halfway keeps its calls. A third answer,
    "can't tell" (the owner, 2026-12-18, D-225), is no right call and is listed apart from the wrong ones.
    *The owner's first run: 25 of 48 (D-226).* **The bar since then** (D-227): the 32 pictures at 10 and 30 m,
-   all called right, cut again with the lighter Runners. The sixteen at 60 m are cut through the bolt rifle's
+   all called right, cut again with the lighter Runners (the jacket, D-235). The sixteen at 60 m are cut through the bolt rifle's
    scope, shown and listed, and do not count **[assumed: through the scope, and not counted]**.
 3. **Equal to see.** On the quiz's pictures the contrast of a soldier against what is round him, averaged over
    all 48, differs between the factions by no more than a fifth **[assumed: the measure and the fifth]**.
