@@ -268,7 +268,7 @@ if (!only || only === 'table') {
       const w = WEAPONS[n], s = w.sheet, c = T.cardOf(n);
       for (const [what, num] of T.sheetNumbers(w)) if (!(num && Number.isFinite(num.v) && (num.mark === 'measured' || num.mark === 'derived') && num.from)) bare.push(`${n} ${what}`);
       for (const k of ['for', 'good', 'bad']) if (/\d/.test(s[k])) digits.push(`${n} ${k}`);
-      const held = new Set([s.weight.v, w.rpm, w.mag, w.pellets, w.falloff[0], w.range, w.quiet, T.CARD.at, +s.kick.v.toFixed(2), ...Object.values(s.sway).map((x) => 2 * x.v * MIL * T.CARD.at * 100).map((v) => (v < 10 ? +v.toFixed(1) : Math.round(v)))].filter((v) => v != null));
+      const held = new Set([s.weight.v, w.rpm, w.mag, w.pellets, w.falloff[0], w.range, Math.round(w.falloff[2] * 100), w.quiet, T.CARD.at, +s.kick.v.toFixed(2), ...Object.values(s.sway).map((x) => 2 * x.v * MIL * T.CARD.at * 100).map((v) => (v < 10 ? +v.toFixed(1) : Math.round(v)))].filter((v) => v != null));
       for (const [label, text] of c.rows) for (const m of `${label} ${text}`.match(/\d+(\.\d+)?/g) || []) if (!held.has(+m)) strange.push(`${n} "${label}: ${text}" (${m})`);
     }
     check(!bare.length, `every number of a sheet is marked measured or derived, and says from where${bare.length ? ` (not: ${bare.join(', ')})` : ''}`);
@@ -398,9 +398,25 @@ if (SWAYS && (!only || only === 'easy')) {
     const order = T.WEAPON_ORDER, pos = { stand: {}, kneel: { crouch: true }, rest: { rested: true } }; let drift = 0;
     for (const n of order) for (const p of Object.values(pos)) for (const speed of [0, 2.9]) { const sigma = T.swayOf(E[n], { speed, crouch: false, rested: false, ...p }), sw = T.newSway(Math.random, sigma); for (let i = 0; i < 600; i++) { T.swayStep(sw, 1 / 60, sigma, 1); drift = Math.max(drift, Math.abs(sw.y), Math.abs(sw.p)); } }
     check(drift === 0, `no drift: with the sights up the view of every weapon stays where it points, standing, crouched, rested and at a walk, over 10 s (furthest off: ${(drift / MIL).toFixed(3)} mil)`);
-    const same = ['slot', 'name', 'auto', 'modes', 'rpm', 'dmg', 'head', 'legs', 'pellets', 'mag', 'reserve', 'reload', 'range', 'falloff', 'spread', 'moveSpread', 'bloom', 'maxBloom', 'downBloom', 'adsFov', 'adsTime', 'drawTime', 'bolt', 'bipod', 'hands', 'quiet', 'slow'];
+    const same = ['slot', 'name', 'auto', 'modes', 'rpm', 'dmg', 'head', 'legs', 'pellets', 'mag', 'reserve', 'reload', 'spread', 'moveSpread', 'bloom', 'maxBloom', 'downBloom', 'adsFov', 'adsTime', 'drawTime', 'bolt', 'bipod', 'hands', 'quiet', 'slow'];
     const moved = order.flatMap((n) => same.filter((k) => JSON.stringify(E[n][k]) !== JSON.stringify(WEAPONS[n][k])).map((k) => `${n} ${k}`)), rest = order.filter((n) => !!E[n].rest !== !!WEAPONS[n].rest);
-    check(!moved.length && !rest.length && order.every((n) => E[n]), `kept in both ways: the six weapons, the ways to fire, damage, rate, magazine, reload, reach, the cone without the sights, the times to raise and draw, and which weapon can be rested${moved.length || rest.length ? ` (not: ${[...moved, ...rest.map((n) => `${n} rest`)].join(', ')})` : ''}`);
+    check(!moved.length && !rest.length && order.every((n) => E[n]), `kept in both ways: the six weapons, the ways to fire, damage, rate, magazine, reload, the cone without the sights, the times to raise and draw, and which weapon can be rested${moved.length || rest.length ? ` (not: ${[...moved, ...rest.map((n) => `${n} rest`)].join(', ')})` : ''}`);
+    // Reach (the owner, D-236). Easy: the live game's, weapon for weapon. Real: a rifle's round ends where its army's manual
+    // puts the weapon's reach at one man, with the share of its force that the round keeps of its speed there
+    // (docs/sdlc/weapons-model/research.md, 2 and the tables of 4); the bolt rifle keeps more than its round does, so
+    // that a head shot kills to its end (D-224). The three without such a source reach as they did.
+    const reach = (w) => JSON.stringify([w.range, w.falloff]), force = (w, d) => { const [a, b, least] = w.falloff; return d <= a ? 1 : d >= b ? least : 1 - (1 - least) * (d - a) / (b - a); };
+    const REACH = { carbine: [500, 0.5], lmg: [600, 0.42], marksman: [1100, 0.55] }, short = order.filter((n) => !REACH[n]);
+    check(order.every((n) => reach(E[n]) === reach(L.WEAPONS[n])), `reach, easy: every weapon's is the live game's (${order.map((n) => `${n} ${E[n].range} m`).join(', ')})`);
+    check(Object.entries(REACH).every(([n, [end, least]]) => { const w = WEAPONS[n]; return w.range === end && w.falloff[1] === end && w.falloff[2] === least && w.falloff[0] === E[n].falloff[0]; }) && short.every((n) => reach(WEAPONS[n]) === reach(E[n])),
+      `reach, real: a rifle's round ends where the manuals put its reach, with this much of its force left (${Object.keys(REACH).map((n) => `${n} ${WEAPONS[n].range} m, ${Math.round(WEAPONS[n].falloff[2] * 100)} in 100`).join('; ')}), at full force as far as before; ${short.join(', ')} reach as in an easy match`);
+    const SPEED = [[100, 801], [200, 704], [300, 614], [500, 452]], off = SPEED.map(([d, v]) => Math.abs(force(WEAPONS.carbine, d) - v / 905) * 100);      // the carbine's round, m/s at each distance of 905 at the muzzle (research, 4.1)
+    check(Math.max(...off) <= 4, `the carbine's force stays within 4 in 100 of the speed its round keeps at ${SPEED.map(([d]) => d).join(', ')} m (off by ${off.map((v) => v.toFixed(1)).join(', ')})`);
+    const mg = Math.abs(force(WEAPONS.lmg, 600) - 390 / 922) * 100, over = (force(WEAPONS.marksman, 1000) - 465 / 890) * 100;      // research, 4.3 and 4.5
+    check(mg <= 1 && over > 0 && over <= 8, `at its end the machine gun's force is what its round keeps of its speed (off by ${mg.toFixed(1)} in 100); the bolt rifle's at 1,000 m is ${over.toFixed(1)} in 100 above its round's, no more than 8`);
+    const hits = (w, d) => Math.ceil(100 / T.damageAt(w, d, 'body')), cb = [50, 200, 300, 500].map((d) => hits(WEAPONS.carbine, d)), bolt = WEAPONS.marksman;
+    let two = 0; while (two < bolt.range && hits(bolt, two + 1) === 2) two++;      // how far the bolt rifle kills with two on the body
+    check(cb.join() === '5,5,6,9' && two >= 1000 && T.damageAt(bolt, bolt.range, 'head') >= 100, `what the longer reach takes: a carbine kills with ${cb.join(', ')} hits on the body at 50, 200, 300 and 500 m; the bolt rifle with 2 as far as ${two} m, and with one on the head at its end (${T.damageAt(bolt, bolt.range, 'head')})`);
     W = E; let worst = 0, which = ''; for (const n of order) for (let i = 0; i < 100; i++) { const off = fire(n, { dist: 20, shots: 4, after: 1.2 }).off; if (off > worst) { worst = off; which = n; } } W = WEAPONS;
     check(worst < 0.05, `the view is back where it was 1.2 s after four shots (off by ${worst.toFixed(3)} degrees at most, ${which})`);
     const st = (o) => ({ ads: 1, speed: 0, bloom: 0.01, air: false, crouch: false, rested: false, ...o }), plain = order.filter((n) => E[n].rest && !rests(n));
@@ -417,7 +433,7 @@ if (SWAYS && (!only || only === 'easy')) {
         const w = E[n], s = w.sheet, c = T.cardOf(n, 'easy');
         if (WANDER.test([c.for, c.good, c.bad, ...c.rows.flat()].join(' '))) speaks.push(n);
         for (const k of ['good', 'bad']) if (/\d/.test(c[k])) digits.push(`${n} ${k}`);
-        const held = new Set([s.weight.v, w.rpm, w.mag, w.pellets, w.falloff[0], w.range, w.quiet, T.CARD.at, +(w.recoil[0] / D).toFixed(2), cm(wide(n, 0)), cm(wide(n, w.maxBloom))].filter((v) => v != null));
+        const held = new Set([s.weight.v, w.rpm, w.mag, w.pellets, w.falloff[0], w.range, Math.round(w.falloff[2] * 100), w.quiet, T.CARD.at, +(w.recoil[0] / D).toFixed(2), cm(wide(n, 0)), cm(wide(n, w.maxBloom))].filter((v) => v != null));
         for (const [label, text] of c.rows) for (const m of `${label} ${text}`.match(/\d+(\.\d+)?/g) || []) if (!held.has(+m)) strange.push(`${n} "${label}: ${text}" (${m})`);
       }
       check(!speaks.length, `no easy card speaks of sights that wander${speaks.length ? ` (${speaks.join(', ')} does)` : ''}`);

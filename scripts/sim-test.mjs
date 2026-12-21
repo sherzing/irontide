@@ -4,7 +4,7 @@
 import { GameSim, TICK, MAX_PLAYERS } from '../shared/sim.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../shared/levels/index.js';
 import { PLAYER, LEAN, leanBits, leanShift } from '../shared/collision.js';
-import { WEAPONS, WEAPON_ORDER, HEARD, CARRY, heard, carries, REST, restAhead, restEye, restLean, weaponsOf } from '../shared/weapons.js';
+import { WEAPONS, WEAPON_ORDER, HEARD, CARRY, heard, carries, REST, restAhead, restEye, restLean, weaponsOf, damageAt } from '../shared/weapons.js';
 import { GAIT, SKILLS, skillAt, botHold, BOT_BEST } from '../shared/bots.js';
 import { CTF, HOME, HELD, DOWN } from '../shared/ctf.js';
 import { seeded, watchFloor } from './floor.mjs';
@@ -407,6 +407,25 @@ console.log('\nEasy and real shooting');
   const he = holds(room), hr = holds(real);
   if (WEAPON_ORDER.some((k) => he[k] !== (k === 'marksman' ? 0.45 : 1))) fail('a bot of an easy match: its error is multiplied by ' + JSON.stringify(he) + ', not by 1 and 0.45 for the bolt rifle');
   if (!(hr.lmg > hr.carbine && hr.carbine > hr.smg && WEAPON_ORDER.every((k) => hr[k] >= BOT_BEST && hr[k] !== 1))) fail('a bot of a real match no longer goes by its weapon\'s drift: ' + JSON.stringify(hr));
+  // Reach (the owner, D-236): a rifle's round goes as far as the real one's in a real match, and as far as the live game's
+  // in an easy one. The rules take it from the match's own table, for a player's shot and for a bot's. The two stand
+  // 300 m apart in the open air above the level, where nothing is in the line.
+  const reach = (sim) => {
+    sim.addPlayer(1, 'A'); const a = sim.ents.get(1), t = [...sim.ents.values()].find((e) => e.bot && sim.hostile(a, e)), ray = sim.world.raycast.bind(sim.world), why = sim.odd.bind(sim), refused = []; let judged = null, far = 0;
+    sim.phase = 'play'; a.alive = t.alive = true; a.flags = t.flags = 0; a.credit = 5; a.creditAt = sim.time; a.fireQ = [];
+    Object.assign(a, { x: -150, y: 80, z: 0 }); Object.assign(t, { x: 150, y: 80, z: 0 });
+    const m = { t: 'fire', w: 'carbine', o: [a.x, a.y + PLAYER.eye, a.z], e: [[t.x, t.y + 1.2, t.z]], hits: [[t.id, 'body', 0]] }, judge = sim.judge.bind(sim);
+    sim.odd = (e, what, ...rest) => { refused.push(what); return why(e, what, ...rest); };
+    sim.judge = (e, msg, w, rate) => { judged = w; const shot = judge(e, msg, w, rate); shot.msg = null; return shot; };
+    const life = t.hp; sim.humanFire(a, m);
+    sim.world.raycast = (...args) => { far = Math.max(far, args[6]); return ray(...args); };
+    t.weapon = 'carbine'; sim.botFire(t, [t.x, t.y + PLAYER.eye, t.z], [0, 1, 0], 1);      // straight up: at nobody
+    return { judged, far, took: life - t.hp, refused: refused.join() };
+  };
+  const rr = reach(at({ mode: 'tdm' })), re = reach(at({ mode: 'tdm', aim: 'easy' })), want = damageAt(WEAPONS.carbine, 300, 'body');
+  if (rr.judged !== WEAPONS.carbine || rr.far !== 500 || rr.took !== want || want !== 17 || rr.refused) fail('reach, a real match: a carbine\'s hit on the body at 300 m took ' + rr.took + ' (refused: ' + (rr.refused || 'nothing') + '), judged by ' + (rr.judged === WEAPONS.carbine ? 'the real table' : 'another table') + ', and a bot\'s round goes ' + rr.far + ' m: not 17 and 500 m');
+  if (re.judged !== E.carbine || re.far !== 120 || re.took !== 0 || re.refused !== 'range') fail('reach, an easy match: a carbine\'s hit on the body at 300 m took ' + re.took + ' (refused: ' + (re.refused || 'nothing') + '), judged by ' + (re.judged === E.carbine ? 'the easy table' : 'another table') + ', and a bot\'s round goes ' + re.far + ' m: not nothing, refused for its range, and 120 m');
+  console.log('  reach: a player\'s carbine hit at 300 m takes ' + rr.took + ' in a real match and is refused in an easy one (' + re.refused + '); a bot\'s round ends at ' + rr.far + ' m and at ' + re.far + ' m');
   // Bots shoot as in the live game. LIVE: the kills a match that release 0.1.0 gives for the five seeded matches of "the
   // numbers held" (node scripts/bot-kills.mjs <a folder with that release's shared/>). An easy match is held within a
   // fifth of it; a real one is held by "the numbers held" below, to a tenth of what the weapons model gave.

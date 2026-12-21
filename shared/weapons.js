@@ -16,21 +16,27 @@
 //     of it that counts, where a weapon has one. crouch: what a crouch leaves of that cone, where it is not HIP.crouch.
 //   modes: what one pull of the trigger fires (MODES), the first as the weapon is drawn; a key goes through them.
 //   rest: the weapon can be rested on a top (REST); bipod: it has one.
+//   range: where the round ends, m. falloff [a, b, least]: full force to a m, then less in a line down to `least` of it
+//     at b m (damageAt). The three rifles': range is the reach its army's manual states for the weapon it is modelled
+//     on, at one man, and the force falls to that end as the speed its round keeps (docs/sdlc/weapons-model/research.md;
+//     the owner, D-236). The bolt rifle's is held above its round's speed at the end, 0.55 for about 0.49, so that a
+//     head shot kills as far as it reaches (D-224). The other three keep the numbers of the first table, which have
+//     no source.
 //   quiet: a silenced weapon. Bots take notice of its shots only within this many metres (HEARD for a loud one); other
 //     players hear it up to CARRY times as far, get no mark on the compass and see neither flash nor tracer.
 // scripts/ballistics.mjs prints what the table does to a target, and fails when it leaves what was measured.
 //
 // A match is played one of two ways (docs/sdlc/shooting-choice/spec.md). REAL is everything above. EASY is the game's
 // shooting from before the weapons model: sights that stay where they point, a cone that grows under a worked trigger
-// with the sights up too, and the kick of that time (EASY, below the table). Everything else of a weapon is the same in
-// both. A match takes its table once (weaponsOf), and spreadOf, swayOf and kick go by the table they are handed: no
+// with the sights up too, the kick of that time, and for the three rifles the reach of that time (EASY, below the
+// table). Everything else of a weapon is the same in both. A match takes its table once (weaponsOf), and spreadOf, swayOf and kick go by the table they are handed: no
 // caller asks which way it is.
 const D = Math.PI / 180, MIL = 0.001;
 const measured = (v, from) => ({ v, mark: 'measured', from }), derived = (v, from) => ({ v, mark: 'derived', from });
 export const WEAPONS = {
   carbine: {
     slot: 0, name: 'VK-7 Carbine', auto: true, modes: ['auto', 'three', 'one'], rpm: 720, dmg: 24, head: 1.8, legs: 0.8,
-    mag: 30, reserve: 150, reload: 2.1, range: 120, falloff: [25, 70, 0.6],
+    mag: 30, reserve: 150, reload: 2.1, range: 500, falloff: [25, 500, 0.5],
     spread: 1.5 * D, moveSpread: 1.2 * D, bloom: 0.22 * D, maxBloom: 1.6 * D,
     adsFov: 52, adsTime: 0.2, drawTime: 0.45, rest: true,
     sheet: {
@@ -50,7 +56,7 @@ export const WEAPONS = {
   // bring it onto a target.
   lmg: {
     slot: 1, name: 'Capstan 556', auto: true, modes: ['auto'], rpm: 775, dmg: 24, head: 1.8, legs: 0.8,
-    mag: 200, reserve: 200, reload: 6.5, range: 120, falloff: [30, 80, 0.6],
+    mag: 200, reserve: 200, reload: 6.5, range: 600, falloff: [30, 600, 0.42],
     spread: 1.8 * D, moveSpread: 2.0 * D, bloom: 0.2 * D, maxBloom: 3.6 * D, downBloom: 2.4 * D, crouch: 0.5,
     adsFov: 52, adsTime: 0.38, drawTime: 0.8, slow: 0.18, rest: true, bipod: true,
     sheet: {
@@ -78,7 +84,7 @@ export const WEAPONS = {
   },
   marksman: {
     slot: 3, name: 'Kestrel .338', auto: false, modes: ['bolt'], rpm: 46, dmg: 88, head: 2.2, legs: 0.8,
-    mag: 5, reserve: 30, reload: 3.0, range: 250, falloff: [80, 200, 0.85],
+    mag: 5, reserve: 30, reload: 3.0, range: 1100, falloff: [80, 1100, 0.55],
     spread: 3.2 * D, moveSpread: 2.5 * D, bloom: 0, maxBloom: 0,
     adsFov: 22, adsTime: 0.3, drawTime: 0.6, bolt: true, rest: true, bipod: true,
     sheet: {
@@ -149,6 +155,8 @@ for (const w of Object.values(WEAPONS)) build(w, WEAPONS.carbine.sheet);
  *   ads      half-angle of the cone with the sights up, rad. A walk adds 0.4 of moveSpread to it and a worked trigger
  *            a quarter of its bloom (EASY_ADS): with the sights up a held trigger opens up, where the real way climbs.
  *   recoil, climb   [up, side] a round kicks the view, and the most one burst lifts it.
+ *   range, falloff  a rifle's reach as it was: without sights that wander it is the reach alone that ends a far shot,
+ *            so the easy way keeps the short one (D-236). A weapon without them has one reach in both ways.
  *   crouch, rest    [cone, kick] what a crouch, and a weapon rested on a top, leave of them (EASY_HOLD where a weapon
  *            has none). The live game rested the two weapons with a bipod only; rested, any other shoots as crouched.
  *   bot      what a bot's aim error is multiplied by (1 where there is none): the bolt rifle's was the one that differed.
@@ -157,15 +165,15 @@ for (const w of Object.values(WEAPONS)) build(w, WEAPONS.carbine.sheet);
  * The submachine gun's are the ones it had before it was put aside (D-89): the live game's file still holds them.
  */
 export const EASY = {
-  carbine: { ads: 0.12 * D, recoil: [0.5 * D, 0.2 * D], climb: 2.4 * D,
+  carbine: { range: 120, falloff: [25, 70, 0.6], ads: 0.12 * D, recoil: [0.5 * D, 0.2 * D], climb: 2.4 * D,
     bad: 'A held trigger climbs and opens the cone: at a distance fire single rounds or short bursts.' },
-  lmg: { ads: 0.15 * D, recoil: [0.56 * D, 0.26 * D], climb: 1.3 * D, crouch: [0.5, 0.6], rest: [0.4, 0.4],
+  lmg: { range: 120, falloff: [30, 80, 0.6], ads: 0.15 * D, recoil: [0.56 * D, 0.26 * D], climb: 1.3 * D, crouch: [0.5, 0.6], rest: [0.4, 0.4],
     good: 'Crouched, or rested on a top, it is at its best: half the cone or less, and a held trigger hardly lifts the sights. A belt lasts.',
     bad: 'Three carbines heavy and slow to raise. Under a held trigger its cone opens twice as wide as the carbine\'s.' },
   shotgun: { ads: 2.2 * D, recoil: [2.6 * D, 0.7 * D], climb: 5 * D,
     good: 'One pull, eight pellets: inside a room one round ends it.',
     bad: 'The pellets spread wide: past the length of a room few of them land. It kicks like five carbine rounds, and every round is pumped.' },
-  marksman: { ads: 0.02 * D, recoil: [2.4 * D, 0.5 * D], climb: 4 * D, rest: [0.4, 0.4], bot: 0.45,
+  marksman: { range: 250, falloff: [80, 200, 0.85], ads: 0.02 * D, recoil: [2.4 * D, 0.5 * D], climb: 4 * D, rest: [0.4, 0.4], bot: 0.45,
     good: 'Through the scope its round goes where the cross points and keeps its force all the way: a hit on the head kills at any distance.',
     bad: 'Without the scope its cone is the widest of all. Every round kicks hard and is followed by the bolt.' },
   smg: { ads: 0.3 * D, recoil: [0.42 * D, 0.24 * D], climb: 2.2 * D,
@@ -181,9 +189,10 @@ export const WAYS = ['real', 'easy'];
 export const wayOf = (v) => (v === 'easy' ? 'easy' : 'real');
 /**
  * The weapons as a match of that way has them. Real: WEAPONS itself. Easy: each weapon with its kick and climb of that
- * time and `easy`, its numbers above; without sway and scatter, which the easy way does not have.
+ * time, a rifle with its reach of that time, and `easy`, its numbers above; without sway and scatter, which the easy
+ * way does not have.
  */
-const TABLES = { real: WEAPONS, easy: Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, { ...w, recoil: EASY[k].recoil, climb: EASY[k].climb, sway: null, scatter: null, easy: EASY[k] }])) };
+const TABLES = { real: WEAPONS, easy: Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, { ...w, ...(EASY[k].range ? { range: EASY[k].range, falloff: EASY[k].falloff } : {}), recoil: EASY[k].recoil, climb: EASY[k].climb, sway: null, scatter: null, easy: EASY[k] }])) };
 export const weaponsOf = (way) => TABLES[wayOf(way)];
 /** Easy: [cone, kick] what the way a weapon is held leaves of them. */
 const easyHold = (w, crouch, rested) => (rested && w.rest ? w.easy.rest || w.easy.crouch || EASY_HOLD : crouch ? [w.easy.crouch?.[0] ?? EASY_HOLD[0], w.easy.crouch?.[1] ?? EASY_HOLD[1]] : [1, 1]);
@@ -208,6 +217,8 @@ export const POSITIONS = { stand: 'standing', kneel: 'kneeling', rest: 'rested' 
  * its words are the easy way's (EASY).
  */
 export const CARD = { at: 50 };
+/** A weapon's reach as its card says it: to where its force is whole, and where the round ends, with what is left of its force there if anything is. */
+export const reachOf = (w) => `full force to ${w.falloff[0]} m · ${w.falloff[1] < w.range ? 'gone' : w.falloff[2] === 0.5 ? 'half' : `${Math.round(w.falloff[2] * 100)}%`} at ${w.range} m${w.falloff[1] < w.range ? '' : ', where it ends'}`;
 export function cardOf(key, way = 'real') {
   const w = weaponsOf(way)[key], s = w.sheet, e = w.easy, cm = (mil) => { const v = 2 * mil * MIL * CARD.at * 100; return v < 10 ? v.toFixed(1) : String(Math.round(v)); };
   const cone = (bloom) => cm(spreadOf(w, { ads: 1, speed: 0, bloom, air: false, crouch: false, rested: false }) / MIL);      // the rule itself, so the card says what it does
@@ -215,7 +226,7 @@ export function cardOf(key, way = 'real') {
     ['Weight', `${s.weight.v} kg`],
     ['Fires', `${w.pellets ? `${w.pellets} pellets · ` : ''}${w.modes.map((m) => MODES[m]).join(', ')}${w.auto ? ` · ${w.rpm} a minute` : ''}`],
     ['Holds', `${w.mag} rounds`],
-    ['Reach', `full force to ${w.falloff[0]} m · gone at ${w.range} m`],
+    ['Reach', reachOf(w)],
     e ? [`Spread at ${CARD.at} m`, `${cone(0)} cm aimed${w.maxBloom ? ` · ${cone(w.maxBloom)} cm under a held trigger` : ''}`]
       : [`Sights wander at ${CARD.at} m`, Object.entries(s.sway).map(([p, n]) => `${cm(n.v)} cm ${POSITIONS[p]}`).join(' · ')],
     ['Kick', `${(e ? w.recoil[0] / D : s.kick.v).toFixed(2)}° a round`],

@@ -37,7 +37,7 @@ export class GameSim {
     // The way of shooting (docs/sdlc/shooting-choice/spec.md): a match is played one way by everyone in it, players and
     // bots, and keeps it. 'real' unless it is opened 'easy'; the training range teaches the real way and has no other.
     this.opts.aim = this.level.training ? 'real' : wayOf(this.opts.aim);
-    this.W = weaponsOf(this.opts.aim);                      // the weapons as this match has them. What differs by the way is read from here: a bot's aim (bots.js) and its pellets; the rest of a weapon is the same in both
+    this.W = weaponsOf(this.opts.aim);                      // the weapons as this match has them. What differs by the way is read from here: a bot's aim (bots.js) and its pellets, and how far a round reaches and what it still takes there, a player's (judge) and a bot's (botFire); the rest of a weapon is the same in both
     this.out = out;
     this.world = new World(levelColliders(this.level, this.opts.goods), this.level.killY);      // below its killY a fall kills: the level's own, or the world's (-1.2 m)
     this.nav = new NavGrid(this.world, this.level.bounds, this.level.navCell);
@@ -232,7 +232,7 @@ export class GameSim {
    * names (m.g, dangerous goods) is judged the same way (Goods.claims).
    */
   humanFire(e, m) {
-    const w = WEAPONS[m.w];
+    const w = this.W[m.w];                                 // the match's: a rifle's reach is not the same in the two ways
     if (!w || this.phase !== 'play' || (this.rounds && !this.rounds.live)) return;
     if (!e.alive) { this.odd(e, 'dead', m); return; }                // on its way when the shooter was killed
     // Rate. A link that stalls delivers a second of honest fire in one bunch, and this clock moves in 50 ms ticks, so the
@@ -286,12 +286,12 @@ export class GameSim {
     for (const b of this.ents.values()) if (b.ai && b.alive && this.hostile(b, e) && Math.hypot(b.x - e.x, b.y - e.y, b.z - e.z) < near) botAlert(b, e, this.time);      // by the way through the air: a floor up is further than it is on the plan
   }
   botFire(e, o, aim, dmgScale) {
-    const w = WEAPONS[e.weapon], n = w.pellets || 1, ends = [], hurt = [], struck = [];      // struck: the hazards its bullets ended on (dangerous goods)
+    const w = this.W[e.weapon], n = w.pellets || 1, ends = [], hurt = [], struck = [];      // struck: the hazards its bullets ended on (dangerous goods)
     e.firedAt = this.time;
     for (let p = 0; p < n; p++) {
       let d = aim;
       if (n > 1) {                                           // pellets scatter inside the weapon's pattern, round the bot's aim
-        const r = Math.sqrt(Math.random()) * patternOf(this.W[e.weapon]), th = Math.random() * 6.2832, k = Math.tan(r), ux = -aim[2], uz = aim[0], ul = Math.hypot(ux, uz) || 1;
+        const r = Math.sqrt(Math.random()) * patternOf(w), th = Math.random() * 6.2832, k = Math.tan(r), ux = -aim[2], uz = aim[0], ul = Math.hypot(ux, uz) || 1;
         d = [aim[0] + (ux / ul) * Math.cos(th) * k, aim[1] + Math.sin(th) * k, aim[2] + (uz / ul) * Math.cos(th) * k];
         const l = Math.hypot(d[0], d[1], d[2]); d = [d[0] / l, d[1] / l, d[2] / l];
       }
