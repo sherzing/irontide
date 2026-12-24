@@ -5,7 +5,7 @@ import { HOLD } from './characters.js';
 import { levelColliders, levelHazards } from '../../shared/props.js';
 import { GOODS, KINDS } from '../../shared/goods.js';
 import { BLAST, JET } from './fx.js';
-import { WEAPONS, WEAPON_ORDER, spreadOf, newRecoil, kick, recoilStep, recoilPulled, REST, restAhead, restEye, restLean } from '../../shared/weapons.js';
+import { WEAPONS, WEAPON_ORDER, BURST, spreadOf, swayOf, newSway, swayStep, newRecoil, kick, recoilStep, recoilPulled, REST, restAhead, restEye, restLean } from '../../shared/weapons.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
 import { HELD, DOWN } from '../../shared/ctf.js';
 import { NAME as SAB_NAME, SAB, HELD as C_HELD, DOWN as C_DOWN, SET as C_SET, FREEZE, LIVE } from '../../shared/sabotage.js';
@@ -30,7 +30,7 @@ export class Game {
   constructor(ctx) {
     Object.assign(this, ctx);        // engine, fx, audio, vm, hud, chars, flags, charge, settings, binds, ensureLevel(id) -> {level, built}
     this.active = false; this.held = new Set(); this.aimOn = false; this.look = { x: 0, y: 0 };      // held: the keys and buttons that are down · aimOn: click-to-aim is on
-    this.firePressed = false; this.fireAt = 0; this.roster = new Map(); this.debugInput = null;
+    this.firePressed = false; this.fireAt = 0; this.roster = new Map(); this.debugInput = null; this.fireMode = {};
     this.bindInput();
   }
 
@@ -58,7 +58,7 @@ export class Game {
   initPlayer(id) {
     this.me = {
       id, alive: false, hp: 100, team: 0, pos: V(), vel: V(), yaw: 0, pitch: 0, grounded: true, crouch: false, eye: PLAYER.eye, stepOff: 0,
-      weapon: 'carbine', ammo: {}, reload: null, nextFire: 0, rec: newRecoil(), bolt: -1, stepDist: 0, surf: 'concrete',
+      weapon: 'carbine', ammo: {}, reload: null, nextFire: 0, rec: newRecoil(), sway: newSway(), burst: 0, bolt: -1, stepDist: 0, surf: 'concrete',
       rested: false, perched: false, stillT: 0, restYaw: 0, restEye: 0, restFwd: 0, fwd: 0,                  // resting: the bipod stands on something (REST in shared/weapons.js)
       deadT: 0, killer: '', use: false, lastShot: -9, shake: 0, roll: 0, bob: 0, fov: this.settings.fov,
       lean: 0, leanOff: 0, airT: 0,                         // lean: -1 (left) to 1 (right), where the keys have it; leanOff: metres the head is to the right; airT: seconds off the ground
@@ -113,6 +113,7 @@ export class Game {
     if (a === 'fire') { this.firePressed = true; this.fireAt = at; }
     else if (a === 'aim') { if (this.settings.aim !== 'hold') this.aimOn = !this.aimOn; }      // click to aim and click again to stop, or hold (Settings)
     else if (a === 'reload') this.startReload();
+    else if (a === 'mode') this.nextMode();
     else if (a === 'sprint') this.dropAim();
     else if (a === 'next' || a === 'prev') this.cycleWeapon(a === 'next' ? 1 : -1);
     else if (a === 'chat') { if (!this.net.local) this.beginChat(); }
@@ -149,7 +150,7 @@ export class Game {
       case 'spawn': {
         if (!me || m.id !== me.id) break;
         me.pos.set(m.p[0], m.p[1], m.p[2]); me.vel.set(0, 0, 0); me.yaw = m.yw; me.pitch = 0; me.alive = true; me.hp = 100; me.crouch = false; me.lean = me.leanOff = 0; me.slide = 0; me.reload = null; me.bolt = -1;
-        me.deadT = 0; me.rec = newRecoil(); me.fall = null;
+        me.deadT = 0; me.rec = newRecoil(); me.sway = newSway(); me.burst = 0; me.fall = null;
         if (!this.obj) this.refill(); else for (const k of WEAPON_ORDER) { const a = me.ammo[k]; a.mag = WEAPONS[k].mag; a.res = Math.max(a.res, WEAPONS[k].mag * 2); }
         this.vm.setWeapon(me.weapon); this.hud.death(null); this.engine.hurt = 0;
         // the first time they stand in a match with friendly fire: it is said under the sights, where a hit on their own side will be
@@ -498,7 +499,15 @@ export class Game {
   switchWeapon(name) {
     const me = this.me; if (!me || !me.alive || me.weapon === name) return;
     this.dropAim();
-    me.weapon = name; me.reload = null; me.bolt = -1; me.rec = newRecoil(); this.vm.setWeapon(name); this.audio.click('draw');
+    me.weapon = name; me.reload = null; me.bolt = -1; me.rec = newRecoil(); me.sway = newSway(); me.burst = 0; this.vm.setWeapon(name); this.audio.click('draw');
+  }
+  /** What one pull of the trigger fires with this weapon (MODES in shared/weapons.js). A player's choice is kept by weapon, through a switch and a death. */
+  modeOf(name) { const m = WEAPONS[name].modes, mine = this.fireMode[name]; return m.includes(mine) ? mine : m[0]; }
+  /** The mode key: the weapon's next way to fire. A weapon with one way says so with a dry click. */
+  nextMode() {
+    const me = this.me; if (!me || !me.alive || me.burst) return;
+    const m = WEAPONS[me.weapon].modes; if (m.length < 2) { this.audio.click('dry'); return; }
+    this.fireMode[me.weapon] = m[(m.indexOf(this.modeOf(me.weapon)) + 1) % m.length]; this.audio.click('boltup');
   }
   startReload() {
     const me = this.me; if (!me || !me.alive || me.reload) return;
@@ -537,9 +546,13 @@ export class Game {
   crouched() { const me = this.me; return me.perched ? me.eye < (PLAYER.crouchEye + PLAYER.eye) / 2 : me.crouch; }
   tryFire(now) {
     const me = this.me, w = WEAPONS[me.weapon], a = me.ammo[me.weapon];
-    if (me.reload || this.vm.drawT < 1 || now < me.nextFire || me.bolt >= 0) return;
-    if (a.mag <= 0) { if (this.firePressed) { this.audio.click('dry'); this.startReload(); } return; }
-    if (!w.auto && !this.firePressed) return;
+    if (me.reload || this.vm.drawT < 1 || me.bolt >= 0) { me.burst = 0; return; }
+    if (now < me.nextFire) return;
+    if (a.mag <= 0) { me.burst = 0; if (this.firePressed) { this.audio.click('dry'); this.startReload(); } return; }
+    // one pull fires: rounds until it is let go (auto), BURST rounds or what the magazine holds (three), or one round
+    const mode = this.modeOf(me.weapon);
+    if (me.burst > 0) me.burst--;
+    else if (mode !== 'auto') { if (!this.firePressed) return; if (mode === 'three') me.burst = BURST - 1; }
     a.mag--; me.nextFire = now + 60 / w.rpm; me.lastShot = now;
     const cam = this.engine.camera, ads = this.vm.adsT;
     const speed = Math.hypot(me.vel.x, me.vel.z);
@@ -697,14 +710,16 @@ export class Game {
       me.shake = Math.max(0, me.shake - dt * 4);
       const sh = me.shake * me.shake * 0.012, shp = (Math.random() - 0.5) * sh, shy = (Math.random() - 0.5) * sh;
       const lean = me.leanOff / LEAN.reach, roll = me.roll - LEAN.roll * lean;
+      // sway: with the sights up the view drifts by what the position leaves of it, and a round goes where it points
+      const sway = swayStep(me.sway, dt, swayOf(w, { speed, crouch: me.crouch && !sliding, rested: me.rested }), this.vm.adsT);
       cam.position.set(me.pos.x + cy * me.leanOff - sy * me.fwd, me.pos.y + me.eye + me.stepOff + bobY - this.vm.landT * 0.05 - LEAN.drop * Math.abs(lean) * me.eye / PLAYER.eye, me.pos.z - sy * me.leanOff - cy * me.fwd);      // me.fwd: forward onto a rest
-      cam.rotation.set(me.pitch + shp, me.yaw + shy, roll);
+      cam.rotation.set(me.pitch + shp + sway.p, me.yaw + shy + sway.y, roll);
       if (Math.abs(cam.fov - me.fov) > 0.01) { cam.fov = me.fov; cam.updateProjectionMatrix(); }
-      if (fireHeld && !this.ended && !(this.sab && this.sab.stage !== LIVE)) this.tryFire(now);      // in Sabotage nobody fires before a round runs or after it is decided
+      if ((fireHeld || me.burst > 0) && !this.ended && !(this.sab && this.sab.stage !== LIVE)) this.tryFire(now);      // in Sabotage nobody fires before a round runs or after it is decided. me.burst: rounds of a burst still to come, the trigger let go or not
       this.firePressed = false;
       // recoil: a shot's kick lands over the next frames and comes back once the trigger rests
       const [kp, ky] = recoilStep(w, me.rec, dt, now - me.lastShot);
-      if (kp || ky) { me.pitch = clamp(me.pitch + kp, -1.5, 1.5); me.yaw += ky; cam.rotation.set(me.pitch + shp, me.yaw + shy, roll); }
+      if (kp || ky) { me.pitch = clamp(me.pitch + kp, -1.5, 1.5); me.yaw += ky; cam.rotation.set(me.pitch + shp + sway.p, me.yaw + shy + sway.y, roll); }
       this.vm.update({ dt, speed, grounded: me.grounded, ads: this.adsWanted, sprint, look: this.look, reload: me.reload ? me.reload.t / me.reload.dur : -1, bolt: me.bolt, hidden: this.scoped, rested: me.perched });
       this.look.x = this.look.y = 0;
 
@@ -718,9 +733,9 @@ export class Game {
       }
       // ---- hud
       const a = me.ammo[me.weapon];
-      if (this.level.training) this.hud.rangeCard(this.card[me.weapon] || { name: w.name, shots: 0, hits: 0, head: 0, last: 0 });
-      this.hud.setAmmo(a.mag, a.res, w.name, w.slot, a.mag <= w.mag * 0.25, { size: w.mag, reload: me.reload ? me.reload.t / me.reload.dur : -1, ammo: me.ammo });
-      this.hud.setRested(me.rested, me.perched);
+      if (this.level.training) { this.hud.rangeCard(this.card[me.weapon] || { name: w.name, shots: 0, hits: 0, head: 0, last: 0 }); this.hud.weaponCard(me.weapon); }
+      this.hud.setAmmo(a.mag, a.res, w.name, w.slot, a.mag <= w.mag * 0.25, { size: w.mag, reload: me.reload ? me.reload.t / me.reload.dur : -1, ammo: me.ammo, mode: this.modeOf(me.weapon) });
+      this.hud.setRested(me.rested, me.perched, !!w.bipod);
       const px = Math.tan(spreadOf(w, this.stance(this.vm.adsT, speed))) * (innerHeight / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
       this.hud.setCrosshair(Math.max(3, px), this.vm.adsT < 0.5 && !sprint && !me.reload);
     } else if (this.sab && (me.deadT += dt) > (me.fall ? WATCH.after : 0) && this.watchFrame(dt)) {

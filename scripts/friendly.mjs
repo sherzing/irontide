@@ -187,7 +187,7 @@ export function friendlyChecks(fail) {
     const sights = (h, w = 'carbine') => mateInSights(s, A, [A.x, A.y + h, A.z], [l.dx, 0, l.dz], WEAPONS[w]);
     put(5); look([B]); if (sights(1.15) !== B) bad('a round that would meet a teammate first is not seen on him');
     put(5, 0.6); look([B]); if (sights(1.15)) bad('a round that passes a teammate by 0.6 m is held');
-    const wide = Math.tan(WEAPONS.shotgun.spread) * 5;      // how far its pellets stray from the aim at 5 m
+    const wide = Math.tan(WEAPONS.shotgun.scatter) * 5;      // how far its pellets stray from the aim at 5 m
     put(5, wide + 0.2); look([B]); if (sights(1.15, 'shotgun') !== B) bad(`a shotgun's pattern, ${wide.toFixed(2)} m wide at 5 m, over a teammate ${(wide + 0.2).toFixed(2)} m beside the aim is not held`);
     put(5, wide + 1.5); look([B]); if (sights(1.15, 'shotgun')) bad(`a shotgun is held for a teammate ${(wide + 1.5).toFixed(2)} m beside the aim at 5 m`);
     put(11); look([B]); if (sights(1.15)) bad('a round that meets the enemy before the teammate behind him is held');

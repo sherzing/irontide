@@ -1,4 +1,4 @@
-// First-person weapons. Guns modelled in code (vmcarbine.js, vmlmg.js, vmshotgun.js, vmsniper.js, vmpistol.js; vmsmg.js is put aside), held by a skinned pair of
+// First-person weapons. Guns modelled in code (vmcarbine.js, vmlmg.js, vmshotgun.js, vmsniper.js, vmsmg.js, vmpistol.js), held by a skinned pair of
 // gloved hands (an anatomical hand rig dressed as tactical gloves, see vmkit.js), and animated in layers: aim / sway / bob / sprint / draw springs underneath, and authored
 // keyframe clips (reload, bolt cycle) on top that move the weapon, both hands, magazines and bolts.
 import * as THREE from 'three';
@@ -248,8 +248,7 @@ const DEFS = {
   },
 };
 
-const MODELLED = { carbine: buildCarbine, lmg: buildLmg, shotgun: buildShotgun, marksman: buildSniper, pistol: buildPistol };
-export const SHELVED = { smg: buildSmg };      // put aside (D-89): its definition above stays, nothing builds it until a choice of weapons brings it back
+const MODELLED = { carbine: buildCarbine, lmg: buildLmg, shotgun: buildShotgun, marksman: buildSniper, smg: buildSmg, pistol: buildPistol };
 
 // ------------------------------------------------------------------------------------------- clip machinery
 const HAND_DIM = 27;       // pos(3) quat(4) fingers(20)

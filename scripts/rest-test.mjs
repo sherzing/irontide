@@ -1,11 +1,12 @@
-// Resting a weapon (docs/sdlc/rest-weapon/spec.md): does a weapon with a bipod rest by itself, and only when it should?
+// Resting a weapon (docs/sdlc/rest-weapon/spec.md): does a weapon rest by itself, and only when it should? Every long
+// weapon does (docs/sdlc/weapons-model/spec.md, Acceptance 4), the pistol does not.
 //   node scripts/rest-test.mjs <out.jpg> "http://localhost:<port>/?auto=range"
 // On the training range, where nothing shoots back, it looks for a low top (a barrier under 1 m) and for a hide a
 // crouched soldier cannot see over, puts the player behind each and plays the keys. Rested with the machine gun 0.3 s
 // after the sights are up, crouched or standing alike; the view goes onto the top, REST.over above it, so that a shot
 // clears it; the badge under the sight and the mark by the weapon's name say so. A step lifts the bipod, and standing
 // still sets it again; a turn past the arc sets it again too, and leaves the view on the top; never without the sights,
-// never with the carbine. And a crouched soldier pressed against the hide stands up when the key is let go (irontide-ccp).
+// never with the pistol. And a crouched soldier pressed against the hide stands up when the key is let go (irontide-ccp).
 // Prints `rest ok`, or what went wrong and exit code 1.
 // The scripted input (debugInput) stands in for the real key presses the spec asks for.
 import { launch } from './browser.mjs';
@@ -82,9 +83,17 @@ await input({ yaw: spot.yaw, pitch: 0, keys: [], ads: true }); await wait(1500);
 { const s = await since(), e = await eye(); check(s.last && near(e, spot.top + OVER), `standing behind it: rested too, and the view comes down to the weapon (${e.toFixed(2)} m)`); }
 await input({ yaw: spot.yaw, pitch: 0, keys: [] }); await wait(900);
 { const s = await since(), e = await eye(); check(!s.last && !(await badge()) && near(e, 1.62), `the sights down: not rested, no badge, the view back at a standing soldier's (${e.toFixed(2)} m)`); }
-await weapon('carbine'); await stand(); await input(behind); await wait(2000); await since(); await wait(800);
-check(!(await since()).any, 'the carbine, crouched behind it with the sights up: never');
-await weapon('marksman'); await stand(); await input(behind); await wait(2400); check((await since()).last, 'the marksman\'s rifle: rested');
+// every long weapon rests (the weapons model, D-198); one without a bipod says "Rested". The pistol never does.
+const badgeText = () => page.evaluate(() => document.querySelector('#rested span')?.textContent);
+for (const [w, name] of [['carbine', 'the carbine'], ['smg', 'the submachine gun'], ['shotgun', 'the shotgun']]) {
+  await weapon(w); await stand(); await input(behind); await wait(2400);
+  const s = await since(), e = await eye(), t = await badgeText();
+  check(s.last && near(e, spot.top + OVER) && await badge() && t === 'Rested', `${name}, crouched behind it with the sights up: rested, the view with the weapon on the top (${e.toFixed(2)} m), and the badge says "${t}": it has no bipod`);
+}
+await weapon('pistol'); await stand(); await input(behind); await wait(2000); await since(); await wait(800);
+check(!(await since()).any && !(await badge()), 'the pistol, crouched behind it with the sights up: never');
+await weapon('marksman'); await stand(); await input(behind); await wait(2400);
+{ const t = await badgeText(); check((await since()).last && t === 'Bipod set', `the marksman's rifle: rested, and the badge says "${t}"`); }
 
 // ---- a hide a crouched soldier cannot see over (most are 1.1 m): the owner knelt behind one, saw no rest and shot into it
 const hide = await find(1.06, 1.3);
