@@ -28,8 +28,9 @@
 //
 // A match is played one of two ways (docs/sdlc/shooting-choice/spec.md). REAL is everything above. EASY is the game's
 // shooting from before the weapons model: sights that stay where they point, a cone that grows under a worked trigger
-// with the sights up too, the kick of that time, and for the three rifles the reach of that time (EASY, below the
-// table). Everything else of a weapon is the same in both. A match takes its table once (weaponsOf), and spreadOf, swayOf and kick go by the table they are handed: no
+// with the sights up too, and the kick of that time (EASY, below the table). Everything else of a weapon is the same in
+// both, its reach too: the easy way kept the short reach of that time until the owner gave it the real one (D-241).
+// A match takes its table once (weaponsOf), and spreadOf, swayOf and kick go by the table they are handed: no
 // caller asks which way it is.
 const D = Math.PI / 180, MIL = 0.001;
 const measured = (v, from) => ({ v, mark: 'measured', from }), derived = (v, from) => ({ v, mark: 'derived', from });
@@ -155,8 +156,6 @@ for (const w of Object.values(WEAPONS)) build(w, WEAPONS.carbine.sheet);
  *   ads      half-angle of the cone with the sights up, rad. A walk adds 0.4 of moveSpread to it and a worked trigger
  *            a quarter of its bloom (EASY_ADS): with the sights up a held trigger opens up, where the real way climbs.
  *   recoil, climb   [up, side] a round kicks the view, and the most one burst lifts it.
- *   range, falloff  a rifle's reach as it was: without sights that wander it is the reach alone that ends a far shot,
- *            so the easy way keeps the short one (D-236). A weapon without them has one reach in both ways.
  *   crouch, rest    [cone, kick] what a crouch, and a weapon rested on a top, leave of them (EASY_HOLD where a weapon
  *            has none). The live game rested the two weapons with a bipod only; rested, any other shoots as crouched.
  *   bot      what a bot's aim error is multiplied by (1 where there is none): the bolt rifle's was the one that differed.
@@ -165,16 +164,16 @@ for (const w of Object.values(WEAPONS)) build(w, WEAPONS.carbine.sheet);
  * The submachine gun's are the ones it had before it was put aside (D-89): the live game's file still holds them.
  */
 export const EASY = {
-  carbine: { range: 120, falloff: [25, 70, 0.6], ads: 0.12 * D, recoil: [0.5 * D, 0.2 * D], climb: 2.4 * D,
+  carbine: { ads: 0.12 * D, recoil: [0.5 * D, 0.2 * D], climb: 2.4 * D,
     bad: 'A held trigger climbs and opens the cone: at a distance fire single rounds or short bursts.' },
-  lmg: { range: 120, falloff: [30, 80, 0.6], ads: 0.15 * D, recoil: [0.56 * D, 0.26 * D], climb: 1.3 * D, crouch: [0.5, 0.6], rest: [0.4, 0.4],
+  lmg: { ads: 0.15 * D, recoil: [0.56 * D, 0.26 * D], climb: 1.3 * D, crouch: [0.5, 0.6], rest: [0.4, 0.4],
     good: 'Crouched, or rested on a top, it is at its best: half the cone or less, and a held trigger hardly lifts the sights. A belt lasts.',
     bad: 'Three carbines heavy and slow to raise. Under a held trigger its cone opens twice as wide as the carbine\'s.' },
   shotgun: { ads: 2.2 * D, recoil: [2.6 * D, 0.7 * D], climb: 5 * D,
     good: 'One pull, eight pellets: inside a room one round ends it.',
     bad: 'The pellets spread wide: past the length of a room few of them land. It kicks like five carbine rounds, and every round is pumped.' },
-  marksman: { range: 250, falloff: [80, 200, 0.85], ads: 0.02 * D, recoil: [2.4 * D, 0.5 * D], climb: 4 * D, rest: [0.4, 0.4], bot: 0.45,
-    good: 'Through the scope its round goes where the cross points and keeps its force all the way: a hit on the head kills at any distance.',
+  marksman: { ads: 0.02 * D, recoil: [2.4 * D, 0.5 * D], climb: 4 * D, rest: [0.4, 0.4], bot: 0.45,
+    good: 'Through the scope its round goes where the cross points, and a hit on the head kills at any distance.',
     bad: 'Without the scope its cone is the widest of all. Every round kicks hard and is followed by the bolt.' },
   smg: { ads: 0.3 * D, recoil: [0.42 * D, 0.24 * D], climb: 2.2 * D,
     good: 'The lightest long weapon and the first up, and it kicks a little less than the carbine.',
@@ -189,10 +188,10 @@ export const WAYS = ['real', 'easy'];
 export const wayOf = (v) => (v === 'easy' ? 'easy' : 'real');
 /**
  * The weapons as a match of that way has them. Real: WEAPONS itself. Easy: each weapon with its kick and climb of that
- * time, a rifle with its reach of that time, and `easy`, its numbers above; without sway and scatter, which the easy
- * way does not have.
+ * time and `easy`, its numbers above; without sway and scatter, which the easy way does not have. Its reach is the
+ * real one (D-241).
  */
-const TABLES = { real: WEAPONS, easy: Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, { ...w, ...(EASY[k].range ? { range: EASY[k].range, falloff: EASY[k].falloff } : {}), recoil: EASY[k].recoil, climb: EASY[k].climb, sway: null, scatter: null, easy: EASY[k] }])) };
+const TABLES = { real: WEAPONS, easy: Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, { ...w, recoil: EASY[k].recoil, climb: EASY[k].climb, sway: null, scatter: null, easy: EASY[k] }])) };
 export const weaponsOf = (way) => TABLES[wayOf(way)];
 /** Easy: [cone, kick] what the way a weapon is held leaves of them. */
 const easyHold = (w, crouch, rested) => (rested && w.rest ? w.easy.rest || w.easy.crouch || EASY_HOLD : crouch ? [w.easy.crouch?.[0] ?? EASY_HOLD[0], w.easy.crouch?.[1] ?? EASY_HOLD[1]] : [1, 1]);

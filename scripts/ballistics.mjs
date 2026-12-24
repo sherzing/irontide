@@ -367,8 +367,13 @@ if (SWAYS && (!only || only === 'easy')) {
   else {
     const all = names.filter((n) => L.WEAPONS[n] && E[n]), rests = (n) => !!L.WEAPONS[n].rest, near = (a, b) => Math.abs(a - b) <= 1e-12;
     const holds = (n) => [[false, false], [true, false], ...(rests(n) ? [[false, true], [true, true]] : [])];      // [crouched, rested]: the live game rested two weapons only
-    /** The same pulls by the easy table and by the live file, each from one start of chance: [easy, live]. */
-    const both = (f) => { const out = [[E, T], [L.WEAPONS, L]].map(([w, r]) => { W = w; R = r; seed(0x51ced); return f(); }); W = WEAPONS; R = T; return out; };
+    /**
+     * The same pulls by the easy table and by the live file, each from one start of chance: [easy, live]. The live file's
+     * weapons are given today's reach first (FAR): the easy way has it since the owner's word (D-241), and what is held
+     * here is where the rounds go and what they do, not how far the first release let them fly.
+     */
+    const FAR = Object.fromEntries(Object.entries(L.WEAPONS).map(([k, w]) => [k, E[k] ? { ...w, range: E[k].range, falloff: E[k].falloff } : w]));
+    const both = (f) => { const out = [[E, T], [FAR, L]].map(([w, r]) => { W = w; R = r; seed(0x51ced); return f(); }); W = WEAPONS; R = T; return out; };
     // the cone, in every state a player can be in
     let states = 0; const cone = [];
     for (const n of all) for (const ads of [0, 0.5, 1]) for (const speed of [0, 2.9, 4.6, 6.7]) for (const bloom of [0, 0.004, 0.03, 0.2]) for (const air of [false, true]) for (const [crouch, rested] of holds(n)) {
@@ -393,23 +398,23 @@ if (SWAYS && (!only || only === 'easy')) {
     console.log('\nCHECKS: easy shooting');
     check(all.length === 6 && !cone.length, `the cone is the live game's for ${all.join(', ')} in each of ${states} states: sights up and down and between, still to sprinting, a worked trigger, off the ground, crouched, and rested for the two the live game could rest${cone.length ? ` (not: ${cone.slice(0, 3).join('; ')}${cone.length > 3 ? `; and ${cone.length - 3} more` : ''})` : ''}`);
     check(!kick.length, `the kick, the climb, the way back and what a worked trigger adds are the live game's, round for round${kick.length ? ` (not: ${kick.join(', ')})` : ''}`);
-    check(!differ.length, `at a soldier the easy table does what the live file does, hit for hit from the same start of chance: a held trigger at 10, 20 and 40 m with and without the sights, single rounds at 20 and 40 m, standing and crouched${differ.length ? ` (not: ${differ.join(', ')})` : ''}`);
+    check(!differ.length, `at a soldier the easy table does what the live file does with today's reach, hit for hit from the same start of chance: a held trigger at 10, 20 and 40 m with and without the sights, single rounds at 20 and 40 m, standing and crouched${differ.length ? ` (not: ${differ.join(', ')})` : ''}`);
     check(held.carbine?.[0].kill >= 90, `carbine: ten rounds held at 20 m with the sights up kill, standing (${held.carbine?.[0].kill}%, the live game ${held.carbine?.[1].kill}%)`);
     const order = T.WEAPON_ORDER, pos = { stand: {}, kneel: { crouch: true }, rest: { rested: true } }; let drift = 0;
     for (const n of order) for (const p of Object.values(pos)) for (const speed of [0, 2.9]) { const sigma = T.swayOf(E[n], { speed, crouch: false, rested: false, ...p }), sw = T.newSway(Math.random, sigma); for (let i = 0; i < 600; i++) { T.swayStep(sw, 1 / 60, sigma, 1); drift = Math.max(drift, Math.abs(sw.y), Math.abs(sw.p)); } }
     check(drift === 0, `no drift: with the sights up the view of every weapon stays where it points, standing, crouched, rested and at a walk, over 10 s (furthest off: ${(drift / MIL).toFixed(3)} mil)`);
-    const same = ['slot', 'name', 'auto', 'modes', 'rpm', 'dmg', 'head', 'legs', 'pellets', 'mag', 'reserve', 'reload', 'spread', 'moveSpread', 'bloom', 'maxBloom', 'downBloom', 'adsFov', 'adsTime', 'drawTime', 'bolt', 'bipod', 'hands', 'quiet', 'slow'];
+    const same = ['slot', 'name', 'auto', 'modes', 'rpm', 'dmg', 'head', 'legs', 'pellets', 'mag', 'reserve', 'reload', 'range', 'falloff', 'spread', 'moveSpread', 'bloom', 'maxBloom', 'downBloom', 'adsFov', 'adsTime', 'drawTime', 'bolt', 'bipod', 'hands', 'quiet', 'slow'];
     const moved = order.flatMap((n) => same.filter((k) => JSON.stringify(E[n][k]) !== JSON.stringify(WEAPONS[n][k])).map((k) => `${n} ${k}`)), rest = order.filter((n) => !!E[n].rest !== !!WEAPONS[n].rest);
-    check(!moved.length && !rest.length && order.every((n) => E[n]), `kept in both ways: the six weapons, the ways to fire, damage, rate, magazine, reload, the cone without the sights, the times to raise and draw, and which weapon can be rested${moved.length || rest.length ? ` (not: ${[...moved, ...rest.map((n) => `${n} rest`)].join(', ')})` : ''}`);
-    // Reach (the owner, D-236). Easy: the live game's, weapon for weapon. Real: a rifle's round ends where its army's manual
+    check(!moved.length && !rest.length && order.every((n) => E[n]), `kept in both ways: the six weapons, the ways to fire, damage, rate, magazine, reload, reach, the cone without the sights, the times to raise and draw, and which weapon can be rested${moved.length || rest.length ? ` (not: ${[...moved, ...rest.map((n) => `${n} rest`)].join(', ')})` : ''}`);
+    // Reach (the owner, D-236; in an easy match too, D-241). A rifle's round ends where its army's manual
     // puts the weapon's reach at one man, with the share of its force that the round keeps of its speed there
     // (docs/sdlc/weapons-model/research.md, 2 and the tables of 4); the bolt rifle keeps more than its round does, so
-    // that a head shot kills to its end (D-224). The three without such a source reach as they did.
+    // that a head shot kills to its end (D-224). The three without such a source reach as they did in the live game.
     const reach = (w) => JSON.stringify([w.range, w.falloff]), force = (w, d) => { const [a, b, least] = w.falloff; return d <= a ? 1 : d >= b ? least : 1 - (1 - least) * (d - a) / (b - a); };
     const REACH = { carbine: [500, 0.5], lmg: [600, 0.42], marksman: [1100, 0.55] }, short = order.filter((n) => !REACH[n]);
-    check(order.every((n) => reach(E[n]) === reach(L.WEAPONS[n])), `reach, easy: every weapon's is the live game's (${order.map((n) => `${n} ${E[n].range} m`).join(', ')})`);
-    check(Object.entries(REACH).every(([n, [end, least]]) => { const w = WEAPONS[n]; return w.range === end && w.falloff[1] === end && w.falloff[2] === least && w.falloff[0] === E[n].falloff[0]; }) && short.every((n) => reach(WEAPONS[n]) === reach(E[n])),
-      `reach, real: a rifle's round ends where the manuals put its reach, with this much of its force left (${Object.keys(REACH).map((n) => `${n} ${WEAPONS[n].range} m, ${Math.round(WEAPONS[n].falloff[2] * 100)} in 100`).join('; ')}), at full force as far as before; ${short.join(', ')} reach as in an easy match`);
+    check(order.every((n) => reach(E[n]) === reach(WEAPONS[n])), `reach, easy: every weapon's is the real one (${order.map((n) => `${n} ${E[n].range} m`).join(', ')})`);
+    check(Object.entries(REACH).every(([n, [end, least]]) => { const w = WEAPONS[n]; return w.range === end && w.falloff[1] === end && w.falloff[2] === least && w.falloff[0] === L.WEAPONS[n].falloff[0]; }) && short.every((n) => reach(WEAPONS[n]) === reach(L.WEAPONS[n])),
+      `reach: a rifle's round ends where the manuals put its reach, with this much of its force left (${Object.keys(REACH).map((n) => `${n} ${WEAPONS[n].range} m, ${Math.round(WEAPONS[n].falloff[2] * 100)} in 100`).join('; ')}), at full force as far as in the live game; ${short.join(', ')} reach as they did there`);
     const SPEED = [[100, 801], [200, 704], [300, 614], [500, 452]], off = SPEED.map(([d, v]) => Math.abs(force(WEAPONS.carbine, d) - v / 905) * 100);      // the carbine's round, m/s at each distance of 905 at the muzzle (research, 4.1)
     check(Math.max(...off) <= 4, `the carbine's force stays within 4 in 100 of the speed its round keeps at ${SPEED.map(([d]) => d).join(', ')} m (off by ${off.map((v) => v.toFixed(1)).join(', ')})`);
     const mg = Math.abs(force(WEAPONS.lmg, 600) - 390 / 922) * 100, over = (force(WEAPONS.marksman, 1000) - 465 / 890) * 100;      // research, 4.3 and 4.5
