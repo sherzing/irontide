@@ -30,8 +30,8 @@ the pause screen, and `?trace=1`.
 2. **Kept in both**: the fire modes and their key, the six weapons, damage up close, rate of fire, magazines,
    reloads, resting on a top (in easy it steadies the kick as it did, there is no drift to steady), the weapon
    cards.
-   - **Not kept: the reach of the three rifles** (the owner, 2026-12-21, D-236; that it is Real's alone is
-     **[assumed]**). Real: carbine 500 m, machine gun 600 m, bolt rifle 1,100 m, with the force falling as the
+   - **Not kept: the reach of the three rifles** (the owner, 2026-12-21, D-236; that it is Real's alone was
+     assumed then and is the owner's word since 2026-12-24, D-239). Real: carbine 500 m, machine gun 600 m, bolt rifle 1,100 m, with the force falling as the
      round's speed ([weapons model](../weapons-model/spec.md), point 10). Easy: 120, 120 and 250 m, as the
      live game has them: without sights that wander, the reach is all that ends a far shot. Shotgun,
      submachine gun and pistol reach alike in both. The server and the bots go by the match's reach.

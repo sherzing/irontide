@@ -97,7 +97,8 @@ face a crew. Two things follow from it:
    crouched, spread over the light of all six levels, in an order fixed by a seed. **48 of 48 passes.** A wrong
    call is listed with its crew, level and distance. A quiz closed halfway keeps its calls. A third answer,
    "can't tell" (the owner, 2026-12-18, D-225), is no right call and is listed apart from the wrong ones.
-   *The owner's first run: 25 of 48 (D-226).* **The bar since then** (D-227): the 32 pictures at 10 and 30 m,
+   *The owner's first run: 25 of 48 (D-226); the second, on the bar below: 28 of 32, and 14 of 16 through the
+   scope (D-238). Not passed; what follows is asked.* **The bar since then** (D-227): the 32 pictures at 10 and 30 m,
    all called right, cut again with the lighter Runners (the jacket, D-235). The sixteen at 60 m are cut through the bolt rifle's
    scope, shown and listed, and do not count **[assumed: through the scope, and not counted]**.
 3. **Equal to see.** On the quiz's pictures the contrast of a soldier against what is round him, averaged over

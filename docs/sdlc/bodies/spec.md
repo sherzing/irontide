@@ -68,12 +68,14 @@ new bodies have no more room than today's body gave them; the Watch's have.
    side and back; in the middle of a running stride; crouched and aiming; leaning; lying after a fall; close
    by and at 40 m; with its triangles. At most three rounds. No pass, and the slice stops.
    **Passed in round 1, 2026-12-21 (D-233).**
-2. **The other three**, one at a time: Runners, Boarding Team, Clearance Divers **[assumed]**. The same
+2. **The other three**, one at a time: Runners, Boarding Team, Clearance Divers **[assumed]**.
+   **The Runners' passed in round 1, 2026-12-24 (D-237).** The same
    sheet, at most three rounds each. A crew whose body does not pass keeps today's.
 3. **Into a match, on the preview**: the accepted bodies with their far-off forms. The cost is measured and
    told to the owner before the word to merge.
    The Hill Men's goes in first and alone, on the owner's word (D-233), while the other three are still to be
-   judged; its branch is pushed, main keeps the eight crews.
+   judged; its branch is pushed, main keeps the eight crews. The Runners' follows it into the preview's matches
+   on its pass (D-237) **[assumed: the same way; not pushed]**.
 
 ## Acceptance
 

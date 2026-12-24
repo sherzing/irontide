@@ -61,7 +61,7 @@ Each stage goes to the preview alone, is judged by the owner, and can be taken b
    its check keep it so when numbers move.)*
 
 10. **The rifles reach as far as the real ones** (the owner, 2026-12-21, D-236, to the page that answered
-   D-231). A round ends where the manuals put the weapon's reach at one man: carbine 500 m, machine gun 600 m,
+   D-231; kept after two Real matches on the preview, 2026-12-24, D-239). A round ends where the manuals put the weapon's reach at one man: carbine 500 m, machine gun 600 m,
    bolt rifle 1,100 m (research, 2). Its force is whole as far as before (25, 30, 80 m) and falls in a line to
    what the round keeps of its speed at the end: half, 42 in 100, and for the bolt rifle 55 in 100, which is up
    to 8 above its round's so that point 9 holds to the end. A carbine kills with 5 hits on the body to 200 m,
