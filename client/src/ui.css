@@ -130,6 +130,10 @@ h1.logo span { color: var(--acc); }
 .opts .two .row + .row > label { width: auto; }
 /* One life and the time of its rounds on one line: the words that explain One life give way to the times once it is ticked */
 .opts .two.tight .row:has(+ .row:not(.hidden)) .lbl, .opts .two.tight .row + .row .lbl { display: none; }
+/* Multiplayer has the most lines of options, eight for a match with two sides. The column stands on the window's foot,
+   and in a window of 16:9 or wider, which is 900 units high, eight lines at their usual height reach into the top bar:
+   there they stand closer. A narrower window has the height to spare and keeps them as they are. */
+@media (min-aspect-ratio: 173/100) { .opts:has(#multiOpts:not(.hidden)) .row { min-height: calc(var(--px) * 42); } }
 /* the way of shooting and the trace share the row under the options; a room that is open keeps its own way */
 #shootSeg.kept { opacity: 0.38; }
 .summary { margin-top: calc(var(--px) * 12); padding-top: calc(var(--px) * 10); border-top: 1px solid var(--line); width: calc(var(--px) * 740); font: 500 calc(var(--px) * 11.5) var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--mute); }
