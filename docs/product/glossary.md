@@ -15,6 +15,10 @@ _Domain terms, one line each._
 - **Room** — one match on a server. The first player in decides its level, mode and fill.
 - **Fill** — the player count that bots fill a room up to.
 - **Skill** — how good the bots are: `easy`, `normal`, `hard` (`SKILLS` in `shared/bots.js`).
+- **Cover** — something a soldier can stand or crouch behind so that an enemy has no line to his chest and head.
+  **Low cover** hides a crouched soldier only. A bot works it out from a level's solids; no level names it.
+- **Purpose** — what a bot is doing and why: going somewhere, fighting, looking for someone, falling back, holding
+  a place, working on an objective. It keeps one until it is done or something new happens.
 - **BLUE, RED** — the two sides of a team mode.
 - **Crew** — what a soldier wears; four for each side; looks only.
 - **Callsign** — a player's name in a match. A setting of a profile, not its name: two profiles may use the same.
