@@ -1,7 +1,7 @@
 # Weapons model: spec
 
-status: accepted 2026-12-14 ("the spec is ok, please build stage 1", D-202) · stage 1 is built and waits for the
-owner's judgement; what its build settled or restated is marked *(built)* below and logged (D-203, D-204) · the
+status: accepted 2026-12-14 ("the spec is ok, please build stage 1", D-202) · stage 1 is built and, on the owner's
+word of 2026-12-24 (D-241), on main and in the live game as the Real way of shooting; what its build settled or restated is marked *(built)* below and logged (D-203, D-204) · the
 points marked **[assumed]** are the builder's and stand unless the owner overturns them (D-199) · numbers:
 [research.md](research.md) · bead irontide-ugr.8
 
@@ -66,8 +66,9 @@ Each stage goes to the preview alone, is judged by the owner, and can be taken b
    what the round keeps of its speed at the end: half, 42 in 100, and for the bolt rifle 55 in 100, which is up
    to 8 above its round's so that point 9 holds to the end. A carbine kills with 5 hits on the body to 200 m,
    6 at 300 m, 9 at 500 m; the bolt rifle with 2 to about 1,070 m. Before: 120, 120 and 250 m, with nothing
-   left beyond. Shotgun, submachine gun and pistol keep their numbers, which have no source. In a Real match
-   only **[assumed]**: [the shooting choice](../shooting-choice/spec.md), point 2. Bots see 70 m as before.
+   left beyond. Shotgun, submachine gun and pistol keep their numbers, which have no source. In a Real
+   and in an Easy match alike (the owner, 2026-12-24, D-241; until then in a Real match only):
+   [the shooting choice](../shooting-choice/spec.md), point 2. Bots see 70 m as before.
    What ends a far shot is now what ends a real one: the drift of the sights and, from stage 3, the drop.
 
 **Stage 2: weight** (Q9, all four). Time to raise and to draw; sway that grows while the sights stay up; walking

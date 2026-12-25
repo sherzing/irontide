@@ -75,7 +75,7 @@ new bodies have no more room than today's body gave them; the Watch's have.
    told to the owner before the word to merge.
    The Hill Men's goes in first and alone, on the owner's word (D-233), while the other three are still to be
    judged; its branch is pushed, main keeps the eight crews. The Runners' follows it into the preview's matches
-   on its pass (D-237) **[assumed: the same way; not pushed]**.
+   on its pass (D-237), and stays there as an experiment (the owner, 2026-12-24, D-242); not pushed.
 
 ## Acceptance
 
