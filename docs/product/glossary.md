@@ -29,6 +29,16 @@ _Domain terms, one line each._
   corner.
 - **Sights down** — firing without looking through the sight. The weapon stays at the shoulder; it is not fired
   from the hip, and the game does not say so. The shots fall in a wider cone, which the crosshair shows.
+- **Way of shooting** — how the weapons of a match handle. **Real**: with the sights up they wander by how the
+  weapon is held, most standing, less kneeling, least rested on a top, and a held trigger climbs. **Easy**: the
+  sights stay where they point and a held trigger opens the cone, as in the first release. Whoever opens a match
+  chooses with the switch **Shooting**; everyone in it plays that way, bots too. A new player starts on Real;
+  Training and the Coach are always Real (D-241).
+- **Reach** — how far a weapon's round goes and how much of its force is left on the way: full to a first
+  distance, then less in a line to where the round ends. A rifle's is what its army's manual states for the weapon
+  it is modelled on; the same in both ways of shooting.
+- **Sheet**, **card** — a weapon's sheet is its numbers with where each comes from; its card is what the menu's
+  Weapons drawer and the range show a player of them, for the way of shooting of the next match.
 - **Hold** — how a soldier the others see carries his rifle: **aim** (at the shoulder, along his view: he fired, has
   his sights up, or slides), **ready** (before him, muzzle down: standing, walking), **run** (low across the body).
   **Sights up** — the state a client tells the others; a bot shows it while it has someone in sight.

@@ -1,7 +1,7 @@
 # Easy and real shooting: spec
 
-status: written 2026-12-18 from the owner's four answers of that day (D-222) · the build follows it and does
-not wait · bead irontide-i7i · intent: [intent.md](intent.md) · every point marked **[assumed]** is mine and
+status: done 2026-12-25: built, and on the owner's word of 2026-12-24 (D-241) on main and in the live game,
+with the rifles' long reach in both ways · written 2026-12-18 from the owner's four answers of that day (D-222) · bead irontide-i7i · intent: [intent.md](intent.md) · every point marked **[assumed]** is mine and
 the owner's to overturn
 
 ## Words
@@ -9,7 +9,7 @@ the owner's to overturn
 - **Real**: the shooting of the weapons model ([spec](../weapons-model/spec.md)): sights that wander by
   position, kick by weight.
 - **Easy**: the shooting of the live game before it: sights that stay where they point, a cone that grows under
-  a worked trigger, the old kick.
+  a worked trigger, and the old kick. Its rifles reach as far as Real's (the owner, D-241).
 - **The way of shooting**: which of the two a match is played by.
 
 ## What is found today
@@ -27,8 +27,15 @@ the pause screen, and `?trace=1`.
    no drift, the old cone with and without the sights, the old kick and climb. The submachine gun, which the
    live game does not have, gets easy numbers scaled from the carbine's as the old pistol's were
    **[assumed]**.
-2. **Kept in both**: the fire modes and their key, the six weapons, damage, rate of fire, magazines, reloads,
-   resting on a top (in easy it steadies the kick as it did, there is no drift to steady), the weapon cards.
+2. **Kept in both**: the fire modes and their key, the six weapons, damage up close, rate of fire, magazines,
+   reloads, resting on a top (in easy it steadies the kick as it did, there is no drift to steady), the weapon
+   cards.
+   - **The reach of the three rifles is kept in both too** (the owner, 2026-12-24, D-241, after the younger
+     players had played Easy and liked it): carbine 500 m, machine gun 600 m, bolt rifle 1,100 m, with the force
+     falling as the round's speed ([weapons model](../weapons-model/spec.md), point 10). From 2026-12-21 to that
+     day it was Real's alone (D-236, D-239), and Easy had the live game's 120, 120 and 250 m. So an Easy
+     match differs from the first release in this: a far shot is ended by its cone, not its reach, and past
+     the distance of full force a round keeps more of it (a carbine: 5 hits at 70 m, where it took 7).
 3. **A card says what is true of the way being played.** In easy the rows about wandering sights are left out
    and the line under "Weapons" says so **[assumed]**.
 4. **Bots follow the match.** In real they are as tuned in D-204. In easy they shoot as in the live game.
@@ -37,7 +44,8 @@ the pause screen, and `?trace=1`.
    - A room keeps the way it was opened with. The room list says it, and a player who joins plays by it
      whatever their own switch says; a line on entering says so when the two differ **[assumed]**.
    - Training and the Coach are always real: their lessons teach it **[assumed]**.
-   - A new player, and a player stored before this build, start on **Real** **[assumed]**.
+   - A new player, and a player stored before this build, start on **Real** (the owner, 2026-12-24, D-241;
+     offered beside it: Easy).
 6. **Stored with the player**, like the other options, and it travels in their file.
 7. **Scripted starts**: `&aim=easy` or `&aim=real` beside `?auto=`; without it real, so every existing check
    measures what it measured. A room: `aim=easy` when it is opened.
@@ -45,7 +53,7 @@ the pause screen, and `?trace=1`.
    setting, and nowhere on the opening screen (D-228: a tick "Trace" stood in the Shooting row for a day and
    was taken off). A traced match's opening line names its way of shooting, so a trace can be read by it.
 9. **Later, not now**: the Shooting switch moves into Settings on the owner's word. It stays on the opening
-   screen for now (D-228).
+   screen for now (D-228). Not built: GAP bead irontide-e9r.
 
 ## Acceptance
 
@@ -74,6 +82,10 @@ the pause screen, and `?trace=1`.
 10. **Layout.** The opening screen at 1280 × 720, 1600 × 900 and 1710 × 992 with the new row: nothing
     covers anything, nothing scrolls, the row beside Drop in stays one line.
 11. `play-test` on every level in both ways and the range: errors 0, every picture opened.
+12. **Reach** (D-236, D-241). `ballistics` fails unless every weapon's reach is the same in both ways, a rifle's
+    is the figure above, and the other three's are the live file's. `sim-test` opens a match of each way and
+    fails unless a player's carbine hit at 300 m takes 17 in both and a bot's round ends at 500 m in both. A
+    card says "half at 500 m, where it ends" in a real and in an easy match.
 
 ## Said beforehand
 
@@ -81,6 +93,6 @@ the pause screen, and `?trace=1`.
   and checked for each, for players and for bots. The owner: "Assume both would stay for a while".
 - **It is a match's option, not a player's.** In a room the opener decides. Two players under different rules
   in one fight would not be a fair fight, and bots can follow one way only.
-- **Real stays the default** until the owner says otherwise: it is what the accepted weapons model set out to
+- **Real stays the default** (asked and answered on 2026-12-24, D-241): it is what the accepted weapons model set out to
   do, and one click changes it.
 - **Easy is not "no skill".** It is the live game's shooting: the cone still opens under a held trigger.

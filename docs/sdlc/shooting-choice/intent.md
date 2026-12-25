@@ -1,7 +1,7 @@
 # Easy and real shooting: intent
 
-status: written 2026-12-18 from the owner's words and four answers of that day (D-222) · the build follows the
-answers and does not wait · frozen once the owner accepts it · bead irontide-i7i
+status: done 2026-12-25 (on main and in the live game on the owner's word, D-241) · written 2026-12-18 from the
+owner's words and four answers of that day (D-222) · bead irontide-i7i
 
 ## Problem
 
