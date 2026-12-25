@@ -22,8 +22,8 @@ export const QUALITY = {
   uhd770: { scale: 1, dpr: 1, px: 1536 * 864, shadow: 1024, shadowEvery: 4, vmAO: 0, msaa: 0, ao: 0, vol: 0, refl: 0, aniso: 4, rain: 0.45, lights: 0, lamps: 14, glow: 8, fxaa: true, sharpen: 0.5, pointShadows: false },
   low: { scale: 0.8, dpr: 1, shadow: 2048, shadowEvery: 3, vmAO: 0, msaa: 0, ao: 0, vol: 0, refl: 0, aniso: 4, rain: 0.45, lights: 6, pointShadows: false },
   medium: { scale: 1, dpr: 1.25, shadow: 2048, shadowEvery: 2, msaa: 2, ao: 0, vol: 12, refl: 0.4, aniso: 8, rain: 0.7, lights: 10, pointShadows: false },
-  high: { scale: 1, dpr: 1.5, shadow: 4096, shadowEvery: 2, msaa: 4, ao: 0.5, vol: 20, refl: 0.5, aniso: 8, rain: 1, lights: 14, pointShadows: false },
-  ultra: { scale: 1, dpr: 2, shadow: 4096, msaa: 4, ao: 1, vol: 32, refl: 0.75, aniso: 16, rain: 1.4, lights: 16, pointShadows: true },
+  high: { scale: 1, dpr: 1.5, shadow: 4096, shadowEvery: 2, msaa: 4, ao: 0.5, vol: 20, refl: 0.5, aniso: 8, rain: 1, lights: 14, pointShadows: false, detail: true },
+  ultra: { scale: 1, dpr: 2, shadow: 4096, msaa: 4, ao: 1, vol: 32, refl: 0.75, aniso: 16, rain: 1.4, lights: 16, pointShadows: true, detail: true },
   // sharp is for a strong machine with a dense screen (an Apple-silicon MacBook): the picture at the screen's own
   // sharpness, paid for with pixels that cost little. Lamps come from the map and edges are smoothed in the last pass,
   // as on uhd770; what High pays most for in every pixel (shade in corners, four samples a pixel, lamps as lights) is
@@ -33,7 +33,7 @@ export const QUALITY = {
   // nearly all of that its triangles, which a strong machine draws for little). The sun's shadow, the textures and
   // the rain keep High's measure (rings: the layers of rain rings in a puddle, 1 where lamps come from the map
   // unless set). Chosen by hand: Auto never picks it, and it is no step on the way down (docs/sdlc/detail-level/).
-  sharp: { scale: 1, dpr: 2, shadow: 4096, shadowEvery: 2, msaa: 0, ao: 0, vol: 10, refl: 0.25, aniso: 16, rain: 1, lights: 0, lamps: 14, glow: 16, rings: 2, fxaa: true, pointShadows: false },
+  sharp: { scale: 1, dpr: 2, shadow: 4096, shadowEvery: 2, msaa: 0, ao: 0, vol: 10, refl: 0.25, aniso: 16, rain: 1, lights: 0, lamps: 14, glow: 16, rings: 2, fxaa: true, pointShadows: false, detail: true },
 };
 /** The settings from the cheapest to draw to the dearest: the way down for a machine that cannot hold its frame rate. */
 export const QUALITY_ORDER = ['uhd770', 'low', 'medium', 'high', 'ultra'];

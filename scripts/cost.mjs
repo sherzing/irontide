@@ -21,6 +21,8 @@ for (const a of rest) { const i = a.indexOf('='), k = a.slice(0, i), v = a.slice
 // level by then, so lights, aniso, rain and pointShadows change nothing here.
 const RUNS = {
   uhd770: ['uhd770'], low: ['low'], medium: ['medium'], high: ['high'], ultra: ['ultra'], sharp: ['sharp'],
+  // what a level's detail costs: beside the same setting with it
+  'sharp no detail': ['sharp', {}, 'noDetail'], 'high no detail': ['high', {}, 'noDetail'],
   'uhd770-floor': ['uhd770', {}, 'floor'],      // at the smallest size the setting may go down to
   // what the UHD 770 setting still pays for
   'uhd770 shadow 1024': ['uhd770', { shadow: 1024 }], 'uhd770 shadow 1536': ['uhd770', { shadow: 1536 }], 'uhd770 shadow every 4': ['uhd770', { shadowEvery: 4 }],
@@ -107,6 +109,7 @@ for (const level of opt.level === 'all' ? LEVEL_IDS : opt.level.split(',')) for 
     if (has('noShadow')) e.sun.castShadow = false;
     if (has('noLampMap')) { const G = window.__irontide.G, T = window.__irontide.THREE, dark = new T.DataTexture(new Uint8Array(4), 1, 1); dark.needsUpdate = true; G.tLampCol.value = dark; note = 'the lamp map reads dark everywhere'; }
     if (has('noBloom')) e.bloom.render = () => {};
+    if (has('noDetail')) { const d = e.scene.getObjectByName('detail'); if (d) d.visible = false; }      // a level's detail (client/src/detail.js) not drawn
     if (has('near')) { e.camera.far = 60; e.camera.updateProjectionMatrix(); }
     if (has('noEnv')) e.scene.environment = null;                                     // no light from the sky's picture on the surfaces
     // a material with shader code of its own may read a map by name: those keep their maps, and the note says how many

@@ -31,6 +31,7 @@ A change is finished when every check its files touch is **green**.
 | How a weapon rests: `REST`, `restAhead`, `restEye` or a weapon's `rest` in `shared/weapons.js`, the rule in `Game.update` and `restAt` in `client/src/game.js` | `node scripts/sim-test.mjs`; then `npm run build`, restart the server, and `node scripts/rest-test.mjs "" "http://localhost:<port>/?auto=range"` | Exit code 0; the second ends with `rest ok` |
 | `install.sh`, `scripts/package.mjs` | `npm run package`, then `sh release/install.sh --from release/irontide.tar.gz --dir <new folder> --port <free port> --service none` | The first prints `started and joined OK`; the second exits 0 and prints `is installed in <new folder>` |
 | `client/` | `npm run build`, then `node scripts/play-test.mjs <out prefix> "http://localhost:<port>/?auto=dm&bots=9&level=<id>"` for each level the change can reach (the training range: `?auto=range`) | It prints `errors: 0`, and you have opened every screenshot it saved |
+| A level's detail: `client/src/detail.js`, `client/src/dressing-fine.js`, the detail code of the kit in `client/src/dressing.js`, `B.roof` or `B.facade` in `client/src/dressing-town.js`, `detail` in `QUALITY` | `node scripts/detail-test.mjs` (no browser, seconds), then `npm run build`, restart the server and `node scripts/detail-test.mjs http://localhost:<port>` (a minute) | Both print `detail ok` |
 | A boat on a level, or `B.boat` in `client/src/dressing-town.js` | `node scripts/scenery-fit.mjs` | Exit code 0: walked at from 16 sides, no player ends with his eye inside a boat's hull |
 | `client/src/trace.js`, a `trace.lap` in `main.js` or `game.js`, or `POST /trace` in `server/index.js` | `npm run build`, restart the server, then `node scripts/trace-test.mjs http://localhost:<port>` | It prints `trace ok` |
 | `client/src/shotlog.js`, the shot it reads in `Game.tryFire`, `Character.hit` or `pass`, `GameSim.odd`, or the server's line for a refused hit | `npm run build`, then `node scripts/shot-test.mjs <free port>` (it starts its own server) | It prints `shots ok` |
@@ -235,6 +236,13 @@ needs neither a browser nor the assets goes into the workflow too.
   goes into `houses` or `covers`, or the house draws windows into it. `node scripts/level-lines.mjs ropewalk` prints
   whether one base sees the other (0 lines is right: a boat, containers and the bobbin racks are placed to keep it
   so) and how far each side walks to the middle of each lane (equal is right).
+- **Detail** is relief on house fronts and roofs, baked shade and small things (`client/src/dressing-fine.js`). It
+  is built and drawn only on the settings with `detail` in `QUALITY` and only in a level's `AREAS`
+  (`client/src/detail.js`), so the other settings pay nothing for it. It is looks only and the level file knows
+  nothing of it: put it through `k.detail`, `k.small` or `k.shade` and give it dice of its own, or the plain front
+  changes with it. A small thing has no collider, so it may only be where nobody could stand in it or hide behind
+  it (`refuse`). `node scripts/street-shots.mjs <url> <out folder>` photographs Ropewalk's Market Street from six
+  views with the detail hidden and shown.
 - **Timber.** A tint multiplies a texture, and the planks of `wood` are dark: tinted, or in shade on a dry level,
   they go black. Use `timber` (the same planks, lighter) with a pale tint, and `matte` for painted joinery.
 - **Ground** is flat tiles that meet edge to edge. Overlapping floors flicker at a distance.

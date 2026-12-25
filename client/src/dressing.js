@@ -13,6 +13,8 @@ import { addAirfieldBuilders } from './dressing-airfield.js';
 import { addTownBuilders } from './dressing-town.js';
 import { addSiteBuilders, veilMaterial, siteMaterial } from './dressing-site.js';
 import { addRigBuilders } from './dressing-rig.js';
+import { refuse } from './detail.js';
+import { fineStreet } from './dressing-fine.js';
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -21,7 +23,54 @@ const PALETTE = ['#8a2f25', '#2f5d7a', '#b4772a', '#3d6b45', '#c9c2b2', '#2f5d7a
 
 /** Collects geometry per material, in the coordinate frame set by push()/pop(). */
 export class Kit {
-  constructor() { this.buckets = new Map(); this.frames = [{ m: new THREE.Matrix4(), yaw: 0 }]; this.lights = []; this.containers = []; this.signs = []; this.blinkers = []; this.veils = []; }
+  /**
+   * fine: the level's detail is wanted (client/src/detail.js), in these areas. only: nothing but the detail is kept,
+   * for a level that is already built and whose setting has just been raised.
+   */
+  constructor({ fine = false, areas = null, only = false } = {}) {
+    this.buckets = new Map(); this.frames = [{ m: new THREE.Matrix4(), yaw: 0 }]; this.lights = []; this.containers = []; this.signs = []; this.blinkers = []; this.veils = [];
+    this.areas = areas || []; this.fine = fine && this.areas.length > 0; this.only = only; this.plain = this.buckets;
+    this.fineB = new Map(); this.fineCast = new Map(); this.shades = []; this.things = new Map(); this.fronts = []; this.eaves = [];
+  }
+  /** Whether the point (world x, z) lies on the edge of an area with detail, or in it. */
+  fineAt(x, z) { return this.fine && this.areas.some((r) => x > r.x0 - 0.3 && x < r.x1 + 0.3 && z > r.z0 - 0.3 && z < r.z1 + 0.3); }
+  /** Whether the rectangle (world) touches an area with detail. */
+  fineBox(x0, z0, x1, z1) { return this.fine && this.areas.some((r) => x1 > r.x0 - 0.3 && x0 < r.x1 + 0.3 && z1 > r.z0 - 0.3 && z0 < r.z1 + 0.3); }
+  /**
+   * What fn puts belongs to the level's detail: built and drawn only on a setting that has it. cast: it throws a
+   * shadow. Give that to what is 8 cm deep or more; finer things flicker in the sun's shadow map.
+   */
+  detail(fn, cast = false) {
+    if (!this.fine) return;
+    const b = this.buckets; this.buckets = cast ? this.fineCast : this.fineB;
+    try { fn(); } finally { this.buckets = b; }
+  }
+  /**
+   * A small thing (detail.js `refuse` has the rule): kind names it, where and d = { out, y0, y1 } say where it is, in
+   * metres from the wall and above the ground. One that breaks the rule is not built and says so in the console.
+   */
+  small(kind, where, d, fn) {
+    if (!this.fine) return false;
+    const no = refuse(where, d);
+    if (no) { console.error(`detail: ${kind} is not built: ${no}`); return false; }
+    this.things.set(kind, (this.things.get(kind) || 0) + 1);
+    this.detail(fn, !!d.cast);
+    return true;
+  }
+  /**
+   * Baked shade: a dark strip that lies on a surface, strongest (s, 0..1) along the line p0-p1 and gone at q0-q1.
+   * Points in the frame in use, a hair off the surface. It costs one blend where it lies and nothing else.
+   */
+  shade(p0, p1, q1, q0, s) {
+    if (!this.fine) return;
+    const P0 = this.world(...p0), P1 = this.world(...p1), Q0 = this.world(...q0), Q1 = this.world(...q1), rows = 4, pos = [], col = [];
+    const at = (t) => [P0.clone().lerp(Q0, t), P1.clone().lerp(Q1, t), s * (1 - t) * (1 - t)];
+    for (let i = 0; i < rows; i++) {
+      const [a0, a1, sa] = at(i / rows), [b0, b1, sb] = at((i + 1) / rows);
+      for (const [p, v] of [[a0, sa], [a1, sa], [b1, sb], [a0, sa], [b1, sb], [b0, sb]]) { pos.push(p.x, p.y, p.z); col.push(0, 0, 0, v); }
+    }
+    this.shades.push({ pos, col });
+  }
   get M() { return this.frames[this.frames.length - 1].m; }
   get yaw() { return this.frames[this.frames.length - 1].yaw; }
   push(x = 0, y = 0, z = 0, yaw = 0) { const f = this.frames[this.frames.length - 1]; this.frames.push({ m: f.m.clone().multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z)), yaw: f.yaw + yaw }); }
@@ -35,8 +84,16 @@ export class Kit {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     if (local) geo.applyMatrix4(local);
     geo.applyMatrix4(this.M);
+    if (this.buckets === this.plain) {
+      if (this.only) { geo.dispose(); return; }
+      if (!this.buckets.has(mat)) this.buckets.set(mat, []);
+      this.buckets.get(mat).push(geo.index ? geo.toNonIndexed() : geo);
+      return;
+    }
+    // detail is many triangles: it keeps the corners its triangles share
+    if (!geo.index) geo.setIndex([...Array(n).keys()]);
     if (!this.buckets.has(mat)) this.buckets.set(mat, []);
-    this.buckets.get(mat).push(geo.index ? geo.toNonIndexed() : geo);
+    this.buckets.get(mat).push(geo);
   }
   box(mat, x, y, z, sx, sy, sz, color, rx = 0, ry = 0, rz = 0) {
     const g = new THREE.BoxGeometry(sx, sy, sz), uv = g.attributes.uv, nor = g.attributes.normal, ox = (x * 0.37 + z * 0.61) % 1, oy = (y * 0.53) % 1;
@@ -128,9 +185,10 @@ export class Kit {
   sign(text, x, y, z, o = {}) { const p = this.world(x, y, z); this.signs.push({ text, pos: p, yaw: this.yaw + (o.yaw || 0), ...o }); }
 
   async build(root) {
-    const out = { lights: this.lights, containers: this.containers, update: null, veil: [] };
-    if (this.veils.length) { const m = new THREE.Mesh(mergeGeometries(this.veils, false), veilMaterial()); m.frustumCulled = false; m.name = 'dress:veil'; out.veil.push(m); this.veils.forEach((g) => g.dispose()); }
-    for (const [key, geos] of this.buckets) {
+    const out = { lights: this.lights, containers: this.containers, update: null, veil: [], detail: null };
+    if (this.veils.length && !this.only) { const m = new THREE.Mesh(mergeGeometries(this.veils, false), veilMaterial()); m.frustumCulled = false; m.name = 'dress:veil'; out.veil.push(m); this.veils.forEach((g) => g.dispose()); }
+    const made = new Map(), materialOf = async (key) => {
+      if (made.has(key)) return made.get(key);
       let material;
       if (key === 'glow') material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
       else if (key === 'glass') material = new THREE.MeshStandardMaterial({ color: 0x0b1116, roughness: 0.06, metalness: 0.92, vertexColors: true, envMapIntensity: 1.3 });
@@ -149,12 +207,34 @@ export class Kit {
         map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(2.4, 2.4);
         material = patchSurface(new THREE.MeshStandardMaterial({ map, roughness: 0.62, metalness: 0.1, vertexColors: true }), { dark: 0.85 });
       } else material = await getMaterial(key);
+      made.set(key, material);
+      return material;
+    };
+    for (const [key, geos] of this.plain) {
+      const material = await materialOf(key);
       const mesh = new THREE.Mesh(mergeGeometries(geos, false), material);
       const lit = key !== 'glow';
       mesh.castShadow = lit && key !== 'chainlink' && !material.transparent; mesh.receiveShadow = lit; mesh.name = 'dress:' + key;
       if (key === 'rebarmat') mesh.renderOrder = 1;
       root.add(mesh); geos.forEach((g) => g.dispose());
     }
+    // ---- the level's detail: one group, shown on the settings that have it (levelbuild.js `quality`)
+    if (this.fineB.size || this.fineCast.size || this.shades.length) {
+      const group = new THREE.Group(); group.name = 'detail'; group.userData.things = new Map(this.things);
+      for (const [map, cast] of [[this.fineCast, true], [this.fineB, false]]) for (const [key, geos] of map) {
+        const mesh = new THREE.Mesh(mergeGeometries(geos, false), await materialOf(key));
+        mesh.castShadow = cast; mesh.receiveShadow = key !== 'glow'; mesh.name = 'detail:' + key + (cast ? ':cast' : '');
+        group.add(mesh); geos.forEach((g) => g.dispose());
+      }
+      if (this.shades.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(this.shades.flatMap((q) => q.pos), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.shades.flatMap((q) => q.col), 4));
+        const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x000000, vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+        mesh.name = 'detail:shade'; mesh.renderOrder = -1; group.add(mesh);
+      }
+      root.add(group); out.detail = group;
+    }
+    if (this.only) return out;
     for (const s of this.signs) root.add(makeSign(s));
     if (this.blinkers.length) {
       const g = new THREE.SphereGeometry(1, 8, 6), items = this.blinkers.map((b) => {
@@ -536,12 +616,18 @@ addTownBuilders(B, { rng, PALETTE });
 addSiteBuilders(B, { rng, PALETTE });
 addRigBuilders(B, { rng, PALETTE });
 
-export async function buildDressing(items, root) {
-  const k = new Kit();
+/**
+ * Runs a level's scenery builders into a kit, which holds the geometry by material until it is built.
+ * opt: what the Kit takes: { fine, areas } to collect the level's detail too, { only } to keep nothing else.
+ */
+export function collectDressing(items, opt = {}) {
+  const k = new Kit(opt);
   for (const it of items || []) {
     const fn = B[it.type]; if (!fn) { console.warn('unknown dressing type', it.type); continue; }
     if (it.lift) { k.push(0, it.lift, 0); fn(k, it); k.pop(); } else fn(k, it);      // lift: the whole thing so many metres up (or, below zero, down)
   }
-  return k.build(root);
+  if (k.fine) for (const area of k.areas) fineStreet(k, area, rng);                // what hangs across a street, between the fronts built above
+  return k;
 }
+export const buildDressing = (items, root, opt = {}) => collectDressing(items, opt).build(root);
 export const DRESSING_TYPES = Object.keys(B);

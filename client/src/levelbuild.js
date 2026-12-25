@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getMaterial, loadTex, canvasTex, softDot, patchSurface, SURF_VERT_PARS, SURF_VERT, SURF_FRAG_PARS, surfUniforms, lampLight, lampKey } from './materials.js';
 import { buildContainers } from './containers.js';
 import { buildDressing } from './dressing.js';
+import { AREAS } from './detail.js';
 import { G, COVER_MIN, COVER_RANGE } from './globals.js';
 import { QUALITY } from './engine.js';
 import { PROP_DEFS, CONTAINER } from '../../shared/props.js';
@@ -146,7 +147,9 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
   }
 
   // ---- scenery (cranes, ship, backdrop …) and containers
-  const dress = await buildDressing(level.dressing, root); step();
+  const areas = AREAS[level.id] || null;                           // where this level has detail (detail.js)
+  const dress = await buildDressing(level.dressing, root, { areas, fine: !!engine.q.detail }); step();
+  out.detail = dress.detail;
   out.veil = dress.veil;                                         // nets and mesh: drawn over the haze while this level is the one shown (engine.veil)
   const all = [...level.containers.filter((c) => c.visible !== false), ...dress.containers];
   root.add(await buildContainers(all.filter((c) => c.shadow !== false), { castShadow: true }));
@@ -328,6 +331,12 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
   out.quality = () => {
     const q = engine.q; let shadows = 0;
     out.lights.forEach((pl, i) => { pl.visible = i < q.lights; pl.castShadow = pl.visible && !!pl.userData.shadow && q.pointShadows && shadows++ < 2; });
+    // the level's detail: shown on a setting that has it, and built the first time one is in use
+    if (out.detail) out.detail.visible = !!q.detail;
+    else if (q.detail && areas && !out.detailAsked) {
+      out.detailAsked = true;
+      buildDressing(level.dressing, root, { areas, fine: true, only: true }).then((d) => { out.detail = d.detail; if (out.detail) out.detail.visible = !!engine.q.detail; }, (e) => console.error('detail:', e));
+    }
     if (!q.lamps || !out.active) return;
     out.lamp ||= lampMap(level, lights.slice(0, q.lamps));
     G.tLampTo.value = out.lamp.to; G.tLampCol.value = out.lamp.col; G.uLamp.value.copy(out.lamp.rect); G.uLampY.value = out.lamp.y;

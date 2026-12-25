@@ -199,6 +199,8 @@ restart the server.
 | A level's layout, spawn points, pickups, campaign | `shared/levels/<id>.js`; format in the README, "Adding a level" |
 | Ropewalk's houses: footprint, height, colour, which have a room to walk into | the `house(...)` calls in `shared/levels/ropewalk.js`; the colours in `WASH` and `PAINT` there |
 | What a house, a warehouse or a boarded shed shows the street | `B.facade` in `client/src/dressing-town.js` |
+| Where a level has detail, and how far a small thing may stand out of a wall or how low it may hang | `AREAS` and `SMALL` in `client/src/detail.js` |
+| What the detail of a window, a door, a front, a roof or a street is made of | `client/src/dressing-fine.js` |
 | Which level is the default | `DEFAULT_LEVEL` in `shared/levels/index.js` |
 | Graphics quality presets | `QUALITY` in `client/src/engine.js` |
 | The default key of a control, or a new control | `ACTIONS` in `client/src/binds.js`; a key that can never be assigned: `refused` there |
@@ -231,4 +233,5 @@ The options inside a `QUALITY` preset:
 | `px`, `floor` | The most pixels the setting draws (a larger screen gets the picture scaled up), and the fewest the frame-rate governor may go down to. Without `floor`, as in every preset now, it is 55 % of each side |
 | `lamps`, `glow` | How many of the level's lamps light it from the lamp map instead of as lights (`lights` is then 0), and how many glow in the haze (elsewhere `lights` + 2) |
 | `rings` | Layers of rain rings a puddle draws: 2, or 1 where lamps come from the map, unless given |
+| `detail` | A level's detail is built and drawn: relief on house fronts and roofs, baked shade, small things. On `high`, `ultra` and `sharp` |
 | `fxaa`, `sharpen` | Edges smoothed in the last pass, and how strongly it sharpens (0.35 where not given) |

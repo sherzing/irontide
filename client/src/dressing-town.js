@@ -4,6 +4,7 @@
 //   roof · facade · arch · ropeworks · marketHall · pump · boat · gallery · netRack · iceStacks · rails · quay
 //   coils · bales · casks · carts · stalls
 import * as THREE from 'three';
+import { fineWindow, fineDoor, fineFront, fineRoof } from './dressing-fine.js';
 
 const rad = THREE.MathUtils.degToRad;
 const STONE = '#cfc8b8', HEMP = '#b89a64', IRON = '#2c3033', SLATE = '#7f868d', TIMBER = '#f2e2c8', WHITE = '#e6e2d6';
@@ -24,6 +25,7 @@ export function addTownBuilders(B, { rng }) {
     const G = (p, q, top) => k.quad(mat, p, q, top, top, tint, 2.6);
     if (alongX) { G([x0, y, z0], [x0, y, z1], [x0, y + rise, zm]); G([x1, y, z1], [x1, y, z0], [x1, y + rise, zm]); }
     else { G([x0, y, z1], [x1, y, z1], [xm, y + rise, z1]); G([x1, y, z0], [x0, y, z0], [xm, y + rise, z0]); }
+    if (k.fineBox(x0, z0, x1, z1)) fineRoof(k, { x0, z0, x1, z1, y, alongX, rise, over, SL, seed, rng });      // where the level has detail: slates, ridge tiles, a gutter
     if (!pots) return;
     for (const t of R() < 0.5 ? [0.24] : [0.22, 0.8]) {                                        // chimney stacks on the ridge
       const u = (t - 0.5) * (len - 1.4), px = alongX ? xm + u : xm, pz = alongX ? zm : zm + u, w = alongX ? 0.85 : 0.6, d = alongX ? 0.6 : 0.85, top = y + rise + 0.95 + R() * 0.4;
@@ -42,6 +44,9 @@ export function addTownBuilders(B, { rng }) {
     const { a, b, h, style = 'house', paint = '#2f4a3c', seed = 1, open = [], room = 0, name = null, sub = null, lift = 0 } = o;
     const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), R = rng(seed * 977 + 13);
     const FRAME = style !== 'house' || R() < 0.65 ? '#e6e2d6' : paint;
+    // where the level has detail (detail.js) a house's front gets relief, shade and small things over what is drawn here; F: their own dice
+    const fine = style === 'house' && !lift && k.fineAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), F = fine ? rng(seed * 7919 + 101) : null, foot = [];
+    let pipe = null, doorX = null, dc;
     k.push(a[0], 0, a[1], Math.atan2(-dz, dx));
     const hit = (p0, p1, y0, y1) => p0 < 0.2 || p1 > len - 0.2 || open.some(([p, q, top, sill]) => p1 > p - 0.3 && p0 < q + 0.3 && y0 < top + 0.45 && y1 > sill - 0.25);
     const win = (x, y, w, hh, shut) => {
@@ -53,12 +58,13 @@ export function addTownBuilders(B, { rng }) {
       k.box('wall', x, y - 0.095, 0.075, w + 0.3, 0.07, 0.15, STONE);
       if (shut === 'bars') { for (const s of [-0.25, 0, 0.25]) k.box('dark', x + s * w, y + hh / 2, 0.06, 0.025, hh, 0.025, IRON); k.box('wall', x, y + hh + 0.16, 0.04, w + 0.34, 0.2, 0.08, STONE); return; }
       if (!shut) return;
-      const st = R(), lw = w / 2;
+      const st = R(), lw = w / 2, leaves = [];
       for (const s of [-1, 1]) {
-        if (st < 0.5 || (st > 0.74 && s < 0)) k.box('matte', x + s * (w / 2 + 0.08 + lw / 2), y + hh / 2, 0.03, lw, hh, 0.04, paint);                       // folded back on the wall
-        else if (st <= 0.74) k.box('matte', x + s * lw / 2, y + hh / 2, 0.085, lw - 0.01, hh, 0.035, paint);                                              // shut
-        else k.box('matte', x + s * (w / 2 + 0.06 + (lw / 2) * 0.64), y + hh / 2, 0.05 + (lw / 2) * 0.77, lw, hh, 0.035, paint, 0, -s * rad(50), 0);     // standing ajar
+        if (st < 0.5 || (st > 0.74 && s < 0)) { k.box('matte', x + s * (w / 2 + 0.08 + lw / 2), y + hh / 2, 0.03, lw, hh, 0.04, paint); leaves.push([s, 'back']); }                       // folded back on the wall
+        else if (st <= 0.74) { k.box('matte', x + s * lw / 2, y + hh / 2, 0.085, lw - 0.01, hh, 0.035, paint); leaves.push([s, 'shut']); }                                              // shut
+        else { k.box('matte', x + s * (w / 2 + 0.06 + (lw / 2) * 0.64), y + hh / 2, 0.05 + (lw / 2) * 0.77, lw, hh, 0.035, paint, 0, -s * rad(50), 0); leaves.push([s, 'ajar']); }     // standing ajar
       }
+      if (fine) fineWindow(k, { x, y, w, hh, frame: FRAME, paint, leaves, R: F, floor: y > 2 ? 1 : 0 });
     };
     const leaf = (x, w, hh, col, y = 0.04) => {
       if (hit(x - w / 2, x + w / 2, y, y + hh)) return false;
@@ -74,7 +80,10 @@ export function addTownBuilders(B, { rng }) {
     }
     // the footing, broken where a door is
     let cur = 0; const fh = style === 'shed' ? 0.3 : 0.7;
-    if (!lift) for (const [p, q] of [...open.filter((v) => v[3] < 0.5).sort((m, n) => m[0] - n[0]), [len, len]]) { if (p - cur > 0.3) k.box('wall', (cur + p) / 2, fh / 2, 0.03, p - cur - (cur ? 0.18 : 0) - (p < len ? 0.18 : 0), fh, 0.06, style === 'house' ? '#c4c0b6' : '#b0aca2'); cur = q; }
+    if (!lift) for (const [p, q] of [...open.filter((v) => v[3] < 0.5).sort((m, n) => m[0] - n[0]), [len, len]]) {
+      if (p - cur > 0.3) { const fw = p - cur - (cur ? 0.18 : 0) - (p < len ? 0.18 : 0); k.box('wall', (cur + p) / 2, fh / 2, 0.03, fw, fh, 0.06, style === 'house' ? '#c4c0b6' : '#b0aca2'); foot.push([(cur + p) / 2, fw]); }
+      cur = q;
+    }
     const g = lift || (style === 'shed' ? h : Math.min(h, room || 3.3)), ups = Math.max(0, Math.round((h - g) / 2.9)), up = ups ? (h - g) / ups : 0;
     const nb = Math.max(1, Math.floor((len - 0.6) / (style === 'house' ? 2.5 : 3.1))), pitch = (len - 0.6) / nb, cx = (i) => 0.3 + pitch * (i + 0.5);
 
@@ -82,7 +91,10 @@ export function addTownBuilders(B, { rng }) {
       const door = len > 3 && !lift ? Math.floor(R() * nb) : -1;
       for (let i = 0; i < nb; i++) {
         if (lift) { /* nothing below the room */ }
-        else if (i === door && leaf(cx(i), 1.02, 2.1, R() < 0.7 ? paint : '#4a3526')) { k.box('glass', cx(i), 2.02, 0.07, 0.6, 0.16, 0.012, '#ffffff'); k.sphere('dark', cx(i) + 0.34, 1.12, 0.08, 0.04, '#b8963a'); }
+        else if (i === door && (dc = R() < 0.7 ? paint : '#4a3526', leaf(cx(i), 1.02, 2.1, dc))) {
+          k.box('glass', cx(i), 2.02, 0.07, 0.6, 0.16, 0.012, '#ffffff'); k.sphere('dark', cx(i) + 0.34, 1.12, 0.08, 0.04, '#b8963a'); doorX = cx(i);
+          if (fine) fineDoor(k, { x: doorX, w: 1.02, hh: 2.1, col: dc, R: F, number: 1 + ((seed * 7) % 58) });
+        }
         else if (R() < 0.9) win(cx(i), 0.98, 1.0, 1.45, true);
         for (let f = 0; f < ups; f++) if (R() < 0.94) win(cx(i), g + f * up + 0.82, 0.95, Math.min(1.45, up - 1.25), true);
       }
@@ -109,7 +121,13 @@ export function addTownBuilders(B, { rng }) {
       for (let i = 0; i < nb; i++) if (R() < 0.6) win(cx(i), Math.min(h - 1.6, 3.6), 0.8, 0.9, false);
       k.box('matte', len / 2, h - 0.1, 0.035, len, 0.2, 0.05, '#e6e2d6');
     }
-    if (R() < 0.75) { const x = R() < 0.5 ? 0.22 : len - 0.22; k.cyl('dark', [x, 0.1, 0.11], [x, h - 0.05, 0.11], 0.05, 0.05, '#4a4d4f', 6); }
+    if (R() < 0.75) { pipe = R() < 0.5 ? 0.22 : len - 0.22; k.cyl('dark', [pipe, 0.1, 0.11], [pipe, h - 0.05, 0.11], 0.05, 0.05, '#4a4d4f', 6); }
+    if (fine) {
+      const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, alongX = Math.abs(dx) > Math.abs(dz), w = alongX ? mz : mx, u = alongX ? mx : mz;
+      const eave = k.eaves.find((e) => e.alongX === alongX && Math.abs(w - e.c) < 0.1 && u > e.lo && u < e.hi && Math.abs(e.y - h) < 1) || null;     // the gutter over this front, if its roof has one here
+      fineFront(k, { len, h, g, ups, up, pitch, nb, foot, fh, pipe, door: doorX, paint, R: F, eave, named: !!name });
+      k.fronts.push({ a, b, h });
+    }
     if (name) {                                                                                     // the name over the door of a house that has one
       const d = open.find((v) => v[3] < 0.5), x = d ? (d[0] + d[1]) / 2 : len / 2, y = d ? d[2] + 0.62 : 3.0, w = Math.min(len - 0.8, 0.4 + name.length * 0.26);
       k.box('matte', x, y, 0.05, w, sub ? 0.66 : 0.46, 0.06, paint);
