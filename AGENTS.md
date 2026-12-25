@@ -111,6 +111,8 @@ needs neither a browser nor the assets goes into the workflow too.
   last held (team deathmatch in a new browser) and takes only `level` and `goods` from the address: to check a room
   of another mode on a server, join it with a WebSocket client as `scripts/net-test.mjs` does, and read the server's
   log for the mode that ran.
+  `play-test` saves a fight picture only when a bot comes into view: a run that prints `errors: 0` and saved two
+  pictures is a run to repeat.
 - **Controls.** What a key or a mouse button does is the player's choice: `client/src/binds.js` holds the actions
   and their defaults, the Controls panel (`client/src/bindui.js`) changes them. The game asks for an action
   (`game.act('reload')`), never for a key, and a text that names a key carries a mark (`{reload}`, `{use}`, a weapon's
@@ -242,7 +244,9 @@ needs neither a browser nor the assets goes into the workflow too.
   nothing of it: put it through `k.detail`, `k.small` or `k.shade` and give it dice of its own, or the plain front
   changes with it. A small thing has no collider, so it may only be where nobody could stand in it or hide behind
   it (`refuse`). `node scripts/street-shots.mjs <url> <out folder>` photographs Ropewalk's Market Street from six
-  views with the detail hidden and shown.
+  views with the detail hidden and shown. Its cost goes with the setting: a third of a million triangles are 2 ms
+  of a frame at Sharp and 5 ms at High, which samples every pixel four times (UHD 770, 1920x1080, standing in the
+  street).
 - **Timber.** A tint multiplies a texture, and the planks of `wood` are dark: tinted, or in shade on a dry level,
   they go black. Use `timber` (the same planks, lighter) with a pale tint, and `matte` for painted joinery.
 - **Ground** is flat tiles that meet edge to edge. Overlapping floors flicker at a distance.
