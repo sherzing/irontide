@@ -1,8 +1,8 @@
 # Detail level: spec
 
 status: draft 2026-12-25, built stage by stage on the owner's word (D-243): both stages are built on the branch
-`detail-level` and wait for the owner's eye on the Mac · bead irontide-oo3 · [intent](intent.md) · the measures:
-`reports/detail-level/`
+`detail-level` (Sharp cfa866f, the street f4ed613) and wait for the owner's eye on the Mac (irontide-oo3.6) ·
+bead irontide-oo3 · [intent](intent.md) · the measures: `reports/detail-level/`
 
 ## Words
 
@@ -69,7 +69,8 @@ a bullet, a player or a bot. Where a level has detail is written in the client (
 4. **By setting.** On UHD 770, Low and Medium the street is drawn as today and none of the detail is built.
    Changing the setting in a match builds, shows or hides it without an error.
 5. **Budget.** The street's detail is 0.3 to 1.0 million triangles in at most 12 meshes, merged by material;
-   only what is 8 cm deep or more throws a shadow. No new download: it is built in code.
+   only what is 8 cm deep or more throws a shadow. No new download: it is built in code. Measured standing in
+   the street on the UHD 770 at 1920 by 1080: 2.2 ms of a 25 ms frame at Sharp, 5.1 ms of a 53 ms frame at High.
 6. **The same every time.** What stands where comes from the level's seed: two loads give the same picture.
 
 Checks:
@@ -87,6 +88,19 @@ Checks:
   pretended dense screen, on the comparison page; every picture opened.
 - **M8, the owner on the Mac:** the street at Sharp holds S7's rate, and the owner says by eye whether this is
   the measure for the rest of Ropewalk.
+
+## Checked on 2026-12-25
+
+On the second machine's UHD 770, with the build of f4ed613, unless said otherwise.
+
+- **Green:** S1 (`look ok` twice, `pick ok`); S2's cost bar (Drydock 63.7 a second); S3 (seven scripted matches
+  at Sharp `errors: 0`, pictures opened, `vram ok`, `load-test` exit 0); S4; S5 (32.3 ms against 61.7, 52 %); S6
+  (a build without Sharp that finds `sharp` stored starts on Auto); M1; M2 but for the rate; M3; M4 to M6
+  (`detail ok`: 332,838 triangles in 10 meshes, 127 small things of 15 kinds); M7 (24 pictures opened).
+- **Not green:** S2's `rate-test`: `rate FAILED` on Drydock, Crosswind and Highrise (56.9 to 57.6 a second, the
+  bar is 58). Run in turn with main's build it sits on the bar the same way (main 58.1, this build 58.4 over six
+  runs each), so it is filed as a bug of its own, irontide-iq4, and not held against this slice.
+- **Open:** S7 and M8, the owner on the Mac. Nothing was measured on Apple silicon.
 
 ## Out of scope
 
