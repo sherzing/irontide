@@ -1,7 +1,7 @@
 # Easy and real shooting: spec
 
-status: written 2026-12-18 from the owner's four answers of that day (D-222) · built, and on the owner's word of
-2026-12-24 (D-241) on main and in the live game, with the rifles' long reach in both ways · bead irontide-i7i · intent: [intent.md](intent.md) · every point marked **[assumed]** is mine and
+status: done 2026-12-25: built, and on the owner's word of 2026-12-24 (D-241) on main and in the live game,
+with the rifles' long reach in both ways · written 2026-12-18 from the owner's four answers of that day (D-222) · bead irontide-i7i · intent: [intent.md](intent.md) · every point marked **[assumed]** is mine and
 the owner's to overturn
 
 ## Words
@@ -53,7 +53,7 @@ the pause screen, and `?trace=1`.
    setting, and nowhere on the opening screen (D-228: a tick "Trace" stood in the Shooting row for a day and
    was taken off). A traced match's opening line names its way of shooting, so a trace can be read by it.
 9. **Later, not now**: the Shooting switch moves into Settings on the owner's word. It stays on the opening
-   screen for now (D-228).
+   screen for now (D-228). Not built: GAP bead irontide-e9r.
 
 ## Acceptance
 

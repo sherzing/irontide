@@ -29,7 +29,7 @@ Green table in [AGENTS.md](../../AGENTS.md#green).
 ## Where things stand
 
 Work done, open and waiting for a decision lives in beads: `bd ready`, `bd list --label human`. Decisions are in
-[decided.md](decided.md). Capture the flag is on `main` and live since 2026-11-29. The training coach (a menu mode for everyone) and the
+[decided.md](decided.md). Capture the flag is on `main` and live since 2026-11-29; easy and real shooting, with the rifles' real reach in both, since 2026-12-25 (D-241). The training coach (a menu mode for everyone) and the
 silenced pistol are played and approved, and wait in one pull request.
 
 ## Older documents

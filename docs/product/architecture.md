@@ -49,6 +49,16 @@ browser: client/ (three.js, WebGL2)                 server: server/index.js (Nod
   is put aside. The machine gun differs from the rest in three numbers of its own: what a crouch leaves of its
   spread and kick (a crouch stands in for its bipod), how far a held trigger opens its cone, and how much later a
   bot brings it onto a target.
+- **A weapon's sheet.** Since the weapons model each weapon carries a `sheet`: its weight, its kick, how far its
+  sights wander standing, kneeling and rested, each number marked measured or derived with its source. The game's
+  numbers (`sway`, `scatter`, `recoil`) and the weapon's card (`cardOf`) are built from it, and a weapon has ways to
+  fire (`modes`). `scripts/ballistics.mjs` holds the table to what was measured.
+- **Two ways of shooting.** A match is played `real` or `easy` (its option `aim`), set when it is opened and told
+  to every player in the greeting; players and bots of a match play one way. Real is the table as it stands. Easy
+  is the first release's shooting (`EASY`): sights that stay where they point, its cone and its kick. A match takes
+  its weapons once (`weaponsOf`: `GameSim.W`, `Game.W`) and every rule goes by the weapon it is handed, so nothing
+  outside `shared/weapons.js` asks which way it is. Reach (`range`, `falloff`) is the same in both. The player's
+  switch (`shooting` in a profile) says how their own matches are opened; a room keeps the way it was opened with.
 - **A mode with jobs** is one class beside the sim: `Flags` (`shared/ctf.js`) for capture the flag, `Sabotage`
   (`shared/sabotage.js`) for the mode of rounds. The sim holds one while its mode is that; the class keeps the
   state, says what happened in messages of its own, and gives each bot its job through `order()`, which
