@@ -6,7 +6,7 @@
 import { fileURLToPath } from 'node:url';
 import { GameSim, TICK } from '../shared/sim.js';
 import { canHit, ffSaid, MUZZLE } from '../shared/friendly.js';
-import { WEAPONS, damageAt } from '../shared/weapons.js';
+import { WEAPONS, damageAt, weaponsOf, patternOf } from '../shared/weapons.js';
 import { PLAYER } from '../shared/collision.js';
 import { blast } from '../shared/blast.js';
 import { LIVE } from '../shared/rounds.js';
@@ -190,6 +190,10 @@ export function friendlyChecks(fail) {
     const wide = Math.tan(WEAPONS.shotgun.scatter) * 5;      // how far its pellets stray from the aim at 5 m
     put(5, wide + 0.2); look([B]); if (sights(1.15, 'shotgun') !== B) bad(`a shotgun's pattern, ${wide.toFixed(2)} m wide at 5 m, over a teammate ${(wide + 0.2).toFixed(2)} m beside the aim is not held`);
     put(5, wide + 1.5); look([B]); if (sights(1.15, 'shotgun')) bad(`a shotgun is held for a teammate ${(wide + 1.5).toFixed(2)} m beside the aim at 5 m`);
+    // in an easy match its pellets go by the pattern of that way (patternOf), and that pattern is what must be clear of him
+    { const easy = weaponsOf('easy').shotgun, wideE = Math.tan(patternOf(easy)) * 5, sightsE = () => mateInSights(s, A, [A.x, A.y + 1.15, A.z], [l.dx, 0, l.dz], easy);
+      put(5, wideE + 0.2); look([B]); if (sightsE() !== B) bad(`in an easy match a shotgun's pattern, ${wideE.toFixed(2)} m wide at 5 m, over a teammate ${(wideE + 0.2).toFixed(2)} m beside the aim is not held`);
+      put(5, wideE + 1.5); look([B]); if (sightsE()) bad(`in an easy match a shotgun is held for a teammate ${(wideE + 1.5).toFixed(2)} m beside the aim at 5 m`); }
     put(11); look([B]); if (sights(1.15)) bad('a round that meets the enemy before the teammate behind him is held');
     put(5); look([]); B.x += 30; look([B]); put(5); if (sights(1.15)) bad('a bot holds for a teammate where he is, not where it last saw him');      // he stepped in since its look
     A.ai = null;

@@ -1,6 +1,6 @@
 // Bot AI. Runs inside GameSim (browser for solo play, Node for multiplayer).
 import { PLAYER, LEAN, leanShift } from './collision.js';
-import { WEAPONS, REST, restAhead, positionOf } from './weapons.js';
+import { WEAPONS, REST, restAhead, positionOf, patternOf } from './weapons.js';
 import { hitCharacter, CROUCH_SCALE } from './collision.js';      // friendly fire: a bot's line and its sights (mateInLine, mateInSights)
 import { ownSide, MUZZLE } from './friendly.js';
 
@@ -177,7 +177,7 @@ export function mateInSights(sim, e, o, d, w) {
     if (h) reach = h.t;
   }
   if (reach <= MUZZLE) return null;
-  const wide = w.pellets > 1 ? Math.tan(w.scatter) : 0, mx = o[0] + d[0] * MUZZLE, my = o[1] + d[1] * MUZZLE, mz = o[2] + d[2] * MUZZLE;
+  const wide = w.pellets > 1 ? Math.tan(patternOf(w)) : 0, mx = o[0] + d[0] * MUZZLE, my = o[1] + d[1] * MUZZLE, mz = o[2] + d[2] * MUZZLE;
   for (const s of seen) {
     if (!s.m.alive) continue;
     if (wide) {                                             // the pattern: a cone round the aim, as wide at his distance as the pellets scatter
