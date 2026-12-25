@@ -1,7 +1,8 @@
 # Detail level: intent
 
-status: draft 2026-12-25, waits for the owner's review · written from the owner's ask of 2026-12-25 and an
-investigation (`reports/detail-level/`) · bead irontide-oo3
+status: accepted 2026-12-25 with its recommended answers (D-243: "I'm ok with your suggestion. let's start with
+cheap pixels first and improve one street on ropewalk") · written from the owner's ask of 2026-12-25 and an
+investigation (`reports/detail-level/`) · the [spec](spec.md) · bead irontide-oo3
 
 More to see in a level, at 60 frames a second on the Mac.
 
@@ -54,15 +55,17 @@ keep today's picture and frame rate: added detail belongs to the settings a stro
 4. The UHD 770 setting draws the same level at its frame rate of today, within 2 frames a second.
 5. The level's download stays within the size the owner sets.
 
-## Open questions for the owner
+## What the owner answered (D-243)
 
-1. The premise: is the soft picture on the Mac part of what you mean by detail? (recommended: yes, it comes
-   first, because every later gain is seen through it)
-2. Some of High's effects would become cheaper versions: light shafts, the mirror on wet ground, lamps as real
-   lights. Acceptable if the side-by-side looks better overall? (recommended: yes, judged by eye on the Mac)
-3. How large may a level's download become? (recommended: up to 80 MB, with packed textures)
-4. Where may new surfaces come from: built in code and from the free libraries used today, or also pictures
-   made with an AI picture tool as the reference's maker does? (recommended: code and free libraries first)
-5. Which level first? (recommended: Ropewalk, the street level, closest to the reference's kind of place)
-6. What would make us stop? (recommended: if the bench shows the M5 cannot hold the screen's size with cheap
-   pixels plus two million triangles)
+The bench ran on the Mac the same day: every run that came up held 60 a second, also the cheap settings at the
+screen's own 3420 by 1924 with 8 million triangles added. The runs last 8 s each and the browser shows 60 at
+most, so how the Mac does over ten minutes is read from a played match (spec, stage 1).
+
+1. The soft picture on the Mac is part of detail and comes first. **Cheap pixels first.**
+2. Some of High's effects may become cheaper versions if the side by side looks better, judged by eye on the
+   Mac. [assumed from "ok with your suggestion"]
+3. A level's download may grow to 80 MB. [assumed]
+4. New surfaces are built in code and from the free libraries used today. [assumed]
+5. Ropewalk first: **one street of it.**
+6. The stop was the Mac not holding the screen's size with cheap pixels and two million triangles. The bench
+   answered it: it holds, with eight.
