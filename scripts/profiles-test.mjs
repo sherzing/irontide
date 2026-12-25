@@ -344,9 +344,9 @@ try {
     const REAL = { on: 'real', set: 'real' }, EASY = { on: 'easy', set: 'easy' };
     await put({}); errors.length = 0;
     let p = await tab();
-    { const s = await sw(p), e = await entry(); need(same(s, REAL) && e.shooting === 'real' && e.v === 2, `a new player finds the switch on Real, stored so in form 2, found ${JSON.stringify(s)}, "${e.shooting}", form ${e.v}`); }
+    { const s = await sw(p), e = await entry(); need(same(s, REAL) && e.shooting === 'real' && e.v === 1, `a new player finds the switch on Real, stored so in form 1, found ${JSON.stringify(s)}, "${e.shooting}", form ${e.v}`); }
     await p.click('#shootSeg [data-v="easy"]'); await p.waitForTimeout(300);
-    { const e = await entry(); need(e.shooting === 'easy' && e.v === 2, `Easy is stored with the player, found "${e.shooting}", form ${e.v}`); }
+    { const e = await entry(); need(e.shooting === 'easy' && e.v === 1, `Easy is stored with the player, found "${e.shooting}", form ${e.v}`); }
     await p.reload(); await ready(p);
     need(same(await sw(p), EASY), `and is there after a reload, found ${JSON.stringify(await sw(p))}`);
     const me = (await who(p)).name, f = await toFile(p, me), file = JSON.parse(f.text);

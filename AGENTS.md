@@ -100,7 +100,10 @@ needs neither a browser nor the assets goes into the workflow too.
   (`scripts/browser.mjs`). On a machine without a GPU set `SWIFT=1`: the pictures are right, the frame rates mean
   nothing. A line on stderr that begins `browser.mjs: this account can open no graphics chip` means the same has
   happened unasked (after a restart the account may have lost the chip): `trace-test`, `rate-test` and load times
-  are not to be believed until it is gone.
+  are not to be believed until it is gone, and `rest-test`, `reload-test` and `keys-test` fail on a build that is
+  right (a reload measures twice its time, a rest is missed, a soldier is not back in time). Run those on a machine
+  with a chip: copy `server/`, `shared/`, `scripts/`, `package.json` and the built `dist/` into a folder there that
+  has `ws` and `playwright-core` in reach, start a server in it, and run the scripts from it.
 - **Scripting a match.** `?auto=dm|tdm|ctf|sab|campaign|range|multi` skips the menu. `window.__irontide` exposes `game`, `engine`,
   `settings` and `chars`. `game.debugInput = { yaw, pitch, keys: ['KeyW'], fire, ads }` plays for you; its `keys` are
   the codes of the default keys, whatever the player has bound. `auto=multi` opens its room with the mode the menu
