@@ -336,6 +336,43 @@ try {
       need((await who(p)).name === `Odd ${n}` && !b.quick && !b.room && !(await refused(p)), `a file whose tick is ${JSON.stringify(junk)} adds the player with it off and no refusal, found ${(await who(p)).name} ${JSON.stringify(b)} "${await said(p)}"`);
     }
     await p.close(); clean(); }
+
+  // ------------------------------------------------------------ the way of shooting (docs/sdlc/shooting-choice/spec.md, Acceptance 6)
+  say('Shooting');
+  { const sw = (p) => p.evaluate(() => ({ on: document.querySelector('#shootSeg button.on')?.dataset.v, set: window.__irontide.settings.shooting }));
+    const entry = async (id = 'p1') => JSON.parse((await store())['irontide.p.' + id]);
+    const REAL = { on: 'real', set: 'real' }, EASY = { on: 'easy', set: 'easy' };
+    await put({}); errors.length = 0;
+    let p = await tab();
+    { const s = await sw(p), e = await entry(); need(same(s, REAL) && e.shooting === 'real' && e.v === 1, `a new player finds the switch on Real, stored so in form 1, found ${JSON.stringify(s)}, "${e.shooting}", form ${e.v}`); }
+    await p.click('#shootSeg [data-v="easy"]'); await p.waitForTimeout(300);
+    { const e = await entry(); need(e.shooting === 'easy' && e.v === 1, `Easy is stored with the player, found "${e.shooting}", form ${e.v}`); }
+    await p.reload(); await ready(p);
+    need(same(await sw(p), EASY), `and is there after a reload, found ${JSON.stringify(await sw(p))}`);
+    const me = (await who(p)).name, f = await toFile(p, me), file = JSON.parse(f.text);
+    need(file.settings.shooting === 'easy', `the player's file carries it, found ${JSON.stringify(file.settings.shooting)}`);
+    await p.close(); await put({}); p = await tab('/');                      // another browser: no such player there
+    await fromFile(p, f.text, f.name);
+    need((await who(p)).name === me && same(await sw(p), EASY), `added from the file in a browser without them, the player is on Easy, found ${(await who(p)).name} ${JSON.stringify(await sw(p))}`);
+    let n = 0;
+    for (const junk of [undefined, 'EASY', 7, { a: 1 }, null, '<b>easy</b>']) {      // a file from before the switch has no such field at all
+      const settings = { ...file.settings }; if (junk === undefined) delete settings.shooting; else settings.shooting = junk;
+      await fromFile(p, JSON.stringify({ ...file, name: `Way ${++n}`, settings }));
+      need((await who(p)).name === `Way ${n}` && same(await sw(p), REAL) && !(await refused(p)), `a file whose way of shooting is ${junk === undefined ? 'missing' : JSON.stringify(junk)} adds the player on Real and no refusal, found ${(await who(p)).name} ${JSON.stringify(await sw(p))} "${await said(p)}"`);
+    }
+    await p.close();
+    // a player stored before the switch: an entry of this form without the field; then one that holds nonsense
+    for (const junk of [undefined, 'hard', 3]) {
+      await put({}); p = await tab(); await p.close();
+      { const st = await store(), e = JSON.parse(st['irontide.p.p1']); if (junk === undefined) delete e.shooting; else e.shooting = junk; await put({ ...st, 'irontide.p.p1': JSON.stringify(e) }); }
+      p = await tab();
+      need(same(await sw(p), REAL), `a stored player whose way of shooting is ${junk === undefined ? 'missing' : JSON.stringify(junk)} finds the switch on Real, found ${JSON.stringify(await sw(p))}`);
+      await p.close();
+    }
+    // the store of before there were players never held the setting
+    await put(OLD); p = await tab();
+    { const e = await entry(); need(same(await sw(p), REAL) && e.shooting === 'real' && e.q.bots === 4, `the store of before there were players: Real, and the rest as it was, found ${JSON.stringify(await sw(p))}, ${e.q.bots} bots`); }
+    await p.close(); clean(); }
 } catch (e) { fails.push(`${section}: the script stopped: ${e.message.split('\n')[0]}`); console.log(e.stack.split('\n').slice(0, 5).join('\n')); }
 await browser?.close(); server.kill();
 if (fails.length) { console.log(`\n${fails.length} failed:\n- ${fails.join('\n- ')}`); process.exit(1); }

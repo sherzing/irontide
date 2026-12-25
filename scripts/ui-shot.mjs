@@ -1,5 +1,10 @@
 // Captures every menu / HUD state for visual review: node scripts/ui-shot.mjs <outPrefix> <baseUrl> [group ...]
-// groups: menu, rooms, campaign, states, dm, tdm, ctf, sab, onelife, goods (default: all). W/H env set the viewport.
+// groups: menu, fit, weapons, rooms, campaign, states, dm, tdm, ctf, sab, onelife, goods (default: all). W/H env set the viewport.
+// weapons checks as well as it shows (docs/sdlc/weapons-model/spec.md, Acceptance 7): six cards in the menu and the one of
+// the weapon in hand on the training range, each saying what its sheet says, inside the screen. Exit code 1 if not.
+// fit checks the opening screen with every row of options that can show at once (team deathmatch with One life, in a quick
+// match and for a new room; the campaign): nothing above the hero is covered, no row leaves the screen, breaks in two or
+// runs under the room list, nothing scrolls. Run it at each screen size that matters: W=1280 H=720, 1600 x 900, 1710 x 992.
 // rooms needs a game server behind <baseUrl>: it puts players into two rooms and joins one from the menu's list.
 import WebSocket from 'ws';
 import { launch } from './browser.mjs';
@@ -27,6 +32,102 @@ if (want('menu')) {
   console.log('drawers closed:', await G(() => !document.querySelector('.drawer.open')));
 }
 
+if (want('fit')) {
+  const size = page.viewportSize(), bad = [];
+  await page.goto(base + '/?q=low', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
+  await G(() => { localStorage.removeItem('irontide'); }); await page.reload();
+  await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
+  await frames(10);
+  const tick = async (sel) => { if (!(await G((s) => document.querySelector(s).checked, sel))) await page.click(sel); };
+  const CASES = [['quick', async () => { await page.click('[data-opt="q.mode"] [data-v="tdm"]'); await tick('[data-opt="q.onelife"]'); }], ['campaign', async () => {}],
+    ['multi', async () => { await page.click('[data-opt="m.mode"] [data-v="tdm"]'); await tick('[data-opt="m.onelife"]'); }],
+    // the longest summary line there is: a room name of 24 wide letters, the level with the longest name, the longest round
+    ['multi-long', async () => { await page.click('[data-opt="mode"] [data-v="multi"]'); await page.fill('[data-opt="m.room"]', 'W'.repeat(24)); await page.click('[data-opt="m.level"] [data-v="crosswind"]'); await page.click('[data-opt="m.lifeRound"] [data-v="360"]'); }]];
+  for (const [mode, set] of CASES) {
+    await page.click(`[data-opt="mode"] [data-v="${mode.split('-')[0]}"]`); await set(); await frames(6);
+    const m = await G(() => {
+      const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, seen = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+      const hero = document.querySelector('.hero'), top = box(document.querySelector('.topbar')), rooms = document.querySelector('.rooms'), rb = rooms && seen(rooms) ? box(rooms) : null;
+      const px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px')) || innerWidth / 1600;
+      const lines = (el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].filter((q) => q.width > 1 && q.height > 1).map((q) => Math.round(q.top / 4))).size; };
+      const rows = [...hero.querySelectorAll('.opts .row')].filter(seen).map((row) => {
+        const b = box(row), kids = [...row.children].filter(seen), right = Math.max(...kids.map((k) => box(k).r)), name = row.textContent.trim().replace(/\s+/g, ' ').slice(0, 28);
+        const texts = [...row.querySelectorAll('label:not(.check), .seg button, .check span')].filter(seen);      // a row's small words (.lbl) may fold inside its height: the Level row's do
+        return { name, h: b.h / px, right, past: Math.max(right - innerWidth, 0), two: texts.filter((e) => lines(e) > 1).map((e) => e.textContent.trim().slice(0, 24)),
+          under: rb ? kids.some((k) => { const q = box(k); return q.r > rb.l && q.l < rb.r && q.b > rb.t && q.t < rb.b; }) : false,
+          over: kids.some((k, i) => kids.slice(i + 1).some((o) => { const a = box(k), c = box(o); return a.r > c.l + 1 && a.l < c.r - 1 && a.b > c.t + 1 && a.t < c.b - 1; })) };
+      });
+      const sum = document.querySelector('#summary');
+      return { px, topbar: top.b, hero: box(hero), rows, summary: { lines: lines(sum), text: sum.textContent.trim(), right: box(sum).r }, legend: box(document.querySelector('#legend')).l, scroll: [document.documentElement.scrollHeight - innerHeight, document.querySelector('#menu').scrollHeight - document.querySelector('#menu').clientHeight] };
+    });
+    const room = (m.hero.t - m.topbar) / m.px, faults = [];
+    if (room < 0) faults.push(`the hero reaches ${(-room).toFixed(0)} units under the top bar`);
+    if (m.hero.b > size.height + 0.5) faults.push('the hero leaves the screen at the bottom');
+    for (const r of m.rows) {
+      if (r.h > 47) faults.push(`the row "${r.name}" is ${r.h.toFixed(0)} units high, not one line of 46`);
+      if (r.two.length) faults.push(`in two lines: ${r.two.join(', ')}`);
+      if (r.past > 0.5) faults.push(`the row "${r.name}" leaves the screen by ${r.past.toFixed(0)} px`);
+      if (r.under) faults.push(`the row "${r.name}" runs under the room list`);
+      if (r.over) faults.push(`in the row "${r.name}" one thing covers another`);
+    }
+    if (m.scroll[0] > 1 || m.scroll[1] > 1) faults.push(`the page scrolls (${m.scroll.join(', ')} px)`);
+    if (m.summary.lines > 2) faults.push(`the summary line takes ${m.summary.lines} lines`);
+    if (m.summary.right > m.legend - 4) faults.push('the summary line reaches the legend of keys');
+    console.log(`${faults.length ? 'fit FAILED' : 'fit ok'}: ${mode} at ${size.width} x ${size.height}: ${m.rows.length} rows of options, ${room.toFixed(0)} units of room left above the hero${m.summary.lines > 1 ? `, the summary in ${m.summary.lines} lines` : ''}${faults.length ? ': ' + faults.join('; ') : ''}`);
+    console.log(`  summary: ${m.summary.text}`);
+    if (faults.length) { bad.push(mode); process.exitCode = 1; }
+    await shot(`fit-${mode}-${size.width}`);
+  }
+  await page.click('[data-opt="mode"] [data-v="quick"]');
+}
+
+if (want('weapons')) {
+  const { WEAPON_ORDER, cardOf } = await import('../shared/weapons.js'), bad = [], need = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); if (!ok) bad.push(what); };
+  /** What a card on the page says and where it lies: its texts in the order cardOf gives them, the tags it is made of, its box. */
+  const read = (sel) => G((sel) => [...document.querySelectorAll(sel)].map((c) => { const r = c.getBoundingClientRect(), t = (q) => [...c.querySelectorAll(q)].map((e) => e.textContent); return {
+    key: c.dataset.weapon, name: t('header b')[0], is: t('header .lbl')[0], digit: t('header kbd')[0] ?? null, words: t('.words p span'), rows: t('dt').map((d, i) => [d, t('dd')[i]]),
+    tags: [...new Set([...c.querySelectorAll('*')].map((e) => e.tagName))].sort().join(' '), box: [r.left, r.top, r.right, r.bottom], seen: getComputedStyle(c).visibility !== 'hidden' && r.width > 0 }; }), sel);
+  const same = (c, way = 'real') => { const w = cardOf(c.key, way); return c.name === w.name && c.is === w.is && c.words.join('|') === [w.for, w.good, w.bad].join('|') && JSON.stringify(c.rows) === JSON.stringify(w.rows); };
+  const size = page.viewportSize(), inside = (c) => c.box[0] >= 0 && c.box[1] >= 0 && c.box[2] <= size.width + 0.5 && c.box[3] <= size.height + 0.5;
+  await page.goto(base + '/?q=low', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
+  await G(() => { localStorage.removeItem('irontide'); }); await page.reload();
+  await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
+  await frames(10); await page.click('[data-drawer="weapons"]'); await page.waitForTimeout(600); await shot('weapons-menu');
+  { const cards = await read('#weaponCards .wcard'), scroll = await G(() => { const d = document.querySelector('#drawer-weapons'); return d.scrollHeight - d.clientHeight; });
+    need(cards.length === 6 && cards.map((c) => c.key).join() === WEAPON_ORDER.join(), `the Weapons drawer shows six cards in the order of their keys (${cards.map((c) => c.key).join(', ')})`);
+    need(cards.every(same), 'each card says what its sheet says: its name, what it is for, good at and bad at, and the table\'s numbers');
+    need(cards.every((c, i) => c.digit === String(i + 1)), `each card names its key (${cards.map((c) => c.digit).join(' ')})`);
+    need(cards.every((c) => c.seen && inside(c)) && scroll <= 1, `all six lie inside a screen of ${size.width} x ${size.height} with nothing to scroll (${Math.max(0, scroll)} px over)`);
+    need(cards.every((c) => c.tags === 'B DD DIV DL DT HEADER I KBD P SPAN'), `a card is made of its own parts only: its texts went in as text (${[...new Set(cards.map((c) => c.tags))].join(' / ')})`); }
+  // The cards are for the way of shooting the next match has (docs/sdlc/shooting-choice/spec.md, Acceptance 8): with the
+  // switch on Real they and the line under the heading are as they were; on Easy neither speaks of sights that wander.
+  const drawer = () => G(() => ({ sub: document.querySelector('#weaponsSub').textContent, all: document.querySelector('#drawer-weapons').innerText, ways: [...new Set([...document.querySelectorAll('#weaponCards .wcard')].map((c) => c.dataset.way))].join() }));
+  { const d = await drawer(); need(d.ways === 'real' && /sights wander/.test(d.sub) && /Sights wander at/i.test(d.all), `with the switch on Real the cards and the line under the heading speak of sights that wander ("${d.sub.slice(0, 60)}…")`); }
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  await page.click('#shootSeg [data-v="easy"]'); await frames(4); await page.click('[data-drawer="weapons"]'); await page.waitForTimeout(600); await shot('weapons-menu-easy');
+  { const cards = await read('#weaponCards .wcard'), d = await drawer(), scroll = await G(() => { const e = document.querySelector('#drawer-weapons'); return e.scrollHeight - e.clientHeight; });
+    need(cards.length === 6 && d.ways === 'easy' && cards.every((c) => same(c, 'easy')), 'with the switch on Easy each card says what the easy way\'s card says: its words, its cone in place of the wandering sights, its kick');
+    need(!/wander|drift|sway|stead/i.test(d.all), `and nothing in the drawer speaks of sights that wander: the line under the heading reads "${d.sub}"`);
+    need(cards.every((c) => c.seen && inside(c)) && scroll <= 1, `the easy cards lie inside a screen of ${size.width} x ${size.height} with nothing to scroll (${Math.max(0, scroll)} px over)`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200); await page.click('[data-opt="mode"] [data-v="range"]'); await frames(4); await page.click('[data-drawer="weapons"]'); await page.waitForTimeout(600);
+    const r = await drawer(); need(r.ways === 'real' && /sights wander/.test(r.sub), 'with Training chosen the cards are the real way\'s, whatever the switch says');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200); await page.click('[data-opt="mode"] [data-v="quick"]'); await page.click('#shootSeg [data-v="real"]'); await frames(4); }
+  await page.goto(base + '/?auto=range&q=low'); await alive(); await frames(30);
+  for (const w of ['carbine', 'smg']) {
+    await G((k) => { const g = window.__irontide.game; g.debugInput = { yaw: 0, pitch: 0, keys: [] }; g.switchWeapon(k); }, w); await page.waitForTimeout(900);
+    const [c] = await read('#wcard .wcard'), others = await G(() => document.querySelectorAll('#wcard .wcard').length);
+    need(!!c && others === 1 && c.key === w && same(c), `on the training range the card of the weapon in hand stands at the lane: ${w}`);
+    need(!!c && c.seen && inside(c) && c.box[2] < size.width * 0.36, `and it lies inside the screen, clear of the middle (to ${c ? Math.round(c.box[2]) : '-'} px of ${size.width})`);
+    await shot('weapons-range-' + w);
+  }
+  await G(() => window.__irontide.toMenu()); await page.waitForTimeout(600);
+  await page.goto(base + '/?auto=dm&bots=2&level=drydock&q=low'); await alive(); await frames(20);
+  need((await G(() => document.querySelector('#wcard').classList.contains('hidden') && !document.querySelector('#wcard .wcard'))), 'in a match there is no card on the screen');
+  if (bad.length) { console.log('weapons FAILED: ' + bad.join('; ')); process.exitCode = 1; } else console.log('weapons ok');
+}
+
 if (want('rooms')) {
   const join = (name, room, mode, level, more = {}) => new Promise((res, rej) => { const ws = new WebSocket(`${base.replace('http', 'ws')}/ws?${new URLSearchParams({ name, room, mode, level, fill: 8, ...more })}`); ws.on('message', (d) => { if (JSON.parse(d).t === 'hi') res(ws); }); ws.on('error', rej); });
   const there = await Promise.all([join('Alice', 'ui-shot quay', 'tdm', 'ropewalk'), join('Bob', 'ui-shot quay', 'tdm', 'ropewalk'), join('Kim', 'ui-shot pier', 'dm', 'breakers'), join('Lou', 'ui-shot yard', 'sab', 'drydock'), join('Ned', 'ui-shot lives', 'tdm', 'drydock', { onelife: 1 })]).catch(() => null);      // the last: team deathmatch with One life
@@ -35,6 +136,20 @@ if (want('rooms')) {
     await page.goto(base + '/?q=medium'); await page.waitForFunction(() => !document.querySelector('#menu').classList.contains('hidden'));
     await page.click('[data-opt="mode"] [data-v="multi"]'); await page.waitForSelector('button.room[data-room="ui-shot pier"]'); await frames(4);
     console.log('rooms listed:', JSON.stringify(await G(() => [...document.querySelectorAll('button.room')].map((b) => [...b.children].map((c) => c.textContent).filter(Boolean).join(' | ')))));
+    // A room's row: its lines stand close under one another, and Join ends at the right on the last of them
+    const rowFaults = await G(() => {
+      const u = Math.min(innerWidth / 1600, innerHeight / 900), out = [];
+      for (const b of document.querySelectorAll('button.room')) {
+        const box = (q) => { const x = b.querySelector(q)?.getBoundingClientRect(); return x && x.height ? x : null; };
+        const lines = ['.who', '.aim', '.goods', '.names', '.state'].map(box).filter(Boolean), join = box('.join'), last = lines[lines.length - 1];
+        const gap = Math.max(0, ...lines.slice(1).map((x, i) => x.top - lines[i].bottom));
+        if (gap > 8 * u) out.push(`${b.dataset.room}: ${Math.round(gap / u)} units of nothing between two of its lines`);
+        if (join && Math.abs(join.bottom - last.bottom) > 6 * u) out.push(`${b.dataset.room}: Join ends ${Math.round((last.bottom - join.bottom) / u)} units above its last line`);
+      }
+      return out;
+    });
+    console.log(rowFaults.length ? 'room rows FAILED: ' + rowFaults.join('; ') : 'room rows ok: the lines of each room stand close under one another and Join ends on the last');
+    if (rowFaults.length) process.exitCode = 1;
     console.log('on the Multiplayer button:', await G(() => document.querySelector('#playing').textContent), '| the button reads:', await G(() => document.querySelector('#goLabel').textContent));
     await shot('menu-rooms');
     await page.click('button.room[data-room="ui-shot pier"]'); await alive();

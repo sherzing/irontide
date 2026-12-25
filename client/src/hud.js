@@ -1,11 +1,12 @@
 // DOM heads-up display. Every setter caches what it last wrote, so calling it each frame costs
 // nothing unless a value actually changed; the compass tape is drawn on a small 2D canvas.
-import { WEAPONS, WEAPON_ORDER } from '../../shared/weapons.js';
+import { WEAPONS, WEAPON_ORDER, MODES } from '../../shared/weapons.js';
+import { weaponCard } from './weaponcards.js';
 import { arrow } from './updown.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const WNAME = { carbine: 'VK-7', marksman: 'Kestrel', pistol: 'P-9', fall: 'the sea', blast: 'blast' };
+const WNAME = { ...Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, w.name.split(' ')[0]])), fall: 'the sea', blast: 'blast' };      // a kill's line names the weapon by its first word
 const LOST = { blast: 'a blast' };      // what a death that counts for nobody was lost to, where it was not the sea: a blast of one's own or of one's own side (dangerous goods)
 const CARD = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const COL = { acc: '#4fd8c4', accHi: '#9af3e6', ink: '#f2efe8', dim: 'rgba(242,239,232,0.62)', mute: 'rgba(242,239,232,0.4)', danger: '#ff5a3c', warn: '#ffb347', team: [null, '#7fb8ff', '#ff8a70'] };
@@ -48,19 +49,21 @@ export class Hud {
     const d = this.d; d.hpN.textContent = v; d.health.classList.toggle('low', v < 35);
     const lit = Math.ceil(v / 10); for (let i = 0; i < 10; i++) d.hpSeg[i].classList.toggle('off', i >= lit);
   }
-  /** Resting a weapon (docs/sdlc/rest-weapon/spec.md): the mark by the weapon's name while its bipod stands on something. */
-  setRested(on, perched = on) {      // on: the bipod is set; perched: the weapon lies on a rest, set or being set again after a turn
-    const k = on ? 2 : perched ? 1 : 0; if (this.c.rested === k) return; this.c.rested = k;
-    this.d.wmode.classList.toggle('rested', on); const b = document.getElementById('rested'); b?.classList.toggle('on', on); b?.classList.toggle('seat', k === 1);
+  /** Resting a weapon (docs/sdlc/rest-weapon/spec.md): the mark by the weapon's name while it lies steady on a rest. bipod: the weapon has one, and it is that which is set. */
+  setRested(on, perched = on, bipod = true) {      // on: the weapon is set and steady; perched: it lies on a rest, set or being set again after a turn
+    const k = (on ? 2 : perched ? 1 : 0) + (bipod ? 0 : 3); if (this.c.rested === k) return; this.c.rested = k;
+    this.d.wmode.classList.toggle('rested', on); const b = document.getElementById('rested'); b?.classList.toggle('on', on); b?.classList.toggle('seat', perched && !on);
+    const t = b?.querySelector('span'); if (t) t.textContent = bipod ? 'Bipod set' : 'Rested';
   }
   /** x (optional): { size: magazine capacity, reload: 0..1 or -1, ammo: {weapon:{mag,res}} for the other-weapons line } */
   setAmmo(mag, res, name, slot, low, x) {
     const d = this.d, am = this.am, key = WEAPON_ORDER.find((k) => WEAPONS[k].slot === slot) || WEAPON_ORDER[0], W = WEAPONS[key], size = x?.size ?? W.mag;
+    const mode = x?.mode ?? W.modes[0]; if (am.mode !== mode) { am.mode = mode; d.wmode.textContent = MODES[mode]; }
     if (am.key !== key || am.size !== size) {
       am.key = key; am.size = size; this.c.mag = this.c.res = null;
       am.per = size > 60 ? Math.ceil(size / 40) : 1;                // a belt: one mark for several rounds, so the row keeps its place
       d.ticks.innerHTML = '<i></i>'.repeat(Math.ceil(size / am.per)); am.tick = [...d.ticks.children];
-      d.wname.textContent = name; d.wmode.textContent = W.auto ? 'Auto' : W.bolt ? 'Bolt' : 'Semi';
+      d.wname.textContent = name;
       am.other = WEAPON_ORDER.filter((k) => k !== key).map((k) => {
         const s = document.createElement('span'); s.innerHTML = `<kbd>${esc(this.binds ? (this.binds.first(k) ? this.binds.name(k, true) : '–') : WEAPONS[k].slot + 1)}</kbd>${esc(WEAPONS[k].name.split(' ')[0])} <b></b>`;      // the key that selects it
         return { k, el: s, b: s.querySelector('b'), txt: null };
@@ -96,7 +99,7 @@ export class Hud {
     d.innerHTML = own ? `${esc(killer)} <em>own side${WNAME[weapon] ? ' · ' + WNAME[weapon] : ''}</em> ${esc(victim)}` : selfKill ? `${esc(victim)} <em>lost to ${LOST[weapon] || WNAME[weapon] || 'the sea'}</em>` : `${esc(killer)} <em>${WNAME[weapon] || ''}${hs ? ' · head' : ''}</em> ${esc(victim)}`;
     const k = this.d.kill; k.prepend(d); while (k.children.length > 6) k.lastChild.remove(); setTimeout(() => d.remove(), 6100);
   }
-  chat(name, text) { const d = document.createElement('div'); d.innerHTML = `<b>${esc(name)}</b>${esc(text)}`; const l = this.d.chat; l.appendChild(d); while (l.children.length > 6) l.firstChild.remove(); setTimeout(() => d.remove(), 9100); }
+  chat(name, text, ms = 9100) { const d = document.createElement('div'); d.innerHTML = `<b>${esc(name)}</b>${esc(text)}`; if (ms !== 9100) d.style.animationDuration = `${ms - 100}ms`;      /* a line that stays longer fades later */ const l = this.d.chat; l.appendChild(d); while (l.children.length > 6) l.firstChild.remove(); setTimeout(() => d.remove(), ms); }
   netstat(t) { if (this.set('net', t)) this.d.net.textContent = t; }
 
   // ------------------------------------------------------------------ match / objective
@@ -122,6 +125,13 @@ export class Hud {
     const d = this.d; d.objPi.style.width = Math.round(p * 100) + '%';
     const t = kind === 'defend' ? `Hold <b>${left}s</b> · Hostiles <b>${en}</b>` : kind === 'score' ? (en ? `Targets to drop <b>${en}</b>` : '') : en ? `Hostiles remaining <b>${en}</b>` : '';
     if (this.set('objE', t)) d.objE.innerHTML = t;
+  }
+  /** The training range: the card of the weapon in hand, at the left of the lane. key: the weapon, or null for no card. way: the match's way of shooting. */
+  weaponCard(key, way = 'real') {
+    if (!this.set('wcard', key ? key + ' ' + way : '')) return;
+    const box = document.getElementById('wcard'); if (!box) return;
+    box.classList.toggle('hidden', !key);
+    if (key) box.replaceChildren(weaponCard(key, this.binds?.first(key) ? this.binds.name(key, true) : null, way)); else box.replaceChildren();
   }
   /** The range card under the objective: what the player's shots with this weapon have done. c: null | { name, shots, hits, head, last } */
   rangeCard(c) {
@@ -278,7 +288,7 @@ export class Hud {
   }
   reset() {
     const d = this.d; d.kill.innerHTML = ''; d.chat.innerHTML = '';
-    this.setObjective(null); this.rangeCard(null); this.setMatch(null); this.death(null); this.banner(null); this.prompt(null); this.marker(0, 0, '', false); this.flagMark(0, 0, 0, '', false); this.flagMark(1, 0, 0, '', false); for (const k in this.d.pin) this.pin(k, 0, 0, '', false); this.watch(null); this.scoreboard(false);
+    this.setObjective(null); this.rangeCard(null); this.weaponCard(null); this.setMatch(null); this.death(null); this.banner(null); this.prompt(null); this.marker(0, 0, '', false); this.flagMark(0, 0, 0, '', false); this.flagMark(1, 0, 0, '', false); for (const k in this.d.pin) this.pin(k, 0, 0, '', false); this.watch(null); this.scoreboard(false);
     d.sub.style.opacity = 0; for (const x of this.dmg) x.b.remove(); this.dmg = []; this.shots = [];
     this.cmp.markers = []; this.cmp.sig = -1; this.cmp.dirty = true; this.c = {}; this.am.key = null;
   }

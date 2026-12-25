@@ -16,13 +16,13 @@ export const ACTIONS = [
   ['leanL', 'Lean left', ['KeyQ', null], 'hold'], ['leanR', 'Lean right', ['KeyE', null], 'hold'],
   { group: 'Weapons' },
   ['fire', 'Fire', ['Mouse0', null]], ['aim', 'Aim', ['Mouse2', null], 'click or hold: see Settings'], ['reload', 'Reload', ['KeyR', null]],
+  ['mode', 'Fire mode', ['KeyB', 'KeyV'], 'automatic, three rounds, one: what the weapon has'],
   ...WEAPON_ORDER.map((k, i) => [k, WEAPONS[k].name, [`Digit${i + 1}`, null]]),      // a weapon's action carries the weapon's id
   ['next', 'Next weapon', [null, null]], ['prev', 'Previous weapon', [null, null]],
   { group: 'Other' },
   ['use', 'Interact', ['KeyF', null], 'hold'], ['scores', 'Scoreboard', ['Tab', null]], ['chat', 'Chat', ['Enter', null], 'multiplayer'],
 ];
 const LIST = ACTIONS.filter(Array.isArray);
-const MOVED = [['smg', 'lmg']];      // an action that took another's place: what a player had stored for the old one is the new one's
 export const DEFAULTS = Object.fromEntries(LIST.map(([id, , d]) => [id, d]));
 export const LABEL = Object.fromEntries(LIST.map(([id, name]) => [id, name]));
 
@@ -57,15 +57,20 @@ export class Binds {
   /** stored: what settings.keys held. Anything that cannot be read gives that action its defaults. */
   constructor(stored) { this.load(stored); }
   load(stored) {
-    let s = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
-    for (const [old, now] of MOVED) if (Object.hasOwn(s, old) && !Object.hasOwn(s, now)) s = { ...s, [now]: s[old] };
+    const s = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}, own = (id) => Object.hasOwn(s, id) && slots(s[id]);
     this.map = new Map(); this.by = new Map();
-    for (const [id, , def] of LIST) {      // in the list's order: an input found on two actions stays with the first
-      const mine = (Object.hasOwn(s, id) && slots(s[id]) ? s[id] : def).map((x) => (x && !this.by.has(x) ? x : null));
+    // What the player chose comes first, then the defaults of the rest, each in the list's order: an input found on two
+    // actions stays with the first. So a default that arrives later (a new weapon's key) never takes a key from a choice.
+    for (const pass of [true, false]) for (const [id, , def] of LIST) {
+      if (own(id) !== pass) continue;
+      const mine = (pass ? s[id] : def).map((x) => (x && !this.by.has(x) ? x : null));
       if (mine[0] && mine[0] === mine[1]) mine[1] = null;
       for (const x of mine) if (x) this.by.set(x, id);
       this.map.set(id, mine);
     }
+    // A weapon whose default key went to a choice of the player's gets the first number key that is free.
+    for (const id of WEAPON_ORDER) if (!own(id) && !this.first(id)) for (let n = 1; n <= 9; n++) if (!this.by.has(`Digit${n}`)) { this.map.get(id)[0] = `Digit${n}`; this.by.set(`Digit${n}`, id); break; }
+    this.map = new Map(LIST.map(([id]) => [id, this.map.get(id)]));      // back in the list's order
   }
   /** The two slots of an action. */
   inputs(action) { return this.map.get(action) || NONE; }

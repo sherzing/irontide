@@ -20,8 +20,8 @@ const say = (name) => { section = name; console.log(name); };
 // The spec's table, written out again here so that a slip in binds.js shows: what each slot reads, and the default input.
 const TABLE = { forward: ['W', '—', 'KeyW'], back: ['S', '—', 'KeyS'], left: ['A', '—', 'KeyA'], right: ['D', '—', 'KeyD'], sprint: ['Left Shift', '—', 'ShiftLeft'],
   jump: ['Space', '—', 'Space'], crouch: ['Left Ctrl', 'C', 'ControlLeft'], leanL: ['Q', '—', 'KeyQ'], leanR: ['E', '—', 'KeyE'], fire: ['Left button', '—', 'Mouse0'],
-  aim: ['Right button', '—', 'Mouse2'], reload: ['R', '—', 'KeyR'], carbine: ['1', '—', 'Digit1'], lmg: ['2', '—', 'Digit2'], shotgun: ['3', '—', 'Digit3'],
-  marksman: ['4', '—', 'Digit4'], pistol: ['5', '—', 'Digit5'], next: ['—', '—', null], prev: ['—', '—', null], use: ['F', '—', 'KeyF'], scores: ['Tab', '—', 'Tab'], chat: ['Enter', '—', 'Enter'] };
+  aim: ['Right button', '—', 'Mouse2'], reload: ['R', '—', 'KeyR'], mode: ['B', 'V', 'KeyB'], carbine: ['1', '—', 'Digit1'], lmg: ['2', '—', 'Digit2'], shotgun: ['3', '—', 'Digit3'],
+  marksman: ['4', '—', 'Digit4'], smg: ['5', '—', 'Digit5'], pistol: ['6', '—', 'Digit6'], next: ['—', '—', null], prev: ['—', '—', null], use: ['F', '—', 'KeyF'], scores: ['Tab', '—', 'Tab'], chat: ['Enter', '—', 'Enter'] };
 const HELD = ['forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'leanL', 'leanR', 'fire', 'use', 'scores'];      // on for as long as the input is down
 const BTN = { Mouse0: ['left', 1], Mouse1: ['middle', 4], Mouse2: ['right', 2], Mouse3: ['back', 8], Mouse4: ['forward', 16] };
 
@@ -96,7 +96,7 @@ try {
   need(!(await keys()), `nothing is stored at first, found ${JSON.stringify(await keys())}`);
   await openPanel();
   { const t = await table(), ids = Object.keys(TABLE);
-    need(Object.keys(t).length === 22 && ids.every((a) => t[a]), `the panel lists the 22 actions, found ${Object.keys(t).length}`);
+    need(Object.keys(t).length === 24 && ids.every((a) => t[a]), `the panel lists the 24 actions, found ${Object.keys(t).length}`);
     for (const a of ids) need(t[a]?.[0] === TABLE[a][0] && t[a]?.[1] === TABLE[a][1], `${a} reads ${TABLE[a].slice(0, 2).join(' / ')}, found ${t[a]?.join(' / ')}`);
     need((await marked()).length === 0, `no action is marked, found ${await marked()}`); }
   const start = { href: await href(), n: await page.evaluate(() => history.length) };
@@ -118,7 +118,32 @@ try {
   { const m0 = (await st()).mag; await down('Mouse0'); await page.waitForTimeout(450); await up('Mouse0'); need((await st()).mag < m0, 'the left button fires'); }
   { await tap('Mouse2'); const on = (await st()).aim; await tap('Mouse2'); need(on && !(await st()).aim, 'the right button raises the sights, and lowers them again'); }
   need(await reloads('KeyR'), 'R reloads');
-  for (const w of ['pistol', 'marksman', 'shotgun', 'lmg', 'carbine']) { await tap(TABLE[w][2]); need((await st()).weapon === w, `${TABLE[w][2]} takes the ${w}`); }
+  for (const w of ['pistol', 'smg', 'marksman', 'shotgun', 'lmg', 'carbine']) { await tap(TABLE[w][2]); need((await st()).weapon === w, `${TABLE[w][2]} takes the ${w}`); }
+  // what one pull fires (docs/sdlc/weapons-model/spec.md, Acceptance 5): B and V go through the weapon's ways, the HUD names the one that is set
+  { const says = () => page.textContent('#ammo .mode'), set = () => page.evaluate(() => window.__irontide.game.modeOf(window.__irontide.game.me.weapon));
+    const fill = () => page.evaluate(() => { const me = window.__irontide.game.me; me.reload = null; me.ammo[me.weapon].mag = 30; });
+    const pull = async (ms) => { await fill(); await page.waitForTimeout(700); const a = (await st()).mag; await down('Mouse0'); await page.waitForTimeout(ms); await up('Mouse0'); await page.waitForTimeout(900); return a - (await st()).mag; };
+    await page.waitForTimeout(700); const first = [await says(), await set()];
+    await tap('KeyB'); await page.waitForTimeout(150); const second = [await says(), await set()];
+    need(first.join() === 'Auto,auto' && second.join() === 'Three,three', `the carbine starts on Auto, and B sets three rounds; the HUD says so (found ${first[0]}, then ${second[0]})`);
+    const three = await pull(1100); need(three === 3, `one long pull in "three" fires three rounds, found ${three}`);
+    await page.evaluate(() => { const me = window.__irontide.game.me; me.reload = null; me.ammo[me.weapon].mag = 2; }); await page.waitForTimeout(500);
+    await down('Mouse0'); await page.waitForTimeout(900); await up('Mouse0'); await page.waitForTimeout(300);
+    need((await st()).mag === 0 || (await st()).reload, 'with two rounds left a pull in "three" fires the two'); await fill(); await page.waitForTimeout(400);
+    await tap('KeyV'); await page.waitForTimeout(150); const third = [await says(), await set()]; const one = await pull(1100);
+    need(third.join() === 'Single,one' && one === 1, `V, the second key, sets one round a pull (found ${third[0]}, ${one} fired in a long pull)`);
+    await tap('Digit2'); await page.waitForTimeout(900); const mg = await says(); await tap('KeyB'); await page.waitForTimeout(150);
+    need(mg === 'Auto' && (await says()) === 'Auto', 'the machine gun fires automatic only: B changes nothing');
+    await tap('Digit1'); await page.waitForTimeout(900); need((await says()) === 'Single', `back at the carbine its mode is as it was left, found ${await says()}`);
+    // a death: the match runs for it, and the bots fall with the player, so that none is near when they are all back
+    await page.evaluate(() => { const g = window.__irontide.game, sim = g.net.sim; for (const e of [...sim.ents.values()]) sim.kill(e, null, 'fall', false); g.net.paused = false; });
+    await page.waitForFunction(() => !window.__irontide.game.me.alive, null, { timeout: 8000 }).catch(() => {}); await page.waitForFunction(() => window.__irontide.game.me.alive, null, { timeout: 40000 }).catch(() => {});
+    await page.evaluate(() => { const g = window.__irontide.game; g.net.paused = true; g.me.vel.set(0, 0, 0); g.held.clear(); g.aimOn = false; g.firePressed = false; });
+    await page.waitForTimeout(900); { const s = await st(); need(s.alive && s.weapon === 'carbine' && (await says()) === 'Single', `and after a death too, found ${await says()} on the ${s.weapon}${s.alive ? '' : ', and the player did not come back'}`); }
+    await tap('KeyB'); await page.waitForTimeout(150); need((await says()) === 'Auto', 'B once more: automatic again');
+    await tap('Digit5'); await page.waitForTimeout(900); const s1 = await says(); await tap('KeyB'); await page.waitForTimeout(150); const s2 = await says(); await tap('KeyB'); await page.waitForTimeout(150);
+    need(s1 === 'Auto' && s2 === 'Single' && (await says()) === 'Auto', `the submachine gun fires automatic or one round (found ${s1}, ${s2}, ${await says()})`);
+    await tap('Digit1'); await page.waitForTimeout(600); }
   await tap('Enter'); need(!(await page.evaluate(() => window.__irontide.game.chatting)), 'Enter opens no chat in a match without a server');
   { await low(); const a = await st(); for (const i of ['Mouse1', 'Mouse3', 'Mouse4']) await tap(i); await page.waitForTimeout(700);
     const b = await st(), ev = await seen();
@@ -268,7 +293,8 @@ try {
   await assign('reload', 0, 'Mouse3'); await assign('pistol', 0, 'KeyG');
   { const legend = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#legend span')].map((s) => [s.querySelector('em').textContent, [...s.querySelectorAll('kbd')].map((k) => k.textContent).join(' ')])));
     need(legend.Reload === 'M4', `the menu's legend names Mouse 4 for Reload, found ${legend.Reload}`);
-    need(/G/.test(legend.Weapons) && !/5/.test(legend.Weapons), `and G among the weapons, found ${legend.Weapons}`); }
+    need(/G/.test(legend.Weapons) && !/6/.test(legend.Weapons), `and G among the weapons in place of 6, found ${legend.Weapons}`);
+    need(legend['Fire mode'] === 'B', `and B for the fire mode, found ${legend['Fire mode']}`); }
   await match({ mode: 'campaign', level: 'range' });
   { const r = await page.evaluate(() => {
       const { game, binds } = window.__irontide, lines = game.level.campaign.stages.map((s) => s.say).filter(Boolean);
@@ -297,7 +323,9 @@ try {
     ['an unknown input', { reload: ['Escape', null], jump: [12, null], use: ['<img>', null] }, (b) => b.reload.join() === 'KeyR,' && b.jump.join() === 'Space,' && b.use.join() === 'KeyF,'],
     ['one input on two actions', { reload: ['KeyG', null], use: ['KeyG', 'KeyT'] }, (b) => b.reload.join() === 'KeyG,' && b.use.join() === ',KeyT'],
     ['an unknown action', { fly: ['KeyG', null], reload: ['KeyR', 'KeyT'] }, (b) => b.reload.join() === 'KeyR,KeyT' && !('fly' in b)],
-    ['a key once given to the submachine gun', { smg: ['KeyG', 'Mouse3'] }, (b) => b.lmg.join() === 'KeyG,Mouse3'],      // the machine gun took its place, and its key
+    ['a key given to the submachine gun', { smg: ['KeyG', 'Mouse3'] }, (b) => b.smg.join() === 'KeyG,Mouse3' && b.lmg.join() === 'Digit2,'],      // it is a weapon of its own again (D-198)
+    ['a sidearm kept on 5, from before the submachine gun had that key', { pistol: ['Digit5', 'KeyG'] }, (b) => b.pistol.join() === 'Digit5,KeyG' && b.smg.join() === 'Digit6,'],      // the player's choice stays; the new weapon takes the next free number
+    ['a carbine moved to 6', { carbine: ['Digit6', null] }, (b) => b.carbine.join() === 'Digit6,' && b.smg.join() === 'Digit5,' && b.pistol.join() === 'Digit1,'],
   ]) {
     errors.length = 0;
     // the store of before there were players, with the broken controls in it: the first load makes the first player of it

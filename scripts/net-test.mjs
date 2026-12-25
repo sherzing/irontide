@@ -125,6 +125,20 @@ const status = await (await fetch(base.replace('ws', 'http') + '/status')).json(
     for (const x of [a, b, c, pa, pb, pc, late, dm]) x.ws.close();
   }
 }
+// The way of shooting (docs/sdlc/shooting-choice/spec.md, Acceptance 4 and 5): a room is played the way it was opened
+// with, and says so in its greeting and in /status; whoever joins plays by it, whatever they ask for. A page that
+// sends no way, as one of an older build does, opens a real room; so does a word the server does not know.
+{
+  const way = (c) => c.hi.opts.aim, e1 = await connect('Lee', 'easytest', 'tdm', 2, '&aim=easy'), e2 = await connect('Mo', 'easytest', 'tdm', 2, '&aim=real'), e3 = await connect('Nan', 'easytest', 'tdm', 2);
+  const r1 = await connect('Odo', 'realtest', 'tdm', 2), r2 = await connect('Pia', 'realtest', 'tdm', 2, '&aim=easy'), odd = await connect('Quin', 'oddtest', 'dm', 2, '&aim=EASY'), coop = await connect('Rae', 'cooptest', 'campaign', 0, '&aim=easy');
+  const rooms = await (await fetch(base.replace('ws', 'http') + '/status')).json(), said = (n) => rooms.find((r) => r.room === n)?.aim;
+  const ok = [way(e1) === 'easy', way(e2) === 'easy' && way(e3) === 'easy', way(r1) === 'real', way(r2) === 'real', way(odd) === 'real', way(coop) === 'easy',
+    said('easytest') === 'easy' && said('realtest') === 'real' && said('oddtest') === 'real' && said('cooptest') === 'easy' && said('test') === 'real'];
+  console.log('way of shooting: a room opened easy is easy:', ok[0], '| a second and a third player, asking for real and for nothing, play easy in it:', ok[1], '| a page that sends no way opens a real room:', ok[2],
+    '| a player asking for easy joins it as it is:', ok[3], '| a word the server does not know is real:', ok[4], '| a co-op room can be easy:', ok[5], '| status names each room\'s way:', ok[6]);
+  if (ok.includes(false)) process.exitCode = 1;
+  for (const x of [e1, e2, e3, r1, r2, odd, coop]) x.ws.close();
+}
 // fill the room to the cap and try one more
 const more = await Promise.all(Array.from({ length: MAX_PLAYERS - 2 }, (_, i) => connect('P' + i)));
 await sleep(500);
@@ -133,4 +147,4 @@ console.log(`${MAX_PLAYERS} connected:`, more.every((m) => m.hi), `| player ${MA
 const t0 = a.msgs.snap; await sleep(2000); console.log('snapshots/s:', (a.msgs.snap - t0) / 2);
 for (const c of [a, b, ...more]) c.ws.close();
 await sleep(300); console.log('rooms after leave:', JSON.stringify(await (await fetch(base.replace('ws', 'http') + '/status')).json()));
-process.exit(0);
+process.exit(process.exitCode || 0);

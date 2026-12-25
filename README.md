@@ -16,7 +16,7 @@ Browser first-person shooter (three.js / WebGL2). Six levels, a training range a
 - **Campaign** – "Low Tide", a six-objective mission on Drydock (also playable co-op via multiplayer)
 - **Multiplayer** – dedicated WebSocket server, rooms of up to **64 players**, bots fill empty slots; the first player picks the level
 
-Five weapons, all carried at once and picked with the number keys. Every key and mouse button named here is the
+Six weapons, all carried at once and picked with the number keys; the menu's **Weapons** shows a card for each: what it is for, what it is good and bad at, and its numbers. Every key and mouse button named here is the
 default: the menu's Controls panel puts any action on any key, or on a mouse's side buttons.
 
 A browser keeps some keys to itself. In a window on Linux and Windows Ctrl+W closes the tab, and Ctrl is crouch and
@@ -32,11 +32,22 @@ one, on this or another computer. There is no password; graphics and volume are 
 
 | Key | Weapon | Kind |
 | --- | --- | --- |
-| 1 | VK-7 Carbine | automatic rifle, 30 rounds |
-| 2 | Capstan 556 | belt-fed light machine gun, 200 rounds: steadiest from a crouch and in bursts, slow to bring up, six and a half seconds to reload |
-| 3 | Marlin 12 | semi-automatic shotgun, 7 shells of 8 pellets |
+| 1 | VK-7 Carbine | rifle, 30 rounds: automatic, three rounds or one a pull |
+| 2 | Capstan 556 | belt-fed light machine gun, 200 rounds: steadiest on its bipod and in bursts, slow to bring up, six and a half seconds to reload |
+| 3 | Marlin 12 | semi-automatic shotgun, 7 shells of 8 pellets in a tight pattern |
 | 4 | Kestrel .338 | bolt-action sniper rifle with a scope, 5 rounds |
-| 5 | P-9 Silenced | silenced pistol, 15 rounds: its shots leave no mark on the compass and are heard only close by |
+| 5 | Halyard 45 | submachine gun, 25 rounds: the lightest and steadiest on the move, automatic or one a pull |
+| 6 | P-9 Silenced | silenced pistol, 15 rounds: its shots leave no mark on the compass and are heard only close by |
+
+With the sights up they wander, as a shooter's arms do, and a round goes where they point at that moment: most
+standing, less kneeling (crouch), least with the weapon rested on a top: stand still behind a wall, a crate or a
+bench with the sights up and every long weapon settles onto it. A heavy weapon wanders more in the arms and less on
+its bipod. **B** or **V** changes what one pull fires, where a weapon has a choice.
+
+That is **Real** shooting. The switch **Shooting** under the options of a quick match, the campaign and a new room
+also offers **Easy**: the sights stay where they point, and a held trigger opens the cone instead. A match is played
+one way by everyone in it, bots included; a room keeps the way it was opened with, and the room list says which.
+Training and the Coach are always real.
 
 **Q** and **E** lean the soldier to the left and to the right while held. The view goes 40 cm to the side: enough to
 look and shoot round a corner with the head and one shoulder showing and the rest behind it. Everyone else sees the
@@ -124,7 +135,7 @@ Every setting and where it lives: [docs/configuration.md](docs/configuration.md)
 | `server/index.js` | Static file server (compresses code and models in transit) + WebSocket rooms, one `GameSim` per room |
 | `install.sh`, `scripts/package.mjs` | The installer for a packaged release, and the script that packs one into `release/` |
 | `assets-src/`, `public/assets/` | The downloaded textures, models and skies, and what `scripts/optimize-assets.mjs` builds from them for the game. Neither is in git |
-| `scripts/` | Asset fetcher and builder, headless sim test (`sim-test.mjs`), what a first visit downloads (`load-test.mjs`), server protocol test (`net-test.mjs`), the model of what the weapons do (`ballistics.mjs`), a level's sight lines and walking distances (`level-lines.mjs`), Playwright screenshot/playtest tools and benches (`aim-lab.mjs`, `crew-sheet.mjs`, `death-strip.mjs`, `vm-lab.mjs`) |
+| `scripts/` | Asset fetcher and builder, headless sim test (`sim-test.mjs`), what a first visit downloads (`load-test.mjs`), server protocol test (`net-test.mjs`), the model of what the weapons do, in both ways of shooting (`ballistics.mjs`; `weapons-live.js` is release 0.1.0's weapons file, which the easy way is held to), the kills of the seeded bot matches for any build's rules (`bot-kills.mjs`), a level's sight lines and walking distances (`level-lines.mjs`), Playwright screenshot/playtest tools and benches (`aim-lab.mjs`, `crew-sheet.mjs`, `death-strip.mjs`, `vm-lab.mjs`) |
 
 Solo modes run the very same `GameSim` in-process (`LocalTransport`), so quick match, campaign and multiplayer share one code path.
 
@@ -205,7 +216,7 @@ A street level is written house by house: `house(x0, z0, x1, z1, height, look, r
 walls, and the roof and what each street face shows (windows, shutters, doors) follow from which faces are open to a street.
 
 Collision, the bot navigation grid, shadows and the menu's level picker are all derived from that data — nothing else to wire up.
-New textures/models: add their Poly Haven ids to `scripts/fetch-assets.mjs`, run `npm run assets`, then add them to `MATS` in `client/src/materials.js` or `PROP_DEFS` in `shared/props.js`. A model the picture shows air in (a frame, a cart with open shelves) also names its `parts` there, or it stops bullets where a player sees through it.
+New textures/models: add their Poly Haven ids to `scripts/fetch-assets.mjs`, run `npm run assets`, then add them to `MATS` in `client/src/materials.js` or `PROP_DEFS` in `shared/props.js`. A model the picture shows air in (a frame, a cart with open shelves) also names its `parts` there, or it stops bullets where a player sees through it. `node scripts/prop-parts.mjs <id>` draws where the model has matter and checks the parts against it.
 `client/dev.html?level=<id>&p=x,y,z&yaw=..&pitch=..` is a free camera view for checking a level,
 `node scripts/level-map.mjs out.png <id>` draws a top-down plan with colliders, spawns and objectives, and `client/vmlab.html` is a bench for the first-person weapons
 (`node scripts/vm-lab.mjs out.jpg views <weapon>`, with Vite on port 5177).
@@ -219,7 +230,7 @@ magazine well in the same place, so the hand poses in `viewmodel.js` fit each of
 node scripts/sim-test.mjs                      # every level: spawn checks, full-match placement, a bot match; then complete matches and the campaign (no browser)
 node scripts/floor-test.mjs                    # a hundred seeded bot matches a level: does every bot stay on the floor (no browser, three minutes)
 node scripts/net-test.mjs ws://localhost:8787  # joins 64 clients, checks the 65th is refused
-node scripts/ballistics.mjs                    # what the weapons do to a target, and what the server makes of honest shots (no browser)
+node scripts/ballistics.mjs                    # what the weapons do to a target, real and easy, and what the server makes of honest shots (no browser)
 node scripts/play-test.mjs /tmp/shot "http://localhost:8787/?auto=dm&bots=6&level=breakers"   # drives a match in headless Chromium
 ```
 

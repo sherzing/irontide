@@ -20,7 +20,7 @@ node server/index.js --port 9000 --mode dm --fill 24 --skill hard
 
 `GET /status` returns the open rooms as JSON, one object each: `room` (its name), `mode`, `level`, `players` (the
 humans in it), `names` (their callsigns), `bots`, `max` (the cap), `recommended` (the level's suggested size) and
-`phase` (`play` or `end`), `goods` (`true` when it is played with dangerous goods), `oneLife` (`true` for team deathmatch with One life) and `ff` (`true` when it is played with friendly fire). A match adds `left` (seconds), `score` (`[BLUE, RED]`: kills, or captures in capture the flag; the leader's kills in a
+`phase` (`play` or `end`), `goods` (`true` when it is played with dangerous goods), `aim` (the way of shooting, `real` or `easy`; a server of an older build leaves it out, and its rooms are real), `oneLife` (`true` for team deathmatch with One life) and `ff` (`true` when it is played with friendly fire). A match adds `left` (seconds), `score` (`[BLUE, RED]`: kills, or captures in capture the flag; the leader's kills in a
 deathmatch) and `limit`; a Sabotage room, and one with One life, has no `left`, and adds `round` and the rounds won as `score`; a co-op room
 adds `stage` and `stages` instead. Any web page may read it: the menu on
 another host lists this server's rooms when a player names it under Server.
@@ -54,6 +54,7 @@ it asks (every 3 s, every 15 s while the server does not answer) is `EVERY` and 
 | `level` | Level | Level id: `drydock`, `breakers`, `crosswind`, `ropewalk`, `highrise` or `topside`. A co-op room always plays Drydock, the level with the mission |
 | `goods` | Dangerous goods (the checkbox in the second If new row) | `1`: the room is played with dangerous goods, in any mode but co-op. Anything else, or nothing: without |
 | `ff` | Friendly fire | `1`: in the room a round can hit a soldier of the shooter's own side, in any mode with sides or co-op; a deathmatch ignores it. Anything else, or nothing: without. The first player decides, as with the level and the mode |
+| `aim` | Shooting (the switch under the options, Real unless the player chose Easy) | `easy`: the room is played the easy way, sights that stay where they point, by everyone who joins. Anything else, or nothing: the real way. The game's page sends `easy` while its switch says so; a page of an older build sends nothing |
 
 ## 3. Player
 
@@ -87,6 +88,7 @@ the record in `irontide.coach`) becomes the first player on the first load.
 | Volume (`volume`) | 0–100 | 80 |
 | Controls (`keys`), in the menu's Controls drawer | every action of a match on up to two keys or mouse buttons (left, right, wheel click and the two side buttons); only the actions the player changed are stored; "Restore defaults" removes them | the table `ACTIONS` in `client/src/binds.js`: W A S D, left Shift, Space, left Ctrl or C, Q and E, the mouse buttons, R, 1–5, F, Tab, Enter |
 | Crew (`look`), in the menu's Crew drawer | one crew for BLUE (`b`), one for RED (`r`), and which of the two is worn in a deathmatch (`d`) | Harbour Watch, Wreckers, the BLUE one |
+| Shooting (`shooting`), the switch under the options of a quick match, the campaign and a room | the way of shooting the player's own matches are opened with: `real` or `easy`. A room that is open keeps its own. Training and the Coach are real always | `real`, also for a player stored before the switch and for a word that is neither |
 | Quick match (`q`) | game type, level, bots 1–63, bot skill, dangerous goods (`goods`: `off`, `on`), One life for team deathmatch (`onelife`: `off`, `on`) and its round's time (`lifeRound`: 180, 240, 300 or 360) | deathmatch, 9 bots, Regular, without dangerous goods, without One life, 3:00 |
 | Campaign (`c`) | difficulty | Regular |
 | Multiplayer (`m`) | server, room, mode, level, fill 0–64, dangerous goods for a new room (`goods`: `off`, `on`), One life for a new room of team deathmatch (`onelife`, `lifeRound`, as above) | this host, `public`, team deathmatch, Drydock, 12, without dangerous goods, without One life |
@@ -109,6 +111,7 @@ Address-bar parameters, mainly for testing:
 | `&onelife=1` | One life for `auto=tdm`, and for a room of team deathmatch that `auto=multi` opens: rounds, a life a round. Not kept: without `auto` the menu's checkbox decides |
 | `&goods=1` | Dangerous goods for `auto=dm`, `tdm`, `ctf` or `sab`, and for the room `auto=multi` opens: the level's hazards go off when shot. Not kept: without `auto` the menu's checkbox decides |
 | `&ff=1` | Friendly fire for `auto=tdm`, `sab` or `ctf`, and for the room `auto=multi` opens: a round can hit the shooter's own side. A deathmatch has no sides and ignores it. Without it a start by `auto` has none, whatever the menu's checkbox says. Not kept: without `auto` the checkbox decides, and only for Team deathmatch and Sabotage |
+| `&aim=easy` | The easy way of shooting for a start by `auto=dm`, `tdm`, `ctf`, `sab` or `campaign`, and for the room `auto=multi` opens: sights that stay where they point, as in release 0.1.0. Without it a start by `auto` is played the real way, whatever the menu's switch says: a script says what it measures. `auto=range` and `auto=coach` are real always. Not kept: without `auto` the switch decides |
 | `&level=crosswind` | The level for quick match and for a new multiplayer room |
 | `?coach=1` | Opens the menu on the Coach mode (a training session whose bots follow the player). The mode is in the menu without it too. `?auto=coach` starts a session |
 
@@ -141,7 +144,15 @@ restart the server.
 | What a blast of dangerous goods looks like (the ball of fire, the smoke, the sparks, the flash and its light, the scorch mark) and the flame of a hiss | `BLAST` and `JET` in `client/src/fx.js`; how many puffs of fire and smoke show at once: `PUFFS` there |
 | How far a blast shakes the view, how loud it is beside the charge of Sabotage, and when blasts count as one row, drawn with less smoke each | `BANG` in `client/src/game.js` |
 | How far the hiss of a broken hazard is heard | `HISS` in `client/src/audio.js` |
-| Weapons: damage, fire rate, magazine, pellets, reload, recoil, spread | `WEAPONS` in `shared/weapons.js`. `node scripts/ballistics.mjs` prints what the table does to a target |
+| Weapons: damage, fire rate, magazine, pellets, reload, the cone without the sights (`spread`, `moveSpread`, `bloom`) | `WEAPONS` in `shared/weapons.js`. `node scripts/ballistics.mjs` prints what the table does to a target |
+| How far a weapon's round goes and how much of its force is left on the way | `range` and `falloff` in the weapon's entry of `WEAPONS`, for a real match and an easy one alike. `REACH` in `scripts/ballistics.mjs` holds the rifles' to the manuals' figures |
+| A weapon's character: what its card says, its weight, recoil energy, scatter, and how far its sights wander standing, kneeling and rested | its `sheet` in `shared/weapons.js`, each number marked measured or derived. What a sheet leaves out is scaled from the carbine's (`RULES`, `build`); the game's `sway`, `scatter`, `recoil` and `climb` are written from the sheet, so change the sheet |
+| How the sights wander: the rates of the drift, how fast it follows a change of position, what a walk adds | `SWAY` in `shared/weapons.js`. `node scripts/aim-lab.mjs sway` measures it in the running game |
+| The easy way of shooting: each weapon's cone with the sights up, its kick and climb, what a crouch and a rest leave of them, what a bot's error is multiplied by, and what its card says where the real card speaks of sights that wander (`good`, `bad`) | `EASY`, `EASY_ADS` and `EASY_HOLD` in `shared/weapons.js`. They are release 0.1.0's: `node scripts/ballistics.mjs easy` fires them beside that release's own file (`scripts/weapons-live.js`) and fails on a difference |
+| Which way of shooting a match is played by, and what a match that says nothing gets | `aim` in a match's options (`GameSim` in `shared/sim.js`): `real` or `easy`, real for anything else (`wayOf` in `shared/weapons.js`); the training range is real always |
+| What a position does to the kick | `RECOIL` in `shared/weapons.js` (`stand`, `kneel`, `rest`, `bipod`: up and to the side) |
+| What one pull fires, per weapon, and the number of rounds in a burst | `modes` in the weapon's entry (the first is what it starts on) and `BURST` in `shared/weapons.js`; the key is the action `mode` in `client/src/binds.js` |
+| What bots carry, and how steady a bot can get | `BOT_WEAPONS` and `BOT_BEST` in `shared/bots.js` |
 | How spread adds up; how fast a kick lands, how much of it sights and crouching leave, how fast the view comes back | `spreadOf` and `RECOIL` in `shared/weapons.js` |
 | How much of a held trigger's growing cone counts with the sights down, for one weapon (the machine gun: less than with any other, so that it hits a man at 5 m) | `downBloom` in its entry in `shared/weapons.js`; a weapon without it counts all of `maxBloom` |
 | What a player's shot can hit on a soldier | `HIT`, `HEAD` and `HEAD_R` in `client/src/characters.js` |
@@ -159,7 +170,7 @@ restart the server.
 | How many sounds play at once, and from what distance a shot loses its crack and its action | `VOICES` and `NEAR` in `client/src/audio.js` |
 | Crews: names, sides, colours, kit | `CREWS` in `shared/crews.js`; the shape of each kit item in `KIT` in `client/src/crewkit.js` |
 | The training course: steps, what the range officer says, where the targets stand | `campaign` and `TARGETS` in `shared/levels/range.js` |
-| Which weapons exist and their number keys | `WEAPON_ORDER` in `shared/weapons.js`. A weapon in `WEAPONS` that is not in the order is put aside: no player or bot gets it (the submachine gun, since the machine gun took its place) |
+| Which weapons exist and their number keys | `WEAPON_ORDER` in `shared/weapons.js`: six, on keys 1 to 6. A weapon in `WEAPONS` that is not in the order is put aside: no player gets it |
 | What a crouch leaves of one weapon's spread and kick, where it differs from the rest (the machine gun: a crouch stands in for its bipod); how much later a bot brings a heavy weapon onto a target | `crouch` and `slow` in a weapon's entry |
 | How a weapon with a bipod rests on cover: how long without a step, how high a top may be, how far over it the view is, how far the view turns before the bipod is set again | `REST` in `shared/weapons.js`. What the rest leaves of one weapon's spread and kick: `rest` in its entry, `[spread, kick]`; a weapon without it never rests |
 | Which weapon a bot gets, and how far it likes to stand from its target | `addBot` in `shared/sim.js`; `pref` in `shared/bots.js` |

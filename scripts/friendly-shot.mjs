@@ -90,7 +90,7 @@ if (want('menu')) {
   for (const m of ['range', 'campaign']) { await seg(page, 'mode', m); const a = await row(page, 'q.ff'), b = await row(page, 'm.ff'); need(!a.shown && !b.shown, `${m === 'range' ? 'Training' : 'the campaign'} shows no tick`); }
   // ticked: the summary names it where it shows, and not where the tick is hidden
   await seg(page, 'mode', 'quick'); await seg(page, 'q.mode', 'tdm'); await tick(page, 'q.ff', true);
-  need(/ · friendly fire$/.test(await summary(page)), `ticked for a quick match of Team deathmatch, the summary names it: "${await summary(page)}"`);
+  need(/ · friendly fire( · |$)/.test(await summary(page)), `ticked for a quick match of Team deathmatch, the summary names it: "${await summary(page)}"`);
   await seg(page, 'q.mode', 'ctf'); need(!/friendly fire/.test(await summary(page)), `Capture the flag chosen, the summary says nothing of it: "${await summary(page)}"`);
   await seg(page, 'q.mode', 'sab'); need(/friendly fire/.test(await summary(page)), `Sabotage chosen, it names it again: "${await summary(page)}"`);
   await seg(page, 'mode', 'multi'); await seg(page, 'm.mode', 'tdm'); need(!/friendly fire/.test(await summary(page)), 'a new room has its own tick: unticked, its summary says nothing');
@@ -226,7 +226,7 @@ if (want('rooms')) {
   await tick(page, 'm.ff', true); await page.fill('.hero [data-opt="m.room"]', plain); await page.waitForTimeout(400);
   need(!/friendly fire/.test(await summary(page)), `the summary of the open room without says nothing of it, the player's own tick set or not: "${await summary(page)}"`);
   await tick(page, 'm.ff', false); await page.fill('.hero [data-opt="m.room"]', room); await page.waitForTimeout(400);
-  need(/ · friendly fire$/.test(await summary(page)), `the summary of the open room with it names it, the player's own tick unset: "${await summary(page)}"`);
+  need(/ · friendly fire( · |$)/.test(await summary(page)), `the summary of the open room with it names it, the player's own tick unset: "${await summary(page)}"`);
   await shot(page, 'rooms'); eve.ws.close(); dee.ws.close();
 }
 

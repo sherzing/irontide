@@ -22,6 +22,7 @@ import { RoomList, count } from './rooms.js';
 import { setupCoach } from './coachui.js';
 import { Binds } from './binds.js';
 import { setupControls } from './bindui.js';
+import { fillCards } from './weaponcards.js';
 import { Profiles } from './profiles.js';
 import { setupPlayers } from './profileui.js';
 import { coachStore } from './coach.js';
@@ -29,7 +30,8 @@ import { LoadCost, costLine } from './loadcost.js';
 import { LEVELS, DEFAULT_LEVEL, recommendedPlayers } from '../../shared/levels/index.js';
 import { CREWS, crewsOf } from '../../shared/crews.js';
 import { MAX_PLAYERS } from '../../shared/sim.js';
-import { WEAPON_ORDER } from '../../shared/weapons.js';
+import { WEAPON_ORDER, wayOf } from '../../shared/weapons.js';
+import { wayWords, WAY_SAYS } from './shooting.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -134,7 +136,7 @@ async function loadLevel(id) {
 
 const game = new Game({ engine, fx, audio, vm, hud, chars, flags, charge, settings, binds, ensureLevel });
 // The pause trace (trace.js): laps through each frame, and what it caught goes to the server's log.
-const trace = game.trace = new Trace(engine, () => ({ level: game.level?.id, mode: game.mode, online: !!(game.net && !game.net.local), ping: game.net?.ping, kept: loaded.size, match: game.net, at: game.active ? game.shots.place() : '' })); trace.show(settings.trace === 'on');
+const trace = game.trace = new Trace(engine, () => ({ level: game.level?.id, mode: game.mode, way: game.way, online: !!(game.net && !game.net.local), ping: game.net?.ping, kept: loaded.size, match: game.net, at: game.active ? game.shots.place() : '' })); trace.show(settings.trace === 'on');
 game.shots = new ShotLog(game, trace); trace.onRate = () => game.shots.tally();      // the trace's record of the player's shots (shotlog.js)
 // A lost WebGL context leaves a still picture while the match goes on: stop it and say what to do.
 engine.canvas.addEventListener('webglcontextlost', () => toMenu('The browser lost the graphics card (WebGL context lost). Reload the page (F5) to play on.'));
@@ -192,6 +194,11 @@ function serverAddr() {
 // the open rooms of that server, drawn beside the Multiplayer options; a click on one joins it
 const rooms = new RoomList({ panel: $('#rooms'), url: () => serverAddr().http + '/status', watching: () => inMenu,
   onJoin: (room) => { setOpt('m.room', room); startMulti(); }, onChange: () => refreshUI() });
+/** The way of shooting the menu speaks of: the open room's own, else the switch's; Training and the Coach are real. */
+const menuWay = () => { const open = settings.mode === 'multi' ? rooms.get(settings.m.room || 'public') : null; return settings.mode === 'range' || settings.mode === 'coach' ? 'real' : wayOf(open ? open.aim : settings.shooting); };
+let cardsWay = null;      // the way of shooting the Weapons drawer's cards were last drawn for
+/** The Weapons drawer: a card for each weapon and the line under the heading, for the way of shooting the next match has. */
+const showCards = () => { cardsWay = menuWay(); fillCards($('#weaponCards'), binds, cardsWay); $('#weaponsSub').textContent = WAY_SAYS[cardsWay]; };
 // the sliders go up to the game's cap; the band on each marks the size the level suits
 const SIZE = { 'q.bots': { max: MAX_PLAYERS - 1, others: 1 }, 'm.fill': { max: MAX_PLAYERS, others: 0 } };
 for (const [opt, o] of Object.entries(SIZE)) document.querySelector(`input[data-opt="${opt}"]`).max = o.max;
@@ -230,6 +237,10 @@ function refreshUI() {
     : mode === 'multi' ? `Room ${b(m.room || 'public')} · ${rooms.heard ? 'new' : 'if new'} · ${MATCH[m.mode]} on ${lvl.name}${m.mode === 'sab' ? ` · rounds of ${m.round / 60}:00` : ''}${m.mode === 'tdm' && m.onelife === 'on' ? ` · One life, rounds of ${m.lifeRound / 60}:00` : ''}${m.mode !== 'campaign' && m.goods === 'on' ? ' · dangerous goods' : ''}${m.mode === 'campaign' ? '' : ` · filled to ${m.fill}`}`
     : `${b({ tdm: 'Team deathmatch', ctf: 'Capture the flag', sab: SAB_NAME }[q.mode] || 'Deathmatch')}${q.mode === 'sab' ? ` · rounds of ${q.round / 60}:00` : ''}${q.mode === 'tdm' && q.onelife === 'on' ? ` · One life, rounds of ${q.lifeRound / 60}:00` : ''} · ${q.bots} bot${q.bots === 1 ? '' : 's'} · ${SKILL[q.skill]} · ${lvl.name}${q.goods === 'on' ? ' · dangerous goods' : ''}`;
   if (open ? open.ff : mode === 'multi' ? ffTicked(m) : mode === 'quick' && ffTicked(q)) $('#summary').insertAdjacentText('beforeend', ' · friendly fire');      // an open room: what it was opened with
+  // the way of shooting the match will have: the switch's, or the open room's own (a server of an older build says nothing: real). Training and the Coach are real always and say nothing
+  if (!co && mode !== 'range') $('#summary').insertAdjacentHTML('beforeend', ` · ${wayWords(menuWay())}`);
+  if (cardsWay && cardsWay !== menuWay() && $('#drawer-weapons').classList.contains('open')) showCards();      // the switch was moved with the cards on screen
+  $('#shootSeg').classList.toggle('kept', !!open);       // the room is open: it keeps the way it was opened with, whatever the switch says
   rooms.mark(m.room || 'public'); $('#multiOpts').classList.toggle('joining', !!open); $('#roomsHost').textContent = serverAddr().host;
   $('#whoName').textContent = profiles.name();
   $('#playing').textContent = rooms.playing || ''; $('#playing').title = rooms.playing ? `${count(rooms.playing, 'player')} in open rooms` : '';
@@ -247,7 +258,7 @@ const kbd = (a) => `<kbd>${(binds.first(a) ? binds.name(a, true) : '–').replac
 function showKeys() {
   const one = (keys, what) => `<span>${keys}<em>${what}</em></span>`, plain = WEAPON_ORDER.every((k, i) => binds.first(k) === `Digit${i + 1}`);
   $('#legend').innerHTML = [
-    [one(['forward', 'left', 'back', 'right'].map(kbd).join(''), 'Move'), one('<kbd>Mouse</kbd>', 'Look'), one(kbd('fire'), 'Fire'), one(kbd('aim'), 'Aim'), one(kbd('reload'), 'Reload')],
+    [one(['forward', 'left', 'back', 'right'].map(kbd).join(''), 'Move'), one('<kbd>Mouse</kbd>', 'Look'), one(kbd('fire'), 'Fire'), one(kbd('aim'), 'Aim'), one(kbd('reload'), 'Reload'), one(kbd('mode'), 'Fire mode')],
     [one(plain ? `<kbd>1</kbd>–<kbd>${WEAPON_ORDER.length}</kbd>` : WEAPON_ORDER.map(kbd).join(''), 'Weapons'), one(kbd('use'), 'Interact'), one(kbd('jump'), 'Jump'), one(kbd('sprint'), 'Sprint'), one(kbd('crouch'), 'Crouch')],
     [one(kbd('leanL') + kbd('leanR'), 'Lean'), one(`${kbd('sprint')}+${kbd('crouch')}`, 'Slide'), one(kbd('scores'), 'Scores'), one(kbd('chat'), 'Chat'), one('<kbd>Esc</kbd>', 'Pause')],
   ].map((r) => `<div>${r.join('')}</div>`).join('');
@@ -267,6 +278,7 @@ const players = setupPlayers({ profiles, root: $('#drawer-players'), onPlayer: p
 function openDrawer(id) {
   controls.cancel(); players.cancel();
   if (id === 'players') players.render();
+  if (id === 'weapons') showCards();                              // each time: the key on a card is the player's own, and the cards are for the way the next match is played
   for (const d of document.querySelectorAll('.drawer')) d.classList.toggle('open', d.id === 'drawer-' + id && !d.classList.contains('open'));
   if ($('#drawer-crew').classList.contains('open') && !crewShown) showCrew(settings.look[settings.look.d === 'r' ? 'r' : 'b']);
   $('#menu').classList.toggle('drawer-open', !!document.querySelector('.drawer.open'));
@@ -326,7 +338,11 @@ async function play(makeTransport) {
     engine.canvas.requestPointerLock?.()?.catch?.(() => {});
   } catch (err) { toMenu(err.message || String(err)); }
 }
-const playLocal = (opts) => play(async () => new LocalTransport(opts, settings.name, lookString()));
+// The way of shooting of the match about to start (docs/sdlc/shooting-choice/spec.md): 'real' or 'easy', as the switch
+// "Shooting" stands. A scripted start (`?auto=`) is real unless `&aim=easy` stands beside it, whatever the switch says:
+// a script says what it measures. Training and the Coach teach the real way and say so themselves.
+const aimAsked = () => wayOf(params.get('auto') ? params.get('aim') : settings.shooting);
+const playLocal = (opts) => play(async () => new LocalTransport({ aim: aimAsked(), ...opts }, settings.name, lookString()));
 // Dangerous goods (shared/goods.js): the checkbox of a quick match, or of a new room; `&goods=1` beside `?auto=` says it for a scripted start.
 const goodsAsked = (o) => (params.get('auto') && params.has('goods') ? params.get('goods') === '1' : o.goods === 'on');
 // Friendly fire (shared/friendly.js): the checkbox of a quick match, or of a new room, unticked until a player ticks it. It
@@ -337,14 +353,16 @@ const ffAsked = (o) => (params.get('auto') ? params.get('ff') === '1' : ffTicked
 const oneLifeAsked = (o) => o.mode === 'tdm' && (params.get('auto') && params.has('onelife') ? params.get('onelife') === '1' : o.onelife === 'on');
 const startQuick = () => { const one = oneLifeAsked(settings.q); playLocal({ mode: settings.q.mode, level: settings.q.level, fill: settings.q.bots + 1, skill: settings.q.skill, round: one ? +settings.q.lifeRound : +settings.q.round, goods: goodsAsked(settings.q), ff: ffAsked(settings.q), oneLife: one }); };
 const startCampaign = () => playLocal({ mode: 'campaign', level: CAMPAIGN_LEVEL, skill: settings.c.skill });
-const startRange = () => playLocal({ mode: 'campaign', level: RANGE_LEVEL });
-const startCoach = () => playLocal({ level: settings.q.level, ...coachUi.train() });
+const startRange = () => playLocal({ mode: 'campaign', level: RANGE_LEVEL, aim: 'real' });
+const startCoach = () => playLocal({ level: settings.q.level, ...coachUi.train(), aim: 'real' });
 const startMulti = () => { menuMsg('Connecting…', true); play(async () => {
   const q = new URLSearchParams({ name: settings.name, room: settings.m.room || 'public', mode: settings.m.mode, fill: settings.m.fill, level: settings.m.level, look: lookString() });
   if (settings.m.mode === 'sab') q.set('round', settings.m.round);      // the round's time, for a room that is new
   if (oneLifeAsked(settings.m)) { q.set('onelife', 1); q.set('round', settings.m.lifeRound); }      // One life and its round's time, likewise
   if (goodsAsked(settings.m)) q.set('goods', 1);                       // and dangerous goods; a room that is open keeps what it was opened with
   if (ffAsked(settings.m)) q.set('ff', 1);                             // and friendly fire, likewise
+  if (aimAsked() === 'easy') q.set('aim', 'easy');                     // the way of shooting, for a room that is new; one that is open keeps its own
+  game.wayAsked = aimAsked();                                          // and what was asked, so that the player is told when the room is played the other way
   const t = new WsTransport(`${serverAddr().ws}/ws?${q}`); await t.ready; return t;
 }); };
 $('#go').onclick = () => ({ range: startRange, quick: startQuick, campaign: startCampaign, multi: startMulti, coach: startCoach })[settings.mode]();
@@ -401,7 +419,7 @@ function menuCamera(dt) {
 }
 function loop(now) {
   const dt = Math.min(clock.getDelta(), 0.1);
-  trace.frame(now, game.active && !inMenu && !game.paused);
+  trace.frame(now, game.active && game.way != null && !inMenu && !game.paused);      // way: the match's greeting is here, so the trace's opening line can name its way of shooting
   perf.frame(now);
   frames++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; hud.netstat(`${fps} fps${game.net && !game.net.local ? ` · ${game.net.ping} ms` : ''} · ${engine.qualityName}${engine.dyn < 0.99 ? ` · ${Math.round(engine.dyn * 100)}% res` : ''}`); }
   if (inMenu && current) menuCamera(dt); else { engine.fade = 1; game.frame(dt); }

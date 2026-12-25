@@ -56,7 +56,7 @@ export class ShotLog {
    * the first round of a pull (null: a later round, or no button).
    */
   shot(id, o, cam, pellets, hits, spread, st, speed, press = null) {
-    const g = this.game, me = g.me, w = WEAPONS[id], n = this.n, now = performance.now() / 1000;
+    const g = this.game, me = g.me, w = g.W[id], n = this.n, now = performance.now() / 1000;
     _aim.set(0, 0, -1).applyQuaternion(cam.quaternion);
     const head = `${id} from ${at(o.x, o.y, o.z)} looking ${turn(me.yaw)}°/${Math.round(me.pitch * deg)}°`;
     const stance = `${st.ads > 0.5 ? 'sights up' : 'sights down'}, ${speed < 0.3 ? 'standing' : `moving ${r1(speed)} m/s`}${st.crouch ? ', crouched' : ''}${st.rested ? ', rested' : ''}${st.air ? ', in the air' : ''}, spread ${r2(spread * deg)}°${press != null ? ` | button pressed ${Math.round(press)} ms before` : ''}`;

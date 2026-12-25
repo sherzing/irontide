@@ -1,6 +1,6 @@
 // Bot AI. Runs inside GameSim (browser for solo play, Node for multiplayer).
 import { PLAYER, LEAN, leanShift } from './collision.js';
-import { WEAPONS } from './weapons.js';
+import { WEAPONS, REST, restAhead, positionOf, patternOf } from './weapons.js';
 import { hitCharacter, CROUCH_SCALE } from './collision.js';      // friendly fire: a bot's line and its sights (mateInLine, mateInSights)
 import { ownSide, MUZZLE } from './friendly.js';
 
@@ -110,6 +110,23 @@ function backOnGrid(world, nav, e) {
   return best;
 }
 
+/** What bots carry, as shares of them: GameSim.addBot draws from it. */
+export const BOT_WEAPONS = [['carbine', 0.36], ['lmg', 0.18], ['shotgun', 0.12], ['marksman', 0.12], ['smg', 0.12], ['pistol', 0.1]];
+const MEAN_DRIFT = BOT_WEAPONS.reduce((sum, [k, share]) => sum + WEAPONS[k].sway.stand * share, 0);
+/** The least a bot's error is multiplied by, however steady its weapon lies: a rest takes the drift, not the bot's own slowness in following a man. It is what the bolt rifle had before the weapons model. */
+export const BOT_BEST = 0.45;
+/**
+ * What a bot's aim error is multiplied by for its weapon and the way it holds it (the weapons model, D-198): the
+ * drift of that position against the mean standing drift of what bots carry. So the weapons stand to each other as
+ * their sheets say, and the skill table still says how good bots are on the whole. Rested: the bot stands still, and
+ * the top of something is before it; no steadier than BOT_BEST. Bots do not kneel. w: the weapon as the match has it
+ * (GameSim.W): in an easy match there is no drift to go by, and a bot shoots as it did before the weapons model.
+ */
+export function botHold(world, e, w, speed) {
+  if (w.easy) return w.easy.bot ?? 1;                      // an easy match: as before the weapons model, one error for every weapon but the bolt rifle (EASY in weapons.js)
+  const rested = !!w.rest && speed < REST.slow && restAhead(world, e.x, e.y, e.z, e.yaw, PLAYER.radius) > 0;
+  return Math.max(BOT_BEST, w.sway[positionOf(w, false, rested)] / MEAN_DRIFT);
+}
 /**
  * Friendly fire, what a bot minds before it fires (docs/sdlc/friendly-fire/spec.md, point 6). near: m from its line
  * within which a soldier of its own side holds its fire. ahead: m he must be ahead of the bot to count: a soldier
@@ -160,7 +177,7 @@ export function mateInSights(sim, e, o, d, w) {
     if (h) reach = h.t;
   }
   if (reach <= MUZZLE) return null;
-  const wide = w.pellets > 1 ? Math.tan(w.spread) : 0, mx = o[0] + d[0] * MUZZLE, my = o[1] + d[1] * MUZZLE, mz = o[2] + d[2] * MUZZLE;
+  const wide = w.pellets > 1 ? Math.tan(patternOf(w)) : 0, mx = o[0] + d[0] * MUZZLE, my = o[1] + d[1] * MUZZLE, mz = o[2] + d[2] * MUZZLE;
   for (const s of seen) {
     if (!s.m.alive) continue;
     if (wide) {                                             // the pattern: a cone round the aim, as wide at his distance as the pellets scatter
@@ -182,7 +199,7 @@ export function mateInSights(sim, e, o, d, w) {
 export function botThink(sim, e, dt, now) {
   if (e.ai.mode === 'target') return targetThink(e, dt);
   const ai = e.ai, sk = ai.skill, world = sim.world, nav = sim.nav;
-  const w = WEAPONS[e.weapon];
+  const w = sim.W[e.weapon];
   const eyeY = e.y + PLAYER.eye;
 
   // ---------------- perception
@@ -372,7 +389,7 @@ export function botThink(sim, e, dt, now) {
     }
     const d = Math.hypot(tgt.x - e.x, tgt.z - e.z);
     const tv = Math.hypot(tgt.vx || 0, tgt.vz || 0);
-    let err = sk.err * (Math.PI / 180) * (1 + tv * 0.11 + 1.6 * Math.exp(-(now - ai.engageAt) / 0.9)) * (e.weapon === 'marksman' ? 0.45 : 1);
+    let err = sk.err * (Math.PI / 180) * (1 + tv * 0.11 + 1.6 * Math.exp(-(now - ai.engageAt) / 0.9)) * botHold(world, e, w, sp);
     if (sp > 1) err *= 1.3;
     const aimHead = ai.peek || (sk.head > 0 && Math.random() < sk.head);
     const [lx, lz] = leanShift(tgt.yaw, tgt.flags), part = aimHead ? 1 : LEAN.chest;      // a leaning player's head and chest are to the side of his feet
