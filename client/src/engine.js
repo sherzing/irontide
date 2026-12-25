@@ -24,6 +24,16 @@ export const QUALITY = {
   medium: { scale: 1, dpr: 1.25, shadow: 2048, shadowEvery: 2, msaa: 2, ao: 0, vol: 12, refl: 0.4, aniso: 8, rain: 0.7, lights: 10, pointShadows: false },
   high: { scale: 1, dpr: 1.5, shadow: 4096, shadowEvery: 2, msaa: 4, ao: 0.5, vol: 20, refl: 0.5, aniso: 8, rain: 1, lights: 14, pointShadows: false },
   ultra: { scale: 1, dpr: 2, shadow: 4096, msaa: 4, ao: 1, vol: 32, refl: 0.75, aniso: 16, rain: 1.4, lights: 16, pointShadows: true },
+  // sharp is for a strong machine with a dense screen (an Apple-silicon MacBook): the picture at the screen's own
+  // sharpness, paid for with pixels that cost little. Lamps come from the map and edges are smoothed in the last pass,
+  // as on uhd770; what High pays most for in every pixel (shade in corners, four samples a pixel, lamps as lights) is
+  // left out, the shafts get a short march and the wet ground's mirror a quarter of the picture's size (as many
+  // pixels as High's has once the governor has made High small; without it wet ground turns pale). On a UHD 770 at
+  // 1920x1080 a frame of it is half of High's (32 ms against 62 on Drydock: the shafts 1.5 ms of it, the mirror 6,
+  // nearly all of that its triangles, which a strong machine draws for little). The sun's shadow, the textures and
+  // the rain keep High's measure (rings: the layers of rain rings in a puddle, 1 where lamps come from the map
+  // unless set). Chosen by hand: Auto never picks it, and it is no step on the way down (docs/sdlc/detail-level/).
+  sharp: { scale: 1, dpr: 2, shadow: 4096, shadowEvery: 2, msaa: 0, ao: 0, vol: 10, refl: 0.25, aniso: 16, rain: 1, lights: 0, lamps: 14, glow: 16, rings: 2, fxaa: true, pointShadows: false },
 };
 /** The settings from the cheapest to draw to the dearest: the way down for a machine that cannot hold its frame rate. */
 export const QUALITY_ORDER = ['uhd770', 'low', 'medium', 'high', 'ultra'];
@@ -325,7 +335,7 @@ export class Engine {
     this.qualityName = QUALITY[name] ? name : 'high';
     const q = this.q = QUALITY[this.qualityName];
     this.dyn = 1; this.settle(2);
-    setLampMap(q.lamps > 0);                                   // every lit material is compiled anew when this changes: its lights change with it
+    setLampMap(q.lamps > 0, q.rings);                          // every lit material is compiled anew when this changes: its lights change with it
     this.mVol?.dispose(); this.mBlur?.dispose(); this.mComp?.dispose(); this.mFinal?.dispose();
     this.mVol = mat(VolShader, { STEPS: q.vol });
     this.mBlur = mat(BlurShader);

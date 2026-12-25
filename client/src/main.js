@@ -61,7 +61,7 @@ const getOpt = (path) => path.split('.').reduce((o, k) => o[k], settings);
 const setOpt = (path, v) => { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], settings)[last] = v; if (path === 'quality' && v === 'auto') settings.auto = null; /* Auto, chosen again, picks for the chip anew */ save(); applySettings(path); if (path === 'quality' && trace.on) trace.add('setting', `graphics setting chosen in the settings: ${v === 'auto' ? `Auto, which is ${QNAME[engine.qualityName]} on this machine` : QNAME[v] || v}`, { to: v, preset: engine.qualityName }, undefined, true); if (path === 'm.server') rooms.moved(); else if (path === 'mode' && v === 'multi') rooms.ask(); refreshUI(); if (path === 'name') players.render(); /* the list of players shows each one's callsign */ if (path.startsWith('look.')) showCrew(path === 'look.d' ? settings.look[v] : v); if (inMenu && ['mode', 'q.level', 'm.level', 'm.mode'].includes(path)) showLevel(menuLevel()); };
 
 // ---------------------------------------------------------------- engine + world
-const QNAME = { uhd770: 'UHD 770', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };
+const QNAME = { uhd770: 'UHD 770', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra', sharp: 'Sharp' };
 const chip = { name: '', picked: false };      // the graphics chip as the browser names it (?gpu=<name> pretends another), and whether Auto has just picked for it
 /** The preset in use: the one chosen by name, or under Auto the one picked for this chip, stepped down since if it did not hold. */
 function quality() {

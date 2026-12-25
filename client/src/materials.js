@@ -171,11 +171,14 @@ export function bakeNoise(renderer) {
 // their light there) and how much light they give it (levelbuild.js lampMap). A surface reads the two and is lit by
 // that one lamp, gloss and all. Under a single lamp that is exact; where pools overlap, the ground still gets the
 // light of all of them. Muzzle flashes and explosions come as two places and colours, matt.
-const LAMPS = { on: false };
-/** Lamps from the map (true) or as lights (false). Every lit material's program depends on it. */
-export const setLampMap = (on) => { LAMPS.on = !!on; };
+const LAMPS = { on: false, rings: 2 };
+/**
+ * Lamps from the map (true) or as lights (false), and the layers of rain rings a puddle draws (one where lamps come
+ * from the map, unless the setting says otherwise). Every lit material's program depends on both.
+ */
+export const setLampMap = (on, rings) => { LAMPS.on = !!on; LAMPS.rings = rings ?? (on ? 1 : 2); };
 /** For a material's customProgramCacheKey: which of the two ways its program was compiled for. */
-export const lampKey = () => (LAMPS.on ? ':lampmap' : '');
+export const lampKey = () => (LAMPS.on ? ':lampmap' : '') + (LAMPS.rings < 2 ? ':1ring' : '');
 const LAMP_PARS = /* glsl */`
   uniform sampler2D tLampTo, tLampCol; uniform vec4 uLamp; uniform float uLampY; uniform vec4 uFlashAt[2]; uniform vec3 uFlashCol[2];`;
 const LAMP_FRAG = /* glsl */`
@@ -314,7 +317,7 @@ export function patchSurface(mat, opts = {}) {
     // cannot see: there the sky's light is taken by a level's own factor (env.roofLight; 1 leaves it as it is).
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\n  iblIrradiance *= mix(uRoofLight, vec3(1.0), clamp(sExp + 1.0 - gUp, 0.0, 1.0));\n#endif');
     if (o.planar) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + PLANAR_FRAG);
-    if (LAMPS.on) sh.fragmentShader = sh.fragmentShader.replace('for (int k = 0; k < 2; k++) {', 'for (int k = 0; k < 1; k++) {');      // the setting for built-in graphics: one layer of rain rings in a puddle, not two
+    if (LAMPS.rings < 2) sh.fragmentShader = sh.fragmentShader.replace('for (int k = 0; k < 2; k++) {', 'for (int k = 0; k < 1; k++) {');      // the setting for built-in graphics: one layer of rain rings in a puddle, not two
     if (sameMetal) sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * texelRoughness.b;');
     if (sameAO) sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', AO_SHARED);
   };

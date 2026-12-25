@@ -154,7 +154,7 @@ into an MSAA HDR target with a depth texture → ambient occlusion from that dep
 shadow map plus lamp glow (half resolution) → composite with height fog → nets and mesh, drawn over the haze → bloom →
 filmic tone map and grade.
 Rain streaks and splash rings are GPU-instanced and use a top-down "cover" height map built from the level, so it stays
-dry under roofs. Settings has four quality presets and a dynamic-resolution switch that lowers the render resolution
+dry under roofs. Settings has graphics presets (`QUALITY` in `client/src/engine.js`) and a dynamic-resolution switch that lowers the render resolution
 when frames get slow (the HUD's bottom-left line shows fps and the current resolution scale).
 One shadow map covers a level up to 200 m across; on a wider one (Crosswind) it covers the 80 m around the camera and
 travels with it. A dry level (`weather: { rain: 0, wet: 0 }`) skips the reflection and rain passes.

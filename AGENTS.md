@@ -147,7 +147,8 @@ needs neither a browser nor the assets goes into the workflow too.
   beat, so frames that come every 26 ms read 33, 17, 33.) A slow game is left alone; a browser that shows 30 a
   second sets the beat held, and the picture stays as it was. What the governor does it says in the trace
   (`drawn smaller: 81% -> 66% of its size | …`), and `rate-test`'s `cap=2@30` is a browser that begins to show
-  every second frame only. `uhd770` keeps
+  every second frame only. `sharp` is chosen by hand only: the screen's own sharpness, lamps from the map as on
+  `uhd770`, short shafts and a small mirror for wet ground. `uhd770` keeps
   no lamp as a light: a level draws its lamps into a map of its ground (`lampMap` in `client/src/levelbuild.js`)
   and every lit material reads it (`lampLight` in `client/src/materials.js`, put in through three.js's
   `onBeforeCompile` for materials that have no shader code of their own). A built level follows a change of

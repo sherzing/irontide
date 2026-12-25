@@ -20,7 +20,7 @@ for (const a of rest) { const i = a.indexOf('='), k = a.slice(0, i), v = a.slice
 // Only fields the engine reads take effect (scale, shadow, shadowEvery, msaa, ao, vol, refl): the menu has built the
 // level by then, so lights, aniso, rain and pointShadows change nothing here.
 const RUNS = {
-  uhd770: ['uhd770'], low: ['low'], medium: ['medium'], high: ['high'], ultra: ['ultra'],
+  uhd770: ['uhd770'], low: ['low'], medium: ['medium'], high: ['high'], ultra: ['ultra'], sharp: ['sharp'],
   'uhd770-floor': ['uhd770', {}, 'floor'],      // at the smallest size the setting may go down to
   // what the UHD 770 setting still pays for
   'uhd770 shadow 1024': ['uhd770', { shadow: 1024 }], 'uhd770 shadow 1536': ['uhd770', { shadow: 1536 }], 'uhd770 shadow every 4': ['uhd770', { shadowEvery: 4 }],

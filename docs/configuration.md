@@ -76,7 +76,7 @@ the record in `irontide.coach`) becomes the first player on the first load.
 | Setting | Values | Default |
 | --- | --- | --- |
 | Callsign (`name`) | up to 16 characters; also under Multiplayer | `Player` and a random number |
-| Graphics (`quality`) | `auto`, `uhd770`, `low`, `medium`, `high`, `ultra`. `auto` starts on a setting picked by the graphics chip's name and steps it down when the frame rate does not hold; the setting it is on is kept in `auto`. A setting chosen by name is never changed | `auto` |
+| Graphics (`quality`) | `auto`, `uhd770`, `low`, `medium`, `high`, `ultra`, `sharp`. `auto` starts on a setting picked by the graphics chip's name and steps it down when the frame rate does not hold; the setting it is on is kept in `auto`. A setting chosen by name is never changed. `sharp` is chosen by name only: the picture at the screen's own sharpness (a pixel ratio of up to 2) with lamps from the map as on `uhd770`, short light shafts and a small mirror for wet ground, for a strong machine with a dense screen | `auto` |
 | Dynamic resolution (`dynres`) | `on`, `off` | `on` |
 | Full screen in a match (`full`), also on the pause screen: asked for by the click that starts or goes on with a match, left on the menu; in it a Chromium browser hands Ctrl+W and its like to the game (`enterFull` in `client/src/main.js`) | `on`, `off` | `on` on Linux and Windows, `off` on a Mac (`FULL` in `client/src/profiles.js`) |
 | Frame rate readout (`perf`), also the P key and the pause screen | `off`, `on` | `off` |
@@ -230,4 +230,5 @@ The options inside a `QUALITY` preset:
 | `lights`, `pointShadows` | How many of the level's lamps are lit, and whether lamps cast shadows |
 | `px`, `floor` | The most pixels the setting draws (a larger screen gets the picture scaled up), and the fewest the frame-rate governor may go down to. Without `floor`, as in every preset now, it is 55 % of each side |
 | `lamps`, `glow` | How many of the level's lamps light it from the lamp map instead of as lights (`lights` is then 0), and how many glow in the haze (elsewhere `lights` + 2) |
+| `rings` | Layers of rain rings a puddle draws: 2, or 1 where lamps come from the map, unless given |
 | `fxaa`, `sharpen` | Edges smoothed in the last pass, and how strongly it sharpens (0.35 where not given) |
