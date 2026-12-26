@@ -333,7 +333,7 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
     out.lights.forEach((pl, i) => { pl.visible = i < q.lights; pl.castShadow = pl.visible && !!pl.userData.shadow && q.pointShadows && shadows++ < 2; });
     // the level's detail: shown on a setting that has it, and built the first time one is in use
     if (out.detail) out.detail.visible = !!q.detail;
-    else if (q.detail && areas && !out.detailAsked) {
+    else if (q.detail && (areas || FAR[level.id]) && !out.detailAsked) {
       out.detailAsked = true;
       buildDressing(level.dressing, root, { areas, far: FAR[level.id], fine: true, only: true }).then((d) => { out.detail = d.detail; if (out.detail) out.detail.visible = !!engine.q.detail; }, (e) => console.error('detail:', e));
     }

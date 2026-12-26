@@ -6,10 +6,10 @@
 //   4. The plain scenery is the same with the detail and without it, and a run without detail holds none of it.
 //   5. The detail is within its budget: 0.3 to 1.0 million triangles a level, in at most 16 meshes.
 //   7. What lies beyond the edge (FAR) is out of reach, 25 m or more outside the level's bounds, and costs at most
-//      60,000 triangles.
+//      60,000 triangles. A level may have this and no area: then 3 and 4 hold for it, and it has no relief.
 //   8. A level's fine look (LOOK) replaces keys its light has, or is `bounce` or `shade`; a level without one keeps its
 //      light as it is.
-// With a build's address it goes on in the browser, on the first level that has an area:
+// With a build's address it goes on in the browser, on every level that has detail:
 //   6. A setting without detail builds none; choosing one with it in the match builds and shows it, as many triangles
 //      as counted here; back hides it, and on again shows it; no error on the way.
 //   node scripts/detail-test.mjs [url] [list=1]      list=1 prints the small things by kind and the triangles by material
@@ -84,6 +84,28 @@ for (const [id, areas] of Object.entries(AREAS)) {
     console.log('  plain scenery: ' + Math.round(sum(a.plain).reduce((n, t) => n + t[1], 0)).toLocaleString('en') + ' triangles');
   }
 }
+// ---- 7 again: a level whose detail is only what lies beyond its edge (no area with relief)
+for (const [id, far] of Object.entries(FAR)) {
+  if (AREAS[id]) continue;
+  const level = LEVELS[id];
+  if (!level) { fail(`${id}: scenery beyond the edge of no level`); continue; }
+  const run = (opt) => collectDressing(level.dressing, opt);
+  const plain = run({}), a = run({ fine: true, far }), b = run({ fine: true, far }), only = run({ fine: true, far, only: true }), none = run({ fine: true });
+  if (none.fine || none.fineB.size || none.fineCast.size) fail(`${id}: detail without an area or anything beyond the edge`);
+  if (hash([plain.plain]) !== hash([a.plain])) fail(`${id}: the plain scenery differs with the detail on`);
+  if (only.plain.size) fail(`${id}: a run for the detail alone kept plain scenery`);
+  const ha = hash([a.fineB, a.fineCast]);
+  if (ha !== hash([b.fineB, b.fineCast]) || ha !== hash([only.fineB, only.fineCast])) fail(`${id}: two runs differ`);
+  if (a.things.size || a.shades.length || a.fronts.length) fail(`${id}: relief or small things without an area`);
+  const all = [...a.fineB, ...a.fineCast], n = all.reduce((t, [, geos]) => t + geos.reduce((m, g) => m + tris(g), 0), 0), bd = level.bounds;
+  let near = Infinity;
+  for (const [, geos] of all) for (const g of geos) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) near = Math.min(near, Math.max(bd.minX - p.getX(i), p.getX(i) - bd.maxX, bd.minZ - p.getZ(i), p.getZ(i) - bd.maxZ)); }
+  if (near < 25) fail(`${id}: scenery beyond the edge comes within ${near.toFixed(1)} m of the level's bounds; 25 m are asked for`);
+  if (n > 60000 || n < 1) fail(`${id}: ${Math.round(n)} triangles beyond the edge; 1 to 60,000 are asked for`);
+  if (all.length > 16) fail(`${id}: ${all.length} meshes of detail; 16 at most`);
+  counted[id] = { tris: n, meshes: all.length };
+  console.log(`${id}: no area with relief; beyond the edge ${far.length} things, ${Math.round(n).toLocaleString('en')} triangles in ${all.length} mesh${all.length === 1 ? "" : "es"}, the nearest ${near.toFixed(0)} m outside the bounds; twice the same (${ha})`);
+}
 // ---- 8. the light
 for (const [id, look] of Object.entries(LOOK)) {
   const level = LEVELS[id];
@@ -91,7 +113,6 @@ for (const [id, look] of Object.entries(LOOK)) {
   const odd = Object.keys(look).filter((key) => key !== 'bounce' && key !== 'shade' && !(key in level.env));
   if (odd.length) fail(`${id}: its look sets what its light does not have: ${odd.join(', ')}`);
   if (lightOf(level).fine !== look || lightOf(level).sunAzimuth !== level.env.sunAzimuth) fail(`${id}: the light it is loaded with does not carry its look`);
-  if (!AREAS[id]) fail(`${id}: a look, and no area with detail to build it for`);
 }
 for (const level of Object.values(LEVELS)) if (!LOOK[level.id] && lightOf(level) !== level.env) fail(`${level.id}: no look, and yet another light`);
 console.log(`the fine look: ${Object.keys(LOOK).join(', ')}; ${Object.values(LEVELS).filter((l) => !LOOK[l.id]).length} levels keep their light as it is`);
@@ -99,15 +120,15 @@ console.log(`the fine look: ${Object.keys(LOOK).join(', ')}; ${Object.values(LEV
 // ---- 6. in the browser
 if (url && !bad) {
   const { launch } = await import('./browser.mjs'), { startMatch } = await import('./places.mjs');
-  const id = Object.keys(AREAS)[0], { browser, page, errors } = await launch({ width: 1280, height: 720 });
+  const { browser, page, errors } = await launch({ width: 1280, height: 720 });
   const choose = async (v) => { await page.evaluate((v) => document.querySelector(`.seg[data-opt="quality"] button[data-v="${v}"]`).click(), v); await page.waitForFunction((v) => window.__irontide.engine.qualityName === v, v); };
   const state = () => page.evaluate(() => {
     const d = window.__irontide.engine.scene.getObjectByName('detail'); let tris = 0;
     d?.traverse((m) => { if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
     return { there: !!d, shown: !!d?.visible, meshes: d ? d.children.length : 0, tris };
   });
-  const want = async (what, test) => { const s = await state(); if (!test(s)) fail(`${id} in the browser, ${what}: ${JSON.stringify(s)}`); else console.log(`${id} in the browser, ${what}: ok`); };
-  try {
+  for (const id of Object.keys(counted)) try {                         // every level with detail: relief, or only what lies beyond its edge
+    const want = async (what, test) => { const s = await state(); if (!test(s)) fail(`${id} in the browser, ${what}: ${JSON.stringify(s)}`); else console.log(`${id} in the browser, ${what}: ok`); };
     await startMatch(page, url, { preset: 'uhd770', level: id, bots: 0, query: '&dr=0&trace=0' });
     await want('started on a setting without detail: none is built', (s) => !s.there);
     await choose('sharp'); await page.waitForFunction(() => window.__irontide.engine.scene.getObjectByName('detail'), null, { timeout: 60000 }); await page.waitForTimeout(1500);

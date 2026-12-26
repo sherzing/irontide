@@ -17,7 +17,7 @@ export const AREAS = {
  * detail. `bounce` is the light sunlit ground throws back into the shade: its colour, and how strong. `shade` brings
  * the shade in corners to a setting that computes none (Sharp), at this share of each side of the picture; a setting
  * with shade of its own keeps its own. A level with a look also gets the fine variant of its surfaces
- * (materials.js FINE).
+ * (materials.js FINE). A look needs no area above: light and surfaces are the whole level's.
  */
 export const LOOK = {
   ropewalk: {
@@ -26,13 +26,24 @@ export const LOOK = {
     grade: { saturation: 1.16, contrast: 0.32, vignette: 0.24, shadows: [0.006, 0.006, 0.01], highlights: [0.03, 0.016, -0.014] },
     bounce: { color: '#ffd9a8', intensity: 1.5 }, shade: 0.35,
   },
+  // Rain clearing at dusk. Its light was too bright for that: sunlit faces burnt out and a pale veil lay over the yard.
+  // Darker, with less of the sky and of the haze: the clouds have shape, the lamps are lamps, the paint has its colour.
+  drydock: {
+    sunColor: '#ffa560', sunIntensity: 7.5, ambient: 0.8, skyIntensity: 0.3, exposure: 0.74,
+    fog: { color: '#2e3944', sunColor: '#c27a44', density: 0.003, falloff: 0.04 },
+    shafts: { density: 0.003, strength: 0.4, distance: 95, anisotropy: 0.5, glow: 2.2 },
+    bloom: { strength: 0.12, radius: 0.8, threshold: 1.4 },
+    grade: { saturation: 1.18, contrast: 0.42, vignette: 0.3, shadows: [0, 0.008, 0.02], highlights: [0.03, 0.012, -0.016] },
+    bounce: { color: '#ffb780', intensity: 0.6 }, shade: 0.35,
+  },
 };
 /** The light a level is loaded with: its own, with its fine look beside it for the engine to choose from. */
 export const lightOf = (level) => (LOOK[level.id] ? { ...level.env, fine: LOOK[level.id] } : level.env);
 
 /**
  * What lies beyond a level's edge on the settings that draw detail: scenery items as a level's `dressing` holds
- * them (dressing.js B, dressing-far.js), built into the level's detail. Bearings: 0 is north, 90 east.
+ * them (dressing.js B, dressing-far.js), built into the level's detail. A level may have this and no area above.
+ * Bearings: 0 is north, 90 east.
  */
 export const FAR = {
   ropewalk: [
@@ -40,6 +51,10 @@ export const FAR = {
     { type: 'hills', cx: 0, cz: 0, from: 208, to: 262, r: 1050, h: 60, rows: 2, seed: 15, ends: 12 },      // the headland across the bay
     { type: 'church', x: 20, z: -84, yaw: 0, tower: 36, spire: 26 },                                                       // St Brannoc's, north of the ropewalk: seen from the square and the lanes
     { type: 'stsCrane', x: -352, z: 150, yaw: 110, color: '#b5482d', boomUp: true }, { type: 'stsCrane', x: -372, z: 205, yaw: 110, color: '#b5482d' },      // the container quay the far ship lies at
+  ],
+  drydock: [
+    { type: 'hills', cx: 0, cz: 0, from: -82, to: 82, r: 640, h: 120, rows: 2, seed: 9 },                  // inland, behind the terminal's sheds and tanks
+    { type: 'hills', cx: 0, cz: 0, from: 122, to: 242, r: 1150, h: 75, rows: 2, seed: 23, ends: 14 },      // the far shore of the bay, behind its town
   ],
 };
 

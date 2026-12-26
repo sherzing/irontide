@@ -251,13 +251,18 @@ needs neither a browser nor the assets goes into the workflow too.
   `client/src/detail.js`): whole keys of its light replaced (sun, sky, fog, colour grade), light that sunlit ground
   throws back into the shade (`bounce`), shade in corners on a setting that computes none (`shade`: Sharp gets the
   pass High has, smaller), and the fine variant of every weathered surface (`FINE` in
-  `client/src/materials.js`): blotches, damp at a wall's foot, and bare brick where a material with `bare` has lost
-  its wash. `FAR` there is scenery beyond the level's edge (`client/src/dressing-far.js`), built into the detail.
+  `client/src/materials.js`): blotches, damp at a wall's foot, bare brick where a material with `bare` has lost
+  its wash, and rust instead of damp on a material with `steel`. `FAR` there is scenery beyond the level's edge
+  (`client/src/dressing-far.js`), built into the detail. A level needs no `AREAS` for a look or for `FAR`: Drydock
+  has both and no relief. A look is the level's own: what lifted Ropewalk (a stronger, warmer sun) burnt Drydock
+  out, whose fault was haze. Try a light from several places before choosing.
   The level's file knows nothing of any of it, and a setting without `detail` compiles the shaders it always did.
   To tune the light without a rebuild: `npx vite --port <port>`, then
   `dev.html?level=ropewalk&q=sharp&p=x,y,z&yaw=&pitch=&env={"fine":{...}}` replaces the look whole, and
   `&env={"fine":null}` shows the level without it. `street-shots` takes the rest of Ropewalk as views 7 to 14;
   hiding the detail there hides its meshes, not the look, so "today" is a picture from the build before.
+  `node scripts/level-shots.mjs <url> <out folder> <level>` does the same for another level, from the views
+  written in it: run it in each build's folder against that build.
 - **Timber.** A tint multiplies a texture, and the planks of `wood` are dark: tinted, or in shade on a dry level,
   they go black. Use `timber` (the same planks, lighter) with a pale tint, and `matte` for painted joinery.
 - **Ground** is flat tiles that meet edge to edge. Overlapping floors flicker at a distance.

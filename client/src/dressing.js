@@ -25,12 +25,13 @@ const PALETTE = ['#8a2f25', '#2f5d7a', '#b4772a', '#3d6b45', '#c9c2b2', '#2f5d7a
 /** Collects geometry per material, in the coordinate frame set by push()/pop(). */
 export class Kit {
   /**
-   * fine: the level's detail is wanted (client/src/detail.js), in these areas. only: nothing but the detail is kept,
-   * for a level that is already built and whose setting has just been raised.
+   * fine: the level's detail is wanted (client/src/detail.js), in these areas. far: what lies beyond its edge, which
+   * is detail too: a level may have that and no area. only: nothing but the detail is kept, for a level that is
+   * already built and whose setting has just been raised.
    */
-  constructor({ fine = false, areas = null, only = false } = {}) {
+  constructor({ fine = false, areas = null, far = null, only = false } = {}) {
     this.buckets = new Map(); this.frames = [{ m: new THREE.Matrix4(), yaw: 0 }]; this.lights = []; this.containers = []; this.signs = []; this.blinkers = []; this.veils = [];
-    this.areas = areas || []; this.fine = fine && this.areas.length > 0; this.only = only; this.plain = this.buckets;
+    this.areas = areas || []; this.fine = fine && (this.areas.length > 0 || !!far?.length); this.only = only; this.plain = this.buckets;
     this.fineB = new Map(); this.fineCast = new Map(); this.shades = []; this.things = new Map(); this.fronts = []; this.eaves = [];
   }
   /** Whether the point (world x, z) lies on the edge of an area with detail, or in it. */
