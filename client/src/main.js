@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Engine, QUALITY, QUALITY_ORDER, pickQuality } from './engine.js';
 import { buildLevel } from './levelbuild.js';
+import { lightOf } from './detail.js';
 import { setAnisotropy } from './materials.js';
 import { FX } from './fx.js';
 import { Rain } from './rain.js';
@@ -113,7 +114,7 @@ async function loadLevel(id) {
     const left = current?.built;
     if (current) { engine.scene.remove(current.built.root); current.built.deactivate(); }
     let built = loaded.get(level.id);
-    const sky = engine.loadEnvironment(level.env, level.bounds);        // the sky downloads while the level is built
+    const sky = engine.loadEnvironment(lightOf(level), level.bounds);        // the sky downloads while the level is built
     if (built) { engine.scene.add(built.root); built.activate(); }
     else [built] = await Promise.all([buildLevel(level, engine, (p) => progress(0.05 + p * 0.85)), sky]);
     await sky; await kit; progress(0.92);                                // the weapons and soldiers are in the scene before its shaders are compiled

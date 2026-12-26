@@ -1,5 +1,7 @@
-// Pictures of Ropewalk's Market Street from six fixed views, the same setting with the level's detail hidden
-// ("today") and shown ("new"). Lies in a build's scripts/ folder when run.
+// Pictures of Ropewalk from fixed views: six of Market Street (1 to 6) and eight of the rest of the level (7 to 14),
+// the same setting with the level's detail hidden ("today") and shown ("new"). Hiding takes the detail's meshes
+// away, not the level's fine look (light, walls): for that, run it on the build before and the build after.
+// Lies in a build's scripts/ folder when run.
 //   node scripts/street-shots.mjs <url> <out folder> [runs=sharp-plain,sharp] [size=1710x992@2] [views=1,2,3,4,5,6]
 // No bots, the clock stopped, the dice loaded: two runs give the same picture.
 import { mkdirSync } from 'node:fs';
@@ -14,6 +16,15 @@ const VIEWS = [
   { x: -28.0, z: -2.8, yaw: Math.atan2(8, -4.8), pitch: 0.14 }, // 4 the south fronts, from across
   { x: -37.5, z: 0.6, yaw: 0, pitch: 0.06 },                    // 5 a front close by
   { x: -39.0, z: -1.0, yaw: -Math.PI / 2, pitch: 0.55 },        // 6 up at the eaves and what hangs across
+  ...[[-14, -15, -135, 6],                                      // 7 the square, from its north-west corner
+    [8, 12, -7, 18],                                            // 8 from the square north, over the roofs
+    [-50, 30, -12, 5],                                          // 9 the quay, looking north
+    [-52, -20, 140, 4],                                         // 10 from the quay over the harbour
+    [-29, -8, 0, 4],                                            // 11 a lane
+    [18, 1, -90, 6],                                            // 12 the street east of the square
+    [50, 10, -90, 10],                                          // 13 the goods yard, looking inland
+    [-50, -30, 190, 6],                                         // 14 the quay, looking south
+  ].map(([x, z, yaw, pitch]) => ({ x, z, yaw: yaw * Math.PI / 180, pitch: pitch * Math.PI / 180 })),
 ];
 mkdirSync(out, { recursive: true });
 const { browser, page, errors } = await launch({ width, height, scale: +scale });

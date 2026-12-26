@@ -31,7 +31,7 @@ A change is finished when every check its files touch is **green**.
 | How a weapon rests: `REST`, `restAhead`, `restEye` or a weapon's `rest` in `shared/weapons.js`, the rule in `Game.update` and `restAt` in `client/src/game.js` | `node scripts/sim-test.mjs`; then `npm run build`, restart the server, and `node scripts/rest-test.mjs "" "http://localhost:<port>/?auto=range"` | Exit code 0; the second ends with `rest ok` |
 | `install.sh`, `scripts/package.mjs` | `npm run package`, then `sh release/install.sh --from release/irontide.tar.gz --dir <new folder> --port <free port> --service none` | The first prints `started and joined OK`; the second exits 0 and prints `is installed in <new folder>` |
 | `client/` | `npm run build`, then `node scripts/play-test.mjs <out prefix> "http://localhost:<port>/?auto=dm&bots=9&level=<id>"` for each level the change can reach (the training range: `?auto=range`) | It prints `errors: 0`, and you have opened every screenshot it saved |
-| A level's detail: `client/src/detail.js`, `client/src/dressing-fine.js`, the detail code of the kit in `client/src/dressing.js`, `B.roof` or `B.facade` in `client/src/dressing-town.js`, `detail` in `QUALITY` | `node scripts/detail-test.mjs` (no browser, seconds), then `npm run build`, restart the server and `node scripts/detail-test.mjs http://localhost:<port>` (a minute) | Both print `detail ok` |
+| A level's detail and fine look: `client/src/detail.js`, `client/src/dressing-fine.js`, `client/src/dressing-far.js`, the fine variant of a surface in `client/src/materials.js`, the detail code of the kit in `client/src/dressing.js`, `B.roof` or `B.facade` in `client/src/dressing-town.js`, `detail` in `QUALITY` | `node scripts/detail-test.mjs` (no browser, seconds), then `npm run build`, restart the server and `node scripts/detail-test.mjs http://localhost:<port>` (a minute) | Both print `detail ok` |
 | A boat on a level, or `B.boat` in `client/src/dressing-town.js` | `node scripts/scenery-fit.mjs` | Exit code 0: walked at from 16 sides, no player ends with his eye inside a boat's hull |
 | `client/src/trace.js`, a `trace.lap` in `main.js` or `game.js`, or `POST /trace` in `server/index.js` | `npm run build`, restart the server, then `node scripts/trace-test.mjs http://localhost:<port>` | It prints `trace ok` |
 | `client/src/shotlog.js`, the shot it reads in `Game.tryFire`, `Character.hit` or `pass`, `GameSim.odd`, or the server's line for a refused hit | `npm run build`, then `node scripts/shot-test.mjs <free port>` (it starts its own server) | It prints `shots ok` |
@@ -247,6 +247,17 @@ needs neither a browser nor the assets goes into the workflow too.
   views with the detail hidden and shown. Its cost goes with the setting: a third of a million triangles are 2 ms
   of a frame at Sharp and 5 ms at High, which samples every pixel four times (UHD 770, 1920x1080, standing in the
   street).
+- **Fine look.** On the settings with `detail` a level may have a look of its own (`LOOK` in
+  `client/src/detail.js`): whole keys of its light replaced (sun, sky, fog, colour grade), light that sunlit ground
+  throws back into the shade (`bounce`), shade in corners on a setting that computes none (`shade`: Sharp gets the
+  pass High has, smaller), and the fine variant of every weathered surface (`FINE` in
+  `client/src/materials.js`): blotches, damp at a wall's foot, and bare brick where a material with `bare` has lost
+  its wash. `FAR` there is scenery beyond the level's edge (`client/src/dressing-far.js`), built into the detail.
+  The level's file knows nothing of any of it, and a setting without `detail` compiles the shaders it always did.
+  To tune the light without a rebuild: `npx vite --port <port>`, then
+  `dev.html?level=ropewalk&q=sharp&p=x,y,z&yaw=&pitch=&env={"fine":{...}}` replaces the look whole, and
+  `&env={"fine":null}` shows the level without it. `street-shots` takes the rest of Ropewalk as views 7 to 14;
+  hiding the detail there hides its meshes, not the look, so "today" is a picture from the build before.
 - **Timber.** A tint multiplies a texture, and the planks of `wood` are dark: tinted, or in shade on a dry level,
   they go black. Use `timber` (the same planks, lighter) with a pale tint, and `matte` for painted joinery.
 - **Ground** is flat tiles that meet edge to edge. Overlapping floors flicker at a distance.

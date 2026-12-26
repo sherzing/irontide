@@ -5,13 +5,14 @@ import { buildLevel } from './levelbuild.js';
 import { Rain } from './rain.js';
 import { setAnisotropy } from './materials.js';
 import { LEVELS, DEFAULT_LEVEL } from '../../shared/levels/index.js';
+import { lightOf } from './detail.js';
 const q = new URLSearchParams(location.search);
 // &o=msaa:0,refl:0 overrides fields of the chosen quality preset (profiling)
 if (q.get('o')) for (const kv of q.get('o').split(',')) { const [k, v] = kv.split(':'); QUALITY[q.get('q') || 'high'][k] = +v; }
 const engine = new Engine(document.getElementById('c'), q.get('q') || 'high');
 engine.dynamic = false; setAnisotropy(engine.q.aniso);
 const level = LEVELS[q.get('level') || DEFAULT_LEVEL];
-const env = { ...level.env }; if (q.get('hdri')) env.hdri = q.get('hdri'); if (q.get('az')) env.sunAzimuth = +q.get('az'); if (q.get('el')) env.sunElevation = +q.get('el');
+const env = { ...lightOf(level) }; if (q.get('hdri')) env.hdri = q.get('hdri'); if (q.get('az')) env.sunAzimuth = +q.get('az'); if (q.get('el')) env.sunElevation = +q.get('el');
 if (q.get('env')) Object.assign(env, JSON.parse(q.get('env')));      // &env={"bloom":{"strength":0}} replaces whole keys of the level's env, for tuning
 await engine.loadEnvironment(env, level.bounds);
 const built = await buildLevel(level, engine);

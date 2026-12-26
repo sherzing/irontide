@@ -28,6 +28,7 @@ export const G = {
   uSunDir: { value: new THREE.Vector3(0, 1, 0) },
   uSunCol: { value: new THREE.Color(1, 1, 1) },
   uSkyCol: { value: new THREE.Color(0.5, 0.6, 0.7) },
+  uBounce: { value: new THREE.Color(0, 0, 0) },            // light thrown back from sunlit ground into the shade (a level's fine look, detail.js LOOK); black elsewhere
   uRoofLight: { value: new THREE.Vector3(1, 1, 1) },      // the sky's light on a floor that has a roof over it, as a factor (a level's env.roofLight): see materials.js patchSurface
   // what is drawn over the haze (engine.veil) tests itself against the scene's depth
   tSceneDepth: { value: blank },

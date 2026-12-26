@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getMaterial, loadTex, canvasTex, softDot, patchSurface, SURF_VERT_PARS, SURF_VERT, SURF_FRAG_PARS, surfUniforms, lampLight, lampKey } from './materials.js';
 import { buildContainers } from './containers.js';
 import { buildDressing } from './dressing.js';
-import { AREAS } from './detail.js';
+import { AREAS, FAR } from './detail.js';
 import { G, COVER_MIN, COVER_RANGE } from './globals.js';
 import { QUALITY } from './engine.js';
 import { PROP_DEFS, CONTAINER } from '../../shared/props.js';
@@ -148,7 +148,7 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
 
   // ---- scenery (cranes, ship, backdrop …) and containers
   const areas = AREAS[level.id] || null;                           // where this level has detail (detail.js)
-  const dress = await buildDressing(level.dressing, root, { areas, fine: !!engine.q.detail }); step();
+  const dress = await buildDressing(level.dressing, root, { areas, far: FAR[level.id], fine: !!engine.q.detail }); step();
   out.detail = dress.detail;
   out.veil = dress.veil;                                         // nets and mesh: drawn over the haze while this level is the one shown (engine.veil)
   const all = [...level.containers.filter((c) => c.visible !== false), ...dress.containers];
@@ -335,7 +335,7 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
     if (out.detail) out.detail.visible = !!q.detail;
     else if (q.detail && areas && !out.detailAsked) {
       out.detailAsked = true;
-      buildDressing(level.dressing, root, { areas, fine: true, only: true }).then((d) => { out.detail = d.detail; if (out.detail) out.detail.visible = !!engine.q.detail; }, (e) => console.error('detail:', e));
+      buildDressing(level.dressing, root, { areas, far: FAR[level.id], fine: true, only: true }).then((d) => { out.detail = d.detail; if (out.detail) out.detail.visible = !!engine.q.detail; }, (e) => console.error('detail:', e));
     }
     if (!q.lamps || !out.active) return;
     out.lamp ||= lampMap(level, lights.slice(0, q.lamps));

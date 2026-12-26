@@ -11,6 +11,7 @@ import { CONTAINER } from '../../shared/props.js';
 import { addYardBuilders } from './dressing-yard.js';
 import { addAirfieldBuilders } from './dressing-airfield.js';
 import { addTownBuilders } from './dressing-town.js';
+import { addFarBuilders } from './dressing-far.js';
 import { addSiteBuilders, veilMaterial, siteMaterial } from './dressing-site.js';
 import { addRigBuilders } from './dressing-rig.js';
 import { refuse } from './detail.js';
@@ -615,13 +616,16 @@ addAirfieldBuilders(B, { rng, PALETTE });
 addTownBuilders(B, { rng, PALETTE });
 addSiteBuilders(B, { rng, PALETTE });
 addRigBuilders(B, { rng, PALETTE });
+addFarBuilders(B, { rng });
 
 /**
  * Runs a level's scenery builders into a kit, which holds the geometry by material until it is built.
- * opt: what the Kit takes: { fine, areas } to collect the level's detail too, { only } to keep nothing else.
+ * opt: what the Kit takes: { fine, areas } to collect the level's detail too, { only } to keep nothing else; and
+ * { far }: scenery beyond the level's edge that belongs to its detail (detail.js FAR).
  */
 export function collectDressing(items, opt = {}) {
   const k = new Kit(opt);
+  k.detail(() => { for (const it of opt.far || []) B[it.type](k, it); });
   for (const it of items || []) {
     const fn = B[it.type]; if (!fn) { console.warn('unknown dressing type', it.type); continue; }
     if (it.lift) { k.push(0, it.lift, 0); fn(k, it); k.pop(); } else fn(k, it);      // lift: the whole thing so many metres up (or, below zero, down)

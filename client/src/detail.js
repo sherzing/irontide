@@ -12,6 +12,37 @@ export const AREAS = {
   ropewalk: [{ name: 'Market Street', x0: -44, z0: -4, x1: -16.3, z1: 2, axis: 'x', seed: 41 }],
 };
 
+/**
+ * A level's fine look: what replaces whole keys of its light (`env` in the level's file) on the settings that draw
+ * detail. `bounce` is the light sunlit ground throws back into the shade: its colour, and how strong. `shade` brings
+ * the shade in corners to a setting that computes none (Sharp), at this share of each side of the picture; a setting
+ * with shade of its own keeps its own. A level with a look also gets the fine variant of its surfaces
+ * (materials.js FINE).
+ */
+export const LOOK = {
+  ropewalk: {
+    sunColor: '#ffdcae', sunIntensity: 8.2, ambient: 1.5, skyIntensity: 0.62, exposure: 0.78,
+    fog: { color: '#aebccb', sunColor: '#efe2c6', density: 0.0014, falloff: 0.016 },
+    grade: { saturation: 1.16, contrast: 0.32, vignette: 0.24, shadows: [0.006, 0.006, 0.01], highlights: [0.03, 0.016, -0.014] },
+    bounce: { color: '#ffd9a8', intensity: 1.5 }, shade: 0.35,
+  },
+};
+/** The light a level is loaded with: its own, with its fine look beside it for the engine to choose from. */
+export const lightOf = (level) => (LOOK[level.id] ? { ...level.env, fine: LOOK[level.id] } : level.env);
+
+/**
+ * What lies beyond a level's edge on the settings that draw detail: scenery items as a level's `dressing` holds
+ * them (dressing.js B, dressing-far.js), built into the level's detail. Bearings: 0 is north, 90 east.
+ */
+export const FAR = {
+  ropewalk: [
+    { type: 'hills', cx: 0, cz: 0, from: -12, to: 196, r: 430, h: 190, rows: 3, seed: 7 },                                   // inland, round the town from the coast north of it to the coast south
+    { type: 'hills', cx: 0, cz: 0, from: 208, to: 262, r: 1050, h: 60, rows: 2, seed: 15, ends: 12 },      // the headland across the bay
+    { type: 'church', x: 20, z: -84, yaw: 0, tower: 36, spire: 26 },                                                       // St Brannoc's, north of the ropewalk: seen from the square and the lanes
+    { type: 'stsCrane', x: -352, z: 150, yaw: 110, color: '#b5482d', boomUp: true }, { type: 'stsCrane', x: -372, z: 205, yaw: 110, color: '#b5482d' },      // the container quay the far ship lies at
+  ],
+};
+
 /** The limits of a small thing, in metres. */
 export const SMALL = { wall: 0.4, sill: 0.45, overhead: 2.6, low: 0.5 };
 

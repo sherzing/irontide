@@ -201,6 +201,9 @@ restart the server.
 | What a house, a warehouse or a boarded shed shows the street | `B.facade` in `client/src/dressing-town.js` |
 | Where a level has detail, and how far a small thing may stand out of a wall or how low it may hang | `AREAS` and `SMALL` in `client/src/detail.js` |
 | What the detail of a window, a door, a front, a roof or a street is made of | `client/src/dressing-fine.js` |
+| A level's light on the settings that draw detail (sun, sky, fog, colour grade), the light sunlit ground throws back into the shade, and the size of the shade in corners it brings to Sharp | `LOOK` in `client/src/detail.js` |
+| What lies beyond a level's edge on those settings: hills, a church, cranes | `FAR` in `client/src/detail.js`; the builders `hills` and `church` in `client/src/dressing-far.js` |
+| Which walls lose their wash in places, and what a wall's blotches, damp and bare brick look like | `bare` in `MATS`, `FINE_WALL` and `FINE_BARE` in `client/src/materials.js` |
 | Which level is the default | `DEFAULT_LEVEL` in `shared/levels/index.js` |
 | Graphics quality presets | `QUALITY` in `client/src/engine.js` |
 | The default key of a control, or a new control | `ACTIONS` in `client/src/binds.js`; a key that can never be assigned: `refused` there |

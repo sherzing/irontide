@@ -9,7 +9,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { G, blankTexture } from './globals.js';
-import { bakeNoise, setLampMap } from './materials.js';
+import { bakeNoise, setLampMap, setSurfaceFine } from './materials.js';
 
 // scale: render resolution multiplier · dpr: device-pixel-ratio cap · vol: shaft ray steps · refl: reflection resolution scale
 // uhd770 is made for the graphics built into office PCs (an Intel UHD Graphics 770 holds 60 frames a second with it at a
@@ -339,7 +339,8 @@ export class Engine {
     this.mVol?.dispose(); this.mBlur?.dispose(); this.mComp?.dispose(); this.mFinal?.dispose();
     this.mVol = mat(VolShader, { STEPS: q.vol });
     this.mBlur = mat(BlurShader);
-    this.mComp = mat(CompositeShader, { ...(q.ao ? { USE_AO: 1 } : {}), USE_VOL: 1 });
+    this.ao = q.ao;                                            // shade in corners: the setting's own; a level's fine look may bring it where the setting has none (setShade)
+    this.mComp = mat(CompositeShader, { ...(this.ao ? { USE_AO: 1 } : {}), USE_VOL: 1 });
     this.mFinal = mat(FinalShader, q.fxaa ? { FXAA: 1 } : {});
     this.mFinal.uniforms.sharpen.value = q.sharpen ?? 0.35;
     this.sun.shadow.mapSize.set(q.shadow, q.shadow);
@@ -360,14 +361,28 @@ export class Engine {
     this.volB = new THREE.WebGLRenderTarget(4, 4, { ...hdr, depthBuffer: false });
     if (q.refl) this.reflRT = new THREE.WebGLRenderTarget(4, 4, { ...hdr, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     G.tRefl.value = this.reflRT ? this.reflRT.texture : blankTexture;
-    if (q.ao) {
-      const g = this.gtao = new GTAOPass(this.scene, this.camera, 8, 8, { depthTexture: this.sceneRT.depthTexture });
-      g.output = GTAOPass.OUTPUT.Off;
-      g.updateGtaoMaterial({ radius: 0.85, distanceExponent: 1.3, thickness: 1.2, scale: 1.4, samples: q.ao >= 1 ? 16 : 10, distanceFallOff: 1, screenSpaceRadius: false });
-      g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: q.ao >= 1 ? 12 : 8 });
-    }
+    this.buildShade();
     this.bloom = new UnrealBloomPass(new THREE.Vector2(8, 8), 0.2, 0.75, 1.1);
     this.fit();
+  }
+
+  /** The pass that computes shade in corners, at `this.ao` of the picture's size (0: none). */
+  buildShade() {
+    this.gtao?.dispose(); this.gtao = null;
+    if (!this.ao) return;
+    const g = this.gtao = new GTAOPass(this.scene, this.camera, 8, 8, { depthTexture: this.sceneRT.depthTexture });
+    g.output = GTAOPass.OUTPUT.Off;
+    g.updateGtaoMaterial({ radius: 0.85, distanceExponent: 1.3, thickness: 1.2, scale: 1.4, samples: this.ao >= 1 ? 16 : 10, distanceFallOff: 1, screenSpaceRadius: false });
+    g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: this.ao >= 1 ? 12 : 8 });
+  }
+
+  /** Shade in corners for a level whose fine look asks for it on a setting that has none: the pass and the
+   *  shader that lays it over the picture are made anew when the size asked for changes. */
+  setShade(ao) {
+    if (ao === this.ao) return;
+    this.ao = ao;
+    this.mComp.dispose(); this.mComp = mat(CompositeShader, { ...(ao ? { USE_AO: 1 } : {}), USE_VOL: 1 });
+    this.buildShade(); this.fit();
   }
 
   /** Sizes everything to the window, the quality preset and the current dynamic-resolution scale. */
@@ -384,7 +399,7 @@ export class Engine {
     this.sceneRT.setSize(W, H); this.postRT.setSize(W, H);
     this.volA.setSize(Math.max(4, W >> 1), Math.max(4, H >> 1)); this.volB.setSize(Math.max(4, W >> 1), Math.max(4, H >> 1));
     this.reflRT?.setSize(Math.max(4, Math.round(W * q.refl)), Math.max(4, Math.round(H * q.refl)));
-    this.gtao?.setSize(Math.round(W * q.ao), Math.round(H * q.ao));
+    this.gtao?.setSize(Math.round(W * this.ao), Math.round(H * this.ao));
     this.bloom.setSize(W / 2, H / 2);
     this.mFinal.uniforms.uTexel.value.set(1 / W, 1 / H);
     this.mFinal.uniforms.aspect.value = innerWidth / innerHeight;
@@ -474,7 +489,10 @@ export class Engine {
   }
 
   /** Applies the parts of a level environment that do not need assets (also re-run on quality change). */
-  applyEnv(env) {
+  applyEnv(level) {
+    // a level's fine look (detail.js LOOK) replaces whole keys of its light, on the settings that draw detail
+    const fine = !!(this.q.detail && level.fine), env = fine ? { ...level, ...level.fine } : level;
+    this.setShade(this.q.ao || (fine && env.shade) || 0);      // before the uniforms below are set: it may make the shader anew
     const fog = env.fog || {}, vol = env.shafts || {}, w = env.weather || {}, gr = env.grade || {};
     this.scene.environmentIntensity = env.ambient ?? 1; this.scene.backgroundIntensity = env.skyIntensity ?? 1;
     this.exposure = env.exposure ?? 1;
@@ -492,6 +510,8 @@ export class Engine {
     G.uWet.value = w.wet ?? (w.rain ? 1 : 0); G.uRain.value = w.rain ?? 0;
     G.uSunDir.value.copy(this.sunDir); G.uSunCol.value.copy(this.sun.color).multiplyScalar(this.sun.intensity);
     G.uSkyCol.value.set(fog.color ?? '#9aa3aa'); G.uRoofLight.value.set(...(env.roofLight ?? [1, 1, 1]));
+    G.uBounce.value.set(fine && env.bounce ? env.bounce.color : '#000000').multiplyScalar(fine && env.bounce ? env.bounce.intensity : 0);
+    setSurfaceFine(fine);
     this.reflectY = env.reflectY ?? (G.uWet.value > 0 ? 0 : null);
     G.uReflY.value = this.reflectY ?? 0;
   }
