@@ -1,15 +1,16 @@
 # First-person hands closer to reality: intent
 
-status: draft 2026-12-25, waits for the owner's review · written from the owner's words and two answers of
-that day (D-245) and from the bench measures of the same day (`reports/hands/findings.md`) · the
-[spec](spec.md) · bead irontide-4vr
+status: draft 2026-12-25, the wrist added 2026-12-26 (D-248), waits for the owner's review · written from the
+owner's words and two answers of 2026-12-25 (D-245), a comment of the day after, and the bench measures of
+both days (`reports/hands/findings.md`) · the [spec](spec.md) · bead irontide-4vr
 
 ## Problem
 
 The hands a player sees on their own weapon do not hold up beside a current shooter's. The owner, 2026-12-25,
 of another browser shooter: its first-person hand "looks way better". They asked for "a spec how to make the
-hand better and closer to reality", ticked the four faults below and kept the hands gloved: "Gloves, done
-properly" (D-245).
+hand better and closer to reality", ticked the first four faults below and kept the hands gloved: "Gloves,
+done properly" (D-245). The fifth they added the day after: "the wrist and the angle is also what makes it
+look super odd" (D-248).
 
 - **Shape and size.** A hand longer than 88 men in 100 have (205 mm) on a wrist thinner than 96 in 100 have
   (160 mm round), in a cuff that stands 7 mm off it all round. Glove and pads make the fingers read thick.
@@ -20,6 +21,9 @@ properly" (D-245).
   30 mm round a magazine, or pass 16 to 29 mm through a part.
 - **Sleeve and arm.** A smooth cone with no forearm in it and no elbow, stretched on a long gun's support arm
   to 1.3 to 1.5 times its length: 0.56 to 0.64 m from wrist to "elbow", where a man has 0.27 m.
+- **The wrist's angle.** Nothing sets it: a hand is put on the weapon, the arm is aimed from it at a fixed
+  point below the eye. The pistol's hand is bent 72 degrees at the wrist in the hold and 80 with sights up,
+  where a wrist goes 60 to 70 back and 30 to 40 sideways. Support hands: 33 to 49. Reloads: up to 71.
 
 ## Outcome
 
@@ -28,6 +32,7 @@ properly" (D-245).
 2. **A grown man's measures** for hand, fingers, wrist, cuff, sleeve and forearm. The sleeve is cloth: it
    folds where the arm bends, gathers at the wrist and never stretches.
 3. **Fingers lie on what they hold**, on every weapon, sights down and up, and in a reload. Nothing sinks in.
+   The wrist is bent as a gripping hand's is, and the hand goes on from the arm.
 4. **Nobody pays for it.** An office PC with built-in graphics keeps its frame rate; a level's download and
    the wait before a match stay as they are. Finer detail goes to the settings a strong machine uses.
 5. **Everything else is as today**: the six weapons, their clips and timings, a crew's colours on its arms.
