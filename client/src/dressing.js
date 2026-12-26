@@ -186,7 +186,8 @@ export class Kit {
   }
   sign(text, x, y, z, o = {}) { const p = this.world(x, y, z); this.signs.push({ text, pos: p, yaw: this.yaw + (o.yaw || 0), ...o }); }
 
-  async build(root) {
+  /** breath: awaited after each of the detail's meshes, by a build that runs while the page draws (buildDressing). */
+  async build(root, breath) {
     const out = { lights: this.lights, containers: this.containers, update: null, veil: [], detail: null };
     if (this.veils.length && !this.only) { const m = new THREE.Mesh(mergeGeometries(this.veils, false), veilMaterial()); m.frustumCulled = false; m.name = 'dress:veil'; out.veil.push(m); this.veils.forEach((g) => g.dispose()); }
     const made = new Map(), materialOf = async (key) => {
@@ -227,6 +228,7 @@ export class Kit {
         const mesh = new THREE.Mesh(mergeGeometries(geos, false), await materialOf(key));
         mesh.castShadow = cast; mesh.receiveShadow = key !== 'glow'; mesh.name = 'detail:' + key + (cast ? ':cast' : '');
         group.add(mesh); geos.forEach((g) => g.dispose());
+        await breath?.();
       }
       if (this.shades.length) {
         const g = new THREE.BufferGeometry();
@@ -626,13 +628,28 @@ addFarBuilders(B, { rng });
  */
 export function collectDressing(items, opt = {}) {
   const k = new Kit(opt);
-  k.detail(() => { for (const it of opt.far || []) B[it.type](k, it); });
-  for (const it of items || []) {
-    const fn = B[it.type]; if (!fn) { console.warn('unknown dressing type', it.type); continue; }
-    if (it.lift) { k.push(0, it.lift, 0); fn(k, it); k.pop(); } else fn(k, it);      // lift: the whole thing so many metres up (or, below zero, down)
-  }
-  if (k.fine) for (const area of k.areas) fineStreet(k, area, rng);                // what hangs across a street, between the fronts built above
+  for (const step of steps(k, items, opt)) step();
   return k;
 }
-export const buildDressing = (items, root, opt = {}) => collectDressing(items, opt).build(root);
+// what collecting is made of, in order: what lies beyond the edge, each scenery item, each area's street
+function steps(k, items, opt) {
+  const list = [() => k.detail(() => { for (const it of opt.far || []) B[it.type](k, it); })];
+  for (const it of items || []) list.push(() => {
+    const fn = B[it.type]; if (!fn) { console.warn('unknown dressing type', it.type); return; }
+    if (it.lift) { k.push(0, it.lift, 0); fn(k, it); k.pop(); } else fn(k, it);      // lift: the whole thing so many metres up (or, below zero, down)
+  });
+  if (k.fine) for (const area of k.areas) list.push(() => fineStreet(k, area, rng));     // what hangs across a street, between the fronts built above
+  return list;
+}
+/**
+ * Builds a level's scenery into root. opt.breath: an async function awaited between the steps, for a build that runs
+ * while the page draws and must go on answering (a level's detail, built in a match when its setting is chosen: all
+ * of the level's builders run for it, half a second in one piece on a slow machine). What is built is the same.
+ */
+export async function buildDressing(items, root, opt = {}) {
+  if (!opt.breath) return collectDressing(items, opt).build(root);
+  const k = new Kit(opt);
+  for (const step of steps(k, items, opt)) { step(); await opt.breath(); }
+  return k.build(root, opt.breath);
+}
 export const DRESSING_TYPES = Object.keys(B);

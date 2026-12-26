@@ -327,7 +327,10 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
     if (out.lamp && G.tLampTo.value !== out.lamp.to) { out.lamp.to.dispose(); out.lamp.col.dispose(); }
     if (!out.active) for (const m of out.veil) m.geometry.dispose();
   };
-  /** Follows the graphics setting: which lamps are lights and which of those cast shadows, or the lamp map instead. */
+  /**
+   * Follows the graphics setting: which lamps are lights and which of those cast shadows, or the lamp map instead.
+   * Returns a promise for what it still builds, when it builds something: the level's detail.
+   */
   out.quality = () => {
     const q = engine.q; let shadows = 0;
     out.lights.forEach((pl, i) => { pl.visible = i < q.lights; pl.castShadow = pl.visible && !!pl.userData.shadow && q.pointShadows && shadows++ < 2; });
@@ -335,11 +338,15 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
     if (out.detail) out.detail.visible = !!q.detail;
     else if (q.detail && (areas || FAR[level.id]) && !out.detailAsked) {
       out.detailAsked = true;
-      buildDressing(level.dressing, root, { areas, far: FAR[level.id], fine: true, only: true }).then((d) => { out.detail = d.detail; if (out.detail) out.detail.visible = !!engine.q.detail; }, (e) => console.error('detail:', e));
+      let t = performance.now();                               // the match's page goes on answering: a breath every 8 ms of building
+      const breath = async () => { if (performance.now() - t > 8) { await new Promise((done) => setTimeout(done, 0)); t = performance.now(); } };
+      out.detailReady = buildDressing(level.dressing, root, { areas, far: FAR[level.id], fine: true, only: true, breath }).then((d) => { out.detail = d.detail; if (out.detail) out.detail.visible = !!engine.q.detail; }, (e) => console.error('detail:', e));
     }
-    if (!q.lamps || !out.active) return;
-    out.lamp ||= lampMap(level, lights.slice(0, q.lamps));
-    G.tLampTo.value = out.lamp.to; G.tLampCol.value = out.lamp.col; G.uLamp.value.copy(out.lamp.rect); G.uLampY.value = out.lamp.y;
+    if (q.lamps && out.active) {
+      out.lamp ||= lampMap(level, lights.slice(0, q.lamps));
+      G.tLampTo.value = out.lamp.to; G.tLampCol.value = out.lamp.col; G.uLamp.value.copy(out.lamp.rect); G.uLampY.value = out.lamp.y;
+    }
+    return out.detailReady;
   };
   /** Makes this level the active one: shared uniforms, haze lights. */
   out.activate = () => { out.active = true; G.tCover.value = out.cover.tex; G.uCover.value.copy(out.cover.rect); engine.setGlowLights(out.glow); for (const h of out.halos || []) h.visible = true; for (const m of out.veil) engine.veil.add(m); out.quality(); };
