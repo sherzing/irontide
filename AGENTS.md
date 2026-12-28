@@ -156,7 +156,10 @@ needs neither a browser nor the assets goes into the workflow too.
   held. Nothing is learnt while a level loads or the pause screen is up (`engine.watching`). The trace's
   ten-second line says the chip's time and the page's for a frame and why the picture is not drawn larger
   (`Engine.governed`). Do not let the chip's own timer argue that the drawing is not late, beyond "a few ms": a
-  browser may tell the time it takes to hand the drawing over, which does not grow with the picture.
+  browser may tell the time it takes to hand the drawing over, which does not grow with the picture. Another
+  (Brave on a MacBook) tells how long a frame waits to be shown, 18 to 28 ms while every frame is on the beat:
+  a timer that tells more than a beat for frames on the beat is believed no more (`timerLies`), and the picture
+  is then tried larger as where a browser tells no chip time at all.
   `node scripts/size-test.mjs <url>` checks the books in a browser. `sharp` is chosen by hand only: the screen's own sharpness, lamps from the map as on
   `uhd770`, short shafts and a small mirror for wet ground. `uhd770` keeps
   no lamp as a light: a level draws its lamps into a map of its ground (`lampMap` in `client/src/levelbuild.js`)

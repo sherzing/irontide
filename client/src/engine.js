@@ -275,7 +275,9 @@ const UNDRAWN = 4;          // frames the governor leaves undrawn to see whether
 const LONG = 0.25;          // s: a frame that took longer is a pause or a hitch and tells nothing, unless the two before it took as long: then it is the machine's pace
 const LOST = 2.5;           // beats: a frame that takes longer at a setting's smallest size shows 20 a second or fewer there, and the setting is given up at once
 const RELAX = 1.1;          // a step up refused for the chip's time at which frames were once late: ten more seconds on the beat, and that time counts a tenth less
-const HELD = 1.25;          // a step up that held: the chip's time at which frames were late is at least this much above what it takes now, so the next step is not refused for it
+const HELD = 1.25;
+/** The chip's timer is caught out when it tells this share of a beat, or more, for frames that all came on the beat. */
+const UNTRUE = 1.05;          // a step up that held: the chip's time at which frames were late is at least this much above what it takes now, so the next step is not refused for it
 /** How a frame's drawing time goes with the picture, from one size to another (each a share of the full side): about a third of a frame does not grow with it. */
 const grown = (from, to) => 0.3 + 0.7 * (to * to) / (from * from);
 const ms1 = (s) => Math.round(s * 10000) / 10;      // seconds as ms with one decimal, for what the governor says
@@ -290,10 +292,11 @@ const ms1 = (s) => Math.round(s * 10000) / 10;      // seconds as ms with one de
  * slower: the beats of the screen to one held, where that is more than its own · okDyn: the size that last held the
  * screen's own beat (0: not known) · before, work: ms of a frame gone before the drawing starts, and ms the page works
  * on one from the start of its turn to the end of the drawing · gpu, gpuN: the chip's own time for a frame, ms, and
- * how many it told of (0: the browser does not tell) · limit: the chip's time at which frames were last late
+ * how many it told of (0: the browser does not tell, or is not believed) · untrue: seconds running in which the timer
+ * told more than a beat while no frame was late · limit: the chip's time at which frames were last late
  * why: why the last step up was refused, in words
  */
-export const newGov = () => ({ beat: BEAT, last: 0, wall: 0, wsum: 0, gaps: new Float32Array(120), n: 0, long: 0, t: 0, frames: 0, missed: 0, clean: 0, floorT: 0, hold: 0, upAt: 0, wait: 60, tried: 0, gpu: 0, gpuN: 0, probe: 0, asked: 0, quick: Infinity, drawing: null, askedAt: -1e9, wasSlow: false, limit: Infinity, before: 0, work: 0, slowT: 0, slower: 0, okDyn: 0, why: '' });
+export const newGov = () => ({ beat: BEAT, last: 0, wall: 0, wsum: 0, gaps: new Float32Array(120), n: 0, long: 0, t: 0, frames: 0, missed: 0, clean: 0, floorT: 0, hold: 0, upAt: 0, wait: 60, tried: 0, gpu: 0, gpuN: 0, untrue: 0, probe: 0, asked: 0, quick: Infinity, drawing: null, askedAt: -1e9, wasSlow: false, limit: Infinity, before: 0, work: 0, slowT: 0, slower: 0, okDyn: 0, why: '' });
 
 export class Engine {
   /** qualityName: a preset's name, or a function that gets the WebGL context and returns one (main.js picks by the chip's name). */
@@ -323,6 +326,7 @@ export class Engine {
     this.dynamic = true; this.dyn = 1; this.dynMin = 0.55;
     this.gov = newGov();
     this.books = {}; this.bookName = 'match';                  // the governor's books: see book()
+    this.timerLies = false;                                    // the browser's chip timer was caught telling more than a beat for frames on the beat (adapt)
     this.onStruggle = null;                                    // called when the smallest size does not hold the frame rate either: main.js may step the setting down
     this.onGovern = null;                                      // told each change of the drawn size and of the beat held, in words (main.js writes it to the trace)
     this.reflectY = null; this.noReflect = [];                 // objects hidden while the reflection is rendered
@@ -692,10 +696,21 @@ export class Engine {
     const want = g.beat * Math.max(1, Math.round(BEAT / g.beat)), beat = want * 1000;
     g.t += gap; g.frames++; g.wsum += took; if (gap > want * 1.4) g.missed++;
     if (g.t < SECOND || g.frames < 2) return;                               // two frames at the least: one frame of a second or more is judged with the next
-    const n = g.frames, share = g.missed / n, slow = share >= 0.1 && g.missed >= 2, tight = g.missed > 1;
+    const n = g.frames, lateN = g.missed, share = lateN / n, slow = share >= 0.1 && lateN >= 2, tight = lateN > 1;
     const ref = g.wsum / n;                                                  // what a frame took in the middle, by the wall clock
     g.t = g.frames = g.missed = g.wsum = 0;
     if (!slow && !g.slower) g.okDyn = this.dyn;                               // the size at which this setting last held the screen's own beat
+    // A frame cannot take the chip longer than the beat it came on. A timer that says it did, three seconds running
+    // without one late frame, tells something else: on the owner's MacBook about how long a frame waits to be shown,
+    // 18 to 28 ms at every size while 60 a second were held. Believed, it let no step up fit, and the picture stayed
+    // small for the rest of the match (irontide-oo3.10). It is believed no more on this page, whatever is drawn.
+    if (g.gpuN > 0 && lateN === 0 && g.gpu > beat * UNTRUE) {
+      if (++g.untrue >= 3) {
+        this.timerLies = true;
+        this.onGovern?.(`the browser's chip timer is believed no more: it told ${Math.round(g.gpu * 10) / 10} ms a frame while every frame came on the beat of ${ms1(want)} ms`, { timer: false });
+        for (const b of [g, ...Object.values(this.books).map((k) => k.gov)]) { b.gpuN = b.gpu = b.untrue = 0; b.limit = Infinity; }
+      }
+    } else g.untrue = 0;
     const atFloor = this.dyn <= this.dynMin + 0.005, m = slow ? this.steady(n, want) : 0;
     const none = slow && share >= 0.95;                                      // not one frame on the beat
     const first = slow && !g.wasSlow; g.wasSlow = slow;
@@ -758,7 +773,7 @@ export class Engine {
   governed() {
     const g = this.gov, r1 = (v) => Math.round(v * 10) / 10;
     if (!this.dynamic) return 'the size is not governed';
-    const says = `${g.gpuN ? `chip ${r1(g.gpu)} ms` : 'the browser does not tell the chip\'s time'}, page ${r1(g.work)} ms a frame`;
+    const says = `${g.gpuN ? `chip ${r1(g.gpu)} ms` : this.timerLies ? 'the chip\'s timer is not believed' : 'the browser does not tell the chip\'s time'}, page ${r1(g.work)} ms a frame`;
     if (this.dyn >= 0.995) return says;
     const why = this.time < g.upAt ? `the last step up brought late frames back, next try in ${Math.ceil(g.upAt - this.time)} s`
       : g.why ? g.why : g.drawing === true ? 'the drawing makes frames late' : `${g.clean} s without late frames, ten are needed`;
@@ -770,7 +785,7 @@ export class Engine {
     const x = this.timer, g = this.gov;
     while (this.queries.length && gl.getQueryParameter(this.queries[0], gl.QUERY_RESULT_AVAILABLE)) {
       const q = this.queries.shift(), ok = !gl.getParameter(x.GPU_DISJOINT_EXT);
-      if (ok) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; g.gpu = g.gpuN++ ? g.gpu + (ms - g.gpu) * 0.1 : ms; }
+      if (ok && !this.timerLies) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; g.gpu = g.gpuN++ ? g.gpu + (ms - g.gpu) * 0.1 : ms; }
       gl.deleteQuery(q);
     }
     if (this.queries.length < 4) { this.query = gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, this.query); }

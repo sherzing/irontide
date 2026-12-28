@@ -210,7 +210,7 @@ restart the server.
 | The default key of a control, or a new control | `ACTIONS` in `client/src/binds.js`; a key that can never be assigned: `refused` there |
 | Which setting a graphics chip starts on under Auto | `pickQuality` in `client/src/engine.js` |
 | The order Auto steps down in | `QUALITY_ORDER` in `client/src/engine.js` |
-| The frame rate the governor holds, the size of its steps, the frames it leaves undrawn to ask whether the drawing is late, how soon a picture made smaller is tried larger again | `BEAT`, `STEP`, `UNDRAWN`, `RELAX` and `HELD` in `client/src/engine.js`; the rest of its timing in `Engine.adapt` |
+| The frame rate the governor holds, the size of its steps, the frames it leaves undrawn to ask whether the drawing is late, how soon a picture made smaller is tried larger again | `BEAT`, `STEP`, `UNDRAWN`, `RELAX`, `HELD` and `UNTRUE` (when the chip's timer is believed no more) in `client/src/engine.js`; the rest of its timing in `Engine.adapt` |
 | The frame rates the UHD 770 setting must reach on that chip | `MEAN` and `STRETCH` in `scripts/rate-test.mjs` (a whole match under a 60 Hz clock); `BAR` in `scripts/cost.mjs` (what the chip can do with the frame-rate limit lifted) |
 | How far a picture may be off its reference before the look check fails | `FIELD` and `SAME` in `scripts/look-test.mjs` |
 | Textures and models to download | lists at the top of `scripts/fetch-assets.mjs` |

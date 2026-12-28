@@ -23,9 +23,9 @@ const ok = (cond, msg) => { console.log(`  ${cond ? 'ok  ' : 'FAIL'} ${msg}`); i
  * top of everything, drawn or not (a shader compiled, a texture went to the chip)
  * menu(t): at second t the menu is up and its backdrop is what is drawn (main.js tells the engine: Engine.book)
  */
-function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, timer = false, start = 'high', secs = 120, hz = 60, clear = () => true, over = 0, auto = true, stall = () => 0, menu = () => false, reads = (ms) => ms }) {
+function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, timer = false, start = 'high', secs = 120, hz = 60, clear = () => true, over = 0, auto = true, stall = () => 0, menu = () => false, reads = (ms) => ms, heat = () => 1 }) {
   const e = Object.create(Engine.prototype), beat = 1000 / hz;
-  Object.assign(e, { gov: newGov(), dyn: 1, dynMin: 0.55, dynamic: true, time: 0, said: [], books: {}, bookName: 'match' });
+  Object.assign(e, { gov: newGov(), dyn: 1, dynMin: 0.55, dynamic: true, time: 0, said: [], books: {}, bookName: 'match', timerLies: false });
   let setting = start, asks = 0, seed = 7, drawn = 0, sec = 0, late = 0, frames = 0, wasEmpty = false;
   const went = [], rows = [], askedAt = [];
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -50,16 +50,16 @@ function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, time
     const empty = e.undrawn();                                                // the governor asks: nothing is drawn this frame
     if (empty && !wasEmpty) { asks++; askedAt.push(e.time); }
     wasEmpty = empty;
-    drawn = empty ? 0 : cost[setting] * (fixed + (1 - fixed) * e.dyn * e.dyn);      // this frame, at the size the governor has just set
+    drawn = empty ? 0 : cost[setting] * heat(e.time) * (fixed + (1 - fixed) * e.dyn * e.dyn);      // this frame, at the size the governor has just set
     if (over && !playing && rnd() < 0.25) drawn += over;                      // the screen over the picture: the browser's work, whatever the game draws
-    if (!empty) { g.before += (before - g.before) * 0.1; g.work += (before - g.work) * 0.1; if (timer) { const told = reads(drawn); g.gpu = g.gpuN++ ? g.gpu + (told - g.gpu) * 0.1 : told; } }
+    if (!empty) { g.before += (before - g.before) * 0.1; g.work += (before - g.work) * 0.1; if (timer && !e.timerLies) { const told = reads(drawn); g.gpu = g.gpuN++ ? g.gpu + (told - g.gpu) * 0.1 : told; } }
     e.time += gap / 1000;
     frames++; if (gap > beat * 1.4) late++;
     if (e.time >= sec + 1) { rows.push({ t: ++sec, setting, dyn: e.dyn, late: late / frames, fps: frames, beat: g.beat * 1000 }); late = frames = 0; }
   }
   if (show) { console.log(`\n-- ${name}`); for (const r of rows) console.log(`   ${String(r.t).padStart(4)} s ${r.setting.padEnd(7)} ${String(Math.round(r.dyn * 100)).padStart(3)} %  ${String(r.fps).padStart(2)} frames, ${String(Math.round(r.late * 100)).padStart(3)} % late, beat ${r.beat.toFixed(1)} ms`); for (const s of e.said) console.log('   said:', s); }
   const span = (a, b) => rows.filter((r) => r.t > a && r.t <= b);
-  return { setting, dyn: e.dyn, went, asks, rows, said: e.said, beat: e.gov.beat * 1000,
+  return { setting, dyn: e.dyn, went, asks, rows, said: e.said, beat: e.gov.beat * 1000, lies: e.timerLies,
     at: (t) => rows[Math.min(rows.length, t) - 1],
     left: (name) => rows.find((r, i) => i > 0 && r.setting !== name && rows[i - 1].setting === name)?.t ?? Infinity,      // the second in which that setting was given up
     late: (a, b) => { const s = span(a, b); return s.reduce((n, r) => n + r.late, 0) / s.length; },
@@ -186,6 +186,25 @@ console.log('\nA browser that tells the time it takes to hand the drawing over, 
 { const r = run('timer that does not grow, held back for 20 s', { cost: { ...COST, high: 12 }, timer: true, reads: () => 6, auto: false, stall: now_and_then(20, 40), secs: 200 });
   ok(r.at(190).dyn === 1, `a machine with room, held back for 20 s: back at full size 150 s after (${pc(r.at(190).dyn)}; it had gone down to ${pc(Math.min(...r.rows.map((x) => x.dyn)))}, full again in second ${r.rows.findIndex((x, i) => i > 40 && x.dyn === 1)})`); }
 
+// The owner's MacBook in Brave, 2026-12-28 (reports/detail-level/size/preview-5187-bffc877.log): the timer told 18 to
+// 28 ms a frame while every frame came on the beat of 16.7 ms, at every size, and 40 to 70 ms when frames were late.
+// So it tells about how long a frame waits to be shown. Believed, no step up ever fits: the picture stayed at 73 %
+// on Ropewalk and at 66 % on Drydock for the rest of the match.
+console.log('\nA browser whose timer tells more than a beat while every frame is on the beat (the owner\'s MacBook)');
+const waits = (ms) => Math.max(ms, 1000 / 60) + ms * 0.35;
+{ const r = run('timer that tells the wait, held back for 20 s', { cost: { ...COST, high: 12 }, timer: true, reads: waits, auto: false, stall: now_and_then(20, 40), secs: 200 });
+  ok(r.lies, `a timer that tells more than a beat for a frame that came on the beat is believed no more (${r.said.find((t) => /believed/.test(t)) || 'nothing said'})`);
+  ok(r.at(190).dyn === 1, `a machine with room, held back for 20 s: back at full size 150 s after (${pc(r.at(190).dyn)}; it had gone down to ${pc(Math.min(...r.rows.map((x) => x.dyn)))}, full again in second ${r.rows.findIndex((x, i) => i > 40 && x.dyn === 1)})`); }
+{ const r = run('timer that tells the wait, a machine that warms up', { cost: { ...COST, high: 14 }, timer: true, reads: waits, auto: false, heat: (t) => (t < 60 ? 1 : 1.45), secs: 600 });
+  const ups = r.said.filter((t) => /drawn larger/.test(t)).length, downs = r.said.filter((t) => /drawn smaller/.test(t)).length;
+  ok(r.at(55).dyn === 1, `a machine that holds full size while cool stays there (${pc(r.at(55).dyn)} after 55 s)`);
+  ok(r.at(590).dyn >= 0.8 && r.at(590).dyn < 0.95, `warm, when a frame takes it 20 ms at full size, it is drawn at the largest size that holds (${pc(r.at(590).dyn)} at the end; 81 % holds, 90 % does not)`);
+  ok(r.late(120, 600) < 0.03 && ups <= 6, `and tries a larger one seldom: ${ups} steps up and ${downs} down in ten minutes, ${(r.late(120, 600) * 100).toFixed(1)} % of the frames late after the second minute`); }
+{ const r = run('timer that tells the truth, held back for 20 s', { cost: { ...COST, high: 12 }, timer: true, auto: false, stall: now_and_then(20, 40), secs: 160 });
+  ok(!r.lies, 'a timer that tells the chip\'s time is believed as before'); }
+{ const r = run('timer that tells the truth, a later beat held', { cost: { ...COST, high: 20 }, fixed: 1, shows: () => 2, timer: true, auto: false, secs: 60 });
+  ok(!r.lies, `also where a frame takes the chip more than the screen's beat and every second beat is held (${pc(r.dyn)}, a frame every ${r.beat.toFixed(1)} ms)`); }
+
 console.log('\nWhat the governor knows, in words for the trace\'s ten-second line');
 { const e = Object.create(Engine.prototype); Object.assign(e, { gov: newGov(), dyn: 0.55, dynMin: 0.55, dynamic: true, time: 100, books: {}, bookName: 'match' });
   Object.assign(e.gov, { gpu: 7.9, gpuN: 50, work: 2.1, clean: 4 });
@@ -193,6 +212,7 @@ console.log('\nWhat the governor knows, in words for the trace\'s ten-second lin
   ok(/chip 7\.9 ms/.test(said) && /page 2\.1 ms/.test(said), `it names the chip's time and the page's for a frame (${said || 'nothing said'})`);
   ok(/not larger/.test(said) && /4 s/.test(said), 'and why the picture is not drawn larger: only 4 s without late frames');
   e.gov.gpuN = 0; ok(/does not tell/.test(e.governed?.() || ''), `where the browser does not tell the chip's time it says so (${e.governed?.() || 'nothing said'})`);
+  e.timerLies = true; ok(/not believed/.test(e.governed?.() || ''), `and where its timer is not believed, that (${e.governed?.() || 'nothing said'})`); e.timerLies = false;
   e.dyn = 1; ok(!/not larger/.test(e.governed?.() || 'not larger'), 'and at full size there is no why'); }
 
 console.log('\nEvery change of the picture\'s size is said, for the trace');
