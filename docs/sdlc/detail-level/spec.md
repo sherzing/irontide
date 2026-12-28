@@ -3,8 +3,9 @@
 status: draft 2026-12-25, built stage by stage on the owner's word (D-243, D-246, D-249, D-254). Stages 1 to 3 are
 the commits cfa866f, f4ed613 and b528d23 on the branch `detail-level`; the owner played stage 3 on the Mac on
 2026-12-26 and called it better (D-249). Stage 4's first level, Drydock, is built on the same branch (570c721,
-893f2f3) and passed by eye (D-251), not by its frame rate. Stage 5 mends that (7d9103c) and waits for the owner's
-session on the Mac (irontide-oo3.15); stage 6 is the order of what follows · bead irontide-oo3 ·
+893f2f3) and passed by eye (D-251), not by its frame rate. Stage 5 mends that (7d9103c, dde3068, c14dae5); the owner's
+session on the Mac passed both levels by eye a second time (D-256) and leaves the bar for the size to decide
+(irontide-oo3.20); stage 6 is the order of what follows · bead irontide-oo3 ·
 [intent](intent.md) · the measures: `reports/detail-level/`
 
 ## Words
@@ -163,6 +164,40 @@ at Sharp), `errors: 0`. G5: at the UHD 770 setting in a window of 1600 by 900, a
 46, 54, 52 and 58 a second in its first 5, the next 5, the next 10 and the next 20 s, where it ran 57, 56, 57 and
 58: the price of starting at full size on a machine that needs less, paid once a visit (irontide-oo3.17). The
 bench ran whole on that chip. Open: G6. Records: `reports/detail-level/size/`.
+
+**G6, on 2026-12-28** on the owner's MacBook in Brave, on the preview's stage bffc877 (irontide-oo3.15). By eye:
+both levels good (D-256), with two faults on Ropewalk (below). By the record: part 1 holds, Ropewalk started at
+full size and held it at 60 a second for 69 s. The bar is not met. Both levels went smaller within a minute or two
+(Ropewalk to 73 %, Drydock from 73 % to 66 %) and never larger again, for a reason not known before:
+
+6. **A timer that tells the wait.** That browser's chip timer told 18 to 28 ms a frame while every frame came on
+   the beat of 16.7 ms, at every size, and 40 to 70 ms when frames were late: about how long a frame waits to be
+   shown. The governor believed it, and no step up ever fitted ("a step up would take the chip 23 ms, and 14.2 ms
+   is the most that fits"). Now a timer that tells more than the frames came apart (by 3 % or more, by the wall
+   clock) for three seconds without one late frame is believed no more on that page, and a smaller picture is
+   tried larger as where a browser tells no chip time: a step up after ten clean seconds, and after one that made
+   frames late a wait of 60 s that doubles to 8 minutes.
+   This also answers point 4: on this browser the timer cannot tell the page's late frames from the drawing's.
+7. **What the Mac holds.** By the bench's frames (the scene drawn several times a frame), one draw at full size
+   with the look costs about 15 ms while the machine is cool, and after three minutes of load 21 ms on Ropewalk
+   and 24 to 26 ms on Drydock. Warm, it holds 60 a second at about 81 % of each side on Ropewalk and about 66 % on
+   Drydock. The shade in corners is the look's costly part: 2.5 to 3.4 ms a draw at full size. So Drydock cannot
+   meet the bar of 81 % as the look stands; whether the bar or the look gives way is the owner's to say
+   (irontide-oo3.20).
+
+**G1 again at c14dae5:** `governor ok`, with the Mac's kind of timer as cases that failed before (the picture
+stayed at 55 %): back at full size 80 s after frames were held back for 20 s; a machine that warms from 14 to 20 ms
+a frame ends at 81 % with four steps up in ten minutes and 0.2 % of the frames late; a timer that tells the truth
+is believed as before, also at a held later beat and in a test browser that shows frames as they come. Not
+checked: the fix on the Mac itself.
+
+**The two faults of D-256.** A stain on the ground lay as a pale cloud with a straight end (irontide-oo3.18):
+mended in 8292d9e, see `AGENTS.md`, Flicker. Something grey that flickers in a doorway (irontide-oo3.19, a423ad4): taken
+to be the ropewalk shed's doors, whose painted frames ended in the plane of the wall's opening, so paint and brick
+fought for the doorway's inside; a frame now stands 2 cm into its opening. `scripts/surface-test.mjs` is new for
+it: it marks where two faces fight for a pixel. Its first version found 26 places on Ropewalk, 20 of them market
+stalls' awnings (mended), and missed the door, because it could not see a fight between scenery and a wall; the
+mended check finds it. What is left on Ropewalk and the other levels: irontide-oo3.21.
 
 ## Stage 6: Ropewalk and Drydock in full, then the other five in two batches (D-254)
 
