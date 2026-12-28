@@ -274,6 +274,8 @@ const SECOND = 1;           // s: the governor judges the frames of each second 
 const UNDRAWN = 4;          // frames the governor leaves undrawn to see whether the drawing is what makes frames late
 const LONG = 0.25;          // s: a frame that took longer is a pause or a hitch and tells nothing, unless the two before it took as long: then it is the machine's pace
 const LOST = 2.5;           // beats: a frame that takes longer at a setting's smallest size shows 20 a second or fewer there, and the setting is given up at once
+const RELAX = 1.1;          // a step up refused for the chip's time at which frames were once late: ten more seconds on the beat, and that time counts a tenth less
+const HELD = 1.25;          // a step up that held: the chip's time at which frames were late is at least this much above what it takes now, so the next step is not refused for it
 /** How a frame's drawing time goes with the picture, from one size to another (each a share of the full side): about a third of a frame does not grow with it. */
 const grown = (from, to) => 0.3 + 0.7 * (to * to) / (from * from);
 const ms1 = (s) => Math.round(s * 10000) / 10;      // seconds as ms with one decimal, for what the governor says
@@ -286,9 +288,12 @@ const ms1 = (s) => Math.round(s * 10000) / 10;      // seconds as ms with one de
  * one took by the wall clock, s (Infinity: not known) · drawing: whether the drawing is what makes frames late, as last
  * judged (null: not judged) · wasSlow: the second before had late frames too · slowT: s of frames all on one later beat
  * slower: the beats of the screen to one held, where that is more than its own · okDyn: the size that last held the
- * screen's own beat (0: not known)
+ * screen's own beat (0: not known) · before, work: ms of a frame gone before the drawing starts, and ms the page works
+ * on one from the start of its turn to the end of the drawing · gpu, gpuN: the chip's own time for a frame, ms, and
+ * how many it told of (0: the browser does not tell) · limit: the chip's time at which frames were last late
+ * why: why the last step up was refused, in words
  */
-export const newGov = () => ({ beat: BEAT, last: 0, wall: 0, wsum: 0, gaps: new Float32Array(120), n: 0, long: 0, t: 0, frames: 0, missed: 0, clean: 0, floorT: 0, hold: 0, upAt: 0, wait: 60, tried: 0, gpu: 0, gpuN: 0, probe: 0, asked: 0, quick: Infinity, drawing: null, askedAt: -1e9, wasSlow: false, limit: Infinity, before: 0, slowT: 0, slower: 0, okDyn: 0 });
+export const newGov = () => ({ beat: BEAT, last: 0, wall: 0, wsum: 0, gaps: new Float32Array(120), n: 0, long: 0, t: 0, frames: 0, missed: 0, clean: 0, floorT: 0, hold: 0, upAt: 0, wait: 60, tried: 0, gpu: 0, gpuN: 0, probe: 0, asked: 0, quick: Infinity, drawing: null, askedAt: -1e9, wasSlow: false, limit: Infinity, before: 0, work: 0, slowT: 0, slower: 0, okDyn: 0, why: '' });
 
 export class Engine {
   /** qualityName: a preset's name, or a function that gets the WebGL context and returns one (main.js picks by the chip's name). */
@@ -317,6 +322,7 @@ export class Engine {
     this.time = 0; this.hurt = 0; this.scope = 0; this.exposure = 1; this.fade = 1; this.eye = 1; this.shelter = 0;
     this.dynamic = true; this.dyn = 1; this.dynMin = 0.55;
     this.gov = newGov();
+    this.books = {}; this.bookName = 'match';                  // the governor's books: see book()
     this.onStruggle = null;                                    // called when the smallest size does not hold the frame rate either: main.js may step the setting down
     this.onGovern = null;                                      // told each change of the drawn size and of the beat held, in words (main.js writes it to the trace)
     this.reflectY = null; this.noReflect = [];                 // objects hidden while the reflection is rendered
@@ -334,7 +340,7 @@ export class Engine {
   setQuality(name) {
     this.qualityName = QUALITY[name] ? name : 'high';
     const q = this.q = QUALITY[this.qualityName];
-    this.dyn = 1; this.settle(2);
+    this.dyn = 1; this.settle(2); this.books = {};            // a new setting starts at full size, in the menu and in a match
     setLampMap(q.lamps > 0, q.rings);                          // every lit material is compiled anew when this changes: its lights change with it
     this.mVol?.dispose(); this.mBlur?.dispose(); this.mComp?.dispose(); this.mFinal?.dispose();
     this.mVol = mat(VolShader, { STEPS: q.vol });
@@ -579,6 +585,23 @@ export class Engine {
   /** Starts the governor's count anew and has it look away for `hold` s: after a change that makes frames late by itself (a new setting, a new level). What it knew of the drawing is void with it. */
   settle(hold = 1) { const g = this.gov; g.t = g.frames = g.missed = g.clean = g.floorT = g.slowT = g.okDyn = g.probe = g.asked = g.wsum = 0; g.drawing = null; g.quick = Infinity; g.last = g.wall = 0; g.hold = Math.max(g.hold, hold); }
 
+  /**
+   * The governor keeps a book for each thing that is drawn: 'menu' for the backdrop behind the menu, 'match' for a
+   * match. Each has its own size and its own knowledge, and main.js says every frame which one is open. The menu's
+   * frames are late for reasons of its own (panels blurred over the picture, a level loading, the crew's preview):
+   * until irontide-oo3.10 they made the picture smaller before a match was drawn, on a machine that then held 60 a
+   * second in the match, and the match kept that size. A match starts at full size and goes on at the size the match
+   * before held.
+   */
+  book(name) {
+    if (name === this.bookName) return;
+    this.books[this.bookName] = { gov: this.gov, dyn: this.dyn };
+    const b = this.books[name] || { gov: Object.assign(newGov(), { beat: this.gov.beat / (this.gov.slower || 1) }), dyn: 1 };      // the screen's beat is the same whatever is drawn
+    this.bookName = name; this.gov = b.gov;
+    if (b.dyn !== this.dyn) { this.dyn = b.dyn; this.fit(); }
+    this.settle(1);
+  }
+
   /** The whole number of beats (`want` s each) every one of the last n frames took by the frame clock, or 0 where they did not all take the same. */
   steady(n, want) {
     const g = this.gov; n = Math.min(n, 120, g.n);
@@ -610,7 +633,8 @@ export class Engine {
    *    own work on a slow processor, or a browser saving power, which shows 30 a second whatever the game does):
    *    a smaller picture would be blurred for nothing, and nothing is changed. Asked each time frames begin to
    *    be late, every half minute while that is in doubt, and before a setting is given up; not at all while the
-   *    chip's own timer says a frame takes it a few ms.
+   *    chip's own timer says a frame takes it a few ms. (The timer is believed no further than that: a browser may
+   *    tell the time it takes to hand the drawing over, not the chip's, and that does not grow with the picture.)
    *    (Until irontide-qha.14 a frame was timed to its end by reading a pixel back. That waits for the screen: it
    *    read 30 ms for a frame the chip drew in 12, and a browser that began to show 30 a second took a machine
    *    from High to the lowest setting in 13 s.)
@@ -632,7 +656,11 @@ export class Engine {
    *    85 % of a beat, and under the time at which this machine's frames were last late: with the game's own work
    *    and the chip taking turns, and both clocked down while idle, that was 9.5 ms on the chip the UHD 770 setting
    *    is made for), or on trial where the browser does not tell. A step that brings late frames back is undone and
-   *    not tried again for a minute, then two, up to eight.
+   *    not tried again for a minute, then two, up to eight. A step refused only for the time at which frames were
+   *    once late makes that time count a tenth less: what held them back then may not have been the chip, and ten
+   *    more seconds on the beat are the reason to try. A step that held raises it, so that the next is not refused.
+   *    (Until irontide-oo3.10 a picture made smaller for late frames that were not the drawing's stayed small: a
+   *    Mac drew a level at 55 % for four minutes at a flat 60 a second.)
    * While the pause screen is up (`watching` false) it does not judge: the size stays what the match left it at.
    * `onGovern(text, data)` is told each change of the size and of the beat held (main.js writes it to the trace).
    * now: the time requestAnimationFrame hands over, ms.
@@ -683,7 +711,7 @@ export class Engine {
     const late = (g.drawing = drawing) === true;
     let next = this.dyn, why = '';
     if (late) {
-      g.clean = g.slowT = 0;
+      g.clean = g.slowT = 0; g.why = '';
       if (g.gpuN) g.limit = Math.min(g.limit, g.gpu);                         // the chip's time at which frames were late: a step up must stay under it
       if (g.tried && this.time - g.tried < 4) { g.upAt = this.time + g.wait; g.wait = Math.min(g.wait * 2, 480); g.tried = 0; }      // the step up did it
       const far = ref * (atFloor ? 1 : grown(this.dyn, this.dynMin)) > want * LOST;      // what a frame takes at the smallest size, or would by what it takes now: too long for steps
@@ -697,8 +725,9 @@ export class Engine {
       }
     } else {
       g.floorT = 0; g.clean = (tight && !slow) || first ? 0 : g.clean + 1;   // late for a reason that is not the drawing: the size may as well be full
+      if (!g.clean) g.why = '';
       g.limit *= 1.002;                                                       // what was too much a while ago may fit now: forgotten by an eighth a minute
-      if (g.tried && this.time - g.tried >= 4) { g.tried = 0; g.wait = 60; g.limit = Math.max(g.limit, g.gpu * 1.05); }      // it held
+      if (g.tried && this.time - g.tried >= 4) { g.tried = 0; g.wait = 60; g.limit = Math.max(g.limit, g.gpu * HELD); }      // it held
       g.slowT = m >= 2 && drawing === false ? g.slowT + 1 : 0;              // every frame on the same later beat, and the drawing is not what takes it there
       if (g.slowT >= 3) {
         g.beat = want * m; g.slower = m; g.slowT = g.clean = g.tried = 0; g.limit = Infinity; g.upAt = 0; g.wait = 60;
@@ -706,9 +735,13 @@ export class Engine {
         this.onGovern?.(`a frame is shown every ${ms1(g.beat)} ms (${rate} a second) ${g.quick < Infinity ? `and one with nothing drawn comes in ${ms1(g.quick)} ms` : `though the chip draws one in ${Math.round(g.gpu * 10) / 10} ms`}: ${rate} a second is what is held now`, { beat: ms1(g.beat) });
         if (g.okDyn > this.dyn) { next = g.okDyn; why = `the size that held ${Math.round(1 / want)} a second before`; }      // what was given up for nothing comes back at once
       } else if (g.clean >= 10 && this.dyn < 0.995 && this.time >= g.upAt) {
-        const up = Math.min(1, this.dyn / STEP), est = g.gpu * grown(this.dyn, up);
+        const up = Math.min(1, this.dyn / STEP), est = g.gpu * grown(this.dyn, up), r1 = (v) => Math.round(v * 10) / 10;
         // while a later beat is held, no larger than the screen's own beat has room for: only a frame that comes on that one tells the game it is back
-        if (g.slower ? g.gpuN > 0 && est < beat / g.slower * 0.85 : !g.gpuN || est < Math.min(beat * 0.85, g.limit * 0.95)) { next = up; g.tried = g.slower ? 0 : this.time; why = 'ten seconds in which the drawing was not late'; }
+        const most = g.slower ? beat / g.slower * 0.85 : beat * 0.85;
+        if (g.slower ? g.gpuN > 0 && est < most : !g.gpuN || est < Math.min(most, g.limit * 0.95)) { next = up; g.tried = g.slower ? 0 : this.time; g.why = ''; why = 'ten seconds in which the drawing was not late'; }
+        else if (!g.gpuN) g.why = `only ${Math.round(1000 / beat / g.slower)} a second are shown, and the browser does not tell the chip's time`;
+        else if (est >= most) g.why = `a step up would take the chip ${r1(est)} ms, and ${r1(most)} ms is the most that fits`;
+        else { g.why = `a step up would take the chip ${r1(est)} ms, and frames were late at ${r1(g.limit)} ms`; g.limit *= RELAX; }
         g.clean = 0;
       }
     }
@@ -716,6 +749,20 @@ export class Engine {
       const from = this.dyn; this.dyn = next; g.hold = 0.25; this.fit();
       this.onGovern?.(`drawn ${next < from ? 'smaller' : 'larger'}: ${Math.round(from * 100)}% -> ${Math.round(this.dyn * 100)}% of its size | ${why}`, { from, to: this.dyn });
     }
+  }
+
+  /**
+   * What the governor knows, in words for the trace's ten-second line: the chip's time and the page's for a frame,
+   * and under full size why the picture is not drawn larger.
+   */
+  governed() {
+    const g = this.gov, r1 = (v) => Math.round(v * 10) / 10;
+    if (!this.dynamic) return 'the size is not governed';
+    const says = `${g.gpuN ? `chip ${r1(g.gpu)} ms` : 'the browser does not tell the chip\'s time'}, page ${r1(g.work)} ms a frame`;
+    if (this.dyn >= 0.995) return says;
+    const why = this.time < g.upAt ? `the last step up brought late frames back, next try in ${Math.ceil(g.upAt - this.time)} s`
+      : g.why ? g.why : g.drawing === true ? 'the drawing makes frames late' : `${g.clean} s without late frames, ten are needed`;
+    return `${says} | not larger: ${why}`;
   }
 
   /** Reads the graphics chip's time for the frames it has finished, and starts timing this one. */
@@ -792,6 +839,8 @@ export class Engine {
     fu.tColor.value = this.postRT.texture; fu.time.value = this.time; fu.hurt.value = this.hurt; fu.scope.value = this.scope; fu.uExposure.value = this.exposure * this.fade * this.eye;
     this.pass(this.mFinal, null);
     if (timed && this.query) { r.getContext().endQuery(this.timer.TIME_ELAPSED_EXT); this.queries.push(this.query); this.query = null; }
+    // ms the page worked on this frame, from the start of its turn (main.js notes `began`) to here: said in the trace beside the chip's own time
+    if (now !== undefined && !warming) this.gov.work += (Math.min(100, Math.max(0, performance.now() - (this.began ?? now))) - this.gov.work) * 0.1;
   }
 }
 

@@ -53,7 +53,7 @@ export class Trace {
     this.log = []; this.shots = []; this.unsent = []; this.sid = Math.random().toString(36).slice(2, 8); this.sentT = 0; this.told = false;
     this.cur = {}; this.lapAt = 0; this.last = 0; this.t0 = 0; this.playing = false; this.state = null; this.match = null;
     this.hidden = false; this.escAt = -1e9; this.snapAt = 0; this.tasks = [];
-    this.rateAt = 0; this.frames = 0; this.worst = 0; this.fps = 0;
+    this.rateAt = 0; this.frames = 0; this.worst = 0; this.missed = 0; this.fps = 0;
     const cv = engine.renderer.domElement;
     cv.addEventListener('webglcontextlost', () => {
       if (!this.on) return;
@@ -113,11 +113,11 @@ export class Trace {
         this.match = w.match; this.t0 = now;
         if (this.on) this.add('match', `match starts | ${wayWords(w.way)} | ${w.kept} level${w.kept === 1 ? '' : 's'} kept built | ${this.memory(s)} | preset ${this.engine.qualityName}`, { way: wayOf(w.way), kept: w.kept, textures: s.textures, geos: s.geos }, 0, true);      // the way of shooting first: a trace is read by it
       }
-      this.snapAt = 0; this.state = s; this.rateAt = now; this.frames = 0; this.worst = 0;
+      this.snapAt = 0; this.state = s; this.rateAt = now; this.frames = 0; this.worst = 0; this.missed = 0;
     } else if (this.on && playing && gap > LATE && !this.hidden) this.slow(now, gap, s);
     if (playing) {
-      if (this.hidden || gap > 1000) { this.rateAt = now; this.frames = 0; this.worst = 0; }   // a hidden tab draws nothing: not slow
-      else { this.frames++; this.worst = Math.max(this.worst, gap); }
+      if (this.hidden || gap > 1000) { this.rateAt = now; this.frames = 0; this.worst = 0; this.missed = 0; }   // a hidden tab draws nothing: not slow
+      else { this.frames++; this.worst = Math.max(this.worst, gap); if (gap > this.engine.gov.beat * 1400) this.missed++; }      // missed: frames that came a beat late or more, as the governor counts them
       if (now - this.rateAt >= RATE * 1000) this.rate(now, s);
     }
     this.playing = playing; this.last = now; this.hidden = document.hidden; this.state = s;
@@ -188,9 +188,11 @@ export class Trace {
   rate(now, s) {
     const secs = (now - this.rateAt) / 1000; this.fps = this.frames / secs;
     const e = this.engine;
-    if (this.on) this.add('rate', `${Math.round(this.fps)} frames a second over ${Math.round(secs)} s, slowest ${Math.round(this.worst)} ms | ${e.qualityName} at ${e.size.W}x${e.size.H}, ${Math.round(s.dyn * 100)}% of its size | ${this.memory(s)}`,
-      { fps: r1(this.fps), worst: Math.round(this.worst), dyn: s.dyn, size: [e.size.W, e.size.H], quality: e.qualityName, textures: s.textures, geos: s.geos }, undefined, true);
-    this.rateAt = now; this.frames = 0; this.worst = 0;
+    // what the governor knows goes with it (Engine.governed): a picture that stays small is then explained by the line itself
+    const g = e.gov, gov = e.governed();
+    if (this.on) this.add('rate', `${Math.round(this.fps)} frames a second over ${Math.round(secs)} s, ${this.missed} late, slowest ${Math.round(this.worst)} ms | ${e.qualityName} at ${e.size.W}x${e.size.H}, ${Math.round(s.dyn * 100)}% of its size | ${gov} | ${this.memory(s)}`,
+      { fps: r1(this.fps), worst: Math.round(this.worst), late: this.missed, dyn: s.dyn, size: [e.size.W, e.size.H], quality: e.qualityName, textures: s.textures, geos: s.geos, chip: g.gpuN ? r1(g.gpu) : null, page: r1(g.work), gov }, undefined, true);
+    this.rateAt = now; this.frames = 0; this.worst = 0; this.missed = 0;
     if (this.on) this.onRate?.();
   }
   slow(now, gap, s) {

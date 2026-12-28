@@ -104,9 +104,14 @@ function tellLoad(level, kind, began, builtAt, failed) {
 }
 /** Loads a level (one at a time) and makes it the one on screen. */
 const ensureLevel = (id) => (loading = loading.catch(() => {}).then(() => loadLevel(id)));
+let loadingNow = 0;      // levels being loaded: their work holds frames back, and the frame-rate governor learns nothing from those (loop)
 async function loadLevel(id) {
   const level = LEVELS[id] || LEVELS[DEFAULT_LEVEL];
   if (current?.level === level) return current;
+  loadingNow++;
+  try { return await loadLevelNow(level); } finally { loadingNow--; }
+}
+async function loadLevelNow(level) {
   const began = performance.now(), kind = !opened ? 'page' : loaded.has(level.id) ? 'return' : 'level';
   let builtAt = began; opened = true;
   $('#loading').classList.remove('hidden'); progress(0.05, 'Loading ' + level.name);
@@ -163,7 +168,8 @@ engine.onStruggle = () => {
   if (trace.on) trace.add('setting', `Auto: ${from} did not hold the frame rate at its smallest size, now ${to}`, { from, to }, undefined, true);
 };
 // Each change of the drawn size, and of the beat the governor holds, goes to the trace: a log then says when a picture went softer, and why.
-engine.onGovern = (text, data) => { if (trace.on) trace.add('size', text, data, undefined, true); };
+// The menu's backdrop has a size of its own (Engine.book), and its lines say that it is the menu's.
+engine.onGovern = (text, data) => { if (trace.on) trace.add('size', inMenu ? `behind the menu, ${text}` : text, { ...data, menu: inMenu }, undefined, true); };
 
 function applySettings(path) {
   if (!path || path === 'quality') { const q = quality(); if (engine.qualityName !== q) { engine.setQuality(q); setAnisotropy(engine.q.aniso); rain.build(); current?.built.quality(); } }
@@ -419,6 +425,7 @@ function menuCamera(dt) {
   cam.rotation.order = 'YXZ';
 }
 function loop(now) {
+  engine.began = performance.now();                     // the page's turn at this frame starts here (the governor's `work`)
   const dt = Math.min(clock.getDelta(), 0.1);
   trace.frame(now, game.active && game.way != null && !inMenu && !game.paused);      // way: the match's greeting is here, so the trace's opening line can name its way of shooting
   perf.frame(now);
@@ -431,7 +438,8 @@ function loop(now) {
   rain.update(dt, engine.camera);
   if (current) { const c = engine.camera.position, sh = current.built.cover.at(c.x, c.z) > c.y + 0.5 ? 1 : 0; audio.setShelter(sh, dt); engine.shelter += (sh - engine.shelter) * Math.min(1, dt * 2); }
   trace.lap('effects');
-  engine.watching = !(game.active && game.paused);      // under the pause screen the governor learns nothing: those frames are not the match's
+  engine.book(inMenu ? 'menu' : 'match');               // the menu's backdrop and a match are governed apart: what holds the menu's frames back says nothing of a match
+  engine.watching = !loadingNow && !(game.active && game.paused);      // under the pause screen and while a level loads the governor learns nothing: those frames are not the match's
   engine.render(dt, now);
   trace.lap('drawing');
   window.__frames = (window.__frames || 0) + 1;

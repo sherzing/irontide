@@ -40,7 +40,7 @@ A change is finished when every check its files touch is **green**.
 | The controls: `client/src/binds.js`, `client/src/bindui.js`, the input code of `client/src/game.js` (`bindInput`, `down`, `act`), or a text with a key's mark in it (`{reload}`) | `npm run build`, then `node scripts/keys-test.mjs <free port>` (it starts its own server) | It prints `keys ok` |
 | `client/src/reticle.js`, a sight's lens or `lensMaterial` in `client/src/viewmodel.js` | With the dev server or a build: `node scripts/reticle-test.mjs <url> [out prefix]` | It prints `reticle ok`, and with an out prefix you have opened the pictures it saved |
 | Loading a level or a sky (`loadLevel` in `client/src/main.js`, `client/src/levelbuild.js`, `loadEnvironment` in `client/src/engine.js`), or anything that keeps textures or render targets | `npm run build`, then `node scripts/vram-test.mjs http://localhost:<port>` (four minutes) | It prints `vram ok` |
-| The frame-rate governor (`Engine.adapt`, `steady`, `undrawn` or `newGov` in `client/src/engine.js`) | `node scripts/governor-test.mjs` (no browser, a second), then the row below; and on a machine that holds a setting at 60 frames a second, `npm run build`, restart the server and `node scripts/rate-test.mjs http://localhost:<port> q=auto gpu="<a chip Auto gives that setting>" secs=75 cap=2@30` | It prints `governor ok`, and the rate test `rate ok` |
+| The frame-rate governor (`Engine.adapt`, `book`, `governed`, `steady`, `undrawn` or `newGov` in `client/src/engine.js`), or what `main.js` tells it (`engine.book`, `engine.watching`) | `node scripts/governor-test.mjs` (no browser, a second), then the row below; and on a machine that holds a setting at 60 frames a second, `npm run build`, restart the server, `node scripts/size-test.mjs http://localhost:<port>` and `node scripts/rate-test.mjs http://localhost:<port> q=auto gpu="<a chip Auto gives that setting>" secs=75 cap=2@30` | It prints `governor ok`, the size test `size ok` and the rate test `rate ok` |
 | A graphics setting (`QUALITY`, `pickQuality` or the governor in `client/src/engine.js`), the weathering or lamp code in `client/src/materials.js`, a level's lamps or its lamp map (`client/src/levelbuild.js`), the Graphics choice in `client/src/main.js` | `npm run build`, restart the server, then `node scripts/look-test.mjs http://localhost:<port>`, the same with `from=high`, and `node scripts/pick-test.mjs http://localhost:<port>` (about four minutes each) | They print `look ok` and `pick ok` |
 | What the UHD 770 setting costs: a surface's shader, a pass of the frame, the preset itself | On a machine with an Intel UHD Graphics 770: `node scripts/cost.mjs <url> level=all runs=uhd770,uhd770-floor bar=1`, then `node scripts/rate-test.mjs <url> level=all bar=1` (ten minutes each) | Exit code 0, and `rate ok` |
 | `client/src/audio.js`, or a new sound | `npm run build`, then `node scripts/sound-test.mjs http://localhost:<port>` (a minute) | Exit code 0 |
@@ -150,7 +150,13 @@ needs neither a browser nor the assets goes into the workflow too.
   beat, so frames that come every 26 ms read 33, 17, 33.) A slow game is left alone; a browser that shows 30 a
   second sets the beat held, and the picture stays as it was. What the governor does it says in the trace
   (`drawn smaller: 81% -> 66% of its size | …`), and `rate-test`'s `cap=2@30` is a browser that begins to show
-  every second frame only. `sharp` is chosen by hand only: the screen's own sharpness, lamps from the map as on
+  every second frame only. The menu's backdrop and a match are governed apart (`Engine.book`): the menu's frames
+  come late for reasons of its own, and a match starts at full size and goes on at the size the match before
+  held. Nothing is learnt while a level loads or the pause screen is up (`engine.watching`). The trace's
+  ten-second line says the chip's time and the page's for a frame and why the picture is not drawn larger
+  (`Engine.governed`). Do not let the chip's own timer argue that the drawing is not late, beyond "a few ms": a
+  browser may tell the time it takes to hand the drawing over, which does not grow with the picture.
+  `node scripts/size-test.mjs <url>` checks the books in a browser. `sharp` is chosen by hand only: the screen's own sharpness, lamps from the map as on
   `uhd770`, short shafts and a small mirror for wet ground. `uhd770` keeps
   no lamp as a light: a level draws its lamps into a map of its ground (`lampMap` in `client/src/levelbuild.js`)
   and every lit material reads it (`lampLight` in `client/src/materials.js`, put in through three.js's
