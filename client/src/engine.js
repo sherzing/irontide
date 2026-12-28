@@ -275,12 +275,12 @@ const UNDRAWN = 4;          // frames the governor leaves undrawn to see whether
 const LONG = 0.25;          // s: a frame that took longer is a pause or a hitch and tells nothing, unless the two before it took as long: then it is the machine's pace
 const LOST = 2.5;           // beats: a frame that takes longer at a setting's smallest size shows 20 a second or fewer there, and the setting is given up at once
 const RELAX = 1.1;          // a step up refused for the chip's time at which frames were once late: ten more seconds on the beat, and that time counts a tenth less
-const HELD = 1.25;
+const HELD = 1.25;          // a step up that held: the chip's time at which frames were late is at least this much above what it takes now, so the next step is not refused for it
 /**
  * The chip's timer is caught out when it tells more than this many times what the frames came apart, none of them
  * late. The owner's MacBook told 18.2 ms at its least in such seconds, 1.09 times its beat of 16.7 ms.
  */
-const UNTRUE = 1.03;          // a step up that held: the chip's time at which frames were late is at least this much above what it takes now, so the next step is not refused for it
+const UNTRUE = 1.03;
 /** How a frame's drawing time goes with the picture, from one size to another (each a share of the full side): about a third of a frame does not grow with it. */
 const grown = (from, to) => 0.3 + 0.7 * (to * to) / (from * from);
 const ms1 = (s) => Math.round(s * 10000) / 10;      // seconds as ms with one decimal, for what the governor says
