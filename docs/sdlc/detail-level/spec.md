@@ -1,10 +1,11 @@
 # Detail level: spec
 
-status: draft 2026-12-25, built stage by stage on the owner's word (D-243, D-246, D-249). Stages 1 to 3 are the
-commits cfa866f, f4ed613 and b528d23 on the branch `detail-level`; the owner played stage 3 on the Mac on
+status: draft 2026-12-25, built stage by stage on the owner's word (D-243, D-246, D-249, D-254). Stages 1 to 3 are
+the commits cfa866f, f4ed613 and b528d23 on the branch `detail-level`; the owner played stage 3 on the Mac on
 2026-12-26 and called it better (D-249). Stage 4's first level, Drydock, is built on the same branch (570c721,
-893f2f3) and waits for the owner's eye (irontide-oo3.6) · bead irontide-oo3 · [intent](intent.md) · the
-measures: `reports/detail-level/`
+893f2f3) and passed by eye (D-251), not by its frame rate. Stage 5 mends that (7d9103c) and waits for the owner's
+session on the Mac (irontide-oo3.15); stage 6 is the order of what follows · bead irontide-oo3 ·
+[intent](intent.md) · the measures: `reports/detail-level/`
 
 ## Words
 
@@ -85,8 +86,8 @@ are open until a run on a quiet machine, and M8 with them (irontide-oo3.6).
 
 ## Stage 4: the look on every level, Drydock first (D-249)
 
-Each of the other six levels gets a fine look of its own, one at a time, each judged by the owner before the
-next: light, worn surfaces, what lies beyond the edge. Relief and small things stay on Market Street.
+Each of the other six levels gets a fine look of its own: light, worn surfaces, what lies beyond the edge.
+Drydock was the first and is built. The order of the rest is stage 6's (D-254).
 
 1. **Drydock's light.** Its fault was a grey veil: a milky sky, sunlit faces burnt out, lamps lost in the glare.
    The look is darker, with less light from the sky and less haze, more contrast and colour, and a glow only
@@ -113,9 +114,73 @@ build before against this one, twice each: Drydock 33.6 to 37.8 ms at Sharp (3.4
 Ropewalk's fourteen views came out as they were. Open: D8. Found on the way (irontide-7ed): a level's detail,
 built in a match, now builds in slices, and a new setting is drawn only when it is there.
 
+## Stage 5: the picture's size (irontide-oo3.10, D-254)
+
+D8 failed on the Mac on 2026-12-28: 60 a second, but with the picture at 55 % of each side, and never larger
+again. The sessions' records say why, in two parts.
+
+1. **The menu is not the match.** The menu's backdrop came late for reasons of its own (panels blurred over a
+   picture of 3420 by 1984, a level loading), the governor drew it smaller, and the match began at that size: at
+   55 % in one session, within a minute of the page opening. Now the governor keeps a book for the menu's backdrop
+   and one for a match. A match starts at full size and goes on at the size the match before held. While a level
+   loads nothing is judged, as under the pause screen.
+2. **The way back.** A picture made smaller was tried larger only if the chip's time, as the browser tells it,
+   stayed under the time at which frames were once late. Late frames that were not the drawing's set that time too
+   low, and it held for good: 230 s at a flat 60 a second without one step up. Now a step refused for that reason
+   makes the time count a tenth less, and a step that held raises it. From the smallest size a machine with room is
+   at full size again within two minutes.
+3. **What the trace says.** The ten-second line names the late frames, the chip's time and the page's for a frame,
+   and, under full size, why the picture is not drawn larger. A line about the menu's backdrop says so.
+4. **Not done, and why.** Late frames that are the page's own (memory freed, a fight's bookkeeping) are still taken
+   for the drawing, and the picture goes smaller while they last. The one measure that would tell them apart is the
+   chip's own time, and a browser may tell the time it takes to hand the drawing over instead, which does not grow
+   with the picture: believed, it would hold a slow drawing at full size. First the bench on the Mac says what that
+   browser's timer tells (GAP: irontide-oo3.16).
+5. **The bench.** `bench-size.html`, beside the build on the preview: Drydock and Ropewalk at Sharp with the
+   governor off, at four sizes, with parts of the look taken away, drawn twice and three times a frame (what a
+   frame truly costs, whatever the timer says), and the menu with and without a blurred panel. Four minutes on the
+   owner's Mac; the lines go to the preview's record.
+
+Checks: **G1** `governor-test` prints `governor ok`, with the cases that failed before: a slow menu and then a
+match; a match after a match; frames held back for 20 s, with and without the chip's timer, and with a timer that
+tells 6 ms whatever the size; a machine too weak for full size under such a timer. **G2** `size-test` prints
+`size ok` on a machine with a graphics chip. **G3** `rate-test` on the UHD 770 on Drydock and Ropewalk, the build
+before beside this one; its `cap=2@30`; the cost bar. **G4** `trace-test`, `look-test` twice, `pick-test`,
+`detail-test`; `play-test` on every level and the range: `errors: 0`, pictures opened. **G5** A weak machine's
+first match of a visit, through the menu, before beside after: what it pays for starting at full size. **G6, the
+owner on a quiet Mac:** the bench, then a match on Drydock and one on Ropewalk at Sharp, trace on
+(irontide-oo3.15): the picture at 81 % or more in nine windows of ten at 60 a second, or the part of the look that
+costs it named with its milliseconds.
+
+**Checked on 2026-12-28** on the Intel UHD 770, at 7d9103c and on the preview's stage with it (bffc877). G1:
+`governor ok`. G2: `size ok`; a picture taken to 59 % by eight seconds of held-back frames was at full size again
+84 s after. G3: Ropewalk 58.3 a second before and 58.6 after. Drydock, five runs of each build in turn: 57.3 to 58.7
+before (57.9 in the middle), 56.8 to 57.7 after (57.3); the governor took the same steps in both, both miss the bar
+of 58 in most runs (irontide-iq4), and half a frame is within the runs' spread: no change that can be told. The cap
+run prints `rate ok` before and after; the cost bar is met 14 times of 14. G4: `trace ok`, `look ok` twice,
+`pick ok`, `detail ok`, `switch ok`; 42 pictures of the stage's scripted matches opened (every level and the range
+at Sharp), `errors: 0`. G5: at the UHD 770 setting in a window of 1600 by 900, a visit's first match on Drydock ran
+46, 54, 52 and 58 a second in its first 5, the next 5, the next 10 and the next 20 s, where it ran 57, 56, 57 and
+58: the price of starting at full size on a machine that needs less, paid once a visit (irontide-oo3.17). The
+bench ran whole on that chip. Open: G6. Records: `reports/detail-level/size/`.
+
+## Stage 6: Ropewalk and Drydock in full, then the other five in two batches (D-254)
+
+1. **Ropewalk in full** (irontide-oo3.11): relief, baked shade and small things on every street, as on Market
+   Street. **Drydock in full** (irontide-oo3.12): the same for a terminal. [assumed, D-254: the owner asked
+   whether these two should be finished first; taken as yes, theirs to refuse.]
+2. **Batch 1** (irontide-oo3.13): Breakers and Crosswind, each with its own light, worn surfaces, a far view and
+   small things. The owner's verdict on both, then
+3. **Batch 2** (irontide-oo3.14): Highrise, Topside and the Firing Line.
+4. Stage 3's limits hold for each level, and stage 2's for small things: no download, built in code, the same
+   every time from the seed; UHD 770, Low and Medium build none of it.
+
+Checks per level: D1 to D7 with the level's name in Drydock's place, and M4 to M6 where it has an area. Then the
+owner on the Mac, trace on: S7's rate, and by eye, once for each batch.
+
 ## Out of scope
 
-Relief and small things outside Market Street; pictures of their own for each wall (the
+Pictures of their own for each wall (the
 reference's way: a thousand of them, 750 MB to fetch); leaner shadows; packed textures; Auto picking Sharp; the
 first-person hands (their own slice, D-245); anything of the reference's art, names or look.
 
