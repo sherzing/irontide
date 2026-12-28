@@ -173,13 +173,18 @@ export function addTownBuilders(B, { rng }) {
       for (const y of [1.5, 3.0]) k.box('matte', x, y, z0 + th / 2, 2.2, 0.08, th + 0.06, WHITE);
       for (const s of [-0.55, 0, 0.55]) k.box('dark', x + s, 2.25, z0 + th / 2, 0.03, 1.5, 0.03, IRON); k.box('dark', x, 2.25, z0 + th / 2, 2.2, 0.03, 0.03, IRON);
     }
+    // A frame lines its opening: it stands IN cm into it. With its inner faces in the plane of the wall's opening,
+    // paint and brick fought for every pixel of the doorway's inside, and it flickered (irontide-oo3.19).
+    const IN = 0.02;
     for (const [p, q, top] of doors) {                                                                      // lane doors: timber frame, the two leaves swung back against the wall outside
-      for (const x of [p - 0.08, q + 0.08]) k.box('matte', x, top / 2, z1 - th / 2, 0.16, top, th + 0.08, WHITE); k.box('matte', (p + q) / 2, top + 0.09, z1 - th / 2, q - p + 0.32, 0.18, th + 0.08, WHITE);
+      for (const s of [-1, 1]) k.box('matte', (s < 0 ? p : q) + s * (0.08 - IN / 2), (top - IN) / 2, z1 - th / 2, 0.16 + IN, top - IN, th + 0.08, WHITE);
+      k.box('matte', (p + q) / 2, top + 0.09 - IN / 2, z1 - th / 2, q - p + 0.32, 0.18 + IN, th + 0.08, WHITE);
       const w = (q - p) / 2; for (const s of [-1, 1]) { const x = (s < 0 ? p : q) + s * (w / 2 + 0.2); k.box('matte', x, top / 2, z1 + 0.05, w, top - 0.1, 0.06, '#3d5a4c'); k.box('dark', x, top * 0.3, z1 + 0.09, w, 0.06, 0.02, IRON); k.box('dark', x, top * 0.75, z1 + 0.09, w, 0.06, 0.02, IRON); }
     }
     if (ends) for (const [x, s] of [[x0, -1], [x1, 1]]) {                                                   // the great doors in the gables
       const [p, q, top] = ends, xw = x - s * th / 2;
-      for (const z of [p - 0.08, q + 0.08]) k.box('matte', xw, top / 2, z, th + 0.08, top, 0.16, WHITE); k.box('matte', xw, top + 0.09, (p + q) / 2, th + 0.08, 0.18, q - p + 0.32, WHITE);
+      for (const e of [-1, 1]) k.box('matte', xw, (top - IN) / 2, (e < 0 ? p : q) + e * (0.08 - IN / 2), th + 0.08, top - IN, 0.16 + IN, WHITE);
+      k.box('matte', xw, top + 0.09 - IN / 2, (p + q) / 2, th + 0.08, 0.18 + IN, q - p + 0.32, WHITE);
       const w = (q - p) / 2; for (const e of [-1, 1]) { const z = (e < 0 ? p : q) + e * (w / 2 + 0.2); if (z - w / 2 < z0 + 0.1 || z + w / 2 > z1 - 0.1) continue; k.box('matte', x + s * 0.05, top / 2, z, 0.06, top - 0.1, w, '#3d5a4c'); }
     }
     for (const x of jennies) {                                                                              // the laying machine: a frame, a great wheel, a row of hooks

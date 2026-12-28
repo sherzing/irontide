@@ -276,9 +276,11 @@ needs neither a browser nor the assets goes into the workflow too.
 - **Timber.** A tint multiplies a texture, and the planks of `wood` are dark: tinted, or in shade on a dry level,
   they go black. Use `timber` (the same planks, lighter) with a pale tint, and `matte` for painted joinery.
 - **Flicker.** Two faces in one plane flicker as the view moves, and so do faces closer together than the depth
-  buffer tells apart: 0.6 mm at 20 m, 4 mm at 50 m. Scenery that overlaps its neighbour (two stalls' awnings, a
-  frame on a wall) needs a step between the two. `scripts/surface-test.mjs` finds them: it draws each view twice,
-  the second time with every tie in depth decided the other way, and marks where the pictures differ. It also
+  buffer tells apart: 0.6 mm at 20 m, 4 mm at 50 m. Scenery that overlaps its neighbour (two stalls' awnings)
+  needs a step between the two, and scenery never ends in the plane of a solid's face: a door frame stands 2 cm
+  into its opening (`IN` in `B.ropeworks`), or paint and brick fight for the doorway's inside.
+  `scripts/surface-test.mjs` finds both: it draws each view with every tie in depth decided the other way, and
+  with the scenery two steps of the depth buffer nearer and farther, and marks where the pictures differ. It also
   checks that a stain's picture is nothing at its border: a stain is glossy only on wet ground, and on dry ground
   a glossy one mirrors the sky as a pale cloud.
 - **Ground** is flat tiles that meet edge to edge. Overlapping floors flicker at a distance.
