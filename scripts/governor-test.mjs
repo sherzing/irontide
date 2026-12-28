@@ -23,7 +23,7 @@ const ok = (cond, msg) => { console.log(`  ${cond ? 'ok  ' : 'FAIL'} ${msg}`); i
  * top of everything, drawn or not (a shader compiled, a texture went to the chip)
  * menu(t): at second t the menu is up and its backdrop is what is drawn (main.js tells the engine: Engine.book)
  */
-function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, timer = false, start = 'high', secs = 120, hz = 60, clear = () => true, over = 0, auto = true, stall = () => 0, menu = () => false, reads = (ms) => ms, heat = () => 1 }) {
+function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, timer = false, start = 'high', secs = 120, hz = 60, clear = () => true, over = 0, auto = true, stall = () => 0, menu = () => false, reads = (ms) => ms, heat = () => 1, free = false }) {
   const e = Object.create(Engine.prototype), beat = 1000 / hz;
   Object.assign(e, { gov: newGov(), dyn: 1, dynMin: 0.55, dynamic: true, time: 0, said: [], books: {}, bookName: 'match', timerLies: false });
   let setting = start, asks = 0, seed = 7, drawn = 0, sec = 0, late = 0, frames = 0, wasEmpty = false;
@@ -40,8 +40,9 @@ function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, time
   e.wallNow = () => T;
   while (e.time < secs) {
     const period = shows(e.time) * beat, was = ts;
-    T = Math.max(T + before + drawn + stall(e.time), (Math.floor(was / period + 1e-6) + 1) * period) + rnd() * 0.2;
-    ts = Math.floor(T / beat + 1e-6) * beat;
+    // free: a test browser with the frame-rate limit lifted. A frame is shown as it comes, and timed as it comes.
+    T = Math.max(T + before + drawn + stall(e.time), free ? 0 : (Math.floor(was / period + 1e-6) + 1) * period) + rnd() * 0.2;
+    ts = free ? T : Math.floor(T / beat + 1e-6) * beat;
     const gap = ts - was, playing = clear(e.time);
     e.watching = playing;
     e.book?.(menu(e.time) ? 'menu' : 'match');
@@ -204,6 +205,8 @@ const waits = (ms) => Math.max(ms, 1000 / 60) + ms * 0.35;
   ok(!r.lies, 'a timer that tells the chip\'s time is believed as before'); }
 { const r = run('timer that tells the truth, a later beat held', { cost: { ...COST, high: 20 }, fixed: 1, shows: () => 2, timer: true, auto: false, secs: 60 });
   ok(!r.lies, `also where a frame takes the chip more than the screen's beat and every second beat is held (${pc(r.dyn)}, a frame every ${r.beat.toFixed(1)} ms)`); }
+{ const r = run('timer that tells the truth, frames shown as they come', { cost: { ...COST, high: 18.6 }, fixed: 1, free: true, before: 0.3, timer: true, auto: false, secs: 60 });
+  ok(!r.lies, `and where a browser shows frames as they come: a frame every 19 ms is not late, and a timer that tells 18.6 ms for it tells the truth (${r.at(50).fps} frames a second, ${pc(r.dyn)})`); }
 
 console.log('\nWhat the governor knows, in words for the trace\'s ten-second line');
 { const e = Object.create(Engine.prototype); Object.assign(e, { gov: newGov(), dyn: 0.55, dynMin: 0.55, dynamic: true, time: 100, books: {}, bookName: 'match' });

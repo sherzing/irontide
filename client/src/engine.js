@@ -276,8 +276,11 @@ const LONG = 0.25;          // s: a frame that took longer is a pause or a hitch
 const LOST = 2.5;           // beats: a frame that takes longer at a setting's smallest size shows 20 a second or fewer there, and the setting is given up at once
 const RELAX = 1.1;          // a step up refused for the chip's time at which frames were once late: ten more seconds on the beat, and that time counts a tenth less
 const HELD = 1.25;
-/** The chip's timer is caught out when it tells this share of a beat, or more, for frames that all came on the beat. */
-const UNTRUE = 1.05;          // a step up that held: the chip's time at which frames were late is at least this much above what it takes now, so the next step is not refused for it
+/**
+ * The chip's timer is caught out when it tells more than this many times what the frames came apart, none of them
+ * late. The owner's MacBook told 18.2 ms at its least in such seconds, 1.09 times its beat of 16.7 ms.
+ */
+const UNTRUE = 1.03;          // a step up that held: the chip's time at which frames were late is at least this much above what it takes now, so the next step is not refused for it
 /** How a frame's drawing time goes with the picture, from one size to another (each a share of the full side): about a third of a frame does not grow with it. */
 const grown = (from, to) => 0.3 + 0.7 * (to * to) / (from * from);
 const ms1 = (s) => Math.round(s * 10000) / 10;      // seconds as ms with one decimal, for what the governor says
@@ -700,14 +703,17 @@ export class Engine {
     const ref = g.wsum / n;                                                  // what a frame took in the middle, by the wall clock
     g.t = g.frames = g.missed = g.wsum = 0;
     if (!slow && !g.slower) g.okDyn = this.dyn;                               // the size at which this setting last held the screen's own beat
-    // A frame cannot take the chip longer than the beat it came on. A timer that says it did, three seconds running
+    // A frame cannot take the chip longer than the frames come apart. A timer that says it did, three seconds running
     // without one late frame, tells something else: on the owner's MacBook about how long a frame waits to be shown,
-    // 18 to 28 ms at every size while 60 a second were held. Believed, it let no step up fit, and the picture stayed
+    // 18 to 31 ms at every size while 60 a second were held. Believed, it let no step up fit, and the picture stayed
     // small for the rest of the match (irontide-oo3.10). It is believed no more on this page, whatever is drawn.
-    if (g.gpuN > 0 && lateN === 0 && g.gpu > beat * UNTRUE) {
+    // Measured against what a frame took by the wall clock and not only the beat: where a browser shows frames as
+    // they come (the test browsers), a frame every 19 ms is not late, and 18 ms of chip time for it is the truth.
+    const apart = Math.max(beat, ref * 1000);
+    if (g.gpuN > 0 && lateN === 0 && g.gpu > apart * UNTRUE) {
       if (++g.untrue >= 3) {
         this.timerLies = true;
-        this.onGovern?.(`the browser's chip timer is believed no more: it told ${Math.round(g.gpu * 10) / 10} ms a frame while every frame came on the beat of ${ms1(want)} ms`, { timer: false });
+        this.onGovern?.(`the browser's chip timer is believed no more: it told ${Math.round(g.gpu * 10) / 10} ms a frame while a frame came every ${Math.round(apart * 10) / 10} ms and none was late`, { timer: false });
         for (const b of [g, ...Object.values(this.books).map((k) => k.gov)]) { b.gpuN = b.gpu = b.untrue = 0; b.limit = Infinity; }
       }
     } else g.untrue = 0;
