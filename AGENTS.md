@@ -132,6 +132,11 @@ needs neither a browser nor the assets goes into the workflow too.
   that name: on a machine with two chips headless Chromium takes Mesa's unless
   `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json` is set, and with the NVIDIA card add
   `angle=vulkan` (through OpenGL it runs the game at half the rate).
+- **Comparing two builds.** `scripts/rate-test.mjs` plays a match that goes differently every time, and how far the
+  governor happens to step down decides the result: on Ropewalk at the Intel setting 34 runs gave 57.2 to 59.3 a
+  second against a bar of 58. One run says nothing about a change. Measure the drawing with `scripts/cost.mjs`
+  (fixed places, the governor off, repeats within 0.1 ms), and run the rate test in pairs, the two builds in turn,
+  ten pairs or more.
 - **What a frame costs.** `node scripts/cost.mjs <url> [level=] [runs=low,medium,high|all]` measures the same four
   places with one thing changed at a time (the drawn size, an effect on or off, the surface shader's parts) and
   prints the graphics chip's milliseconds per stage. The runs are listed in the script; `try=` adds one, `shots=`
