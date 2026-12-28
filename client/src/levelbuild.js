@@ -89,6 +89,8 @@ function buildCover(level, extraContainers) {
  * them, divided by how steeply the mean lamp stands over the cell: flat ground then gets exactly what the lamps gave
  * it together. lamps: [{ pos, color, intensity, dist }], with the fall-off of the point lights they stand for.
  */
+/** How a stain's strength falls to nothing towards its square's border: [how far in from the border (0..0.5), share kept]. */
+const STAIN_EDGE = [[0, 0], [0.0625, 0], [0.1, 0.1], [0.15, 0.5], [0.2, 0.9], [0.24, 1]];
 function lampMap(level, lamps) {
   const b = level.bounds, pad = 20, y0 = b.groundY ?? 0, wide = b.maxX - b.minX + pad * 2, deep = b.maxZ - b.minZ + pad * 2;      // pad: the backdrop a little beyond the level is lit as well
   const cell = Math.max(0.5, Math.sqrt(wide * deep / 400000)), w = Math.ceil(wide / cell), h = Math.ceil(deep / cell), x0 = b.minX - pad, z0 = b.minZ - pad;
@@ -220,7 +222,7 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
     for (let i = 0; i < 10; i++) { g.globalAlpha = 0.7; let x = Math.random() * s, y = Math.random() * s; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { x += (Math.random() - 0.5) * 30; y += Math.random() * 22; g.lineTo(x, y); } g.stroke(); }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   };
-  const decalMats = {};
+  const decalMats = {}, weather = level.env?.weather || {}, wetGround = (weather.wet ?? (weather.rain ? 1 : 0)) > 0;
   const decalMat = (kind, color) => {
     const key = kind + color;
     if (decalMats[key]) return decalMats[key];
@@ -239,9 +241,22 @@ export async function buildLevel(level, engine, onProgress = () => {}) {
         const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(12,10,8,0.5)'); gr.addColorStop(1, 'rgba(12,10,8,0)');
         g.fillStyle = gr; g.fillRect(0, 0, s, s);
       }
+      // A blot's tail may reach the square's border, and the stain would end there in a straight line: faint from
+      // above, plain from afar, where its gloss mirrors the sky. So the picture fades to nothing inside the border,
+      // and is nothing in its outer sixteenth: that holds in the small copies a far view is drawn from as well.
+      g.globalCompositeOperation = 'destination-in';
+      for (const [x1, y1] of [[s, 0], [0, s]]) {
+        const w = g.createLinearGradient(0, 0, x1, y1);
+        for (const [at, v] of STAIN_EDGE) { w.addColorStop(at, `rgba(0,0,0,${v})`); w.addColorStop(1 - at, `rgba(0,0,0,${v})`); }
+        g.fillStyle = w; g.fillRect(0, 0, s, s);
+      }
+      g.globalCompositeOperation = 'source-over';
     });
-    map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    const m = new THREE.MeshStandardMaterial({ map, transparent: true, roughness: kind === 'stain' ? 0.25 : 0.7, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    map.wrapS = map.wrapT = kind === 'stain' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;      // a stain is one picture, a line is paint repeated along its length
+    // A stain is glossy where the ground is wet: there it shows the mirror of what stands round it. On dry ground it has
+    // no such mirror, only the sky's light, which houses do not shade: glossy, it lay in a shaded street as a pale cloud.
+    const m = new THREE.MeshStandardMaterial({ map, transparent: true, roughness: kind === 'stain' ? (wetGround ? 0.25 : 0.6) : 0.7, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    m.name = 'decal:' + kind;                                       // scripts/surface-test.mjs finds a stain's picture by it
     return (decalMats[key] = patchSurface(m, { macro: false, planar: true, dark: 0.8, wetRough: 0.45 }));
   };
   const decalGeos = new Map();                                    // one mesh per paint, however many marks a level has

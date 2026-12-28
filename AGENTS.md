@@ -43,6 +43,7 @@ A change is finished when every check its files touch is **green**.
 | The frame-rate governor (`Engine.adapt`, `book`, `governed`, `steady`, `undrawn` or `newGov` in `client/src/engine.js`), or what `main.js` tells it (`engine.book`, `engine.watching`) | `node scripts/governor-test.mjs` (no browser, a second), then the row below; and on a machine that holds a setting at 60 frames a second, `npm run build`, restart the server, `node scripts/size-test.mjs http://localhost:<port>` and `node scripts/rate-test.mjs http://localhost:<port> q=auto gpu="<a chip Auto gives that setting>" secs=75 cap=2@30` | It prints `governor ok`, the size test `size ok` and the rate test `rate ok` |
 | A graphics setting (`QUALITY`, `pickQuality` or the governor in `client/src/engine.js`), the weathering or lamp code in `client/src/materials.js`, a level's lamps or its lamp map (`client/src/levelbuild.js`), the Graphics choice in `client/src/main.js` | `npm run build`, restart the server, then `node scripts/look-test.mjs http://localhost:<port>`, the same with `from=high`, and `node scripts/pick-test.mjs http://localhost:<port>` (about four minutes each) | They print `look ok` and `pick ok` |
 | What the UHD 770 setting costs: a surface's shader, a pass of the frame, the preset itself | On a machine with an Intel UHD Graphics 770: `node scripts/cost.mjs <url> level=all runs=uhd770,uhd770-floor bar=1`, then `node scripts/rate-test.mjs <url> level=all bar=1` (ten minutes each) | Exit code 0, and `rate ok` |
+| A level's scenery (`dress`, `decal`, a builder in `client/src/dressing*.js`), a prop, decals in `client/src/levelbuild.js` | On a machine whose browser draws on a graphics chip: `npm run build`, restart the server, `node scripts/surface-test.mjs http://localhost:<port> level=<id> out=<folder>` for each level the change can reach (a minute a level) | It prints `surface ok`, or only places a bead already names; you have opened the pictures of any new one |
 | `client/src/audio.js`, or a new sound | `npm run build`, then `node scripts/sound-test.mjs http://localhost:<port>` (a minute) | Exit code 0 |
 | What a load costs, or what the game says it cost: `scripts/optimize-assets.mjs`, an asset, a loader, a material or shader, a render pass, `client/src/loadcost.js`, the order of `loadLevel` in `client/src/main.js`, the cache lines the server sends with a file (`server/index.js`) | `npm run build`, restart the server, then `node scripts/load-test.mjs http://localhost:<port> ropewalk` (a minute). It prints a first visit, a repeat visit and a return; put the three lines into the hand-back | Exit code 0 |
 
@@ -271,6 +272,12 @@ needs neither a browser nor the assets goes into the workflow too.
   written in it: run it in each build's folder against that build.
 - **Timber.** A tint multiplies a texture, and the planks of `wood` are dark: tinted, or in shade on a dry level,
   they go black. Use `timber` (the same planks, lighter) with a pale tint, and `matte` for painted joinery.
+- **Flicker.** Two faces in one plane flicker as the view moves, and so do faces closer together than the depth
+  buffer tells apart: 0.6 mm at 20 m, 4 mm at 50 m. Scenery that overlaps its neighbour (two stalls' awnings, a
+  frame on a wall) needs a step between the two. `scripts/surface-test.mjs` finds them: it draws each view twice,
+  the second time with every tie in depth decided the other way, and marks where the pictures differ. It also
+  checks that a stain's picture is nothing at its border: a stain is glossy only on wet ground, and on dry ground
+  a glossy one mirrors the sky as a pale cloud.
 - **Ground** is flat tiles that meet edge to edge. Overlapping floors flicker at a distance.
 - **Floors.** Bots walk the ground and every floor a stair leads to (`shared/nav.js`). Two cells are joined when a
   soldier walks from one to the other and back, asked of `World.moveCharacter`, so a stair is a way when its steps

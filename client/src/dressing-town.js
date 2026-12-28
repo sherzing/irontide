@@ -393,15 +393,16 @@ export function addTownBuilders(B, { rng }) {
 
   /** Market stalls: a counter under a striped awning, boarded up the back, the day's boxes on it. at: [[x, z, yawDeg, colour], ...]; the front is +z. */
   B.stalls = (k, o) => {
-    const W = TIMBER;
+    const W = TIMBER; let n = 0;
     for (const [x, z, yawDeg = 0, color = '#a8442c'] of o.at) {
       k.push(x, 0, z, rad(yawDeg));
+      const up = (n++ % 2) * 0.03;      // an awning is wider than its stall: of two stalls side by side one's lies over the other's, or the two cloths flicker where they share a plane
       k.box('timber', 0, 0.91, 0, 2.6, 0.07, 1.0, W); k.box('timber', 0, 0.45, 0.47, 2.6, 0.86, 0.04, '#dccab0');
       k.box('timber', 0, 1.1, -0.46, 2.6, 2.2, 0.06, '#dccab0'); for (const y of [0.5, 1.7]) k.box('timber', 0, y, -0.51, 2.6, 0.1, 0.04, W);                // boarded back
       for (const s of [-1, 1]) { k.box('timber', s * 1.27, 0.45, 0, 0.04, 0.86, 0.94, '#dccab0'); k.cyl('timber', [s * 1.25, 0, -0.45], [s * 1.25, 2.45, -0.45], 0.035, 0.035, W, 6); k.cyl('timber', [s * 1.25, 0.9, 0.45], [s * 1.25, 2.05, 0.45], 0.035, 0.035, W, 6); }
       const sl = Math.atan2(0.5, 1.5);
-      for (let i = 0; i < 8; i++) k.box('matte', -1.26 + i * 0.36, 2.2, 0.1, 0.36, 0.025, 1.75, i % 2 ? '#e6e0d0' : color, sl, 0, 0);
-      for (let i = 0; i < 8; i++) k.box('matte', -1.26 + i * 0.36, 1.86, 0.93, 0.36, 0.22, 0.02, i % 2 ? '#e6e0d0' : color);
+      for (let i = 0; i < 8; i++) k.box('matte', -1.26 + i * 0.36, 2.2 + up, 0.1 + up, 0.36, 0.025, 1.75, i % 2 ? '#e6e0d0' : color, sl, 0, 0);
+      for (let i = 0; i < 8; i++) k.box('matte', -1.26 + i * 0.36, 1.86 + up, 0.93 + up, 0.36, 0.22, 0.02, i % 2 ? '#e6e0d0' : color);
       for (const [bx, bz, c] of [[-0.85, 0.1, '#9aa7ab'], [-0.2, 0.05, '#c9c2b2'], [0.5, 0.12, '#8fa0a6'], [0.95, -0.2, '#b4772a']]) { k.box('timber', bx, 1.02, bz, 0.55, 0.14, 0.4, TIMBER, 0.12, 0, 0); k.box('gloss', bx, 1.09, bz, 0.47, 0.04, 0.32, c, 0.12, 0, 0); }
       k.pop();
     }
