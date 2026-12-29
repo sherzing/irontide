@@ -31,6 +31,7 @@ A change is finished when every check its files touch is **green**.
 | How a weapon rests: `REST`, `restAhead`, `restEye` or a weapon's `rest` in `shared/weapons.js`, the rule in `Game.update` and `restAt` in `client/src/game.js` | `node scripts/sim-test.mjs`; then `npm run build`, restart the server, and `node scripts/rest-test.mjs "" "http://localhost:<port>/?auto=range"` | Exit code 0; the second ends with `rest ok` |
 | `install.sh`, `scripts/package.mjs` | `npm run package`, then `sh release/install.sh --from release/irontide.tar.gz --dir <new folder> --port <free port> --service none` | The first prints `started and joined OK`; the second exits 0 and prints `is installed in <new folder>` |
 | `client/` | `npm run build`, then `node scripts/play-test.mjs <out prefix> "http://localhost:<port>/?auto=dm&bots=9&level=<id>"` for each level the change can reach (the training range: `?auto=range`) | It prints `errors: 0`, and you have opened every screenshot it saved |
+| A level's detail and fine look: `client/src/detail.js`, `client/src/dressing-fine.js`, `client/src/dressing-far.js`, the fine variant of a surface in `client/src/materials.js`, the detail code of the kit in `client/src/dressing.js`, `B.roof` or `B.facade` in `client/src/dressing-town.js`, `detail` in `QUALITY` | `node scripts/detail-test.mjs` (no browser, seconds), then `npm run build`, restart the server and `node scripts/detail-test.mjs http://localhost:<port>` (a minute) | Both print `detail ok` |
 | A boat on a level, or `B.boat` in `client/src/dressing-town.js` | `node scripts/scenery-fit.mjs` | Exit code 0: walked at from 16 sides, no player ends with his eye inside a boat's hull |
 | `client/src/trace.js`, a `trace.lap` in `main.js` or `game.js`, or `POST /trace` in `server/index.js` | `npm run build`, restart the server, then `node scripts/trace-test.mjs http://localhost:<port>` | It prints `trace ok` |
 | `client/src/shotlog.js`, the shot it reads in `Game.tryFire`, `Character.hit` or `pass`, `GameSim.odd`, or the server's line for a refused hit | `npm run build`, then `node scripts/shot-test.mjs <free port>` (it starts its own server) | It prints `shots ok` |
@@ -39,9 +40,10 @@ A change is finished when every check its files touch is **green**.
 | The controls: `client/src/binds.js`, `client/src/bindui.js`, the input code of `client/src/game.js` (`bindInput`, `down`, `act`), or a text with a key's mark in it (`{reload}`) | `npm run build`, then `node scripts/keys-test.mjs <free port>` (it starts its own server) | It prints `keys ok` |
 | `client/src/reticle.js`, a sight's lens or `lensMaterial` in `client/src/viewmodel.js` | With the dev server or a build: `node scripts/reticle-test.mjs <url> [out prefix]` | It prints `reticle ok`, and with an out prefix you have opened the pictures it saved |
 | Loading a level or a sky (`loadLevel` in `client/src/main.js`, `client/src/levelbuild.js`, `loadEnvironment` in `client/src/engine.js`), or anything that keeps textures or render targets | `npm run build`, then `node scripts/vram-test.mjs http://localhost:<port>` (four minutes) | It prints `vram ok` |
-| The frame-rate governor (`Engine.adapt`, `steady`, `undrawn` or `newGov` in `client/src/engine.js`) | `node scripts/governor-test.mjs` (no browser, a second), then the row below; and on a machine that holds a setting at 60 frames a second, `npm run build`, restart the server and `node scripts/rate-test.mjs http://localhost:<port> q=auto gpu="<a chip Auto gives that setting>" secs=75 cap=2@30` | It prints `governor ok`, and the rate test `rate ok` |
+| The frame-rate governor (`Engine.adapt`, `book`, `governed`, `steady`, `undrawn` or `newGov` in `client/src/engine.js`), or what `main.js` tells it (`engine.book`, `engine.watching`) | `node scripts/governor-test.mjs` (no browser, a second), then the row below; and on a machine that holds a setting at 60 frames a second, `npm run build`, restart the server, `node scripts/size-test.mjs http://localhost:<port>` and `node scripts/rate-test.mjs http://localhost:<port> q=auto gpu="<a chip Auto gives that setting>" secs=75 cap=2@30` | It prints `governor ok`, the size test `size ok` and the rate test `rate ok` |
 | A graphics setting (`QUALITY`, `pickQuality` or the governor in `client/src/engine.js`), the weathering or lamp code in `client/src/materials.js`, a level's lamps or its lamp map (`client/src/levelbuild.js`), the Graphics choice in `client/src/main.js` | `npm run build`, restart the server, then `node scripts/look-test.mjs http://localhost:<port>`, the same with `from=high`, and `node scripts/pick-test.mjs http://localhost:<port>` (about four minutes each) | They print `look ok` and `pick ok` |
 | What the UHD 770 setting costs: a surface's shader, a pass of the frame, the preset itself | On a machine with an Intel UHD Graphics 770: `node scripts/cost.mjs <url> level=all runs=uhd770,uhd770-floor bar=1`, then `node scripts/rate-test.mjs <url> level=all bar=1` (ten minutes each) | Exit code 0, and `rate ok` |
+| A level's scenery (`dress`, `decal`, a builder in `client/src/dressing*.js`), a prop, decals in `client/src/levelbuild.js` | On a machine whose browser draws on a graphics chip: `npm run build`, restart the server, `node scripts/surface-test.mjs http://localhost:<port> level=<id> out=<folder>` for each level the change can reach (a minute a level) | It prints `surface ok`, or only places a bead already names; you have opened the pictures of any new one |
 | `client/src/audio.js`, or a new sound | `npm run build`, then `node scripts/sound-test.mjs http://localhost:<port>` (a minute) | Exit code 0 |
 | What a load costs, or what the game says it cost: `scripts/optimize-assets.mjs`, an asset, a loader, a material or shader, a render pass, `client/src/loadcost.js`, the order of `loadLevel` in `client/src/main.js`, the cache lines the server sends with a file (`server/index.js`) | `npm run build`, restart the server, then `node scripts/load-test.mjs http://localhost:<port> ropewalk` (a minute). It prints a first visit, a repeat visit and a return; put the three lines into the hand-back | Exit code 0 |
 
@@ -110,6 +112,8 @@ needs neither a browser nor the assets goes into the workflow too.
   last held (team deathmatch in a new browser) and takes only `level` and `goods` from the address: to check a room
   of another mode on a server, join it with a WebSocket client as `scripts/net-test.mjs` does, and read the server's
   log for the mode that ran.
+  `play-test` saves a fight picture only when a bot comes into view: a run that prints `errors: 0` and saved two
+  pictures is a run to repeat.
 - **Controls.** What a key or a mouse button does is the player's choice: `client/src/binds.js` holds the actions
   and their defaults, the Controls panel (`client/src/bindui.js`) changes them. The game asks for an action
   (`game.act('reload')`), never for a key, and a text that names a key carries a mark (`{reload}`, `{use}`, a weapon's
@@ -128,6 +132,11 @@ needs neither a browser nor the assets goes into the workflow too.
   that name: on a machine with two chips headless Chromium takes Mesa's unless
   `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json` is set, and with the NVIDIA card add
   `angle=vulkan` (through OpenGL it runs the game at half the rate).
+- **Comparing two builds.** `scripts/rate-test.mjs` plays a match that goes differently every time, and how far the
+  governor happens to step down decides the result: on Ropewalk at the Intel setting 34 runs gave 57.2 to 59.3 a
+  second against a bar of 58. One run says nothing about a change. Measure the drawing with `scripts/cost.mjs`
+  (fixed places, the governor off, repeats within 0.1 ms), and run the rate test in pairs, the two builds in turn,
+  ten pairs or more.
 - **What a frame costs.** `node scripts/cost.mjs <url> [level=] [runs=low,medium,high|all]` measures the same four
   places with one thing changed at a time (the drawn size, an effect on or off, the surface shader's parts) and
   prints the graphics chip's milliseconds per stage. The runs are listed in the script; `try=` adds one, `shots=`
@@ -147,7 +156,17 @@ needs neither a browser nor the assets goes into the workflow too.
   beat, so frames that come every 26 ms read 33, 17, 33.) A slow game is left alone; a browser that shows 30 a
   second sets the beat held, and the picture stays as it was. What the governor does it says in the trace
   (`drawn smaller: 81% -> 66% of its size | …`), and `rate-test`'s `cap=2@30` is a browser that begins to show
-  every second frame only. `uhd770` keeps
+  every second frame only. The menu's backdrop and a match are governed apart (`Engine.book`): the menu's frames
+  come late for reasons of its own, and a match starts at full size and goes on at the size the match before
+  held. Nothing is learnt while a level loads or the pause screen is up (`engine.watching`). The trace's
+  ten-second line says the chip's time and the page's for a frame and why the picture is not drawn larger
+  (`Engine.governed`). Do not let the chip's own timer argue that the drawing is not late, beyond "a few ms": a
+  browser may tell the time it takes to hand the drawing over, which does not grow with the picture. Another
+  (Brave on a MacBook) tells how long a frame waits to be shown, 18 to 28 ms while every frame is on the beat:
+  a timer that tells more than a beat for frames on the beat is believed no more (`timerLies`), and the picture
+  is then tried larger as where a browser tells no chip time at all.
+  `node scripts/size-test.mjs <url>` checks the books in a browser. `sharp` is chosen by hand only: the screen's own sharpness, lamps from the map as on
+  `uhd770`, short shafts and a small mirror for wet ground. `uhd770` keeps
   no lamp as a light: a level draws its lamps into a map of its ground (`lampMap` in `client/src/levelbuild.js`)
   and every lit material reads it (`lampLight` in `client/src/materials.js`, put in through three.js's
   `onBeforeCompile` for materials that have no shader code of their own). A built level follows a change of
@@ -234,8 +253,41 @@ needs neither a browser nor the assets goes into the workflow too.
   goes into `houses` or `covers`, or the house draws windows into it. `node scripts/level-lines.mjs ropewalk` prints
   whether one base sees the other (0 lines is right: a boat, containers and the bobbin racks are placed to keep it
   so) and how far each side walks to the middle of each lane (equal is right).
+- **Detail** is relief on house fronts and roofs, baked shade and small things (`client/src/dressing-fine.js`). It
+  is built and drawn only on the settings with `detail` in `QUALITY` and only in a level's `AREAS`
+  (`client/src/detail.js`), so the other settings pay nothing for it. It is looks only and the level file knows
+  nothing of it: put it through `k.detail`, `k.small` or `k.shade` and give it dice of its own, or the plain front
+  changes with it. A small thing has no collider, so it may only be where nobody could stand in it or hide behind
+  it (`refuse`). `node scripts/street-shots.mjs <url> <out folder>` photographs Ropewalk's Market Street from six
+  views with the detail hidden and shown. Its cost goes with the setting: a third of a million triangles are 2 ms
+  of a frame at Sharp and 5 ms at High, which samples every pixel four times (UHD 770, 1920x1080, standing in the
+  street).
+- **Fine look.** On the settings with `detail` a level may have a look of its own (`LOOK` in
+  `client/src/detail.js`): whole keys of its light replaced (sun, sky, fog, colour grade), light that sunlit ground
+  throws back into the shade (`bounce`), shade in corners on a setting that computes none (`shade`: Sharp gets the
+  pass High has, smaller), and the fine variant of every weathered surface (`FINE` in
+  `client/src/materials.js`): blotches, damp at a wall's foot, bare brick where a material with `bare` has lost
+  its wash, and rust instead of damp on a material with `steel`. `FAR` there is scenery beyond the level's edge
+  (`client/src/dressing-far.js`), built into the detail. A level needs no `AREAS` for a look or for `FAR`: Drydock
+  has both and no relief. A look is the level's own: what lifted Ropewalk (a stronger, warmer sun) burnt Drydock
+  out, whose fault was haze. Try a light from several places before choosing.
+  The level's file knows nothing of any of it, and a setting without `detail` compiles the shaders it always did.
+  To tune the light without a rebuild: `npx vite --port <port>`, then
+  `dev.html?level=ropewalk&q=sharp&p=x,y,z&yaw=&pitch=&env={"fine":{...}}` replaces the look whole, and
+  `&env={"fine":null}` shows the level without it. `street-shots` takes the rest of Ropewalk as views 7 to 14;
+  hiding the detail there hides its meshes, not the look, so "today" is a picture from the build before.
+  `node scripts/level-shots.mjs <url> <out folder> <level>` does the same for another level, from the views
+  written in it: run it in each build's folder against that build.
 - **Timber.** A tint multiplies a texture, and the planks of `wood` are dark: tinted, or in shade on a dry level,
   they go black. Use `timber` (the same planks, lighter) with a pale tint, and `matte` for painted joinery.
+- **Flicker.** Two faces in one plane flicker as the view moves, and so do faces closer together than the depth
+  buffer tells apart: 0.6 mm at 20 m, 4 mm at 50 m. Scenery that overlaps its neighbour (two stalls' awnings)
+  needs a step between the two, and scenery never ends in the plane of a solid's face: a door frame stands 2 cm
+  into its opening (`IN` in `B.ropeworks`), or paint and brick fight for the doorway's inside.
+  `scripts/surface-test.mjs` finds both: it draws each view with every tie in depth decided the other way, and
+  with the scenery two steps of the depth buffer nearer and farther, and marks where the pictures differ. It also
+  checks that a stain's picture is nothing at its border: a stain is glossy only on wet ground, and on dry ground
+  a glossy one mirrors the sky as a pale cloud.
 - **Ground** is flat tiles that meet edge to edge. Overlapping floors flicker at a distance.
 - **Floors.** Bots walk the ground and every floor a stair leads to (`shared/nav.js`). Two cells are joined when a
   soldier walks from one to the other and back, asked of `World.moveCharacter`, so a stair is a way when its steps

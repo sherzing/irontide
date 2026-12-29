@@ -76,7 +76,7 @@ the record in `irontide.coach`) becomes the first player on the first load.
 | Setting | Values | Default |
 | --- | --- | --- |
 | Callsign (`name`) | up to 16 characters; also under Multiplayer | `Player` and a random number |
-| Graphics (`quality`) | `auto`, `uhd770`, `low`, `medium`, `high`, `ultra`. `auto` starts on a setting picked by the graphics chip's name and steps it down when the frame rate does not hold; the setting it is on is kept in `auto`. A setting chosen by name is never changed | `auto` |
+| Graphics (`quality`) | `auto`, `uhd770`, `low`, `medium`, `high`, `ultra`, `sharp`. `auto` starts on a setting picked by the graphics chip's name and steps it down when the frame rate does not hold; the setting it is on is kept in `auto`. A setting chosen by name is never changed. `sharp` is chosen by name only: the picture at the screen's own sharpness (a pixel ratio of up to 2) with lamps from the map as on `uhd770`, short light shafts and a small mirror for wet ground, for a strong machine with a dense screen | `auto` |
 | Dynamic resolution (`dynres`) | `on`, `off` | `on` |
 | Full screen in a match (`full`), also on the pause screen: asked for by the click that starts or goes on with a match, left on the menu; in it a Chromium browser hands Ctrl+W and its like to the game (`enterFull` in `client/src/main.js`) | `on`, `off` | `on` on Linux and Windows, `off` on a Mac (`FULL` in `client/src/profiles.js`) |
 | Frame rate readout (`perf`), also the P key and the pause screen | `off`, `on` | `off` |
@@ -199,12 +199,18 @@ restart the server.
 | A level's layout, spawn points, pickups, campaign | `shared/levels/<id>.js`; format in the README, "Adding a level" |
 | Ropewalk's houses: footprint, height, colour, which have a room to walk into | the `house(...)` calls in `shared/levels/ropewalk.js`; the colours in `WASH` and `PAINT` there |
 | What a house, a warehouse or a boarded shed shows the street | `B.facade` in `client/src/dressing-town.js` |
+| Where a level has detail, and how far a small thing may stand out of a wall or how low it may hang | `AREAS` and `SMALL` in `client/src/detail.js` |
+| What the detail of a window, a door, a front, a roof or a street is made of | `client/src/dressing-fine.js` |
+| A level's light on the settings that draw detail (sun, sky, fog, colour grade), the light sunlit ground throws back into the shade, and the size of the shade in corners it brings to Sharp | `LOOK` in `client/src/detail.js` |
+| What lies beyond a level's edge on those settings: hills, a church, cranes | `FAR` in `client/src/detail.js`; the builders `hills` and `church` in `client/src/dressing-far.js` |
+| Which walls lose their wash in places, and what a wall's blotches, damp and bare brick look like | `bare` in `MATS`, `FINE_WALL` and `FINE_BARE` in `client/src/materials.js` |
+| Which surfaces are steel and rust on those settings, and what the rust looks like | `steel` in `MATS`, `FINE_STEEL` in `client/src/materials.js` |
 | Which level is the default | `DEFAULT_LEVEL` in `shared/levels/index.js` |
 | Graphics quality presets | `QUALITY` in `client/src/engine.js` |
 | The default key of a control, or a new control | `ACTIONS` in `client/src/binds.js`; a key that can never be assigned: `refused` there |
 | Which setting a graphics chip starts on under Auto | `pickQuality` in `client/src/engine.js` |
 | The order Auto steps down in | `QUALITY_ORDER` in `client/src/engine.js` |
-| The frame rate the governor holds, the size of its steps, the frames it leaves undrawn to ask whether the drawing is late | `BEAT`, `STEP` and `UNDRAWN` in `client/src/engine.js`; the rest of its timing in `Engine.adapt` |
+| The frame rate the governor holds, the size of its steps, the frames it leaves undrawn to ask whether the drawing is late, how soon a picture made smaller is tried larger again | `BEAT`, `STEP`, `UNDRAWN`, `RELAX`, `HELD` and `UNTRUE` (when the chip's timer is believed no more) in `client/src/engine.js`; the rest of its timing in `Engine.adapt` |
 | The frame rates the UHD 770 setting must reach on that chip | `MEAN` and `STRETCH` in `scripts/rate-test.mjs` (a whole match under a 60 Hz clock); `BAR` in `scripts/cost.mjs` (what the chip can do with the frame-rate limit lifted) |
 | How far a picture may be off its reference before the look check fails | `FIELD` and `SAME` in `scripts/look-test.mjs` |
 | Textures and models to download | lists at the top of `scripts/fetch-assets.mjs` |
@@ -230,4 +236,6 @@ The options inside a `QUALITY` preset:
 | `lights`, `pointShadows` | How many of the level's lamps are lit, and whether lamps cast shadows |
 | `px`, `floor` | The most pixels the setting draws (a larger screen gets the picture scaled up), and the fewest the frame-rate governor may go down to. Without `floor`, as in every preset now, it is 55 % of each side |
 | `lamps`, `glow` | How many of the level's lamps light it from the lamp map instead of as lights (`lights` is then 0), and how many glow in the haze (elsewhere `lights` + 2) |
+| `rings` | Layers of rain rings a puddle draws: 2, or 1 where lamps come from the map, unless given |
+| `detail` | A level's detail is built and drawn: relief on house fronts and roofs, baked shade, small things. On `high`, `ultra` and `sharp` |
 | `fxaa`, `sharpen` | Edges smoothed in the last pass, and how strongly it sharpens (0.35 where not given) |

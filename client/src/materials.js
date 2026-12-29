@@ -43,6 +43,7 @@ function grayCopy(tex) {
 
 // material key -> texture set + look. `tile` = metres covered by one texture repeat.
 // ground: puddles + slab joints · planar: may show the planar reflection · dark: albedo multiplier when soaked
+// steel: sheet or plate, which rusts on a level's fine look · bare: a wash that comes off there
 export const MATS = {
   ground: { id: 'asphalt_02', tile: 3.0, ground: true, planar: true, dark: 0.5 },
   asphalt: { id: 'asphalt_02', tile: 3, ground: true, planar: true, dark: 0.5 },
@@ -53,14 +54,14 @@ export const MATS = {
   floor_in: { id: 'concrete_floor_worn_001', tile: 2.6, env: 0.22 },
   brick: { id: 'red_brick_03', tile: 1.5, dark: 0.68 },
   gravel: { id: 'gravel_concrete_03', tile: 2.4, planar: true, dark: 0.55 },
-  corrugated: { id: 'corrugated_iron_02', tile: 2.2, env: 0.75, dark: 0.85 },
+  corrugated: { id: 'corrugated_iron_02', tile: 2.2, steel: true, env: 0.75, dark: 0.85 },
   rust: { id: 'rusty_metal_02', tile: 2.0, dark: 0.8 },
-  plate: { id: 'metal_plate', tile: 1.4, dark: 0.85 },
-  steel: { id: 'rusty_metal_02', tile: 2.4, color: 0x6f7377, gray: true, dark: 0.85 },
-  paint: { id: 'rusty_metal_02', tile: 3.4, gray: true, dark: 0.88, rough: 0.8, metal: 0.25 },   // painted structural steel / hull plating, tinted per vertex
+  plate: { id: 'metal_plate', tile: 1.4, steel: true, dark: 0.85 },
+  steel: { id: 'rusty_metal_02', tile: 2.4, steel: true, color: 0x6f7377, gray: true, dark: 0.85 },
+  paint: { id: 'rusty_metal_02', tile: 3.4, steel: true, gray: true, dark: 0.88, rough: 0.8, metal: 0.25 },   // painted structural steel / hull plating, tinted per vertex
   grid: { id: 'rusty_metal_grid', tile: 1.0, dark: 0.85 },
   wood: { id: 'wood_planks_grey', tile: 2.2, planar: true, dark: 0.55 },
-  container: { id: 'container_side', tile: 2.59, gray: true, dark: 0.85 },
+  container: { id: 'container_side', tile: 2.59, steel: true, gray: true, dark: 0.85 },
   // soft = natural or rolled ground: no slab joints
   sand: { id: 'coast_sand_01', tile: 4.2, ground: true, soft: true, dark: 0.62 },
   wetsand: { id: 'damp_beach_sand', tile: 5.5, ground: true, soft: true, dark: 0.62, rough: 0.55 },
@@ -68,12 +69,12 @@ export const MATS = {
   runway: { id: 'aerial_asphalt_01', tile: 16, ground: true, soft: true, planar: true, dark: 0.5, rough: 1.5 },
   hangarfloor: { id: 'hangar_concrete_floor', tile: 4, ground: true, planar: true, dark: 0.6, env: 0.5 },
   apron: { id: 'concrete_floor_worn_001', tile: 5.5, ground: true, planar: true, dark: 0.6, rough: 1.7 },   // cast concrete in 7 m bays
-  plaster: { id: 'concrete_wall_008', tile: 3.0, dark: 0.7 },                                  // rendered outside wall, tinted per box
-  hull: { id: 'rusty_metal_sheet', tile: 3.4, dark: 0.85 },                            // ship plating: grey paint going to rust
-  antifoul: { id: 'rusty_painted_metal', tile: 3.2, dark: 0.85 },                      // red bottom paint with rust runs
-  cladding: { id: 'box_profile_metal_sheet', tile: 2.4, gray: true, env: 0.7, dark: 0.85 },   // profiled steel sheet, tinted per box
+  plaster: { id: 'concrete_wall_008', tile: 3.0, dark: 0.7, bare: true },                                  // rendered outside wall, tinted per box
+  hull: { id: 'rusty_metal_sheet', tile: 3.4, steel: true, dark: 0.85 },                            // ship plating: grey paint going to rust
+  antifoul: { id: 'rusty_painted_metal', tile: 3.2, steel: true, dark: 0.85 },                      // red bottom paint with rust runs
+  cladding: { id: 'box_profile_metal_sheet', tile: 2.4, steel: true, gray: true, env: 0.7, dark: 0.85 },   // profiled steel sheet, tinted per box
   cobbles: { id: 'cobblestone_05', tile: 1.7, ground: true, soft: true, planar: true, dark: 0.6 },        // granite setts: streets and quays of an old harbour quarter
-  limewash: { id: 'painted_plaster_wall', tile: 3.2, gray: true, dark: 0.72 },                 // lime-washed render, tinted per box
+  limewash: { id: 'painted_plaster_wall', tile: 3.2, gray: true, dark: 0.72, bare: true },                 // lime-washed render, tinted per box
   slate: { id: 'grey_roof_tiles_02', tile: 2.0, dark: 0.8 },                                   // roof slates
   timber: { id: 'wood_planks_grey', tile: 2.2, gain: 2.6, dark: 0.6 },                         // sawn boards in daylight, tinted per box (the planks of `wood` are near black when tinted)
   blockwork: { id: 'red_brick_03', tile: 2.8, gray: true, dark: 0.68 },                        // the same courses twice the size and without their red: concrete blocks, tinted per box
@@ -171,11 +172,14 @@ export function bakeNoise(renderer) {
 // their light there) and how much light they give it (levelbuild.js lampMap). A surface reads the two and is lit by
 // that one lamp, gloss and all. Under a single lamp that is exact; where pools overlap, the ground still gets the
 // light of all of them. Muzzle flashes and explosions come as two places and colours, matt.
-const LAMPS = { on: false };
-/** Lamps from the map (true) or as lights (false). Every lit material's program depends on it. */
-export const setLampMap = (on) => { LAMPS.on = !!on; };
+const LAMPS = { on: false, rings: 2 };
+/**
+ * Lamps from the map (true) or as lights (false), and the layers of rain rings a puddle draws (one where lamps come
+ * from the map, unless the setting says otherwise). Every lit material's program depends on both.
+ */
+export const setLampMap = (on, rings) => { LAMPS.on = !!on; LAMPS.rings = rings ?? (on ? 1 : 2); };
 /** For a material's customProgramCacheKey: which of the two ways its program was compiled for. */
-export const lampKey = () => (LAMPS.on ? ':lampmap' : '');
+export const lampKey = () => (LAMPS.on ? ':lampmap' : '') + (LAMPS.rings < 2 ? ':1ring' : '');
 const LAMP_PARS = /* glsl */`
   uniform sampler2D tLampTo, tLampCol; uniform vec4 uLamp; uniform float uLampY; uniform vec4 uFlashAt[2]; uniform vec3 uFlashCol[2];`;
 const LAMP_FRAG = /* glsl */`
@@ -211,6 +215,42 @@ export function lampLight(sh) {
 THREE.Material.prototype.onBeforeCompile = function (sh) { lampLight(sh); };
 THREE.Material.prototype.customProgramCacheKey = function () { return this.onBeforeCompile.toString() + lampKey(); };
 
+// ---- a level's fine look ------------------------------------------------------------------------
+// On a setting that draws detail a level may ask more of its surfaces (detail.js LOOK): sunlit ground throws light
+// back into the shade, and a wall gets blotches, damp at its foot, and places where the wash has gone and the
+// brick shows (`bare` in MATS). It is compiled in or out, so every other setting runs the shader it always ran.
+const FINE = { on: false }, surfaces = new Set();
+/** The fine look on or off. Every weathered surface is compiled anew when it changes. */
+export function setSurfaceFine(on) { on = !!on; if (on === FINE.on) return; FINE.on = on; for (const m of surfaces) m.needsUpdate = true; }
+const fineKey = () => (FINE.on ? ':fine' : '');
+const FINE_WALL = /* glsl */`
+        float fWall = 1.0 - gUp, fU = abs(vWNrm.x) > abs(vWNrm.z) ? vWPos.z : vWPos.x;      // fU: metres along the wall
+        diffuseColor.rgb *= mix(1.0, mix(0.8, 1.14, fbm(vec2(fU, vWPos.y) * 0.19 + 11.3)), fWall);
+        float damp = (1.0 - smoothstep(0.1, 2.4, vWPos.y + (fbm(vec2(fU * 0.37, 2.0)) - 0.5) * 3.2)) * fWall;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.6, 0.68, 0.5), damp * 0.5);`;
+// steel instead of a wall: the same blotches, and rust where the sheet meets the ground and the rain splashes, and
+// running down from patches higher up. No damp: nothing grows on it.
+const FINE_STEEL = /* glsl */`
+        float fWall = 1.0 - gUp, fU = abs(vWNrm.x) > abs(vWNrm.z) ? vWPos.z : vWPos.x;      // fU: metres along the face
+        diffuseColor.rgb *= mix(1.0, mix(0.84, 1.1, fbm(vec2(fU, vWPos.y) * 0.19 + 11.3)), fWall);
+        float foot = (1.0 - smoothstep(0.05, 1.1, vWPos.y + (fbm(vec2(fU * 0.7, 2.0)) - 0.5) * 1.5)) * fWall;
+        float run = smoothstep(0.46, 0.72, fbm(vec2(fU * 5.5, vWPos.y * 0.17 + 7.0))) * smoothstep(0.44, 0.62, fbm(vec2(fU, vWPos.y) * 0.27 + 3.1)) * fWall;
+        float rusty = clamp(foot * 0.8 + run * 0.75, 0.0, 0.95) * (0.7 + 0.6 * vnoise(vec2(fU, vWPos.y) * 9.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.27, 0.16) + vec3(0.03, 0.011, 0.003), rusty);`;
+// after the wall's own colour is in: where the wash has gone, courses of brick in mortar, and the wash's edge in shade
+const FINE_BARE = /* glsl */`
+      {
+        float bU = abs(vWNrm.x) > abs(vWNrm.z) ? vWPos.z : vWPos.x; vec2 bp = vec2(bU, vWPos.y);
+        float pn = fbm(bp * 0.33 + 23.0) + (vnoise(bp * 4.3) - 0.5) * 0.1 + (vnoise(bp * 11.0) - 0.5) * 0.04 + 0.03 - 0.07 * smoothstep(1.2, 5.0, vWPos.y), bare = smoothstep(0.69, 0.7, pn) * (1.0 - gUp);
+        if (bare > 0.0) {
+          vec2 bq = vec2(bU / 0.23, vWPos.y / 0.075); bq.x += 0.5 * mod(floor(bq.y), 2.0);
+          vec2 bf = fract(bq); float keep = 1.0 - smoothstep(0.25, 0.7, fwidth(bq.y));      // far off a course is finer than a pixel: one colour then
+          vec3 brick = vec3(0.105, 0.05, 0.038) * (0.7 + 0.6 * h21(floor(bq)) * keep);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(brick, vec3(0.13, 0.118, 0.1), max(step(bf.x, 0.06), step(bf.y, 0.17)) * keep) * mix(0.8, 1.1, macro), bare);
+        }
+        diffuseColor.rgb *= 1.0 - 0.45 * (smoothstep(0.668, 0.69, pn) - smoothstep(0.69, 0.7, pn)) * (1.0 - gUp);
+      }`;
+
 // ---- GLSL shared by every weathered surface (also used by the container shader) ----------------
 export const SURF_VERT_PARS = 'varying vec3 vWPos; varying vec3 vWNrm;';
 export const SURF_VERT = /* glsl */`
@@ -221,7 +261,7 @@ export const SURF_VERT = /* glsl */`
     vWPos = (modelMatrix * wp4).xyz; vWNrm = normalize(mat3(modelMatrix) * wn3); }`;
 export const SURF_FRAG_PARS = /* glsl */`
   varying vec3 vWPos; varying vec3 vWNrm;
-  uniform float uTime, uWet, uRain, uReflOn, uReflY; uniform sampler2D tCover, tRefl; uniform vec4 uCover; uniform mat4 uReflMat; uniform vec3 uRoofLight;
+  uniform float uTime, uWet, uRain, uReflOn, uReflY; uniform sampler2D tCover, tRefl; uniform vec4 uCover; uniform mat4 uReflMat; uniform vec3 uRoofLight, uBounce;
   ${NOISE}
   float gWet = 0.0, gPuddle = 0.0, gUp = 0.0;
   float coverY(vec2 xz){ return texture2D(tCover, (xz - uCover.xy) * uCover.zw).r * ${COVER_RANGE.toFixed(1)} + (${COVER_MIN.toFixed(1)}); }
@@ -240,7 +280,7 @@ export const SURF_FRAG_PARS = /* glsl */`
     }
     return acc;
   }`;
-export const surfUniforms = (sh) => { for (const k of ['uTime', 'uWet', 'uRain', 'uReflOn', 'uReflY', 'tCover', 'tRefl', 'uCover', 'uReflMat', 'tNoise', 'tFbm', 'uRoofLight']) sh.uniforms[k] = G[k]; };
+export const surfUniforms = (sh) => { for (const k of ['uTime', 'uWet', 'uRain', 'uReflOn', 'uReflY', 'tCover', 'tRefl', 'uCover', 'uReflMat', 'tNoise', 'tFbm', 'uRoofLight', 'uBounce']) sh.uniforms[k] = G[k]; };
 // planar reflection replaces the environment-map radiance on flat ground near the mirror height
 export const PLANAR_FRAG = /* glsl */`
   if (uReflOn > 0.5) {
@@ -259,10 +299,11 @@ const AO_SHARED = THREE.ShaderChunk.aomap_fragment.replace(AO_READ, 'texelRoughn
 
 /**
  * Patches a MeshStandardMaterial with world-space weathering and weather response.
- * opts: macro (tiling break-up + grime), ground (slab joints, puddles, ripples), planar, dark (soaked albedo), wetRough
+ * opts: macro (tiling break-up + grime), ground (slab joints, puddles, ripples), planar, dark (soaked albedo), wetRough,
+ * bare (a wash that comes off in places, on a level's fine look), steel (rust instead of damp there)
  */
 export function patchSurface(mat, opts = {}) {
-  const o = { macro: true, ground: false, soft: false, planar: false, dark: 0.8, wetRough: 0.45, rough: 1, ...opts };
+  const o = { macro: true, ground: false, soft: false, planar: false, bare: false, steel: false, dark: 0.8, wetRough: 0.45, rough: 1, ...opts };
   // the three numbers are uniforms (soaked albedo, wet roughness, roughness scale): written into the shader text, every
   // different number would be one more program to compile
   const numbers = { value: new THREE.Vector3(o.dark, o.wetRough, o.rough || 1) };
@@ -272,6 +313,7 @@ export function patchSurface(mat, opts = {}) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     prev?.(sh, r);
+    const fine = FINE.on;
     surfUniforms(sh); sh.uniforms.uSurf = numbers;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + SURF_VERT_PARS)
@@ -295,7 +337,7 @@ export function patchSurface(mat, opts = {}) {
         gWet = max(gWet * (0.72 + 0.28 * smoothstep(pth - 0.22, pth, pm)), gPuddle);` : o.macro ? `
         float streak = fbm(vec2(dot(vWPos.xz, vec2(1.7, 1.3)) * 2.3, vWPos.y * 0.22));
         float grime = 1.0 - smoothstep(0.0, 1.1, vWPos.y + (macro - 0.5) * 1.2);
-        diffuseColor.rgb *= mix(1.0, 0.56, grime * 0.8 * (1.0 - gUp)) * mix(1.0, 0.72, smoothstep(0.5, 0.75, streak) * 0.8 * (1.0 - gUp));` : ''}
+        diffuseColor.rgb *= mix(1.0, 0.56, grime * 0.8 * (1.0 - gUp)) * mix(1.0, 0.72, smoothstep(0.5, 0.75, streak) * 0.8 * (1.0 - gUp));${fine ? (o.steel ? FINE_STEEL : FINE_WALL) : ''}` : ''}
         diffuseColor.rgb *= mix(1.0, uSurf.x, gWet);
         ${o.ground ? 'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.55, 0.6), gPuddle);' : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -312,14 +354,19 @@ export function patchSurface(mat, opts = {}) {
         }` : ''}`);
     // The sky lights every face as if nothing stood over it. A floor under a roof would take the zenith's blue, which it
     // cannot see: there the sky's light is taken by a level's own factor (env.roofLight; 1 leaves it as it is).
+    if (fine && o.bare) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FINE_BARE);
+    if (fine) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n  irradiance += uBounce * (0.5 - 0.5 * vWNrm.y) * sExp;');      // more of it the more a face looks down, none under a roof
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\n  iblIrradiance *= mix(uRoofLight, vec3(1.0), clamp(sExp + 1.0 - gUp, 0.0, 1.0));\n#endif');
     if (o.planar) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + PLANAR_FRAG);
-    if (LAMPS.on) sh.fragmentShader = sh.fragmentShader.replace('for (int k = 0; k < 2; k++) {', 'for (int k = 0; k < 1; k++) {');      // the setting for built-in graphics: one layer of rain rings in a puddle, not two
+    if (LAMPS.rings < 2) sh.fragmentShader = sh.fragmentShader.replace('for (int k = 0; k < 2; k++) {', 'for (int k = 0; k < 1; k++) {');      // the setting for built-in graphics: one layer of rain rings in a puddle, not two
     if (sameMetal) sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * texelRoughness.b;');
     if (sameAO) sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', AO_SHARED);
   };
   const key = 'surf:' + ['macro', 'ground', 'soft', 'planar'].filter((k) => o[k]).join('+') + (sameMetal ? '+m' : '') + (sameAO ? '+ao' : '') + (mat.userData.vm ? ':vm' : '');
-  mat.customProgramCacheKey = () => key + lampKey();
+  // what wears on the fine look makes a program of its own only there: without it the shader text is the same
+  const worn = (o.bare ? '+bare' : '') + (o.steel && o.macro && !o.ground ? '+steel' : '');
+  mat.customProgramCacheKey = () => key + lampKey() + (FINE.on ? fineKey() + worn : '');
+  surfaces.add(mat); mat.addEventListener('dispose', () => surfaces.delete(mat));
   return mat;
 }
 
@@ -342,7 +389,7 @@ export async function getMaterial(key) {
     m.userData.tile = def.tile;
     if (def.gain) m.color.multiplyScalar(def.gain);
     if (def.metal != null) m.metalness = def.metal;
-    patchSurface(m, { ground: !!def.ground, soft: !!def.soft, planar: !!def.planar, dark: def.dark ?? 1, rough: def.rough });
+    patchSurface(m, { ground: !!def.ground, soft: !!def.soft, planar: !!def.planar, bare: !!def.bare, steel: !!def.steel, dark: def.dark ?? 1, rough: def.rough });
     return m;
   })();
   matCache.set(key, p);

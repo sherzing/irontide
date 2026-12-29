@@ -21,10 +21,11 @@ const ok = (cond, msg) => { console.log(`  ${cond ? 'ok  ' : 'FAIL'} ${msg}`); i
  * over: ms that the pause screen, lying over the picture, adds to one frame in four, drawn or not
  * auto: false for a setting chosen by name, which the game never changes · stall(t): ms a frame at second t takes on
  * top of everything, drawn or not (a shader compiled, a texture went to the chip)
+ * menu(t): at second t the menu is up and its backdrop is what is drawn (main.js tells the engine: Engine.book)
  */
-function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, timer = false, start = 'high', secs = 120, hz = 60, clear = () => true, over = 0, auto = true, stall = () => 0 }) {
+function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, timer = false, start = 'high', secs = 120, hz = 60, clear = () => true, over = 0, auto = true, stall = () => 0, menu = () => false, reads = (ms) => ms, heat = () => 1, free = false }) {
   const e = Object.create(Engine.prototype), beat = 1000 / hz;
-  Object.assign(e, { gov: newGov(), dyn: 1, dynMin: 0.55, dynamic: true, time: 0, said: [] });
+  Object.assign(e, { gov: newGov(), dyn: 1, dynMin: 0.55, dynamic: true, time: 0, said: [], books: {}, bookName: 'match', timerLies: false });
   let setting = start, asks = 0, seed = 7, drawn = 0, sec = 0, late = 0, frames = 0, wasEmpty = false;
   const went = [], rows = [], askedAt = [];
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -39,25 +40,27 @@ function run(name, { cost = COST, fixed = 0.3, shows = () => 1, before = 1, time
   e.wallNow = () => T;
   while (e.time < secs) {
     const period = shows(e.time) * beat, was = ts;
-    T = Math.max(T + before + drawn + stall(e.time), (Math.floor(was / period + 1e-6) + 1) * period) + rnd() * 0.2;
-    ts = Math.floor(T / beat + 1e-6) * beat;
+    // free: a test browser with the frame-rate limit lifted. A frame is shown as it comes, and timed as it comes.
+    T = Math.max(T + before + drawn + stall(e.time), free ? 0 : (Math.floor(was / period + 1e-6) + 1) * period) + rnd() * 0.2;
+    ts = free ? T : Math.floor(T / beat + 1e-6) * beat;
     const gap = ts - was, playing = clear(e.time);
     e.watching = playing;
+    e.book?.(menu(e.time) ? 'menu' : 'match');
     e.adapt(gap / 1000, ts);
     const g = e.gov;
     const empty = e.undrawn();                                                // the governor asks: nothing is drawn this frame
     if (empty && !wasEmpty) { asks++; askedAt.push(e.time); }
     wasEmpty = empty;
-    drawn = empty ? 0 : cost[setting] * (fixed + (1 - fixed) * e.dyn * e.dyn);      // this frame, at the size the governor has just set
+    drawn = empty ? 0 : cost[setting] * heat(e.time) * (fixed + (1 - fixed) * e.dyn * e.dyn);      // this frame, at the size the governor has just set
     if (over && !playing && rnd() < 0.25) drawn += over;                      // the screen over the picture: the browser's work, whatever the game draws
-    if (!empty) { g.before += (before - g.before) * 0.1; if (timer) g.gpu = g.gpuN++ ? g.gpu + (drawn - g.gpu) * 0.1 : drawn; }
+    if (!empty) { g.before += (before - g.before) * 0.1; g.work += (before - g.work) * 0.1; if (timer && !e.timerLies) { const told = reads(drawn); g.gpu = g.gpuN++ ? g.gpu + (told - g.gpu) * 0.1 : told; } }
     e.time += gap / 1000;
     frames++; if (gap > beat * 1.4) late++;
     if (e.time >= sec + 1) { rows.push({ t: ++sec, setting, dyn: e.dyn, late: late / frames, fps: frames, beat: g.beat * 1000 }); late = frames = 0; }
   }
   if (show) { console.log(`\n-- ${name}`); for (const r of rows) console.log(`   ${String(r.t).padStart(4)} s ${r.setting.padEnd(7)} ${String(Math.round(r.dyn * 100)).padStart(3)} %  ${String(r.fps).padStart(2)} frames, ${String(Math.round(r.late * 100)).padStart(3)} % late, beat ${r.beat.toFixed(1)} ms`); for (const s of e.said) console.log('   said:', s); }
   const span = (a, b) => rows.filter((r) => r.t > a && r.t <= b);
-  return { setting, dyn: e.dyn, went, asks, rows, said: e.said, beat: e.gov.beat * 1000,
+  return { setting, dyn: e.dyn, went, asks, rows, said: e.said, beat: e.gov.beat * 1000, lies: e.timerLies,
     at: (t) => rows[Math.min(rows.length, t) - 1],
     left: (name) => rows.find((r, i) => i > 0 && r.setting !== name && rows[i - 1].setting === name)?.t ?? Infinity,      // the second in which that setting was given up
     late: (a, b) => { const s = span(a, b); return s.reduce((n, r) => n + r.late, 0) / s.length; },
@@ -147,6 +150,73 @@ console.log('\nThe pause screen lies over the picture and costs frames of its ow
   const before = r.at(40).dyn;
   ok(before < 0.9 && r.at(50).dyn === before && !r.said.some((s) => /^4\d\.\d s drawn/.test(s)), `a size the match had come down to stays through the pause: ${pc(before)} before, ${pc(r.at(50).dyn)} at its end`);
   ok(r.late(100, 120) < 0.1 && r.setting === 'high', `and the match holds 60 a second on High afterwards (${Math.round(r.late(100, 120) * 100)} % late in the last 20 s, ${pc(r.dyn)})`); }
+
+// The owner's Mac, 2026-12-26 and 2026-12-28 (irontide-oo3.10): Sharp at 3420x1984. In three sessions the picture was
+// made smaller in the menu, before a match was drawn (to 55 % in one of them, within a minute of opening the page):
+// panels blurred over the picture and a level loading held frames back there. The match then began at that size, and
+// in 230 s at a flat 60 a second it was not once drawn larger.
+/** Work that is not the drawing holds a share of the frames back by ms each, between two seconds (the same every run): 30 ms is a frame that misses one beat. */
+const now_and_then = (from, to, share = 0.15, ms = 30) => { let seed = 99; return (t) => (t >= from && t < to && (seed = (seed * 16807) % 2147483647) / 2147483647 < share ? ms : 0); };
+console.log('\nThe menu is slow for reasons of its own, then a match on a machine with room (irontide-oo3.10)');
+for (const timer of [false, true]) {
+  const r = run(`slow menu, timer ${timer}`, { cost: { ...COST, high: 9 }, before: 2, timer, menu: (t) => t < 40, stall: now_and_then(2, 40, 0.5, 12), secs: 120 });
+  ok(r.at(46).dyn === 1 && r.dyn === 1, `${timer ? 'with' : 'without'} the chip's timer: the match is drawn at full size from its start (${pc(r.at(46).dyn)} six seconds in, ${pc(r.dyn)} at the end; the menu ended at ${pc(r.at(40).dyn)})`);
+}
+{ const r = run('menu, match, menu, match', { timer: true, menu: (t) => (t >= 60 && t < 80), stall: now_and_then(60, 80, 0.5, 12), secs: 140 });      // the machine that holds High at 81 %
+  const held = r.at(59).dyn;
+  ok(held < 0.9 && r.at(86).dyn === held, `a match goes on at the size the match before held, whatever the menu between them did: ${pc(held)} before, ${pc(r.at(86).dyn)} six seconds into the next`); }
+
+console.log('\nWork that is not the drawing holds frames back now and then (a fight, memory freed, a busy laptop)');
+// The governor cannot tell such frames from a drawing that is late (it has no measure of them that every browser
+// gives truly): the picture may go smaller while they last. What it must do is come back.
+{ const r = run('room to spare, held back for good', { cost: { ...COST, high: 6 }, timer: true, auto: false, stall: now_and_then(10, 1e9), secs: 90 });
+  const least = Math.min(...r.rows.map((x) => x.dyn));
+  ok(least >= 0.8, `the chip says a frame takes it 6 ms, and frames are held back for good: the picture goes no smaller than two steps (${pc(least)})`); }
+{ const r = run('little room, held back for 20 s', { cost: { ...COST, high: 12 }, timer: true, auto: false, stall: now_and_then(20, 40), secs: 160 });
+  const least = Math.min(...r.rows.map((x) => x.dyn));
+  ok(r.at(150).dyn === 1, `a chip that takes 12 ms a frame, held back for 20 s: the picture is back at full size 110 s after (${pc(r.at(150).dyn)}; it had gone down to ${pc(least)}, full again in second ${r.rows.findIndex((x, i) => i > 40 && x.dyn === 1)})`); }
+{ const r = run('no timer, held back for 20 s', { cost: { ...COST, high: 12 }, auto: false, stall: now_and_then(20, 40), secs: 140 });
+  ok(r.at(130).dyn === 1, `without the chip's timer it is back at full size 90 s after (${pc(r.at(130).dyn)}; it had gone down to ${pc(Math.min(...r.rows.map((x) => x.dyn)))}, full again in second ${r.rows.findIndex((x, i) => i > 40 && x.dyn === 1)})`); }
+{ const r = run('a size learnt wrongly', { cost: { ...COST, high: 12 }, before: 2, timer: true, auto: false, stall: now_and_then(20, 40, 0.3, 30), secs: 170 });
+  ok(r.at(160).dyn === 1, `held back harder (three frames in ten): two minutes of frames on the beat bring the full size back (${pc(r.at(160).dyn)} at 160 s; smallest ${pc(Math.min(...r.rows.map((x) => x.dyn)))}, full again in second ${r.rows.findIndex((x, i) => i > 40 && x.dyn === 1)})`); }
+
+console.log('\nA browser that tells the time it takes to hand the drawing over, not the chip\'s: 6 ms whatever the picture\'s size');
+{ const r = run('timer that does not grow, too dear at full size', { cost: { ...COST, high: 24 }, timer: true, reads: () => 6, auto: false, secs: 120 });
+  ok(r.at(30).dyn <= 0.75 && r.late(30, 40) < 0.1, `a machine that holds High only below its full size is still taken there (${pc(r.at(30).dyn)} after 30 s, ${Math.round(r.late(30, 40) * 100)} % late then)`);
+  ok(r.late(60, 120) < 0.1, `and holds 60 a second there (${Math.round(r.late(60, 120) * 100)} % late in the last minute, ${pc(r.dyn)})`); }
+{ const r = run('timer that does not grow, held back for 20 s', { cost: { ...COST, high: 12 }, timer: true, reads: () => 6, auto: false, stall: now_and_then(20, 40), secs: 200 });
+  ok(r.at(190).dyn === 1, `a machine with room, held back for 20 s: back at full size 150 s after (${pc(r.at(190).dyn)}; it had gone down to ${pc(Math.min(...r.rows.map((x) => x.dyn)))}, full again in second ${r.rows.findIndex((x, i) => i > 40 && x.dyn === 1)})`); }
+
+// The owner's MacBook in Brave, 2026-12-28 (reports/detail-level/size/preview-5187-bffc877.log): the timer told 18 to
+// 28 ms a frame while every frame came on the beat of 16.7 ms, at every size, and 40 to 70 ms when frames were late.
+// So it tells about how long a frame waits to be shown. Believed, no step up ever fits: the picture stayed at 73 %
+// on Ropewalk and at 66 % on Drydock for the rest of the match.
+console.log('\nA browser whose timer tells more than a beat while every frame is on the beat (the owner\'s MacBook)');
+const waits = (ms) => Math.max(ms, 1000 / 60) + ms * 0.35;
+{ const r = run('timer that tells the wait, held back for 20 s', { cost: { ...COST, high: 12 }, timer: true, reads: waits, auto: false, stall: now_and_then(20, 40), secs: 200 });
+  ok(r.lies, `a timer that tells more than a beat for a frame that came on the beat is believed no more (${r.said.find((t) => /believed/.test(t)) || 'nothing said'})`);
+  ok(r.at(190).dyn === 1, `a machine with room, held back for 20 s: back at full size 150 s after (${pc(r.at(190).dyn)}; it had gone down to ${pc(Math.min(...r.rows.map((x) => x.dyn)))}, full again in second ${r.rows.findIndex((x, i) => i > 40 && x.dyn === 1)})`); }
+{ const r = run('timer that tells the wait, a machine that warms up', { cost: { ...COST, high: 14 }, timer: true, reads: waits, auto: false, heat: (t) => (t < 60 ? 1 : 1.45), secs: 600 });
+  const ups = r.said.filter((t) => /drawn larger/.test(t)).length, downs = r.said.filter((t) => /drawn smaller/.test(t)).length;
+  ok(r.at(55).dyn === 1, `a machine that holds full size while cool stays there (${pc(r.at(55).dyn)} after 55 s)`);
+  ok(r.at(590).dyn >= 0.8 && r.at(590).dyn < 0.95, `warm, when a frame takes it 20 ms at full size, it is drawn at the largest size that holds (${pc(r.at(590).dyn)} at the end; 81 % holds, 90 % does not)`);
+  ok(r.late(120, 600) < 0.03 && ups <= 6, `and tries a larger one seldom: ${ups} steps up and ${downs} down in ten minutes, ${(r.late(120, 600) * 100).toFixed(1)} % of the frames late after the second minute`); }
+{ const r = run('timer that tells the truth, held back for 20 s', { cost: { ...COST, high: 12 }, timer: true, auto: false, stall: now_and_then(20, 40), secs: 160 });
+  ok(!r.lies, 'a timer that tells the chip\'s time is believed as before'); }
+{ const r = run('timer that tells the truth, a later beat held', { cost: { ...COST, high: 20 }, fixed: 1, shows: () => 2, timer: true, auto: false, secs: 60 });
+  ok(!r.lies, `also where a frame takes the chip more than the screen's beat and every second beat is held (${pc(r.dyn)}, a frame every ${r.beat.toFixed(1)} ms)`); }
+{ const r = run('timer that tells the truth, frames shown as they come', { cost: { ...COST, high: 18.6 }, fixed: 1, free: true, before: 0.3, timer: true, auto: false, secs: 60 });
+  ok(!r.lies, `and where a browser shows frames as they come: a frame every 19 ms is not late, and a timer that tells 18.6 ms for it tells the truth (${r.at(50).fps} frames a second, ${pc(r.dyn)})`); }
+
+console.log('\nWhat the governor knows, in words for the trace\'s ten-second line');
+{ const e = Object.create(Engine.prototype); Object.assign(e, { gov: newGov(), dyn: 0.55, dynMin: 0.55, dynamic: true, time: 100, books: {}, bookName: 'match' });
+  Object.assign(e.gov, { gpu: 7.9, gpuN: 50, work: 2.1, clean: 4 });
+  const said = e.governed?.() || '';
+  ok(/chip 7\.9 ms/.test(said) && /page 2\.1 ms/.test(said), `it names the chip's time and the page's for a frame (${said || 'nothing said'})`);
+  ok(/not larger/.test(said) && /4 s/.test(said), 'and why the picture is not drawn larger: only 4 s without late frames');
+  e.gov.gpuN = 0; ok(/does not tell/.test(e.governed?.() || ''), `where the browser does not tell the chip's time it says so (${e.governed?.() || 'nothing said'})`);
+  e.timerLies = true; ok(/not believed/.test(e.governed?.() || ''), `and where its timer is not believed, that (${e.governed?.() || 'nothing said'})`); e.timerLies = false;
+  e.dyn = 1; ok(!/not larger/.test(e.governed?.() || 'not larger'), 'and at full size there is no why'); }
 
 console.log('\nEvery change of the picture\'s size is said, for the trace');
 { const r = run('said', { shows: (t) => t < 40 ? 1 : 2, secs: 120 });
